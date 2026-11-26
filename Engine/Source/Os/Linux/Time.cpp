@@ -7,7 +7,10 @@
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
+
+#if defined(__i386__) || defined(__x86_64__)
 #include <x86intrin.h>
+#endif
 
 static SInitCritSect s_timeCritsect;
 static DWORD         s_cachedTime;
@@ -17,6 +20,22 @@ static LONGLONG      s_cpuTicksPerSecond;
 static bool          s_clocksPerMsInit;
 static LONGLONG      s_clocksPerMs;
 
+#if !defined(__i386__) && !defined(__x86_64__)
+LONGLONG __cdecl OsGetAsyncTimeClocks() {
+  struct timespec now;
+
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return (LONGLONG)now.tv_sec * 1000000 + now.tv_nsec / 1000;
+}
+
+LONGLONG OsGetAsyncClocksPerSecond() {
+  if (!s_cpuTicksPerSecond) {
+    s_cpuTicksPerSecond = 1000000;
+  }
+
+  return s_cpuTicksPerSecond;
+}
+#else
 LONGLONG __cdecl OsGetAsyncTimeClocks() {
   return (LONGLONG)__rdtsc();
 }
@@ -42,6 +61,7 @@ LONGLONG OsGetAsyncClocksPerSecond() {
   s_cpuTicksPerSecond = (LONGLONG)((float)(end - start) / (float)elapsed * 1000000.0f);
   return s_cpuTicksPerSecond;
 }
+#endif
 
 float OsGetAsyncClocksDivisor() {
   if (!(s_cpuTicksDivisor == 0.0f)) {

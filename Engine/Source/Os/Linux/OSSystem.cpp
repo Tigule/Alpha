@@ -4,7 +4,10 @@
 
 #include <storm.h>
 
+#if defined(__i386__) || defined(__x86_64__)
 #include <cpuid.h>
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +18,9 @@ static DWORD s_processorFeatures;
 static int   s_processorVendor;
 
 static BOOL IOsGetProcessorFeatures(DWORD *vendor, DWORD *standard, DWORD *extended) {
+#if !defined(__i386__) && !defined(__x86_64__)
+  return FALSE;
+#else
   unsigned int eax;
   unsigned int ebx;
   unsigned int ecx;
@@ -37,6 +43,7 @@ static BOOL IOsGetProcessorFeatures(DWORD *vendor, DWORD *standard, DWORD *exten
   }
 
   return TRUE;
+#endif
 }
 
 DWORD OsGetProcessorFeaturesEx(int &vendorID) {
