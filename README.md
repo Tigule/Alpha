@@ -4,12 +4,13 @@
 <a href="https://tigule.github.io/Alpha"><img src="https://tigule.github.io/Alpha/badges/implemented.svg"></a> <a href="https://tigule.github.io/Alpha"><img src="https://tigule.github.io/Alpha/badges/code-functions.svg"></a>
 </div>
 
-**Disclaimer**:
-*You cannot play retail World of Warcraft with this*. The code only communicates with an early protocol and assets. This is simply a time capsule for those after us.
-
-This project tries to preserve a client from World of Warcraft (version 0.5.3, build 3368), dated December 2003.
+**Disclaimer**:  
+This project tries to accurately preserve a pre-release Alpha client from World of Warcraft (version 0.5.3, build 3368), dated December 2003.
 
 It has 3 goals: to understand and document, reconstruct, and preserve legacy code.
+
+This is not a server nor was it created as part of any server project.  
+You cannot play retail WoW or any classic versions with this.
 
 ## Contribution Guide
 
@@ -105,7 +106,7 @@ The executable will be `Build/linux/WoW/bin/Wow64ae`. Pass `-DCMAKE_BUILD_TYPE=R
 
 ## Running
 
-[You need a server to connect to, of course.](https://github.com/The-Alpha-Project/alpha-core)
+[You need a server to connect to, like alpha-core.](https://github.com/The-Alpha-Project/alpha-core)
 
 Copy your game install to `WoW/Client/`.
 
