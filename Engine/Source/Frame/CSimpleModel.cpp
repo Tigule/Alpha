@@ -36,18 +36,12 @@ CSimpleModel::CSimpleModel(CSimpleFrame *parent)
       m_onAnimFinished(0) {
   m_light.m_enabled = 0;
   m_light.m_isOmni = 1;
-  m_light.m_ambColor.Set(
-      NTempest::CMath::fuint_n(255.0f), NTempest::CMath::fuint_n(255.0f), 255,
-      (BYTE)255
-  );
-  m_light.m_dirColor.Set(
-      NTempest::CMath::fuint_n(255.0f), NTempest::CMath::fuint_n(255.0f), 255,
-      (BYTE)255
-  );
+  m_light.m_ambColor.Set(1.0f, 1.0f, 1.0f, 1.0f);
+  m_light.m_dirColor.Set(1.0f, 1.0f, 1.0f, 1.0f);
   m_light.m_ambIntensity = 1.0f;
   m_light.m_dirIntensity = 1.0f;
 
-  m_fogColor.Set(0xFFFFFFFFUL);
+  m_fogColor = NTempest::CImVector(0xFFFFFFFF);
 }
 
 CSimpleModel::~CSimpleModel() {

@@ -133,6 +133,10 @@ static void s_BlobFadeTex(EGxTexCommand cmd, UINT w, UINT h, UINT d, UINT mipLev
 
 static void s_BlobFadeTex(EGxTexCommand cmd, UINT w, UINT h, UINT d, UINT mipLevel, LPVOID userArg, UINT &texelStrideInBytes, LPCVOID &texels);
 
+inline BYTE IsA(OBJECT_TYPE type, OBJECT_TYPE_ID id) {
+  return ((UINT)type >> id) & 1;
+}
+
 HMODEL ObjectModelCreate(LPCSTR filename, OBJECT_TYPE objectType, UINT mdlCreateFlags) {
   VALIDATE2(filename);
 
@@ -146,18 +150,18 @@ HMODEL ObjectModelCreate(LPCSTR filename, OBJECT_TYPE objectType, UINT mdlCreate
     createData.flags |= 0x1000;
   }
 
-  if (objectType & TYPE_GAMEOBJECT) {
+  if (IsA(objectType, ID_GAMEOBJECT)) {
     createData.sequenceNames = &g_animationNames[FIRST_GAMEOBJECTANIMATION];
     createData.numSequences = NUM_GAMEOBJECTANIMATIONS;
-  } else if (objectType & TYPE_DYNAMICOBJECT) {
+  } else if (IsA(objectType, ID_DYNAMICOBJECT)) {
     createData.sequenceNames = &g_animationNames[FIRST_EFFECTANIMATION];
     createData.numSequences = NUM_EFFECTANIMATIONS;
   } else {
     createData.flags |= 0x44;
-    createData.sequenceNames = g_animationNames;
-    createData.numSequences = NUM_OBJECTANIMATIONS;
     createData.boneNames = s_boneNames;
     createData.numBones = 26;
+    createData.sequenceNames = g_animationNames;
+    createData.numSequences = NUM_OBJECTANIMATIONS;
     createData.cameraNames = s_cameraNames;
     createData.numCameras = 2;
   }

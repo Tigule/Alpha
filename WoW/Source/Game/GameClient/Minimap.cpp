@@ -336,7 +336,8 @@ static void SetupMapObj(DWORD_PTR hWorldObject, NTempest::C44Matrix &minimapMtx)
   minimapMtx.d0 = 0.0f;
   minimapMtx.d1 = 0.0f;
   minimapMtx.d2 = 0.0f;
-  minimapMtx.Rotate(angle * 0.017453292f, NTempest::C3Vector(0.0f, 0.0f, 1.0f), 1);
+  float radians = angle * 0.017453292f;
+  minimapMtx.Rotate(radians, NTempest::C3Vector(0.0f, 0.0f, 1.0f), 1);
 
   CWorld::QueryMapObjFileName(hWorldObject, wmoName);
   FATALASSERT(SStrCmpI(wmoName, kWorld));

@@ -286,17 +286,13 @@ void CMapObjGroup::GetTrisFromQuery(CWTriData &triData, BspQuery &q, const CMapO
 
   UINT base = 0;
   for (UINT i = 0; i < q.hitFaceSub; ++i) {
-    WORD face = q.hitFaces[i];
-    tris[i] = face;
-    for (UINT j = 0; j < 3; ++j) {
-      WORD index = 3 * face + j;
-      indices[base++] = index;
-      if (index < batch->minIndex) {
-        batch->minIndex = index;
-      }
-      if (index > batch->maxIndex) {
-        batch->maxIndex = index;
-      }
+    tris[i] = q.hitFaces[i];
+    UINT vertIdx = 3 * q.hitFaces[i];
+    for (UINT j = 0; j < 3; ++j, ++base) {
+      WORD index = vertIdx + j;
+      indices[base] = index;
+      batch->minIndex = min(index, batch->minIndex);
+      batch->maxIndex = max(index, batch->maxIndex);
     }
   }
 

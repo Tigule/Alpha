@@ -432,7 +432,9 @@ void CAaBsp::GetFaceIndices(UINT nodeIndex, NTempest::C3Segment &seg) {
     }
   } else {
     float              t = d0 / (d0 - d1);
-    NTempest::C3Vector mid = seg.start + (seg.end - seg.start) * t;
+    NTempest::C3Vector mid(
+        seg.start.x + (seg.end.x - seg.start.x) * t, seg.start.y + (seg.end.y - seg.start.y) * t, seg.start.z + (seg.end.z - seg.start.z) * t
+    );
     if (d0 > 0.0f) {
       if (node->posChild != CAaBspNode::Flag_NoChild) {
         NTempest::C3Segment nSeg(seg.start, mid);

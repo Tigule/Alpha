@@ -127,7 +127,8 @@ static void SetSeqFrequencies(const CArray<CVariations> &ordering, CArray<CAnimS
     }
 
     UINT numMissingFreq = 1;
-    UINT numVariations = ordering[i].variation.Count();
+    UINT count = ordering[i].variation.Count();
+    UINT numVariations = count;
     UINT defaultFreq = 0;
 
     for (variation = 0; variation < numVariations; ++variation) {

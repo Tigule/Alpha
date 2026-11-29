@@ -244,7 +244,7 @@ static void PrintUnknownHardware(const Hardware &hardware) {
 
   SStrPrintf(msg, sizeof(msg), "Vendor id = 0x%04X\nDevice id = 0x%04X\n\n", hardware.videoDevice.vendorID, hardware.videoDevice.deviceID);
 
-  for (i = 0; i < sizeof(PciVenTable) / sizeof(PciVenTable[0]); ++i) {
+  for (i = 0; i != sizeof(PciVenTable) / sizeof(PciVenTable[0]); ++i) {
     if (PciVenTable[i].VenId == hardware.videoDevice.vendorID) {
       SStrPack(msg, "Vendor name = ", sizeof(msg));
       SStrPack(msg, PciVenTable[i].VenShort, sizeof(msg));
@@ -253,7 +253,7 @@ static void PrintUnknownHardware(const Hardware &hardware) {
     }
   }
 
-  for (i = 0; i < sizeof(PciDevTable) / sizeof(PciDevTable[0]); ++i) {
+  for (i = 0; i != sizeof(PciDevTable) / sizeof(PciDevTable[0]); ++i) {
     if (PciDevTable[i].VenId == hardware.videoDevice.vendorID && PciDevTable[i].DevId == hardware.videoDevice.deviceID) {
       SStrPack(msg, "Device name = ", sizeof(msg));
       SStrPack(msg, PciDevTable[i].Chip, sizeof(msg));

@@ -26,18 +26,28 @@ void CSimpleHTML::LoadXML(const XMLNode *node, CStatus *status) {
       CSimpleFontString *string = LoadXML_String(child, this, status);
       m_attrib[HTML_TEXT_NORMAL] = *string;
       DELIFUSED(string);
-    } else if (!SStrCmpI(child->GetName(), "FontStringHeader1", 0x7FFFFFFF)) {
+      continue;
+    }
+
+    if (!SStrCmpI(child->GetName(), "FontStringHeader1", 0x7FFFFFFF)) {
       CSimpleFontString *string = LoadXML_String(child, this, status);
       m_attrib[HTML_TEXT_HEADER1] = *string;
       DELIFUSED(string);
-    } else if (!SStrCmpI(child->GetName(), "FontStringHeader2", 0x7FFFFFFF)) {
+      continue;
+    }
+
+    if (!SStrCmpI(child->GetName(), "FontStringHeader2", 0x7FFFFFFF)) {
       CSimpleFontString *string = LoadXML_String(child, this, status);
       m_attrib[HTML_TEXT_HEADER2] = *string;
       DELIFUSED(string);
-    } else if (!SStrCmpI(child->GetName(), "FontStringHeader3", 0x7FFFFFFF)) {
+      continue;
+    }
+
+    if (!SStrCmpI(child->GetName(), "FontStringHeader3", 0x7FFFFFFF)) {
       CSimpleFontString *string = LoadXML_String(child, this, status);
       m_attrib[HTML_TEXT_HEADER3] = *string;
       DELIFUSED(string);
+      continue;
     }
   }
 }

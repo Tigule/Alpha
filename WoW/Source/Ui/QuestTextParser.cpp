@@ -117,7 +117,8 @@ static bool QuestParserReplaceText(char *buf, UINT size, const DWORDLONG &target
     case 'R':
     case 'r':
       if (!unit->IsA(ID_PLAYER)) {
-        SStrPack(buf, unit->GetUnitName(), size);
+        LPCSTR name = unit->GetUnitName();
+        SStrPack(buf, name, size);
       } else {
         const ChrRacesRec *raceRec = g_chrRacesDB.GetRecord(unit->GetRace());
         char               race[32];

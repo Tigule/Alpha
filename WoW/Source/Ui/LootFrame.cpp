@@ -298,11 +298,11 @@ LPCSTR CGLootInfo::GetLootSlotLink(UINT slot, char *link, UINT size) {
     return NULL;
   }
   const ItemStats_C *stats = g_itemDBCache.GetRecord(m_loot[slot].itemID, m_object, 0, 0);
-  if (!stats) {
-    return NULL;
+  if (stats) {
+    SStrPrintf(link, size, "|Hitem:%d|h[%s]|h", m_loot[slot].itemID, stats->m_displayName[0]);
+    return link;
   }
-  SStrPrintf(link, size, "|Hitem:%d|h[%s]|h", m_loot[slot].itemID, stats->m_displayName[0]);
-  return link;
+  return NULL;
 }
 
 LOOT_ACQUIRE CGLootInfo::GetLootType() {

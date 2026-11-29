@@ -16,7 +16,9 @@ void SDBItemSubclassInitialize() {
   int counts[NUM_ITEMCLASSES];
   int i;
 
-  memset(counts, 0, sizeof(counts));
+  for (i = 0; i < NUM_ITEMCLASSES; ++i) {
+    counts[i] = 0;
+  }
 
   for (i = 0; i < g_itemSubClassDB.GetNumRecords(); ++i) {
     const ItemSubClassRec *rec = g_itemSubClassDB.GetRecordByIndex(i);
@@ -30,7 +32,7 @@ void SDBItemSubclassInitialize() {
     }
   }
 
-  for (i = 0; i < NUM_ITEMCLASSES; ++i) {
+  for (i = 0; i < sizeof(s_itemSubClassList) / sizeof(s_itemSubClassList[0]); ++i) {
     s_itemSubClassList[i].SetCount(counts[i]);
   }
 

@@ -9,15 +9,18 @@ namespace NTempest {
     LONGLONG m_data;
 
     float GetX() const {
-      return (float)((int)(m_data >> 42)) * 0.000000476837158203125f;
+      float x = (float)((int)(m_data >> 42)) * 0.000000476837158203125f;
+      return x;
     }
 
     float GetY() const {
-      return (float)((int)((m_data << 22) >> 43)) * 0.00000095367431640625f;
+      float y = (float)((int)((m_data << 22) >> 43)) * 0.00000095367431640625f;
+      return y;
     }
 
     float GetZ() const {
-      return (float)((int)((m_data << 43) >> 43)) * 0.00000095367431640625f;
+      float z = (float)((int)((m_data << 43) >> 43)) * 0.00000095367431640625f;
+      return z;
     }
 
     float GetW(float x, float y, float z) const {

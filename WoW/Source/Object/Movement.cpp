@@ -1987,7 +1987,11 @@ void CMovement::UpdateStatusInternal(DWORD eventTime, const CMovementStatus &upd
       update.transRelPosition.x, update.transRelPosition.y, update.transRelPosition.z
   );
 
-  m_moveFlags = (m_moveFlags & (MOVEFLAG_IMMOBILIZED | MOVEFLAG_ROOTED | MOVEFLAG_FALL_MASK | MOVEFLAG_SPLINE_MOVER)) ^ (update.moveFlags & ~MOVEFLAG_LOCAL) | 0x08000000;
+  DWORD moveFlags = update.moveFlags;
+
+  m_moveFlags &= MOVEFLAG_IMMOBILIZED | MOVEFLAG_ROOTED | MOVEFLAG_FALL_MASK | MOVEFLAG_SPLINE_MOVER;
+  m_moveFlags ^= moveFlags & ~MOVEFLAG_LOCAL;
+  m_moveFlags |= 0x08000000;
   m_position = update.worldPosition;
   m_anchorPosition = update.worldPosition;
   m_anchorFacing = m_facing = update.worldFacing;

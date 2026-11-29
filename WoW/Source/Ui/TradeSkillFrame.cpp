@@ -1227,10 +1227,11 @@ static int Script_GetTradeSkillSubClasses(lua_State *L) {
       const ItemSubClassRec *rec = g_itemSubClassDB.GetRecordByIndex(j);
       if (rec->m_classID == info->classID && rec->m_subClassID == info->subClassID) {
         LPCSTR name = rec->m_verboseName_lang[CURRENT_LANGUAGE];
-        if (!name || !*name) {
-          name = rec->m_displayName_lang[CURRENT_LANGUAGE];
+        if (name && *name) {
+          lua_pushstring(L, name);
+        } else {
+          lua_pushstring(L, rec->m_displayName_lang[CURRENT_LANGUAGE]);
         }
-        lua_pushstring(L, name);
         break;
       }
     }

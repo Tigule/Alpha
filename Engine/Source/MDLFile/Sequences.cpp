@@ -184,12 +184,12 @@ static UINT IReadGlobalSeqs(Parser &parse, MDLDATA &data) {
 
 static void IWriteSequence(const MDLSEQUENCESSECTION &times, TSGrowableArray<char> &buffer) {
   MDL::WriteLine(buffer, "\t%s \"%s\" {\n", MDL::TokenText(MDLTOK_ANIM), (LPCSTR)times.name);
-  MDL::WriteLine(buffer, "\t\t%s { %u, %u },\n", MDL::TokenText(MDLTOK_INTERVAL), times.time.l, times.time.h);
+  MDL::WriteLine(buffer, "\t\t%s { %u, %u },\n", MDL::TokenText(MDLTOK_INTERVAL), times.time.Low(), times.time.High());
   IWriteSequenceFlags(buffer, times);
   WriteOptionalFloat(MDLTOK_MOVESPEED, "\t\t", times.movespeed, buffer);
   WriteOptionalFloat(MDLTOK_FREQUENCY, "\t\t", times.frequency, buffer);
-  if (times.replay.l && times.replay.h) {
-    MDL::WriteLine(buffer, "\t\t%s { %u, %u },\n", MDL::TokenText(MDLTOK_REPLAY), times.replay.l, times.replay.h);
+  if (times.replay.Low() && times.replay.High()) {
+    MDL::WriteLine(buffer, "\t\t%s { %u, %u },\n", MDL::TokenText(MDLTOK_REPLAY), times.replay.Low(), times.replay.High());
   }
   if (times.blendTime) {
     MDL::WriteLine(buffer, "\t\t%s %u,\n", MDL::TokenText(MDLTOK_BLEND_TIME), times.blendTime);
@@ -302,16 +302,16 @@ BOOL MDL::WriteBinSequences(const MDLDATA &data, CMsgBuffer &buf, CMDLStatus *) 
     buf.AddUint(numSequences);
     for (UINT i = 0; i < numSequences; ++i) {
       buf.AddTcharArray(data.sequences[i].name, 80, 1);
-      buf.AddInt(data.sequences[i].time.l);
-      buf.AddInt(data.sequences[i].time.h);
+      buf.AddInt(data.sequences[i].time.Low());
+      buf.AddInt(data.sequences[i].time.High());
       buf.AddFloat(data.sequences[i].movespeed);
       buf.AddUint(data.sequences[i].flags);
       buf.AddFloat(data.sequences[i].bounds.radius);
       buf.AddFloatArray(&data.sequences[i].bounds.extent.b.x, 3);
       buf.AddFloatArray(&data.sequences[i].bounds.extent.t.x, 3);
       buf.AddFloat(data.sequences[i].frequency);
-      buf.AddInt(data.sequences[i].replay.l);
-      buf.AddInt(data.sequences[i].replay.h);
+      buf.AddInt(data.sequences[i].replay.Low());
+      buf.AddInt(data.sequences[i].replay.High());
       buf.AddUint(data.sequences[i].blendTime);
     }
   }

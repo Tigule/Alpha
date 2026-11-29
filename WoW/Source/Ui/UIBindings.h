@@ -74,10 +74,10 @@ class CGUIBindings {
  private:
   static CGUIBindings *s_bindings;
 
-  int                                           m_numCommands;
-  int                                           m_numHiddenCommands;
-  mutable TSHashTable<KEYBINDING, HASHKEY_STRI> m_bindings;
-  TSHashTable<KEYCOMMAND, HASHKEY_STRI>         m_commands;
+  int                                   m_numCommands;
+  int                                   m_numHiddenCommands;
+  TSHashTable<KEYBINDING, HASHKEY_STRI> m_bindings;
+  TSHashTable<KEYCOMMAND, HASHKEY_STRI> m_commands;
 };
 
 void UIBindingsRegisterScriptFunctions();

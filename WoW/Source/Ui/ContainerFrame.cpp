@@ -522,8 +522,8 @@ static int Script_UseContainerItem(lua_State *L) {
   DWORDLONG container;
   CGBag_C  *bag;
   if (index == -1) {
-    container = player->GetGUID();
     bag = player->CGPlayer_C::GetBag();
+    container = player->GetGUID();
   } else {
     if (index < 0 || index >= 4) {
       return 0;

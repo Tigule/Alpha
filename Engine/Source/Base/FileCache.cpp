@@ -19,7 +19,7 @@ struct PrefetchNode : public TSHashObject<PrefetchNode, HASHKEY_STRI> {
   SOVERLAPPED overlapped;
   int         refCount;
 
-  PrefetchNode() : buffer(NULL), size(0), refCount(0) {
+  PrefetchNode() : buffer(NULL), refCount(0) {
     SFile::CreateOverlapped(&overlapped);
   }
 

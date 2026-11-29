@@ -456,9 +456,9 @@ BOOL ConsoleCommandRegister(LPCSTR command, CONSOLECOMMANDHANDLER handler, CATEG
   }
 
   entry = g_consoleCommandHash.New(command, 0, 0);
-  entry->m_category = category;
   entry->m_handler = handler;
   entry->m_helpText = helpText;
+  entry->m_category = category;
   return TRUE;
 }
 

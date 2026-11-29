@@ -1647,39 +1647,48 @@ bool Spell_C_HandleSpriteClick(CGObject_C *object) {
         s_spellCast.targets |= 2;
         s_spellCast.unitTarget = object->GetGUID();
         s_needTargets &= ~8;
+        if (unit->GetHealth() <= 0) {
+          s_needTargets &= ~0x400;
+        }
+        handled = true;
       } else if ((s_needTargets & 0x100) && player->CanAssist(unit)) {
         s_spellCast.targets |= 2;
         s_spellCast.unitTarget = object->GetGUID();
         s_needTargets &= ~0x100;
+        if (unit->GetHealth() <= 0) {
+          s_needTargets &= ~0x400;
+        }
+        handled = true;
       } else if ((s_needTargets & 0x80) && player->CanAttack(unit)) {
         s_spellCast.targets |= 2;
         s_spellCast.unitTarget = object->GetGUID();
         s_needTargets &= ~0x80;
+        if (unit->GetHealth() <= 0) {
+          s_needTargets &= ~0x400;
+        }
+        handled = true;
       } else if (s_needTargets & 2) {
         s_spellCast.unitTarget = object->GetGUID();
         s_spellCast.targets |= 2;
         s_needTargets &= ~2;
-      } else {
-        return handled;
+        if (unit->GetHealth() <= 0) {
+          s_needTargets &= ~0x400;
+        }
+        handled = true;
       }
-
-      if (unit->GetHealth() <= 0) {
-        s_needTargets &= ~0x400;
-      }
-      handled = true;
     }
   } else if (object->IsA(TYPE_ITEM)) {
     if (oldNeedTargets & 0x4010) {
+      s_spellCast.itemTarget = guid;
       s_spellCast.targets |= 0x10;
       s_needTargets &= ~0x4010;
-      s_spellCast.itemTarget = guid;
       handled = true;
     }
   } else if (object->IsA(TYPE_GAMEOBJECT)) {
     if (oldNeedTargets & 0x4800) {
+      s_spellCast.unitTarget = guid;
       s_spellCast.targets |= 0x800;
       s_needTargets &= ~0x4800;
-      s_spellCast.unitTarget = guid;
       handled = true;
     }
   }
@@ -1689,8 +1698,8 @@ bool Spell_C_HandleSpriteClick(CGObject_C *object) {
       CGObject_C *target = ClntObjMgrObjectPtr(s_spellCast.unitTarget, __FILE__, __LINE__);
       if (target && !RangeCheck(player, target, s_spellCast.spellID)) {
         s_spellCast.unitTarget = 0;
-        s_spellCast.targets = oldTargets;
         s_needTargets = oldNeedTargets;
+        s_spellCast.targets = oldTargets;
         return false;
       }
     }
@@ -1891,7 +1900,7 @@ bool Spell_C_HandleSpriteRay(const CSpriteClickEvent &evt, bool checkRange) {
     return true;
   }
 
-  float distance = (player->CGUnit::GetPosition() - object->GetPosition()).SquaredMag();
+  float distance = player->LinearDistanceSquared(object->GetPosition());
   float minRange;
   float maxRange;
   Spell_C_GetMinMaxRange(s_spellCast.spellID, &minRange, &maxRange);
@@ -1909,7 +1918,7 @@ bool Spell_C_HandleTerrainRay(const CTerrainClickEvent &evt, bool checkRange) {
     return true;
   }
 
-  float distance = (player->CGUnit::GetPosition() - evt.point).SquaredMag();
+  float distance = player->LinearDistanceSquared(evt.point);
   float minRange;
   float maxRange;
   Spell_C_GetMinMaxRange(s_spellCast.spellID, &minRange, &maxRange);

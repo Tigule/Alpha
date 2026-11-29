@@ -14,19 +14,13 @@ inline void CMatrixStack<T>::Mult(const T &value) {
 
 template <class T>
 inline void CMatrixStack<T>::Remove(UINT removeFlags) {
-  T &matrix = Get();
+  T &matrix = *m_stack.Top();
 
   switch (removeFlags & 6) {
     case 6:
-      matrix.a0 = 1.0f;
-      matrix.a1 = 0.0f;
-      matrix.a2 = 0.0f;
-      matrix.b0 = 0.0f;
-      matrix.b1 = 1.0f;
-      matrix.b2 = 0.0f;
-      matrix.c0 = 0.0f;
-      matrix.c1 = 0.0f;
-      matrix.c2 = 1.0f;
+      matrix.Row0AsVec3()->Set(1.0f, 0.0f, 0.0f);
+      matrix.Row1AsVec3()->Set(0.0f, 1.0f, 0.0f);
+      matrix.Row2AsVec3()->Set(0.0f, 0.0f, 1.0f);
       break;
 
     case 4:
@@ -43,9 +37,7 @@ inline void CMatrixStack<T>::Remove(UINT removeFlags) {
   }
 
   if (removeFlags & 1) {
-    matrix.d0 = 0.0f;
-    matrix.d1 = 0.0f;
-    matrix.d2 = 0.0f;
+    matrix.Row3AsVec3()->Set(0.0f, 0.0f, 0.0f);
   }
 }
 

@@ -616,7 +616,7 @@ void SndInterfacePlaySheatheSound(const VirtualItemInfo *info, int sheathing, co
   }
   TSFixedArray<UINT> &sounds = sheathing ? entry->materialSheathSound : entry->materialUnsheathSound;
   if (info->m_material < sounds.Count()) {
-    SndInterfacePlaySound(sounds[info->m_material], NTempest::C3Vector(position.x, position.y, position.z + 2.0f), -1, 1.0f);
+    SndInterfacePlaySound(sounds[info->m_material], position + NTempest::C3Vector(0.0f, 0.0f, 2.0f), -1, 1.0f);
   }
 }
 
@@ -888,11 +888,7 @@ float SOUNDDEFINITION::GetVolume(float volumeScale, bool neverVary) const {
   }
 
   volume *= volumeScale;
-  if (volume > 0.0f) {
-    return min(volume, 1.0f);
-  }
-
-  return 0.0f;
+  return min(max(volume, 0.0f), 1.0f);
 }
 
 void SOUNDDEFINITION::SetFrequencyAndVolume(Sound *sound, float volumeScaler, bool neverVaryVolume) const {

@@ -110,6 +110,10 @@ static inline void SetLayerDisables(CTexLayer *layer, UINT blendMode, UINT flags
   }
 }
 
+static inline EGxVertexBufferFormat GetVertexFormat(UINT coordId) {
+  return coordId == (UINT)-1 ? GxVBF_PN : GxVBF_PNT0;
+}
+
 static void ProcessTexLayers(const MDLMATERIALSECTION &sectionData, CMaterial *unique, CMaterialShared *shared, UINT createFlags, UINT *layerId) {
   UINT numLayers = sectionData.texLayers.Count();
   unique->layers.SetCount(numLayers);
@@ -130,7 +134,7 @@ static void ProcessTexLayers(const MDLMATERIALSECTION &sectionData, CMaterial *u
     uniqueLayer.tmuPass[0].textureId = source.textureId;
     uniqueLayer.tmuPass[0].combiner = GxTexBlend_Mod;
     uniqueLayer.blendMode = sharedLayer.blendMode;
-    uniqueLayer.vertexFormat = source.coordId == (UINT)-1 ? GxVBF_PN : GxVBF_PNT0;
+    uniqueLayer.vertexFormat = GetVertexFormat(source.coordId);
 
     SetLayerDisables(&uniqueLayer, source.blendMode, source.flags);
   }
@@ -260,44 +264,56 @@ static BYTE *LoadGeosetTransformGroups(BYTE *geosetData, UINT loadFlags, CGeoset
       geosetData += 4;
       geosetData += *(UINT *)geosetData * sizeof(UINT) + 4;
     }
-    return geosetData;
+  } else {
+    ASSERT(*((ULONG *) (geosetData)) == 'XDNG');
+    geosetData += 4;
+    UINT count = *(UINT *)geosetData;
+    geosetData += 4;
+    geoShared->boneWeights.Set(count, geosetData);
+    geosetData += geoShared->boneWeights.Count();
+
+    ASSERT(*((ULONG *) (geosetData)) == 'CGTM');
+    geosetData += 4;
+    count = *(UINT *)geosetData;
+    geosetData += 4;
+    geoShared->groupMatrixCounts.SetCount(count);
+    memcpy(geoShared->groupMatrixCounts.Ptr(), geosetData, count * sizeof(UINT));
+    geosetData += geoShared->groupMatrixCounts.Count() * sizeof(UINT);
+
+    ASSERT(*((ULONG *) (geosetData)) == 'STAM');
+    geosetData += 4;
+    count = *(UINT *)geosetData;
+    geosetData += 4;
+    geoShared->matrices.SetCount(count);
+    memcpy(geoShared->matrices.Ptr(), geosetData, count * sizeof(UINT));
+    geosetData += geoShared->matrices.Count() * sizeof(UINT);
+
+    ASSERT(*((ULONG *) (geosetData)) == 'XDIB');
+    geosetData += 4;
+    count = *(UINT *)geosetData;
+    geosetData += 4;
+    geoShared->hwBoneIndices.SetCount(count);
+    memcpy(geoShared->hwBoneIndices.Ptr(), geosetData, count * sizeof(UINT));
+    geosetData += geoShared->hwBoneIndices.Count() * sizeof(UINT);
+
+    ASSERT(*((ULONG *) (geosetData)) == 'TGWB');
+    geosetData += 4;
+    count = *(UINT *)geosetData;
+    geosetData += 4;
+    geoShared->hwBoneWeights.SetCount(count);
+    memcpy(geoShared->hwBoneWeights.Ptr(), geosetData, count * sizeof(UINT));
+    geosetData += geoShared->hwBoneWeights.Count() * sizeof(UINT);
   }
 
-  ASSERT(*((ULONG *) (geosetData)) == 'XDNG');
-  geosetData += 4;
-  UINT numBoneWeights = *(UINT *)geosetData;
-  geosetData += 4;
-  geoShared->boneWeights.Set(numBoneWeights, geosetData);
-  geosetData += numBoneWeights;
-
-  ASSERT(*((ULONG *) (geosetData)) == 'CGTM');
-  geosetData += 4;
-  geoShared->groupMatrixCounts.SetCount(*(UINT *)geosetData);
-  geosetData += 4;
-  memcpy(geoShared->groupMatrixCounts.Ptr(), geosetData, geoShared->groupMatrixCounts.Count() * sizeof(UINT));
-  geosetData += geoShared->groupMatrixCounts.Count() * sizeof(UINT);
-
-  ASSERT(*((ULONG *) (geosetData)) == 'STAM');
-  geosetData += 4;
-  geoShared->matrices.SetCount(*(UINT *)geosetData);
-  geosetData += 4;
-  memcpy(geoShared->matrices.Ptr(), geosetData, geoShared->matrices.Count() * sizeof(UINT));
-  geosetData += geoShared->matrices.Count() * sizeof(UINT);
-
-  ASSERT(*((ULONG *) (geosetData)) == 'XDIB');
-  geosetData += 4;
-  geoShared->hwBoneIndices.SetCount(*(UINT *)geosetData);
-  geosetData += 4;
-  memcpy(geoShared->hwBoneIndices.Ptr(), geosetData, geoShared->hwBoneIndices.Count() * sizeof(UINT));
-  geosetData += geoShared->hwBoneIndices.Count() * sizeof(UINT);
-
-  ASSERT(*((ULONG *) (geosetData)) == 'TGWB');
-  geosetData += 4;
-  geoShared->hwBoneWeights.SetCount(*(UINT *)geosetData);
-  geosetData += 4;
-  memcpy(geoShared->hwBoneWeights.Ptr(), geosetData, geoShared->hwBoneWeights.Count() * sizeof(UINT));
-  geosetData += geoShared->hwBoneWeights.Count() * sizeof(UINT);
   return geosetData;
+}
+
+static inline void SetVertexShader(CGeosetShared *geoShared, UINT numGroups) {
+  if (numGroups > 1) {
+    geoShared->vertexShader = GxVS_Skin;
+  } else {
+    geoShared->vertexShader = GxVS_PassThru;
+  }
 }
 
 static void LoadGeosetData(BYTE *geosetData, UINT bytesLeft, UINT loadFlags, UINT geosetId, CGeosetShared *geoShared) {
@@ -432,9 +448,10 @@ static void CreateGeosetWithNormals(const MDLGEOSETSECTION &geoset, UINT geosetI
   *normalLines.primitives.types.Top() = 1;
   *normalLines.primitives.counts.Top() = numNormals * 2;
 
+  WORD *normPrimVert = &normalLines.primitives.vertices[numPrimVertices];
   for (i = 0; i < numNormals; ++i) {
-    normalLines.primitives.vertices[numPrimVertices + i * 2] = i;
-    normalLines.primitives.vertices[numPrimVertices + i * 2 + 1] = numNormals + i;
+    normPrimVert[i * 2] = i;
+    normPrimVert[i * 2 + 1] = numNormals + i;
   }
 
   NTempest::C3Vector *normVert = &normalLines.vertices[numNormals];
@@ -654,10 +671,12 @@ static UINT LoadAttachment(BYTE *data, UINT loadFlags, LISTPTR(LINKUNIQUE) attac
     link->child = child;
   }
 
-  if (!subStatus.IsEmpty()) {
-    status->Add(subStatus.GetHighestSeverity(), "%s:\n", data);
-    status->Add(subStatus);
+  if (subStatus.IsEmpty()) {
+    return attachmentId;
   }
+
+  status->Add(subStatus.GetHighestSeverity(), "%s:\n", data);
+  status->Add(subStatus);
 
   return attachmentId;
 }
@@ -827,14 +846,17 @@ void MdxReadAttachments(BYTE *data, UINT fileBytes, UINT flags, CModelComplex *m
     return;
   }
 
-  UINT sectionBytes = *(UINT *)data - 8;
-  UINT numAttached = *(UINT *)(data + 4);
-  UINT highestId = *(UINT *)(data + 8);
-  data += 12;
+  UINT sectionBytes = *(UINT *)data;
+  data += 4;
+  UINT numAttached = *(UINT *)data;
+  data += 4;
+  UINT highestId = *(UINT *)data;
+  data += 4;
+  sectionBytes -= 8;
 
   modelptr->m_attached.SetCount(numAttached);
   modelptr->m_attachmentFlags.SetCount(numAttached);
-  memset(modelptr->m_attachmentFlags.Ptr(), 0, modelptr->m_attachmentFlags.Count());
+  modelptr->m_attachmentFlags.Zero();
 
   shared->attachIdToIndex.SetCount(highestId + 1);
   memset(shared->attachIdToIndex.Ptr(), 0xFF, shared->attachIdToIndex.Count() * sizeof(UINT));
@@ -844,9 +866,10 @@ void MdxReadAttachments(BYTE *data, UINT fileBytes, UINT flags, CModelComplex *m
     UINT attachmentId = LoadAttachment(data + 4, flags, &modelptr->m_attached[i], status);
     shared->attachIdToIndex[attachmentId] = i;
 
+    data += bytesThisAttachment;
+
     ASSERT(sectionBytes >= bytesThisAttachment);
     sectionBytes -= bytesThisAttachment;
-    data += bytesThisAttachment;
   }
 
   ASSERT(sectionBytes == 0);

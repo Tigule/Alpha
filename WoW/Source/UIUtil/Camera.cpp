@@ -1443,20 +1443,22 @@ BOOL CGCamera::UpdateCallback(LPCVOID, LPVOID param) {
 
     CGObject_C *target = ClntObjMgrObjectPtr(camera->m_target, __FILE__, __LINE__);
     if (target) {
-      if (camera->m_flags & 7) {
-        camera->CalcThirdPerson(target, timestamp);
-      } else {
+      switch (camera->m_flags & 7) {
+      case 0:
         if (camera->m_distance > 0.027777778f) {
           camera->CalcThirdPerson(target, timestamp);
           if (camera->m_distance > 0.027777778f) {
-            camera->RunShakes();
-            camera->CheckUnderwater();
-            return TRUE;
+            break;
           }
           camera->SetTargetFadeValue(0);
           camera->m_distance = 0.0f;
         }
         camera->CalcFirstPerson(target, timestamp);
+        break;
+
+      default:
+        camera->CalcThirdPerson(target, timestamp);
+        break;
       }
       camera->RunShakes();
       camera->CheckUnderwater();

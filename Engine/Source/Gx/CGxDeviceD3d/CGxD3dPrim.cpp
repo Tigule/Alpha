@@ -364,11 +364,10 @@ void CGxDeviceD3d::BufLock(CGxBuf *b) {
 
   LPVOID        vmember[GxVertexMembers_Last];
   CGxBufCommand cmd;
-  LPVOID        imem = NULL;
-  LPVOID        vmem = NULL;
-
   cmd.vertex.op = GxBufOp_Nop;
   cmd.index.op = GxBufOp_Nop;
+  LPVOID imem = NULL;
+  LPVOID vmem = NULL;
 
   if (buf->m_vertexStatus != CGxBuf::S_VALID) {
     buf->LockVB(vmem);
@@ -421,25 +420,27 @@ void CGxDeviceD3d::BufLock(CGxBuf *b) {
 }
 
 void CGxDeviceD3d::BufRender(const CGxBatch *batches, UINT count) {
-  UINT       minIndex;
-  UINT       numVertices;
-  CGxBufD3d *buf;
-
   CGxDevice::BufRender(batches, count);
   IStateSync();
 
-  buf = (CGxBufD3d *)m_bufLocked;
-  while (count--) {
-    if (batches->m_count) {
-      minIndex = batches->m_minIndex < 0 ? 0 : (UINT)batches->m_minIndex;
-      numVertices = batches->m_maxIndex < 0 ? m_bufLocked->VertexCount() : (batches->m_maxIndex - minIndex);
-      m_d3dDevice->DrawIndexedPrimitive(
-          s_primitiveConversion[batches->m_primType], buf->m_vertexBase, minIndex, numVertices, buf->m_indexBase + batches->m_start,
-          PrimCalcCount(batches->m_primType, batches->m_count)
-      );
+  CGxBufD3d *buf = (CGxBufD3d *)m_bufLocked;
+  for (UINT i = 0; i < count; ++i) {
+    const CGxBatch &batch = batches[i];
+    if (!batch.m_count) {
+      continue;
     }
 
-    ++batches;
+    UINT minIndex = batch.m_minIndex < 0 ? 0 : (UINT)batch.m_minIndex;
+    UINT numVertices;
+    if (batch.m_maxIndex < 0) {
+      numVertices = m_bufLocked->VertexCount();
+    } else {
+      numVertices = batch.m_maxIndex - minIndex;
+    }
+    m_d3dDevice->DrawIndexedPrimitive(
+        s_primitiveConversion[batch.m_primType], buf->m_vertexBase, minIndex, numVertices, buf->m_indexBase + batch.m_start,
+        PrimCalcCount(batch.m_primType, batch.m_count)
+    );
   }
 }
 

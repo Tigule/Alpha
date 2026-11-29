@@ -307,13 +307,14 @@ void CollisionInfoAddBox(const NTempest::C3Vector &boxMin, const NTempest::C3Vec
   }
 
   NTempest::C3Vector        boxVerts[8];
+  NTempest::C3Vector       *vert = boxVerts;
   const NTempest::C3Vector *verts[2] = {&boxMin, &boxMax};
   UINT                      z;
 
   for (z = 0; z < 2; ++z) {
     for (UINT y = 0; y < 2; ++y) {
-      for (UINT x = 0; x < 2; ++x) {
-        boxVerts[z * 4 + y * 2 + x].Set(verts[x]->x, verts[y]->y, verts[z]->z);
+      for (UINT x = 0; x < 2; ++x, ++vert) {
+        vert->Set(verts[x]->x, verts[y]->y, verts[z]->z);
       }
     }
   }

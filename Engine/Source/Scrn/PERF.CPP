@@ -8,6 +8,7 @@
 #include <Gxu/GxuFont.h>
 #include <Os/OsNet.h>
 #include <Os/OsTime.h>
+#include <Os/W32/OsSound.h>
 #include <Os/W32/OSSystem.h>
 #include <Os/W32/Debugging.h>
 #include <Services/TextBlock.h>

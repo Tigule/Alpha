@@ -391,7 +391,7 @@ SPLATDATA *CHUNKDATA::Add(const CWTriData::Batch &batch, const NTempest::CAaBox 
   } else {
     splat->startTime = OsGetAsyncTimeMs();
   }
-  splat->position = (box.b + box.t) * 0.5f;
+  splat->position = box.Center();
   splat->chunk = this;
 
   NTempest::C44Matrix tex0;

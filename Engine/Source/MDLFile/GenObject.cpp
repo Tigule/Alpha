@@ -33,14 +33,14 @@ BOOL ReadObjectPtrs(MDLDATA *data, CMDLStatus *status) {
   for (UINT i = 0; i < numElements; ++i) {
     UINT index = (UINT)data->objects[i] & 0x0FFFFFFF;
     switch ((UINT)data->objects[i] & 0xF0000000) {
-      case 0x10000000:
-        data->objects[i] = &data->helpers[index];
+      case 0x30000000:
+        data->objects[i] = &data->bones[index];
         break;
       case 0x20000000:
         data->objects[i] = &data->lights[index];
         break;
-      case 0x30000000:
-        data->objects[i] = &data->bones[index];
+      case 0x10000000:
+        data->objects[i] = &data->helpers[index];
         break;
       case 0x40000000:
         data->objects[i] = &data->attachments[index];

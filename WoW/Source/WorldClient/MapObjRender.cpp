@@ -219,8 +219,8 @@ void CMapObj::IntRender(NTempest::C44Matrix &mat, TSGrowableArray<UINT> &inGroup
 }
 
 void CMapObj::ExtRender(NTempest::C44Matrix &mat, const NTempest::CRect &rect) {
-  ++gRenderCount;
   bIntRender = 0;
+  ++gRenderCount;
   extViewList.SetCount(0);
   GxXformViewProj(s_mvp);
   GxXform(GxXform_World, s_mw);
@@ -1313,13 +1313,12 @@ void CMapObj::RenderExteriorWater_0(const CMapObjGroup *group, UINT liquid) {
   float               px = group->liquidCorner.x;
   for (int y = 0; y < group->liquidVerts.y; ++y) {
     float py = group->liquidCorner.y;
-    for (x = 0; x < group->liquidVerts.x; ++x, ++vtx, ++liquidVert) {
+    for (x = 0; x < group->liquidVerts.x; ++x, py += SMOLTILE_SIZE, ++vtx, ++liquidVert) {
       vtx->p.Set(px, py, liquidVert->waterVert.height);
       vtx->n = dumbNormal;
       vtx->c = shallowClr;
       vtx->tc[0].x = (float)x;
       vtx->tc[0].y = (float)y;
-      py += SMOLTILE_SIZE;
     }
     px -= SMOLTILE_SIZE;
   }

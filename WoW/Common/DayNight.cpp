@@ -947,8 +947,8 @@ void DNSky::GenSphere(float sphRadius) {
   int                 prevRowIdx = 0;
   for (int phiStep = 0; phiStep < SKY_NUMBANDS; ++phiStep) {
     float phi = PI * m_stripSizes[phiStep];
-    float cosPhi = NTempest::CMath::cos_(phi);
-    float sinPhi = NTempest::CMath::sin_(phi);
+    float cosPhi = cosf(phi);
+    float sinPhi = sinf(phi);
     int   thisRowIdx = newVert - &m_geoVerts[0];
 
     for (int thetaStep = 0; thetaStep < 16; ++thetaStep) {

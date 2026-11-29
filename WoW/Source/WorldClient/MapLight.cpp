@@ -358,34 +358,32 @@ void CMap::LinkLightToMapObjDefs(CMapLight *light) {
   ASSERT(light);
 
   NTempest::CAaBox   tBox;
-  NTempest::C3Vector lCen = (light->aaBox.b + light->aaBox.t) * 0.5f;
+  NTempest::C3Vector lCen = light->aaBox.Center();
   NTempest::CAaBox   lBox = light->aaBox;
-  NTempest::C3Vector tCen(-lCen.x, -lCen.y, -lCen.z);
-  lBox.b += tCen;
-  lBox.t += tCen;
-
+  lBox.Offset(-lCen);
   ITERATELIST(CMapObjDef, mapObjDefHash, mapObjDef) {
-    if (mapObjDef->aaBox.b <= light->aaBox.t && mapObjDef->aaBox.t >= light->aaBox.b) {
-      tCen = lCen * mapObjDef->invMat;
-      NTempest::C33Matrix tMat(
-          mapObjDef->invMat.a0, mapObjDef->invMat.a1, mapObjDef->invMat.a2, mapObjDef->invMat.b0, mapObjDef->invMat.b1, mapObjDef->invMat.b2,
-          mapObjDef->invMat.c0, mapObjDef->invMat.c1, mapObjDef->invMat.c2
-      );
-      CWorldMath::TransformAABox(tMat, lBox, tBox);
-      tBox.b += tCen;
-      tBox.t += tCen;
+    if (!light->aaBox.Intersects(mapObjDef->aaBox)) {
+      continue;
+    }
+    NTempest::C3Vector tCen = lCen * mapObjDef->invMat;
+    const NTempest::C33Matrix &tMat = mapObjDef->invMat;
+    CWorldMath::TransformAABox(tMat, lBox, tBox);
+    tBox.Offset(tCen);
 
-      CMapObj *mapObj = mapObjDef->mapObj;
-      if (mapObj && mapObj->TestBounds(tBox)) {
-        ITERATELIST(CMapBaseObjLink, mapObjDef->groupLinkList, link) {
-          CMapObjDefGroup *group = (CMapObjDefGroup *)link->owner;
-          if (!(group->flags & CMapBaseObj::Flag_InteriorLit) && mapObj->TestGroupBounds(tBox, group->groupNum)) {
-            CMapBaseObjLink *lightLink = AllocBaseObjLink(light);
-            lightLink->ref = group;
-            group->lightLinkList.LinkNode(lightLink, LIST_TAIL, 0);
-            group->UpdateLights();
-          }
-        }
+    CMapObj *mapObj = mapObjDef->mapObj;
+    if (!mapObj) {
+      continue;
+    }
+    if (!mapObj->TestBounds(tBox)) {
+      continue;
+    }
+    ITERATELIST(CMapBaseObjLink, mapObjDef->groupLinkList, link) {
+      CMapObjDefGroup *group = (CMapObjDefGroup *)link->owner;
+      if (!(group->flags & CMapBaseObj::Flag_InteriorLit) && mapObj->TestGroupBounds(tBox, group->groupNum)) {
+        CMapBaseObjLink *lightLink = AllocBaseObjLink(light);
+        lightLink->ref = group;
+        group->lightLinkList.LinkNode(lightLink, LIST_TAIL, 0);
+        group->UpdateLights();
       }
     }
   }

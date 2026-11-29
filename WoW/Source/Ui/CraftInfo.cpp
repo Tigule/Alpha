@@ -238,7 +238,7 @@ static int __cdecl QSortPetSkills(LPCVOID a, LPCVOID b) {
   UINT       skillLineRank1 = 0;
   UINT       skillLineRank2 = 0;
   for (UINT i = 0; i < CGCraftInfo::m_numSkillLines; ++i) {
-    CraftSkillLineInfo *info = CGCraftInfo::m_skillLines[i];
+    CraftSkillLineInfo *info = CGCraftInfo::GetSkillLine(i);
     if (info->skillLine == info1->skillLine && info1->spellID >= 0) {
       skillLineRank1 = i;
       enabled1 = !info->collapsed;

@@ -591,19 +591,27 @@ void CMapChunk::SyncLoad(SMChunk *&mChunk, SMLayer *&mLayer, BYTE *&shadowTex, B
   SFile::SetFilePointer(CMap::wdtFile, fileOffset, 0, FILE_BEGIN);
   SFile::Read(CMap::wdtFile, s_syncLoadBuffer.Ptr(), fileSize, 0, 0, 0);
 
-  SIffChunk *iffChunk = (SIffChunk *)s_syncLoadBuffer.Ptr();
+  BYTE      *data = s_syncLoadBuffer.Ptr();
+  SIffChunk *iffChunk = (SIffChunk *)data;
   FATALASSERT(iffChunk->token=='MCNK');
-  mChunk = (SMChunk *)(iffChunk + 1);
+  data += sizeof(SIffChunk);
+  mChunk = (SMChunk *)data;
+  data += sizeof(SMChunk);
+  data += sizeof(float) * 145;
+  data += sizeof(SMNormal);
 
-  float    *mHeights = (float *)(mChunk + 1);
-  SMNormal *mNormals = (SMNormal *)(mHeights + 145);
-  iffChunk = (SIffChunk *)(mNormals + 1);
+  iffChunk = (SIffChunk *)data;
   FATALASSERT(iffChunk->token=='MCLY');
-  mLayer = (SMLayer *)(iffChunk + 1);
+  data += sizeof(SIffChunk);
+  mLayer = (SMLayer *)data;
+  data += iffChunk->size;
 
-  iffChunk = (SIffChunk *)((BYTE *)mLayer + iffChunk->size);
-  shadowTex = (BYTE *)(iffChunk + 1) + iffChunk->size;
-  alphaTex = shadowTex + mChunk->sizeShadow;
+  iffChunk = (SIffChunk *)data;
+  data += sizeof(SIffChunk);
+  data += iffChunk->size;
+  shadowTex = data;
+  data += mChunk->sizeShadow;
+  alphaTex = data;
 }
 
 void CMapChunk::Create(BYTE *data) {

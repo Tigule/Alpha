@@ -92,34 +92,30 @@ CModelComplex::~CModelComplex() {
   UINT numElements;
 
   numElements = m_attached.Count();
-  for (i = 0; i < numElements; ++i) {
+  for (i = 0; i < numElements; ++i)
     m_attached[i].Clear();
-  }
 
   numElements = m_materials.Count();
-  for (i = 0; i < numElements; ++i) {
+  for (i = 0; i < numElements; ++i)
     HandleClose(m_materials[i]);
-  }
+
   numElements = m_cameras.Count();
-  for (i = 0; i < numElements; ++i) {
+  for (i = 0; i < numElements; ++i)
     HandleClose(m_cameras[i]);
-  }
+
   numElements = m_emitters2.Count();
-  for (i = 0; i < numElements; ++i) {
-    if (m_emitters2[i]) {
+  for (i = 0; i < numElements; ++i)
+    if (m_emitters2[i])
       ParticleSystemManager::GetInstance()->DeleteEmitter2(m_emitters2[i]);
-    }
-  }
+
   numElements = m_ribbons.Count();
-  for (i = 0; i < numElements; ++i) {
-    if (m_ribbons[i]) {
+  for (i = 0; i < numElements; ++i)
+    if (m_ribbons[i])
       RibbonManager::GetInstance()->DeleteEmitter(m_ribbons[i]);
-    }
-  }
+
   numElements = m_lights.Count();
-  for (i = 0; i < numElements; ++i) {
+  for (i = 0; i < numElements; ++i)
     GxuLightDestroy(m_lights[i]);
-  }
 }
 
 CModelSimple::~CModelSimple() {
@@ -444,14 +440,13 @@ static UINT ComplexModelReplaceTexture(CModelComplex *unique, UINT replaceableId
   numReplaced += UpdateRibbonMaterial(unique, replaceableId, texture);
   UpdateParticleEmitters(unique, replaceableId, texture);
 
-  if (doLinkedModels) {
-    UINT numAttached = unique->m_attached.Count();
-    for (UINT index = 0; index < numAttached; ++index) {
-      ITERATELIST(LINKUNIQUE, unique->m_attached[index], link) {
-        numReplaced += ModelReplaceTexture(link->child, replaceableId, texture, 1);
-      }
-    }
-  }
+  if (!doLinkedModels)
+    return numReplaced;
+
+  UINT numAttached = unique->m_attached.Count();
+  for (UINT index = 0; index < numAttached; ++index)
+    ITERATELIST(LINKUNIQUE, unique->m_attached[index], link)
+      numReplaced += ModelReplaceTexture(link->child, replaceableId, texture, 1);
 
   return numReplaced;
 }
@@ -487,9 +482,8 @@ UINT ModelGetMatrixCount(HMODEL model) {
 
 static inline BOOL LinkIdToIndex(CModelShared *dataptr, UINT &index) {
   ASSERT(dataptr);
-  if (index >= dataptr->attachIdToIndex.Count()) {
+  if (index >= dataptr->attachIdToIndex.Count())
     return FALSE;
-  }
 
   index = dataptr->attachIdToIndex[index];
   return index != (UINT)-1;

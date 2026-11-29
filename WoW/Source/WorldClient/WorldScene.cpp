@@ -592,8 +592,10 @@ void CWorldScene::FrustumSet(const NTempest::CRect &sRect) {
   };
 
   NTempest::C3Vector newCorners[8];
+  NTempest::C3Vector td;
+
   for (UINT i = 0; i < 8; i += 4) {
-    NTempest::C3Vector td = camFrustumCorners[i + FRUST_TR] - camFrustumCorners[i + FRUST_TL];
+    td = camFrustumCorners[i + FRUST_TR] - camFrustumCorners[i + FRUST_TL];
     NTempest::C3Vector tl = camFrustumCorners[i + FRUST_TL] + td * sRect.l;
     NTempest::C3Vector tr = camFrustumCorners[i + FRUST_TL] + td * sRect.r;
 
@@ -626,9 +628,10 @@ void CWorldScene::FrustumSet(const NTempest::C3Vector corners[], const NTempest:
   };
 
   NTempest::C3Vector newCorners[8];
+  NTempest::C3Vector td;
 
   for (UINT i = 0; i < 8; i += 4) {
-    NTempest::C3Vector td = corners[i + FRUST_TR] - corners[i + FRUST_TL];
+    td = corners[i + FRUST_TR] - corners[i + FRUST_TL];
     NTempest::C3Vector tl = corners[i + FRUST_TL] + td * sRect.l;
     NTempest::C3Vector tr = corners[i + FRUST_TL] + td * sRect.r;
     NTempest::C3Vector bd = corners[i + FRUST_BR] - corners[i + FRUST_BL];
@@ -1129,6 +1132,7 @@ void CWorldScene::CullMapObjDefs(CSortEntry *sortEntry, const NTempest::CRect &s
     FATALASSERT(mapObj);
 
     NTempest::C33Matrix basis = mapObjDef->mat;
+    NTempest::C3Vector  translation = *mapObjDef->mat.Row3AsVec3();
 
     if (FrustumCull(mapObjDef->aaBox)) {
       continue;
@@ -1193,7 +1197,7 @@ void CWorldScene::CullMapObjDefGroup(const UINT groupNum, LPCVOID userParam, con
     mapObjDefGroup->frustumList.LinkNode(frustum, LIST_TAIL, 0);
   } else {
     sortTable.visMapObjDefGroupList.LinkNode(mapObjDefGroup, LIST_TAIL, 0);
-    mapObjDefGroup->ambient = mapObjDef->ambient;
+    mapObjDefGroup->camDist = mapObjDef->camDist;
     mapObjDefGroup->rDrawSharedLiquidToggle = rDrawSharedLiquidToggle;
     FATALASSERT(mapObjDefGroup->frustumList.Head() == 0);
     CWFrustum *frustum = AllocFrustum();
@@ -1208,16 +1212,21 @@ void CWorldScene::CullMapObjDefGroup(const UINT groupNum, LPCVOID userParam, con
   {
     ITERATELIST(CMapBaseObjLink, mapObjDefGroup->entityLinkList, entityLink) {
       CMapEntity *entity = (CMapEntity *)entityLink->owner;
-      if (entity->flagVisible != 1) {
-        entity->camDist = camPlaneXY.DistSigned(entity->aaSphere.c) - entity->aaSphere.r;
-        if (entity->camDist <= CWorld::unitDrawDist) {
-          if (!FrustumCull(entity->aaSphere.c, entity->aaSphere.r)) {
-            entity->flagVisible = 1;
-            entity->sceneLink.Unlink();
-            sortTable.visEntityList.LinkNode(entity, LIST_TAIL, 0);
-          }
-        }
+      if (entity->flagVisible == 1) {
+        continue;
       }
+
+      entity->camDist = camPlaneXY.DistSigned(entity->aaSphere.c) - entity->aaSphere.r;
+      if (entity->camDist > CWorld::unitDrawDist) {
+        continue;
+      }
+      if (FrustumCull(entity->aaSphere.c, entity->aaSphere.r)) {
+        continue;
+      }
+
+      entity->flagVisible = 1;
+      entity->sceneLink.Unlink();
+      sortTable.visEntityList.LinkNode(entity, LIST_TAIL, 0);
     }
   }
 }
@@ -1421,15 +1430,15 @@ WorldCullStatus CWFrustum::Cull(const NTempest::CAaBox &aabox) const {
 WorldCullStatus CWFrustum::Cull(const NTempest::CAaBox &box, NTempest::C33Matrix &basis, NTempest::C3Vector &pos) {
   NTempest::C33Matrix m = basis.Transpose();
   const float *corner[2] = {&box.t.x, &box.b.x};
+  NTempest::C3Vector lv;
   for (int p = 0; p < 6; ++p) {
-    NTempest::C3Vector wv = planes[p].n * m;
-    wv = NTempest::C3Vector(
-             corner[(DWORD)NTempest::CMath::realasint32_(wv.x) >> 31][0],
-             corner[(DWORD)NTempest::CMath::realasint32_(wv.y) >> 31][1],
-             corner[(DWORD)NTempest::CMath::realasint32_(wv.z) >> 31][2]
-         ) * basis +
-         pos;
-    if (planes[p].DistSigned(wv) < -0.019444443f) {
+    NTempest::C3Vector nv = planes[p].n * m;
+    lv = NTempest::C3Vector(
+        corner[*(const DWORD *)&nv.x >> 31][0], corner[*(const DWORD *)&nv.y >> 31][1], corner[*(const DWORD *)&nv.z >> 31][2]
+    );
+    NTempest::C3Vector wv = lv * basis + pos;
+    float              dist = planes[p].DistSigned(wv);
+    if (dist < -0.019444443f) {
       return WorldCull_outside;
     }
   }

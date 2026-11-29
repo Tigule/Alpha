@@ -114,6 +114,13 @@ static int CSimpleModel_SetCamera(lua_State *L) {
   return 0;
 }
 
+inline void FrameScript_GetColorRGB(lua_State *L, int index, NTempest::CImVector &color) {
+  float red = lua_tonumber(L, index++);
+  float green = lua_tonumber(L, index++);
+  float blue = lua_tonumber(L, index++);
+  color.Set(1.0f, red, green, blue);
+}
+
 static int CSimpleModel_SetLight(lua_State *L) {
   CSimpleModel *model = (CSimpleModel *)FrameScript_GetObjectThis(L);
 
@@ -128,23 +135,22 @@ static int CSimpleModel_SetLight(lua_State *L) {
       light.m_isOmni = (int)lua_tonumber(L, 3) != 0;
       light.m_dir.Set(lua_tonumber(L, 4), lua_tonumber(L, 5), lua_tonumber(L, 6));
 
-      int index = 8;
-      light.m_ambIntensity = lua_tonumber(L, 7);
-      if (!NTempest::CMath::fequal_(light.m_ambIntensity, 0.0f) && lua_isnumber(L, index) && lua_isnumber(L, index + 1) && lua_isnumber(L, index + 2)) {
-        float red = lua_tonumber(L, index);
-        float green = lua_tonumber(L, index + 1);
-        float blue = lua_tonumber(L, index + 2);
-        light.m_ambColor.Set(1.0f, red, green, blue);
-        index += 3;
+      int index = 7;
+
+      light.m_ambIntensity = lua_tonumber(L, index++);
+      if (!NTempest::CMath::fequal_(light.m_ambIntensity, 0.0f)) {
+        if (lua_isnumber(L, index) && lua_isnumber(L, index + 1) && lua_isnumber(L, index + 2)) {
+          FrameScript_GetColorRGB(L, index, light.m_ambColor);
+          index += 3;
+        }
       }
 
       if (lua_isnumber(L, index)) {
         light.m_dirIntensity = lua_tonumber(L, index++);
-        if (!NTempest::CMath::fequal_(light.m_dirIntensity, 0.0f) && lua_isnumber(L, index) && lua_isnumber(L, index + 1) && lua_isnumber(L, index + 2)) {
-          float red = lua_tonumber(L, index);
-          float green = lua_tonumber(L, index + 1);
-          float blue = lua_tonumber(L, index + 2);
-          light.m_dirColor.Set(1.0f, red, green, blue);
+        if (!NTempest::CMath::fequal_(light.m_dirIntensity, 0.0f)) {
+          if (lua_isnumber(L, index) && lua_isnumber(L, index + 1) && lua_isnumber(L, index + 2)) {
+            FrameScript_GetColorRGB(L, index, light.m_dirColor);
+          }
         }
 
         model->SetLight(light);
@@ -203,16 +209,8 @@ static int CSimpleModel_ReplaceIconTexture(lua_State *L) {
 static int CSimpleModel_SetFogColor(lua_State *L) {
   CSimpleModel *object = (CSimpleModel *)FrameScript_GetObjectThis(L);
 
-  float red = lua_tonumber(L, 2);
-  float green = lua_tonumber(L, 3);
-  float blue = lua_tonumber(L, 4);
-  float alpha = 1.0f;
-  if (lua_isnumber(L, 5)) {
-    alpha = lua_tonumber(L, 5);
-  }
-
   NTempest::CImVector color;
-  color.Set(alpha, red, green, blue);
+  FrameScript_GetColor(L, 2, color);
   object->SetFogColor(color);
   object->SetFog(1);
   return 0;

@@ -1227,8 +1227,8 @@ int APIENTRY SFile::List(SArchive *archive, int (*cb)(LPCSTR filename, LPVOID pa
               if ((!extension || SStrCmpI(extension, ".md5", INT_MAX)) && !cb((LPCSTR)line, param)) {
                 break;
               }
+              output = line;
             }
-            output = line;
           } else if (output < line + sizeof(line) - 1) {
             *output++ = *cursor;
           }

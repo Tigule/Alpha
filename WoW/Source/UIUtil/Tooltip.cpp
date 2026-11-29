@@ -3098,14 +3098,7 @@ static int CGTooltip_SetText(lua_State *L) {
     LPCSTR              tooltipText = lua_tostring(L, 2);
     NTempest::CImVector tooltipColor = s_defaultColor;
     if (lua_isnumber(L, 3)) {
-      float r = (float)lua_tonumber(L, 3);
-      float g = (float)lua_tonumber(L, 4);
-      float b = (float)lua_tonumber(L, 5);
-      float a = 1.0f;
-      if (lua_isnumber(L, 6)) {
-        a = (float)lua_tonumber(L, 6);
-      }
-      tooltipColor.Set(a, r, g, b);
+      FrameScript_GetColor(L, 3, tooltipColor);
     }
     tooltip->ClearLines();
     tooltip->AddLine(tooltipText, tooltipColor, 0);

@@ -224,22 +224,21 @@ static void IWriteGroundTrack(TSGrowableArray<char> &buffer, GROUND_TRACK ground
 }
 
 BOOL MDL::WriteModelGlobals(const MDLDATA &data, TSGrowableArray<char> &buffer, CMDLStatus *) {
-  const MDLMODELSECTION &model = data.model;
-  if (SStrLen(model.name) || data.helpers.Count() || data.lights.Count() || data.bones.Count() || data.geosets.Count() ||
-      data.attachments.Count() || data.particleEmitters.Count() || data.events.Count() || data.ribbonEmitters.Count() ||
-      data.particleEmitters2.Count() || data.sequences.Count() || model.bounds.radius != 0.0f || model.bounds.extent.b.x != 0.0f ||
-      model.bounds.extent.b.y != 0.0f || model.bounds.extent.b.z != 0.0f || model.bounds.extent.t.x != 0.0f || model.bounds.extent.t.y != 0.0f ||
-      model.bounds.extent.t.z != 0.0f || model.flags)
+  if (SStrLen(data.model.name) || data.helpers.Count() || data.lights.Count() || data.bones.Count() || data.geosets.Count() ||
+      data.attachments.Count() || data.particleEmitters.Count() || data.particleEmitters2.Count() || data.ribbonEmitters.Count() ||
+      data.events.Count() || data.model.bounds.radius != 0.0f || data.model.bounds.extent.b.x != 0.0f ||
+      data.model.bounds.extent.b.y != 0.0f || data.model.bounds.extent.b.z != 0.0f || data.model.bounds.extent.t.x != 0.0f ||
+      data.model.bounds.extent.t.y != 0.0f || data.model.bounds.extent.t.z != 0.0f || data.sequences.Count() || data.model.flags)
   {
-    MDL::WriteLine(buffer, "%s \"%s\" {\n", MDL::TokenText(MDLTOK_MODEL), (LPCSTR)model.name);
+    MDL::WriteLine(buffer, "%s \"%s\" {\n", MDL::TokenText(MDLTOK_MODEL), (LPCSTR)data.model.name);
     IWriteModelObjectCounts(data, buffer);
-    WriteBounds(model.bounds, "\t", buffer);
-    if (SStrLen(model.animationFile)) {
-      MDL::WriteLine(buffer, "\t%s \"%s\",\n", MDL::TokenText(MDLTOK_ANIMATIONFILE), (LPCSTR)model.animationFile);
+    WriteBounds(data.model.bounds, "\t", buffer);
+    if (SStrLen(data.model.animationFile) > 0) {
+      MDL::WriteLine(buffer, "\t%s \"%s\",\n", MDL::TokenText(MDLTOK_ANIMATIONFILE), (LPCSTR)data.model.animationFile);
     }
-    if (data.sequences.Count()) {
-      IWriteGroundTrack(buffer, (GROUND_TRACK)(model.flags & GROUND_TRACK_MASK));
-      if (model.flags & 4) {
+    if (data.sequences.Count() > 0) {
+      IWriteGroundTrack(buffer, (GROUND_TRACK)(data.model.flags & GROUND_TRACK_MASK));
+      if (data.model.flags & 4) {
         MDL::WriteLine(buffer, "\t%s,\n", MDL::TokenText(MDLTOK_ALWAYS_ANIMATE));
       }
     }

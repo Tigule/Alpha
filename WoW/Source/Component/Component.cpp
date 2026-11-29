@@ -33,11 +33,12 @@ int GetObjComponentInfo(
   AddSubcomponentPrefixes(subComponents, numSubComponents, inventoryType);
 
   int added = 0;
-  for (int componentIndex = 0; componentIndex < numSubComponents; ++componentIndex) {
-    HMODEL model = ObjComponentBuildSubComponent(&subComponents[componentIndex], g_itemDisplayInfoDB.GetRecord(displayID));
+  SUBCOMPONENTDESC *desc = subComponents;
+  for (int componentIndex = 0; componentIndex < numSubComponents; ++componentIndex, ++desc) {
+    HMODEL model = ObjComponentBuildSubComponent(desc, g_itemDisplayInfoDB.GetRecord(displayID));
     if (model) {
       models[added] = model;
-      attachmentPoints[added] = subComponents[componentIndex].connectionPointIndex;
+      attachmentPoints[added] = desc->connectionPointIndex;
       ++added;
     }
   }

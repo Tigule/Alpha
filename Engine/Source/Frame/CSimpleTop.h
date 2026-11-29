@@ -464,4 +464,17 @@ inline LPCSTR KeyToString(KEY key) {
   return keyName;
 }
 
+inline void FrameScript_GetColor(lua_State *L, int index, NTempest::CImVector &color) {
+  float red = lua_tonumber(L, index++);
+  float green = lua_tonumber(L, index++);
+  float blue = lua_tonumber(L, index++);
+  float alpha = 1.0f;
+
+  if (lua_isnumber(L, index)) {
+    alpha = lua_tonumber(L, index);
+  }
+
+  color.Set(alpha, red, green, blue);
+}
+
 #endif

@@ -170,8 +170,8 @@ void CGChat::InitializeGame() {
 void CGChat::ShutdownGame() {
   if (s_logHandle) {
     SLogClose(s_logHandle);
-    s_logHandle = NULL;
   }
+  s_logHandle = NULL;
   s_wordList.Clear();
   s_pendingChat.Clear();
   s_channels.SetCount(0);
@@ -298,9 +298,9 @@ void CGChat::AddTextEmoteMessage(const DWORDLONG &senderGUID, int textEmoteID, L
     return;
   }
 
+  int index = 0;
   int senderName = 1;
   int targetName = 1;
-  int index = 0;
   if (senderGUID == ClntObjMgrGetActivePlayer()) {
     index = 2;
     senderName = 0;
@@ -323,23 +323,19 @@ void CGChat::AddTextEmoteMessage(const DWORDLONG &senderGUID, int textEmoteID, L
   if (!data || !*data->m_text_lang[CURRENT_LANGUAGE]) {
     data = g_emotesTextDataDB.GetRecord(rec->m_emoteText[index]);
   }
-  if (!data || !*data->m_text_lang[CURRENT_LANGUAGE]) {
-    return;
-  }
-
-  char buffer[256];
-  if (senderName) {
-    if (targetName) {
+  if (data && *data->m_text_lang[CURRENT_LANGUAGE]) {
+    char buffer[256];
+    if (senderName && targetName) {
       SStrPrintf(buffer, sizeof(buffer), data->m_text_lang[CURRENT_LANGUAGE], nc->m_name, target);
-    } else {
+    } else if (senderName) {
       SStrPrintf(buffer, sizeof(buffer), data->m_text_lang[CURRENT_LANGUAGE], nc->m_name);
+    } else if (targetName) {
+      SStrPrintf(buffer, sizeof(buffer), data->m_text_lang[CURRENT_LANGUAGE], target);
+    } else {
+      SStrPrintf(buffer, sizeof(buffer), data->m_text_lang[CURRENT_LANGUAGE]);
     }
-  } else if (targetName) {
-    SStrPrintf(buffer, sizeof(buffer), data->m_text_lang[CURRENT_LANGUAGE], target);
-  } else {
-    SStrPrintf(buffer, sizeof(buffer), data->m_text_lang[CURRENT_LANGUAGE]);
+    SendChatEvent(buffer, SLASH_CMD_TEXT_EMOTE, nc->m_name, 0, 0, 0, 0);
   }
-  SendChatEvent(buffer, SLASH_CMD_TEXT_EMOTE, nc->m_name, 0, 0, 0, 0);
 }
 
 static void CopyWordCase(char *buffer, LPCSTR token, LPCSTR word, UINT maxlen) {
@@ -860,20 +856,21 @@ void CGChat::NameQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool g
 void CGChat::TextEmoteNameQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
   SAFEITERATELIST(PENDINGTEXTEMOTE, s_pendingTextEmote, node)
   {
-    if (node->waitingForUI) {
+    if (node->waitingForUI || node->sender != guid) {
       continue;
     }
-    if (node->sender != guid) {
-      continue;
-    }
-    if (g_nameDBCache.GetRecord(node->sender, 0, 0, 0)) {
+
+    const NameCache *nc = g_nameDBCache.GetRecord(node->sender, 0, 0, 0);
+    if (nc) {
       if (m_paused) {
         node->waitingForUI = 1;
-        continue;
+      } else {
+        AddTextEmoteMessage(node->sender, node->textEmoteID, node->target);
+        s_pendingTextEmote.DeleteNode(node);
       }
-      AddTextEmoteMessage(node->sender, node->textEmoteID, node->target);
+    } else {
+      s_pendingTextEmote.DeleteNode(node);
     }
-    s_pendingTextEmote.DeleteNode(node);
   }
 }
 
@@ -1259,30 +1256,25 @@ static int Script_GetDefaultLanguage(lua_State *L) {
 
 static int Script_DoEmote(lua_State *L) {
   if (lua_isstring(L, 1)) {
-    LPCSTR               name = lua_tostring(L, 1);
-    const EmotesTextRec *rec = NULL;
+    LPCSTR name = lua_tostring(L, 1);
     for (int i = g_emotesTextDB.GetNumRecords(); i;) {
-      const EmotesTextRec *candidate = g_emotesTextDB.GetRecordByIndex(--i);
-      if (!SStrCmpI(name, candidate->m_name, 0x7FFFFFFF)) {
-        rec = candidate;
+      const EmotesTextRec *rec = g_emotesTextDB.GetRecordByIndex(--i);
+      if (!SStrCmpI(name, rec->m_name, 0x7FFFFFFF)) {
+        DWORDLONG target = CGGameUI::GetLockedTarget();
+        LPCSTR    targetName = lua_tostring(L, 2);
+        if (targetName && *targetName) {
+          target = CGGameUI::ClosestObjectMatch(targetName, TYPE_PLAYER);
+        }
+        CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
+        if (player) {
+          player->SendTextEmote(rec, target);
+        }
         break;
       }
     }
-    if (!rec) {
-      return 0;
-    }
-    DWORDLONG target = CGGameUI::GetLockedTarget();
-    LPCSTR    targetName = lua_tostring(L, 2);
-    if (targetName && *targetName) {
-      target = CGGameUI::ClosestObjectMatch(targetName, TYPE_PLAYER);
-    }
-    CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-    if (player) {
-      player->SendTextEmote(rec, target);
-    }
-    return 0;
+  } else {
+    luaL_error(L, "Usage: DoEmote(\"emote\"[, \"target\"])");
   }
-  luaL_error(L, "Usage: DoEmote(\"emote\"[, \"target\"])");
   return 0;
 }
 

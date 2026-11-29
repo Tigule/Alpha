@@ -140,6 +140,7 @@ void CSimpleStatusBar::OnLayerUpdate(float elapsedSec) {
 
   if (m_changed && m_barTexture && m_rangeSet && m_valueSet) {
     NTempest::CRect texRect;
+    texRect.l = 0.0f;
     texRect.r = GetAnimValue();
     texRect.t = 0.0f;
     texRect.b = 1.0f;

@@ -227,19 +227,18 @@ BOOL SRWLock::IWaitAndCheckForDeadlock(LPVOID hevent) {
 }
 
 long SRWLock::IAllocEvent(DWORD evtype) {
-  long *freeptr;
-  long  event;
+  long event;
 
   if (SInterlockedDecrement(&s_freeCount[evtype]) < 0) {
     FATALERROR(("IAllocEvent: too many %s event allocs", !evtype ? "SUAREVTYPE" : "SUMREVTYPE"));
   }
 
-  freeptr = &s_free[evtype][SInterlockedIncrement(&s_freeHead[evtype]) & (SRW_EVENT_SLOT_COUNT - 1)];
-  event = SInterlockedExchange(freeptr, 0);
+  DWORD index = SInterlockedIncrement(&s_freeHead[evtype]) & (SRW_EVENT_SLOT_COUNT - 1);
+  event = SInterlockedExchange(&s_free[evtype][index], 0);
   while (!event) {
     DWORD spin = s_spinCount;
     do {
-      event = SInterlockedExchange(freeptr, 0);
+      event = SInterlockedExchange(&s_free[evtype][index], 0);
       if (event) {
         return event;
       }
@@ -252,8 +251,7 @@ long SRWLock::IAllocEvent(DWORD evtype) {
 }
 
 void SRWLock::IFreeEvent(DWORD evtype, long event, int forcereset) {
-  long *freeptr;
-  long  oldevent;
+  long oldevent;
 
   if (SInterlockedIncrement(&s_freeCount[evtype]) > SRW_EVENT_COUNT) {
     FATALERROR(("IFreeEvent: too many %s event frees", !evtype ? "SUAREVTYPE" : "SUMREVTYPE"));
@@ -263,12 +261,12 @@ void SRWLock::IFreeEvent(DWORD evtype, long event, int forcereset) {
     ResetEvent(s_handle[evtype][((DWORD)event >> 21) - 1]);
   }
 
-  freeptr = &s_free[evtype][SInterlockedIncrement(&s_freeTail[evtype]) & (SRW_EVENT_SLOT_COUNT - 1)];
-  oldevent = SInterlockedExchange(freeptr, event & SRW_EVENT_VALUE_MASK);
+  DWORD index = SInterlockedIncrement(&s_freeTail[evtype]) & (SRW_EVENT_SLOT_COUNT - 1);
+  oldevent = SInterlockedExchange(&s_free[evtype][index], event & SRW_EVENT_VALUE_MASK);
   while (oldevent) {
     DWORD spin = s_spinCount;
     do {
-      oldevent = SInterlockedExchange(freeptr, oldevent);
+      oldevent = SInterlockedExchange(&s_free[evtype][index], oldevent);
       if (!oldevent) {
         return;
       }

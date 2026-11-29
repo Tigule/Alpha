@@ -295,9 +295,11 @@ static int GetSeqSyncTime(CAnim *unique, CAnimData *shared, UINT currSeq, UINT p
     return 0;
   }
 
-  return NTempest::CMath::fint_n((float)(unique->seq[prevSeq].elapsed - seqShared->time.Low()) /
-                       seqShared->time.Magnitude() *
-                       currSharedSeq->time.Magnitude());
+  int   prevElapsed = unique->seq[prevSeq].elapsed - seqShared->time.Low();
+  float prevRatio = (float)prevElapsed / seqShared->time.Magnitude();
+
+  int currDuration = currSharedSeq->time.Magnitude();
+  return NTempest::CMath::fint_n(prevRatio * currDuration);
 }
 
 void SetObjectSequencesReset(CAnim *unique, CAnimData *shared, UINT sequence, UINT blendTime, int resetTime) {
@@ -555,12 +557,13 @@ static int PickRandomSequence(const CVariations &selection, const CArray<CAnimSe
 static void SetSplitBodySequence(CAnim *unique, CAnimData *shared, UINT sequence, UINT objectId, UINT flags) {
   if (!(flags & 2)) {
     CAnimObjStatus *status = unique->status[objectId];
+    UINT            currSeq = status->base.currSeq;
     int             timeOffset = 0;
     if (status->base.flags & 8) {
-      timeOffset = GetSeqSyncTime(unique, shared, sequence, status->base.currSeq);
+      timeOffset = GetSeqSyncTime(unique, shared, sequence, currSeq);
     }
 
-    unique->seq[sequence].elapsed = timeOffset + shared->seq[sequence].time.l;
+    unique->seq[sequence].elapsed = shared->seq[sequence].time.Low() + timeOffset;
     unique->seq[sequence].seqFinished = 0;
   }
 
@@ -570,7 +573,8 @@ static void SetSplitBodySequence(CAnim *unique, CAnimData *shared, UINT sequence
   }
 
   UINT blendTime = (flags & 4) ? 0 : shared->seq[sequence].blendTime;
-  ISetSequenceReset(unique, shared->obj[objectId], sequence, blendTime, !(flags & 2));
+  BOOL resetTime = !(flags & 2);
+  ISetSequenceReset(unique, shared->obj[objectId], sequence, blendTime, resetTime);
 
   CSeqInfo *seqInfo = unique->seq.Ptr();
   for (UINT i = unique->seq.Count(); i; --i, ++seqInfo) {

@@ -113,10 +113,12 @@ class CArray {
   }
 
   ~CArray() {
-    if (m_data) {
-      delete[] m_data;
-      m_data = NULL;
+    if (!m_data) {
+      return;
     }
+
+    delete[] m_data;
+    m_data = NULL;
   }
 
   CArray<T> &operator=(const CArray<T> &source) {
@@ -683,6 +685,7 @@ class CKeyFrameTrack : public CKeyFrameTrackBase {
     return &((CSplineKeyFrame<T> *)m_keyFrames)[index];
   }
 
+ private:
   CLinearKeyFrame<T> *ToLinearKey(CKeyFrame *key) {
     ASSERT((KeyFrameSize() == sizeof(CLinearKeyFrame<T>)) || (KeyFrameSize() == sizeof(CSplineKeyFrame<T>)));
     return (CLinearKeyFrame<T> *)key;
@@ -703,7 +706,6 @@ class CKeyFrameTrack : public CKeyFrameTrackBase {
     return (const CSplineKeyFrame<T> *)key;
   }
 
- private:
   int  InterpolateVolatileFewKeys(const CKeyTrackStatus &keyStat, U *transform);
   int  InterpolateRetainedFewKeys(const CKeyTrackStatus &keyStat, U *transform);
   void Interpolate(const CKeyTrackStatus &keyStat, UINT seqTime, U *transform);
@@ -1085,7 +1087,8 @@ inline int CKeyFrameTrack<T, U>::InterpolateVolatile(
   if (keys == 1) {
     return InterpolateVolatileFewKeys(*keyStatus, transform);
   }
-  Interpolate(*keyStatus, info.shared->seq[base.currSeq].time.Magnitude(), transform);
+  UINT seqTime = info.shared->seq[base.currSeq].time.Magnitude();
+  Interpolate(*keyStatus, seqTime, transform);
   return 1;
 }
 
@@ -1111,7 +1114,8 @@ inline int CKeyFrameTrack<T, U>::InterpolateRetained(
     }
     return InterpolateRetainedFewKeys(*keyStatus, transform);
   }
-  Interpolate(*keyStatus, info.shared->seq[base.currSeq].time.Magnitude(), transform);
+  UINT seqTime = info.shared->seq[base.currSeq].time.Magnitude();
+  Interpolate(*keyStatus, seqTime, transform);
   return 1;
 }
 

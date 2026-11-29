@@ -83,9 +83,7 @@ static BOOL CCommand_GameTime(LPCSTR, LPCSTR time) {
 
   CDataStore message;
   message.Put(CMSG_GAMETIME_SET);
-
-  WowTime::WowEncodeTime(hour, &newTime);
-  message.Put(hour);
+  message.Put((UINT)newTime);
   message.Finalize();
   ClientServices_Send(&message);
   return TRUE;
@@ -143,7 +141,8 @@ static BOOL CCommand_GameSpeed(LPCSTR, LPCSTR speed) {
   CDataStore message;
 
   message.Put(CMSG_GAMESPEED_SET);
-  message.Put(SStrToFloat(speed));
+  float value = SStrToFloat(speed);
+  message.Put(value);
   message.Finalize();
   ClientServices_Send(&message);
   return TRUE;

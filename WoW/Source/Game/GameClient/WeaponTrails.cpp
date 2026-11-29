@@ -141,12 +141,13 @@ void SWING::AddVerts(
     q2.FromRotationMatrix(basis);
 
     NTempest::C3Vector startingTranslation(m_lastMatrix.d0, m_lastMatrix.d1, m_lastMatrix.d2);
-    UINT               steps = NTempest::CMath::fabs_(1.0f - (q1.x * q2.x + q1.y * q2.y + q1.z * q2.z + q1.w * q2.w)) * STEPS_PER_180DEGS;
+    NTempest::C3Vector endingTranslation(basis.d0, basis.d1, basis.d2);
+    UINT               steps = NTempest::CMath::fabs_(1.0f - (NTempest::C4Quaternion::Dot(q1, q2))) * STEPS_PER_180DEGS;
     steps = max(steps, 1);
 
     float              t = 0.0f;
     float              tStep = 1.0f / steps;
-    NTempest::C3Vector translationStep = (NTempest::C3Vector(basis.d0, basis.d1, basis.d2) - startingTranslation) / (float)steps;
+    NTempest::C3Vector translationStep = (endingTranslation - startingTranslation) / (float)steps;
 
     for (UINT step = 0; step < steps; ++step) {
       NTempest::C4Quaternion slerped = NTempest::C4Quaternion::Slerp(t, q1, q2);
@@ -348,6 +349,14 @@ void WeaponTrailsShutdown() {
   s_freeVertexIndices.Clear();
 }
 
+inline float NTempest::CAaBox::CenterY() const {
+  return (b.y + t.y) * 0.5f;
+}
+
+inline float NTempest::CAaBox::CenterZ() const {
+  return (b.z + t.z) * 0.5f;
+}
+
 INT_PTR WeaponTrailCreate(HMODEL model) {
   VALIDATE2(model);
 
@@ -368,8 +377,8 @@ INT_PTR WeaponTrailCreate(HMODEL model) {
   if (!ModelGetModelSpacePivot(trail->m_model, 0, &trail->m_bottomCoord) || !ModelGetModelSpacePivot(trail->m_model, 1, &trail->m_topCoord)) {
     NTempest::CAaBox e;
     ModelGetExtents(trail->m_model, &e);
-    trail->m_bottomCoord = NTempest::C3Vector(e.b.x, (e.b.y + e.t.y) * 0.5f, (e.b.z + e.t.z) * 0.5f);
-    trail->m_topCoord = NTempest::C3Vector(e.t.x, (e.b.y + e.t.y) * 0.5f, (e.b.z + e.t.z) * 0.5f);
+    trail->m_bottomCoord = NTempest::C3Vector(e.b.x, e.CenterY(), e.CenterZ());
+    trail->m_topCoord = NTempest::C3Vector(e.t.x, e.CenterY(), e.CenterZ());
   }
 
   return (INT_PTR)trail;

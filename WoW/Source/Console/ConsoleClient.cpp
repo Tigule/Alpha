@@ -570,8 +570,7 @@ static BOOL OnMouseMove(const EVENT_DATA_MOUSE *data, LPVOID) {
 static void MakeCommandCurrent(CONSOLELINE *lineptr, LPCSTR command) {
   UINT length;
 
-  lineptr->inputpos = lineptr->inputstart;
-  lineptr->chars = lineptr->inputstart;
+  lineptr->chars = lineptr->inputpos = lineptr->inputstart;
   lineptr->buffer[lineptr->inputstart] = 0;
   length = SStrLen(command);
   ReserveInputSpace(lineptr, length);

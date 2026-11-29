@@ -63,6 +63,13 @@ static void IWriteTriangleIndices(const TSGrowableArray<WORD> &triIndices, TSGro
   MDL::WriteLine(buffer, "\t}\n");
 }
 
+static inline void WriteBinTriIndices(CMsgBuffer &buf, const TSGrowableArray<WORD> &triIndices) {
+  UINT count = triIndices.Count();
+  buf.AddDword(' IRT');
+  buf.AddUint(count);
+  buf.AddWordArray(triIndices.Ptr(), count);
+}
+
 static UINT GetSectionSize(const MDLCOLLISION &collision) {
   return 24 + 12 * (collision.vertices.Count() + collision.facetNormals.Count()) + 2 * collision.triIndices.Count();
 }
@@ -136,9 +143,7 @@ BOOL MDL::WriteBinCollision(const MDLDATA &data, CMsgBuffer &buf, CMDLStatus *) 
     buf.AddDword('DILC');
     buf.AddUint(GetSectionSize(data.collision));
     WriteBinC3VectorSection(buf, 'XTRV', data.collision.vertices);
-    buf.AddDword(' IRT');
-    buf.AddUint(data.collision.triIndices.Count());
-    buf.AddWordArray(data.collision.triIndices.Ptr(), data.collision.triIndices.Count());
+    WriteBinTriIndices(buf, data.collision.triIndices);
     WriteBinC3VectorSection(buf, 'SMRN', data.collision.facetNormals);
   }
   return TRUE;

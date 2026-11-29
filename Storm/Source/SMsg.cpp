@@ -107,6 +107,7 @@ extern "C" BOOL APIENTRY SMsgDestroy() {
 
 extern "C" BOOL APIENTRY SMsgDispatchMessage(HWND window, UINT message, UINT wparam, LONG lparam, BOOL *useresult, LONG *result) {
   SMSGPARAMS params;
+  HWND       target;
 
   if (useresult) {
     *useresult = FALSE;
@@ -127,33 +128,35 @@ extern "C" BOOL APIENTRY SMsgDispatchMessage(HWND window, UINT message, UINT wpa
   params.useresult = FALSE;
   params.result = 0;
 
+  target = window;
+
 dispatch:
-  SEvtDispatch(REGISTERTYPE_MESSAGE, (DWORD)window, message, &params);
+  SEvtDispatch(REGISTERTYPE_MESSAGE, (DWORD)target, message, &params);
 
   switch (message) {
     case WM_COMMAND:
-      SEvtDispatch(REGISTERTYPE_COMMAND, (DWORD)window, LOWORD(wparam), &params);
+      SEvtDispatch(REGISTERTYPE_COMMAND, (DWORD)target, LOWORD(wparam), &params);
       break;
     case WM_SYSCOMMAND:
-      SEvtDispatch(REGISTERTYPE_SYSCOMMAND, (DWORD)window, wparam, &params);
+      SEvtDispatch(REGISTERTYPE_SYSCOMMAND, (DWORD)target, wparam, &params);
       break;
     case WM_KEYDOWN:
-      SEvtDispatch(REGISTERTYPE_KEYDOWN, (DWORD)window, wparam, &params);
+      SEvtDispatch(REGISTERTYPE_KEYDOWN, (DWORD)target, wparam, &params);
       break;
     case WM_KEYUP:
-      SEvtDispatch(REGISTERTYPE_KEYUP, (DWORD)window, wparam, &params);
+      SEvtDispatch(REGISTERTYPE_KEYUP, (DWORD)target, wparam, &params);
       break;
     default:
       break;
   }
 
-  if (window && window == s_defaultwindow) {
-    window = NULL;
+  if (target && target == s_defaultwindow) {
+    target = NULL;
     goto dispatch;
   }
 
   if (message == WM_NCDESTROY) {
-    DeleteWindow(params.window);
+    DeleteWindow(window);
   }
 
   if (useresult) {

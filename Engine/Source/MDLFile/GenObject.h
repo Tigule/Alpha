@@ -378,7 +378,7 @@ inline BOOL IReadBinUintSection(CMsgBuffer &buf, DWORD title, LPCSTR name, TSGro
   }
   section->SetCount(count);
   buf.GetUintArray(section->Ptr(), count);
-  *localBytesRead += 4 * count;
+  *localBytesRead += count * section->SizeOfElement();
   return TRUE;
 }
 
@@ -396,7 +396,7 @@ inline BOOL IReadBinUintSection(CMsgBuffer &buf, DWORD title, LPCSTR name, TSGro
   }
   section->SetCount(count);
   buf.GetWordArray(section->Ptr(), count);
-  *localBytesRead += 2 * count;
+  *localBytesRead += count * section->SizeOfElement();
   return TRUE;
 }
 

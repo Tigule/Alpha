@@ -123,6 +123,10 @@ BOOL MdlReadLoadRibbonEmitters(const MDLDATA &data, CModelComplex *modelptr, CMo
   return TRUE;
 }
 
+static inline UINT GetObjectId(const BYTE *data) {
+  return *(UINT *)(data + 0x58);
+}
+
 void MdxReadRibbonEmitters(BYTE *data, UINT fileBytes, CModelComplex *modelptr, CModelShared *shared) {
   ASSERT(data);
   ASSERT(modelptr);
@@ -147,8 +151,7 @@ void MdxReadRibbonEmitters(BYTE *data, UINT fileBytes, CModelComplex *modelptr, 
     ASSERT(dataDone >= (data + bytesThisEmitter));
 
     modelptr->m_ribbons[i] = RibbonManager::GetInstance()->CreateEmitter();
-    UINT objectId = *(UINT *)(data + 0x58);
-    shared->ribbonOrder[i] = objectId;
+    shared->ribbonOrder[i] = GetObjectId(data);
     LoadEmitterData(data + 4, modelptr, modelptr->m_ribbons[i]);
 
     data += bytesThisEmitter;

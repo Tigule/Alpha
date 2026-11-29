@@ -18,24 +18,17 @@ static int CSimpleMessageScrollFrame_AddMessage(lua_State *L) {
     return 0;
   }
 
-  if (!lua_isnumber(L, 3) || !lua_isnumber(L, 4) || !lua_isnumber(L, 5)) {
-    object->AddMessage(message, 0);
-    return 0;
+  if (lua_isnumber(L, 3) && lua_isnumber(L, 4) && lua_isnumber(L, 5)) {
+    NTempest::CImVector color;
+    FrameScript_GetColor(L, 3, color);
+
+    CSimpleFontStringAttributes attrib(object->GetTextAttributes());
+    attrib.SetColor(color);
+    object->AddMessage(message, &attrib);
+  } else {
+    object->AddMessage(message, NULL);
   }
 
-  float red = lua_tonumber(L, 3);
-  float green = lua_tonumber(L, 4);
-  float blue = lua_tonumber(L, 5);
-  float alpha = 1.0f;
-  if (lua_isnumber(L, 6)) {
-    alpha = lua_tonumber(L, 6);
-  }
-
-  NTempest::CImVector color;
-  color.Set(alpha, red, green, blue);
-  CSimpleFontStringAttributes attrib(object->GetTextAttributes());
-  attrib.SetColor(color);
-  object->AddMessage(message, &attrib);
   return 0;
 }
 

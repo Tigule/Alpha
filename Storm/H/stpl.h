@@ -761,7 +761,8 @@ class CSBasePriorityQueue : public TSGrowableArray<LPVOID> {
   }
 
  public:
-  CSBasePriorityQueue(int linkOffset) : m_linkOffset(linkOffset) {
+  CSBasePriorityQueue(int linkOffset) {
+    m_linkOffset = linkOffset;
     SetCount(0);
   }
 
@@ -1938,10 +1939,8 @@ class TSHashTable {
     if (count > 0x2000) {
       tableSize = 0x2000;
     } else {
-      value = count;
       shift = 0;
-      while (value > 1) {
-        value >>= 1;
+      for (value = count; value > 1; value >>= 1) {
         ++shift;
       }
 

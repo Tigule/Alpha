@@ -422,18 +422,11 @@ static int CSimpleFrame_SetBackdropColor(lua_State *L) {
   CSimpleFrame *object = (CSimpleFrame *)FrameScript_GetObjectThis(L);
 
   NTempest::CImVector color;
-  float               red = lua_tonumber(L, 2);
-  float               green = lua_tonumber(L, 3);
-  float               blue = lua_tonumber(L, 4);
-  float               alpha = 1.0f;
+  FrameScript_GetColor(L, 2, color);
 
-  if (lua_isnumber(L, 5)) {
-    alpha = lua_tonumber(L, 5);
-  }
-
-  color.Set(alpha, red, green, blue);
-  if (object->m_backdrop) {
-    object->m_backdrop->SetVertexColor(color);
+  CBackdropGenerator *backdrop = object->GetBackdrop();
+  if (backdrop) {
+    backdrop->SetVertexColor(color);
   }
 
   return 0;
@@ -443,18 +436,11 @@ static int CSimpleFrame_SetBackdropBorderColor(lua_State *L) {
   CSimpleFrame *object = (CSimpleFrame *)FrameScript_GetObjectThis(L);
 
   NTempest::CImVector color;
-  float               red = lua_tonumber(L, 2);
-  float               green = lua_tonumber(L, 3);
-  float               blue = lua_tonumber(L, 4);
-  float               alpha = 1.0f;
+  FrameScript_GetColor(L, 2, color);
 
-  if (lua_isnumber(L, 5)) {
-    alpha = lua_tonumber(L, 5);
-  }
-
-  color.Set(alpha, red, green, blue);
-  if (object->m_backdrop) {
-    object->m_backdrop->SetBorderVertexColor(color);
+  CBackdropGenerator *backdrop = object->GetBackdrop();
+  if (backdrop) {
+    backdrop->SetBorderVertexColor(color);
   }
 
   return 0;

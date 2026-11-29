@@ -258,7 +258,11 @@ static BOOL MakeDirectory(LPCSTR pszFullPath) {
     return FALSE;
   }
 
-  return ((BYTE)attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+  if (attributes & FILE_ATTRIBUTE_DIRECTORY) {
+    return TRUE;
+  }
+
+  return FALSE;
 }
 
 static void __cdecl WriteLine(LPVOID param, LPCSTR format, ...) {

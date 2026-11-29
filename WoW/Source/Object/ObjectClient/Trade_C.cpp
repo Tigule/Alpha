@@ -372,7 +372,9 @@ static BOOL TradeExtendedStatusHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *ms
 
   msg->Get(s_tradeStateIndex[whichPlayer]);
   msg->Get(s_tradeGold[whichPlayer]);
-  memset(s_tradeItems[whichPlayer], 0, sizeof(s_tradeItems[whichPlayer]));
+  for (int i = 0; i < 8; ++i) {
+    memset(&s_tradeItems[whichPlayer][i], 0, sizeof(TradeItemData));
+  }
   msg->Get(s_tradeProposedEnchantment[whichPlayer]);
   msg->Get(s_tradeProposedEnchantmentSlot[whichPlayer]);
 
@@ -388,7 +390,8 @@ static BOOL TradeExtendedStatusHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *ms
   FATALASSERT(msg->IsRead() && msg->IsValid());
   CGTradeInfo::Update(s_tradeItems[1]);
   char buf[128];
-  SStrCopy(buf, FrameScript_GetText("TRADE_ITEMS_MODIFIED", -1, GENDER_NOT_APPLICABLE), sizeof(buf));
+  LPCSTR text = FrameScript_GetText("TRADE_ITEMS_MODIFIED", -1, GENDER_NOT_APPLICABLE);
+  SStrCopy(buf, text, sizeof(buf));
   ConsoleWriteA(buf, DEFAULT_COLOR);
   return TRUE;
 }

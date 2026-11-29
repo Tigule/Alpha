@@ -31,30 +31,35 @@ extern "C" BOOL APIENTRY StormGetOption(int optname, LPVOID optval, LPDWORD optl
         return FALSE;
       }
       *(DWORD *)optval = g_opt.serrleaksilentwarning;
+      *optlen = sizeof(DWORD);
       break;
     case 2:
       if (*optlen < sizeof(DWORD)) {
         return FALSE;
       }
       *(DWORD *)optval = g_opt.wavechunksize;
+      *optlen = sizeof(DWORD);
       break;
     case 3:
       if (*optlen < sizeof(DWORD)) {
         return FALSE;
       }
       *(DWORD *)optval = g_opt.smemleaksilentwarning;
+      *optlen = sizeof(DWORD);
       break;
     case 4:
       if (*optlen < sizeof(DWORD)) {
         return FALSE;
       }
       *(DWORD *)optval = g_opt.alignstreamingwavedata;
+      *optlen = sizeof(DWORD);
       break;
     case 5:
       if (*optlen < sizeof(DWORD)) {
         return FALSE;
       }
       *(DWORD *)optval = g_opt.echotooutputdebugstring;
+      *optlen = sizeof(DWORD);
       break;
     case 6:
       if (*optlen < 2 * sizeof(DWORD)) {
@@ -63,13 +68,13 @@ extern "C" BOOL APIENTRY StormGetOption(int optname, LPVOID optval, LPDWORD optl
       ((DWORD *)optval)[0] = s_alloccount;
       ((DWORD *)optval)[1] = s_freecount;
       *optlen = 2 * sizeof(DWORD);
-      SErrSetLastError(ERROR_SUCCESS);
-      return TRUE;
+      break;
     case 7:
       if (*optlen < sizeof(DWORD)) {
         return FALSE;
       }
       *(DWORD *)optval = g_opt.serrsuppresslogs;
+      *optlen = sizeof(DWORD);
       break;
     case 8:
 #ifdef _WIN32
@@ -85,26 +90,26 @@ extern "C" BOOL APIENTRY StormGetOption(int optname, LPVOID optval, LPDWORD optl
         ((DWORD *)optval)[1] = (DWORD)hThread;
       }
       *optlen = 2 * sizeof(DWORD);
-      SErrSetLastError(ERROR_SUCCESS);
-      return TRUE;
+      break;
 #endif
     case 9:
       if (*optlen < sizeof(DWORD)) {
         return FALSE;
       }
       *(DWORD *)optval = g_opt.crcenabled;
+      *optlen = sizeof(DWORD);
       break;
     case 10:
       if (*optlen < sizeof(DWORD)) {
         return FALSE;
       }
       *(DWORD *)optval = g_opt.orderedprintfenabled;
+      *optlen = sizeof(DWORD);
       break;
     default:
       return FALSE;
   }
 
-  *optlen = sizeof(DWORD);
   SErrSetLastError(ERROR_SUCCESS);
   return TRUE;
 }
@@ -120,8 +125,7 @@ extern "C" BOOL APIENTRY StormSetOption(int optname, LPVOID optval, DWORD optlen
         return FALSE;
       }
       g_opt.serrleaksilentwarning = *(DWORD *)optval;
-      SErrSetLastError(ERROR_SUCCESS);
-      return TRUE;
+      break;
     case 2:
       if (optlen != sizeof(DWORD)) {
         return FALSE;
@@ -130,44 +134,38 @@ extern "C" BOOL APIENTRY StormSetOption(int optname, LPVOID optval, DWORD optlen
         return FALSE;
       }
       g_opt.wavechunksize = *(DWORD *)optval;
-      SErrSetLastError(ERROR_SUCCESS);
-      return TRUE;
+      break;
     case 3:
       if (optlen != sizeof(DWORD)) {
         return FALSE;
       }
       g_opt.smemleaksilentwarning = *(DWORD *)optval;
-      SErrSetLastError(ERROR_SUCCESS);
-      return TRUE;
+      break;
     case 4:
       if (optlen != sizeof(DWORD)) {
         return FALSE;
       }
       g_opt.alignstreamingwavedata = *(DWORD *)optval;
-      SErrSetLastError(ERROR_SUCCESS);
-      return TRUE;
+      break;
     case 5:
       if (optlen != sizeof(DWORD)) {
         return FALSE;
       }
       g_opt.echotooutputdebugstring = *(DWORD *)optval;
-      SErrSetLastError(ERROR_SUCCESS);
-      return TRUE;
+      break;
     case 6:
       if (optlen != 2 * sizeof(DWORD)) {
         return FALSE;
       }
       s_alloccount = ((DWORD *)optval)[0];
       s_freecount = ((DWORD *)optval)[1];
-      SErrSetLastError(ERROR_SUCCESS);
-      return TRUE;
+      break;
     case 7:
       if (optlen != sizeof(DWORD)) {
         return FALSE;
       }
       g_opt.serrsuppresslogs = *(DWORD *)optval;
-      SErrSetLastError(ERROR_SUCCESS);
-      return TRUE;
+      break;
     case 8:
       return FALSE;
     case 9:
@@ -175,16 +173,17 @@ extern "C" BOOL APIENTRY StormSetOption(int optname, LPVOID optval, DWORD optlen
         return FALSE;
       }
       g_opt.crcenabled = *(DWORD *)optval != 0;
-      SErrSetLastError(ERROR_SUCCESS);
-      return TRUE;
+      break;
     case 10:
       if (optlen != sizeof(DWORD)) {
         return FALSE;
       }
       g_opt.orderedprintfenabled = *(DWORD *)optval != 0;
-      SErrSetLastError(ERROR_SUCCESS);
-      return TRUE;
+      break;
     default:
       return FALSE;
   }
+
+  SErrSetLastError(ERROR_SUCCESS);
+  return TRUE;
 }

@@ -294,8 +294,9 @@ void CGBankInfo::PickupItem(int slot, BOOL isBag, int slotIsButtonID) {
     return;
   }
   if (slotItem != cursorItem) {
-    if (CGGameUI::GetCursorStackSplit()) {
-      player->SplitItem(cursorItem, cursorItemPack, cursorItemSlot, player->GetGUID(), slot, CGGameUI::GetCursorStackSplit());
+    UINT split = CGGameUI::GetCursorStackSplit();
+    if (split) {
+      player->SplitItem(cursorItem, cursorItemPack, cursorItemSlot, player->GetGUID(), slot, split);
       CGGameUI::ClearCursor(0);
       return;
     }

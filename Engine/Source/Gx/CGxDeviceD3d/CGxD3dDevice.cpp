@@ -63,8 +63,9 @@ LRESULT CALLBACK CGxDeviceD3d::WindowProcD3d(HWND hWnd, UINT uMsg, WPARAM wParam
 
   if (device && device->m_windowProc) {
     return device->m_windowProc(hWnd, uMsg, wParam, lParam);
+  } else {
+    return DefWindowProcA(hWnd, uMsg, wParam, lParam);
   }
-  return DefWindowProcA(hWnd, uMsg, wParam, lParam);
 }
 
 static WORD WindowClassCreate() {

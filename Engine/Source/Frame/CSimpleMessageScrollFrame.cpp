@@ -176,7 +176,7 @@ UINT CSimpleMessageScrollFrame::AddMultiLine(char *text, const CSimpleFontString
   if (attrib) {
     attributes = *attrib;
   } else {
-    attributes = m_attrib;
+    attributes = *GetTextAttributes();
   }
 
   attributes.UpdateString(&string, 0);

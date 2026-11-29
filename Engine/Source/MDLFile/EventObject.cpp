@@ -19,18 +19,7 @@ void ReadEventKeyframes(Parser &parse, MDLSIMPLEKEYTRACK<MDLEVENTKEY> *keyTrack)
     keyTrack->keys.ReserveSpace(count);
   }
   parse.Expect('{', savedtoken, tokentext);
-  savedtoken = parse.Token(&tokentext, &value);
-  while (savedtoken == MDLTOK_DONTINTERP || savedtoken == MDLTOK_GLOBALSEQID) {
-    if (savedtoken == MDLTOK_GLOBALSEQID) {
-      if (keyTrack) {
-        keyTrack->globalSeqId = parse.ExpectInt();
-      } else {
-        parse.ExpectInt();
-      }
-    }
-    parse.Expect(',');
-    savedtoken = parse.Token(&tokentext, &value);
-  }
+  savedtoken = ReadIntTrackHeader(parse, keyTrack, &tokentext, &value);
   while (savedtoken == MDLTOK_LONG) {
     if (keyTrack) {
       keyTrack->keys.New()->time = value.lVal;

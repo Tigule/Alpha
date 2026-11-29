@@ -73,9 +73,7 @@ int GetFidgetSoundID(const CreatureSoundDataRec *soundData, UINT soundType) {
 
 static BOOL CheckUnitPlaySound(UNITSOUNDTYPE soundType) {
   FATALASSERT(soundType < NUM_UNITSOUNDTYPES);
-  UINT random = NTempest::CRandom::uint32_(g_rndSeed);
-  UINT value = NTempest::CMath::mulhwu_(random, 101);
-  return s_unitSoundChances[soundType] >= value;
+  return s_unitSoundChances[soundType] >= NTempest::CRandom::dice_(101, g_rndSeed);
 }
 
 static void GenerateDeathThudSounds() {

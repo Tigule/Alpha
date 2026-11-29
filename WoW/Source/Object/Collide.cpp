@@ -259,9 +259,8 @@ void CMovement::Redirect(
 
   UINT typeX = hitInfoX.flags & 0x1F;
   UINT typeY = hitInfoY.flags & 0x1F;
-  int  corner =
-      (((typeX == 8 || typeX == 16) && !typeY) || ((typeY == 8 || typeY == 16) && !typeX) || (typeX == 4 && !typeY) || (typeY == 4 && !typeX) ||
-       (typeX == 4 && typeY == 4));
+  int  edge = ((typeX == 8 || typeX == 16) && !typeY) || ((typeY == 8 || typeY == 16) && !typeX);
+  int  corner = edge || (typeX == 4 && !typeY) || (typeY == 4 && !typeX) || (typeX == 4 && typeY == 4);
   if (corner) {
     FallLogWrite("0x%016" FMT_I64 "X: Corner of box hit obstacle, redirecting along obstacle\n", GetGUID());
     const C3Vector *newDirection;
@@ -388,13 +387,14 @@ void CMovement::AttemptRedirect(DWORD timeStamp, const C3Vector &unitMove, const
 }
 
 void CMovement::Obstruct(DWORD timeStamp, const C3Vector &unitMove, const C3Vector &platformNorm, const C3Vector &facetNormHit) {
-  if (CMath::fequal4_(facetNormHit.Mag(), 0.0f)) {
+  if (CMath::fequal4_((facetNormHit.Mag()), 0.0f)) {
     FallLogWrite("0x%016" FMT_I64 "X: Obstacle hit is horizontal, can't redirect, stopping\n", GetGUID());
     Halt(timeStamp);
     return;
   }
 
-  if (C3Vector::Dot(facetNormHit, unitMove) > -0.0013888889f) {
+  float dot = C3Vector::Dot(facetNormHit, unitMove);
+  if (dot > -0.0013888889f) {
     FallLogWrite("0x%016" FMT_I64 "X: Obstacle hit faces away from movement vector, stopping\n", GetGUID());
     Halt(timeStamp);
     return;
@@ -418,7 +418,7 @@ void CMovement::Obstruct(DWORD timeStamp, const C3Vector &unitMove, const C3Vect
   if (cosTheta < 0.0f) {
     planeIntersect = -planeIntersect;
   }
-  if (CMath::fequal4_(planeIntersect.SquaredMag(), 0.0f) || (CMath::fabs_(cosTheta) < 0.017452406f && IsFalling())) {
+  if (CMath::fequal4_(planeIntersect.SquaredMag(), 0.0f) || (CMath::fabs_(cosTheta) < 0.017452406f && (m_moveFlags & MOVEFLAG_FALLING))) {
     FallLogWrite("0x%016" FMT_I64 "X: new redirected direction is horizontal, stopping\n", GetGUID());
     Halt(timeStamp);
     return;
@@ -506,7 +506,8 @@ float CMovement::RelDistanceFallen(DWORD currentTime, float updateFallTimeSecs) 
   } else {
     distance = (jumpVelocity + velocity * 0.5f) * fallTime;
   }
-  return m_position.z - (fallStartElevation - distance);
+  float relDistance = m_position.z - (fallStartElevation - distance);
+  return relDistance;
 }
 
 float CMovement::RelDistanceFallen(UINT fallTimeMS) {
@@ -690,7 +691,8 @@ static inline BOOL AddNormal(const C3Vector &normal, UINT maxNormals, C3Vector *
     return FALSE;
   }
   for (UINT i = 0; i < *numNormals; ++i) {
-    if (C3Vector::Dot(normal, normalList[i]) > 0.99984771f) {
+    float cosTheta = C3Vector::Dot(normal, normalList[i]);
+    if (cosTheta > 0.99984771f) {
       return TRUE;
     }
   }
@@ -1132,8 +1134,7 @@ void CMovement::FlyRedirect(const C3Vector &unitMoveWanted, const CRedirect &hit
   UINT               numNormals = 0;
   if (hitInfoX.flags) {
     if (hitInfoX.flags & 3) {
-      C3Vector normal(unitMoveWanted.x >= 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f);
-      AddNormal(normal, 4, normals, &numNormals);
+      AddNormal(C3Vector(unitMoveWanted.x >= 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f), 4, normals, &numNormals);
     } else {
       AddNormal(hitInfoX.surfaceNorm[0], 4, normals, &numNormals);
       if (hitInfoX.flags & 0x80) {
@@ -1143,8 +1144,7 @@ void CMovement::FlyRedirect(const C3Vector &unitMoveWanted, const CRedirect &hit
   }
   if (hitInfoY.flags) {
     if (hitInfoY.flags & 3) {
-      C3Vector normal(0.0f, unitMoveWanted.y >= 0.0f ? -1.0f : 1.0f, 0.0f);
-      AddNormal(normal, 4, normals, &numNormals);
+      AddNormal(C3Vector(0.0f, unitMoveWanted.y >= 0.0f ? -1.0f : 1.0f, 0.0f), 4, normals, &numNormals);
     } else {
       AddNormal(hitInfoY.surfaceNorm[0], 4, normals, &numNormals);
       if (hitInfoY.flags & 0x80) {
@@ -1956,7 +1956,7 @@ CWalkableSurface *CMovement::GetNextSurface(
     FallLogWrite("0x%016" FMT_I64 "X: facet faces downward (z: %g), skipping\n", GetGUID(), s_facetData.facets[surface->facetId].plane.n.z);
     return NULL;
   }
-  if (distanceMoved + 0.0013888889f > surface->farDist) {
+  if ((distanceMoved + 0.0013888889f) > surface->farDist) {
     FallLogWrite("0x%016" FMT_I64 "X: facet already passed\n", GetGUID());
     CollisionInfoColorFace(surface->facetId, FACET_TESTED_UNTOUCHED);
     return NULL;
@@ -1983,10 +1983,11 @@ static void LogSurface(DWORDLONG guid, const CWalkableSurface &surface) {
   } else if (cosTheta > 1.0f) {
     cosTheta = 1.0f;
   }
+  float theta = CMath::acos_(cosTheta);
   CMovement::FallLogWrite(
       "0x%016" FMT_I64 "X: facet close(%g) far(%g) FPOC(%g,%g,%g) LPOC(%g,%g,%g) incline(%g degrees)\n", guid, surface.closeDist, surface.farDist,
       surface.firstPtOfContact.x, surface.firstPtOfContact.y, surface.firstPtOfContact.z, surface.lastPtOfContact.x, surface.lastPtOfContact.y,
-      surface.lastPtOfContact.z, CMath::acos_(cosTheta) * 57.29578f
+      surface.lastPtOfContact.z, theta * 57.29578f
   );
   CMovement::FallLogWrite(
       "0x%016" FMT_I64 "X: plane eq(%g, %g, %g, %g)\n", guid, s_facetData.facets[surface.facetId].plane.n.x, s_facetData.facets[surface.facetId].plane.n.y,
@@ -2867,9 +2868,9 @@ float CMovement::ExtrudeUnalignedDownHill(
 
   C4Plane startPlanes[2];
   startPlanes[0] = xBoxPlanes[0];
-  startPlanes[0].d += 0.027777778f;
+  startPlanes[0].d = startPlanes[0].d + 0.027777778f;
   startPlanes[1] = yBoxPlanes[0];
-  startPlanes[1].d += 0.027777778f;
+  startPlanes[1].d = startPlanes[1].d + 0.027777778f;
 
   C3Vector unitMove = moveVector;
   unitMove.Normalize();
@@ -3046,7 +3047,7 @@ void CMovement::ExtrudeBoxSideZ(const C3Vector &moveVector, float bottom, C4Plan
     basePlane.Set(0.0f, 0.0f, -1.0f, m_stepUpHeight + m_position.z);
 
   C3Vector leftPoint(m_position), rghtPoint(m_position);
-  float    height[2] = {bottom, m_collisionBoxHeight};
+  float    height[] = {bottom, m_collisionBoxHeight};
   C3Vector posXNorm, negXNorm, posYNorm, negYNorm;
   C3Vector moveDir[2];
   moveDir[0] = -moveVector;
@@ -3057,12 +3058,12 @@ void CMovement::ExtrudeBoxSideZ(const C3Vector &moveVector, float bottom, C4Plan
   boxSides[1] = basePlane;
   boxSides[1].d -= max(moveDir[posZ].z, 0.027777778f);
 
-  rghtPoint.x += m_collisionBoxHalfDepth;
-  rghtPoint.y += m_collisionBoxHalfDepth;
-  rghtPoint.z += height[posZ];
-  leftPoint.x -= m_collisionBoxHalfDepth;
-  leftPoint.y -= m_collisionBoxHalfDepth;
-  leftPoint.z += height[posZ];
+  rghtPoint.x = rghtPoint.x + m_collisionBoxHalfDepth;
+  rghtPoint.y = rghtPoint.y + m_collisionBoxHalfDepth;
+  rghtPoint.z = rghtPoint.z + height[posZ];
+  leftPoint.x = leftPoint.x - m_collisionBoxHalfDepth;
+  leftPoint.y = leftPoint.y - m_collisionBoxHalfDepth;
+  leftPoint.z = leftPoint.z + height[posZ];
 
   posYNorm.Set(0.0f, moveDir[posZ].z, moveDir[!posZ].y);
   negYNorm.Set(0.0f, moveDir[!posZ].z, moveDir[posZ].y);
@@ -3081,105 +3082,83 @@ void CMovement::ExtrudeBoxSideY(const C3Vector &moveVector, float bottom, C4Plan
   int posY = moveVector.y >= 0.0f;
 
   C4Plane basePlane;
-  if (posY) {
-    basePlane.n.Set(0.0f, 1.0f, 0.0f);
-    basePlane.d = -(m_position.y + m_collisionBoxHalfDepth);
-  } else {
-    basePlane.n.Set(0.0f, -1.0f, 0.0f);
-    basePlane.d = m_position.y - m_collisionBoxHalfDepth;
-  }
+  if (posY) basePlane.Set(0.0f, 1.0f, 0.0f, -m_position.y - m_collisionBoxHalfDepth);
+  else
+    basePlane.Set(0.0f, -1.0f, 0.0f, m_position.y - m_collisionBoxHalfDepth);
 
-  float depth[2] = {-m_collisionBoxHalfDepth, m_collisionBoxHalfDepth};
-
+  C3Vector topPoint(m_position), botPoint(m_position);
+  float    depth[] = {-m_collisionBoxHalfDepth, m_collisionBoxHalfDepth};
+  C3Vector posZNorm, negZNorm, negXNorm, posXNorm;
   C3Vector moveDir[2];
   moveDir[0] = -moveVector;
   moveDir[1] = moveVector;
 
-  boxSides[0].n = -basePlane.n;
-  boxSides[0].d = -basePlane.d - 0.027777778f;
+  boxSides[0] = -basePlane;
+  boxSides[0].d -= 0.027777778f;
+  boxSides[1] = basePlane;
+  boxSides[1].d -= max(moveDir[posY].y, 0.027777778f);
 
-  boxSides[1].n = basePlane.n;
-  boxSides[1].d = basePlane.d - (moveDir[posY].y > 0.027777778f ? moveDir[posY].y : 0.027777778f);
+  topPoint.x = topPoint.x + m_collisionBoxHalfDepth;
+  topPoint.y = topPoint.y + depth[posY];
+  topPoint.z = topPoint.z + m_collisionBoxHeight;
+  botPoint.x = botPoint.x - m_collisionBoxHalfDepth;
+  botPoint.y = botPoint.y + depth[posY];
+  botPoint.z = botPoint.z + bottom;
 
-  C3Vector topPoint(m_position.x + m_collisionBoxHalfDepth, m_position.y + depth[posY], m_position.z + m_collisionBoxHeight);
-  C3Vector botPoint(m_position.x - m_collisionBoxHalfDepth, m_position.y + depth[posY], m_position.z + bottom);
+  posXNorm.Set(moveDir[posY].y, moveDir[!posY].x, 0.0f);
+  negXNorm.Set(moveDir[!posY].y, moveDir[posY].x, 0.0f);
+  NormalizeVectorPair(posXNorm, negXNorm);
 
-  C3Vector posXNorm(moveDir[posY].y, moveDir[!posY].x, 0.0f);
-  C3Vector negXNorm(moveDir[!posY].y, moveDir[posY].x, 0.0f);
-  float              posXMag = posXNorm.Mag();
-  if (CMath::fabs_(posXMag) >= 0.00000023841858f) {
-    float invMag = 1.0f / posXMag;
-    posXNorm *= invMag;
-    negXNorm *= invMag;
-  }
+  posZNorm.Set(0.0f, moveDir[!posY].z, moveDir[posY].y);
+  negZNorm.Set(0.0f, moveDir[posY].z, moveDir[!posY].y);
+  NormalizeVectorPair(posZNorm, negZNorm);
 
-  C3Vector posZNorm(0.0f, moveDir[!posY].z, moveDir[posY].y);
-  C3Vector negZNorm(0.0f, moveDir[posY].z, moveDir[!posY].y);
-  float              posZMag = posZNorm.Mag();
-  if (CMath::fabs_(posZMag) >= 0.00000023841858f) {
-    float invMag = 1.0f / posZMag;
-    posZNorm *= invMag;
-    negZNorm *= invMag;
-  }
-
-  boxSides[2].n = posXNorm;
-  boxSides[2].d = -C3Vector::Dot(topPoint, posXNorm);
-  boxSides[3].n = negXNorm;
-  boxSides[3].d = -C3Vector::Dot(botPoint, negXNorm);
-  boxSides[4].n = posZNorm;
-  boxSides[4].d = -C3Vector::Dot(topPoint, posZNorm);
-  boxSides[5].n = negZNorm;
-  boxSides[5].d = -C3Vector::Dot(botPoint, negZNorm);
+  boxSides[2].Set(posXNorm, topPoint);
+  boxSides[3].Set(negXNorm, botPoint);
+  boxSides[4].Set(posZNorm, topPoint);
+  boxSides[5].Set(negZNorm, botPoint);
 }
 
 void CMovement::ExtrudeBoxSideX(const C3Vector &moveVector, float bottom, C4Plane boxSides[]) {
   int posX = moveVector.x >= 0.0f;
 
   C4Plane basePlane;
-  basePlane.n.Set(posX ? 1.0f : -1.0f, 0.0f, 0.0f);
-  basePlane.d = (posX ? -m_position.x : m_position.x) - m_collisionBoxHalfDepth;
+  if (posX) basePlane.Set(1.0f, 0.0f, 0.0f, -m_position.x - m_collisionBoxHalfDepth);
+  else
+    basePlane.Set(-1.0f, 0.0f, 0.0f, m_position.x - m_collisionBoxHalfDepth);
 
-  float depth[2] = {-m_collisionBoxHalfDepth, m_collisionBoxHalfDepth};
-
+  float    depth[] = {-m_collisionBoxHalfDepth, m_collisionBoxHalfDepth};
   C3Vector moveDir[2];
   moveDir[0] = -moveVector;
   moveDir[1] = moveVector;
 
-  boxSides[0].n = -basePlane.n;
-  boxSides[0].d = -basePlane.d - 0.027777778f;
+  C3Vector topPoint(m_position), botPoint(m_position);
+  C3Vector posZNorm, negZNorm, posYNorm, negYNorm;
 
-  boxSides[1].n = basePlane.n;
-  boxSides[1].d = basePlane.d - (moveDir[posX].x > 0.027777778f ? moveDir[posX].x : 0.027777778f);
+  boxSides[0] = -basePlane;
+  boxSides[0].d -= 0.027777778f;
+  boxSides[1] = basePlane;
+  boxSides[1].d -= max(moveDir[posX].x, 0.027777778f);
 
-  C3Vector topPoint(m_position.x + depth[posX], m_position.y + m_collisionBoxHalfDepth, m_position.z + m_collisionBoxHeight);
-  C3Vector botPoint(m_position.x + depth[posX], m_position.y - m_collisionBoxHalfDepth, m_position.z + bottom);
+  topPoint.x = topPoint.x + depth[posX];
+  topPoint.y = topPoint.y + m_collisionBoxHalfDepth;
+  topPoint.z = topPoint.z + m_collisionBoxHeight;
+  botPoint.x = botPoint.x + depth[posX];
+  botPoint.y = botPoint.y - m_collisionBoxHalfDepth;
+  botPoint.z = botPoint.z + bottom;
 
-  C3Vector posYNorm(moveDir[!posX].y, moveDir[posX].x, 0.0f);
-  C3Vector negYNorm(moveDir[posX].y, moveDir[!posX].x, 0.0f);
-  float              negYMag = negYNorm.Mag();
-  if (CMath::fabs_(negYMag) >= 0.00000023841858f) {
-    float invMag = 1.0f / negYMag;
-    negYNorm *= invMag;
-    posYNorm *= invMag;
-  }
+  posYNorm.Set(moveDir[!posX].y, moveDir[posX].x, 0.0f);
+  negYNorm.Set(moveDir[posX].y, moveDir[!posX].x, 0.0f);
+  NormalizeVectorPair(negYNorm, posYNorm);
 
-  C3Vector posZNorm(moveDir[!posX].z, 0.0f, moveDir[posX].x);
-  C3Vector negZNorm(moveDir[posX].z, 0.0f, moveDir[!posX].x);
-  float              posZMag = posZNorm.Mag();
-  if (CMath::fabs_(posZMag) >= 0.00000023841858f) {
-    float invMag = 1.0f / posZMag;
-    posZNorm *= invMag;
-    negZNorm *= invMag;
-  }
+  posZNorm.Set(moveDir[!posX].z, 0.0f, moveDir[posX].x);
+  negZNorm.Set(moveDir[posX].z, 0.0f, moveDir[!posX].x);
+  NormalizeVectorPair(posZNorm, negZNorm);
 
-  boxSides[2].n = negYNorm;
-  boxSides[2].d = -C3Vector::Dot(botPoint, negYNorm);
-  boxSides[3].n = posYNorm;
-  boxSides[3].d = -C3Vector::Dot(topPoint, posYNorm);
-  boxSides[4].n = posZNorm;
-  boxSides[4].d = -C3Vector::Dot(topPoint, posZNorm);
-  boxSides[5].n = negZNorm;
-  boxSides[5].d = -C3Vector::Dot(botPoint, negZNorm);
+  boxSides[2].Set(negYNorm, botPoint);
+  boxSides[3].Set(posYNorm, topPoint);
+  boxSides[4].Set(posZNorm, topPoint);
+  boxSides[5].Set(negZNorm, botPoint);
 }
 
 BOOL CMovement::ExtrudePyramidSideX(const C3Vector &unitMove, float distance, C4Plane boxSides[]) {
@@ -3199,7 +3178,7 @@ BOOL CMovement::ExtrudePyramidSideX(const C3Vector &unitMove, float distance, C4
   C3Vector posZNorm(moveDir[!posX].z, 0.0f, moveDir[posX].x);
   posZNorm.Normalize();
 
-  boxSides[0].Set(C3Vector(-baseVector.x, 0.0f, 0.4756366f), m_position);
+  boxSides[0].Set(-baseVector, m_position);
   boxSides[1].Set(baseVector, unitMove * (distance > 0.027777778f ? distance : 0.027777778f) + m_position);
 
   boxSides[2].Set(C3Vector(0.0f), moveVector, negPyramidEdge);
@@ -3236,7 +3215,7 @@ BOOL CMovement::ExtrudePyramidSideY(const C3Vector &unitMove, float distance, C4
   C3Vector posZNorm(0.0f, moveDir[!posY].z, moveDir[posY].y);
   posZNorm.Normalize();
 
-  boxSides[0].Set(C3Vector(0.0f, -baseVector.y, 0.4756366f), m_position);
+  boxSides[0].Set(-baseVector, m_position);
   boxSides[1].Set(baseVector, unitMove * (distance > 0.027777778f ? distance : 0.027777778f) + m_position);
 
   boxSides[2].Set(C3Vector(0.0f), moveVector, negPyramidEdge);

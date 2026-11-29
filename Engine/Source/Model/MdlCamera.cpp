@@ -13,7 +13,7 @@ BOOL MdlReadCameras(const MDLDATA &data, TSFixedArray<HCAMERA> *cameras) {
   ASSERT(cameras);
 
   cameras->SetCount(data.cameras.Count());
-  memset(cameras->Ptr(), 0, cameras->Count() * sizeof(HCAMERA));
+  cameras->Zero();
 
   HCAMERA                *dest = cameras->Ptr();
   const MDLCAMERASECTION *source = data.cameras.Ptr();

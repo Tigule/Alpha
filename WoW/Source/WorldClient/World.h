@@ -128,16 +128,16 @@ class CWTriData {
 
   WORD *AllocVertexIndices(UINT count) {
     ASSERT(nVertexIndices + count < MaxVertexIndices);
-    WORD *indices = &vertexIndices[nVertexIndices];
+    UINT index = nVertexIndices;
     nVertexIndices += count;
-    return indices;
+    return &vertexIndices[index];
   }
 
   WORD *AllocTriIndices(UINT count) {
     ASSERT(nTriIndices + count < MaxTriIndices);
-    WORD *indices = &triIndices[nTriIndices];
+    UINT index = nTriIndices;
     nTriIndices += count;
-    return indices;
+    return &triIndices[index];
   }
 
   NTempest::C44Matrix *AllocMatrix() {

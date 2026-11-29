@@ -150,9 +150,6 @@ void WowConnectionNet::PlatformRun() {
     fd_set       efds;
     timeval      tv;
     char         c;
-    register int maxSocket = s_workerPipe[0];
-    int          disconnectingCount = 0;
-    int          numConns = 0;
 
     tv.tv_sec = 30;
     tv.tv_usec = 0;
@@ -160,6 +157,9 @@ void WowConnectionNet::PlatformRun() {
     FD_ZERO(&wfds);
     FD_ZERO(&efds);
     FD_SET(s_workerPipe[0], &rfds);
+    register int maxSocket = s_workerPipe[0];
+    int          disconnectingCount = 0;
+    int          numConns = 0;
 
     m_connectionsLock.Enter();
 
@@ -172,11 +172,7 @@ void WowConnectionNet::PlatformRun() {
         case WOWC_CONNECTED:
           FD_SET(conn->m_sock, &rfds);
           FD_SET(conn->m_sock, &efds);
-#ifdef _WIN32
-          if (conn->m_sendDepth > 0 || conn->m_wantWriteNotification) {
-#else
           if (conn->m_sendList.Head() || conn->m_wantWriteNotification) {
-#endif
             FD_SET(conn->m_sock, &wfds);
           }
           if (maxSocket <= conn->m_sock) {

@@ -2792,15 +2792,14 @@ BOOL ModelHitTestSphere(HMODEL model, float scale, const NTempest::C3Vector &a, 
   return FALSE;
 }
 
+inline BOOL ModelHasHitTestVolumes(const CModelShared *shared) {
+  ASSERT(shared);
+  return shared->hitTest.Count() > 0;
+}
+
 BOOL ModelHasHitTestVolumes(HMODEL model) {
   CModelShared *shared;
-  if (IModelDerefHandle((CModel *)model, &shared)) {
-    ASSERT(shared);
-    if (shared->hitTest.Count() > 0) {
-      return TRUE;
-    }
-  }
-  return FALSE;
+  return IModelDerefHandle((CModel *)model, &shared) && ModelHasHitTestVolumes(shared);
 }
 
 BOOL ModelHitTestVolumes(HMODEL model, float scale, const NTempest::C3Vector &a, const NTempest::C3Vector &b, int testLinkedModels, float *linePos) {

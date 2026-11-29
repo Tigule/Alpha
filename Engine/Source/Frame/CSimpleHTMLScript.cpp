@@ -16,21 +16,13 @@ static int CSimpleHTML_SetText(lua_State *L) {
 static int CSimpleHTML_SetTextColor(lua_State *L) {
   CSimpleHTML *object = (CSimpleHTML *)FrameScript_GetObjectThis(L);
 
-  float red = lua_tonumber(L, 2);
-  float green = lua_tonumber(L, 3);
-  float blue = lua_tonumber(L, 4);
-  float alpha = 1.0f;
-  if (lua_isnumber(L, 5)) {
-    alpha = lua_tonumber(L, 5);
-  }
-
   NTempest::CImVector color;
-  color.Set(alpha, red, green, blue);
+  FrameScript_GetColor(L, 2, color);
 
   for (UINT i = 0; i < NUM_HTML_TEXT_TYPES; ++i) {
-    CSimpleFontStringAttributes attrib(object->m_attrib[i]);
+    CSimpleFontStringAttributes attrib(object->GetTextAttributes((HTML_TEXT_TYPE)i));
     attrib.SetColor(color);
-    object->m_attrib[i] = attrib;
+    object->SetTextAttributes(attrib, (HTML_TEXT_TYPE)i);
   }
 
   return 0;

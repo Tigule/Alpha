@@ -4841,17 +4841,21 @@ static BOOL AreaTriggerCheck(LPCVOID eventData, LPVOID arg) {
         const AreaTriggerRec *rec = g_areaTriggerDB.GetRecordByIndex(index);
         FATALASSERT(rec);
 
-        if (rec->m_ContinentID == worldId) {
-          if (NTempest::CAaSphere(NTempest::C3Vector(rec->m_x, rec->m_y, rec->m_z), rec->m_radius).Contains(pos)) {
-            CDataStore msg;
-            msg.Put(CMSG_AREATRIGGER);
-            msg.Put(rec->m_ID);
-            msg.Finalize();
-            ClientServices_Send(&msg);
-            currentAreaTrigger = rec->m_ID;
-            break;
-          }
+        if (rec->m_ContinentID != worldId) {
+          continue;
         }
+
+        if (!NTempest::CAaSphere(NTempest::C3Vector(rec->m_x, rec->m_y, rec->m_z), rec->m_radius).Contains(pos)) {
+          continue;
+        }
+
+        CDataStore msg;
+        msg.Put(CMSG_AREATRIGGER);
+        msg.Put(rec->m_ID);
+        msg.Finalize();
+        ClientServices_Send(&msg);
+        currentAreaTrigger = rec->m_ID;
+        break;
       }
     }
   }

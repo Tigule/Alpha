@@ -331,15 +331,8 @@ static int CSimpleFontString_GetText(lua_State *L) {
 static int CSimpleFontString_SetTextColor(lua_State *L) {
   CSimpleFontString  *object = (CSimpleFontString *)FrameScript_GetObjectThis(L);
   NTempest::CImVector color;
-  float               red = lua_tonumber(L, 2);
-  float               green = lua_tonumber(L, 3);
-  float               blue = lua_tonumber(L, 4);
-  float               alpha = 1.0f;
-  if (lua_isnumber(L, 5)) {
-    alpha = lua_tonumber(L, 5);
-  }
-  color.Set(alpha, red, green, blue);
-  object->SetVertexColor(color);
+  FrameScript_GetColor(L, 2, color);
+  object->SetTextColor(color);
   return 0;
 }
 

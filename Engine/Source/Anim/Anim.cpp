@@ -32,14 +32,16 @@ static void FaceDirection(const NTempest::C3Vector &direction, NTempest::C3Vecto
   VALIDATE2VOID(CMath::fnotequal_(direction.SquaredMag(),0));
   *xprime = direction;
 
-  if (CMath::fequal_(xprime->x * xprime->x + xprime->y * xprime->y, 0)) {
+  float xSquared = xprime->x * xprime->x;
+  if (CMath::fequal_(xSquared + xprime->y * xprime->y, 0)) {
     yprime->Set(1.0f, 0.0f, 0.0f);
   } else {
     yprime->Set(-xprime->y, xprime->x, 0.0f);
     CMath::normalize_(yprime->x, yprime->y);
   }
 
-  *zprime = NTempest::C3Vector(-(yprime->y * xprime->z), xprime->z * yprime->x, yprime->y * xprime->x - xprime->y * yprime->x);
+  float y = yprime->y;
+  *zprime = NTempest::C3Vector(-(y * xprime->z), xprime->z * yprime->x, yprime->y * xprime->x - xprime->y * yprime->x);
 }
 
 static void LookAtPoint(const NTempest::C3Vector &position, const NTempest::C3Vector &point, NTempest::C4Quaternion *result) {
@@ -242,7 +244,8 @@ static void SetLightValues(const AnimInfo &animInfo, CAnimLightObj *currobj, con
     CGxLight            *light = GxuLightLock(gxuLightId);
     FATALASSERT(light);
     float isVisible = 1.0f;
-    if (currobj->visibility.InterpolateVolatile(animInfo, lightStatus->base, &lightStatus->visibility, 1.0f, &isVisible) || !currobj->visibility.TotalKeys()) {
+    int   newVisible = currobj->visibility.InterpolateVolatile(animInfo, lightStatus->base, &lightStatus->visibility, 1.0f, &isVisible);
+    if (newVisible || !currobj->visibility.TotalKeys()) {
       light->m_enabled = isVisible > 0.0f;
       if (!light->m_enabled) {
         GxuLightUnlock(gxuLightId);
@@ -380,7 +383,8 @@ static void SetEmitter2Values(const AnimInfo &animInfo, CAnimEmitter2Obj *currob
   FATALASSERT(currobj->splitIndex < animInfo.data.emitters2->Count());
   CAnimEmitter2ObjStatus *status = &animInfo.unique->emitter2Status[currobj->splitIndex];
   float                   isVisible = 1.0f;
-  if (currobj->visibility.InterpolateRetained(animInfo, status->base, &status->visibility, 1.0f, &isVisible) || !currobj->visibility.TotalKeys()) {
+  int                     newVisible = currobj->visibility.InterpolateRetained(animInfo, status->base, &status->visibility, 1.0f, &isVisible);
+  if (newVisible || !currobj->visibility.TotalKeys()) {
     (*animInfo.data.emitters2)[currobj->splitIndex]->SetEnabled(isVisible > 0.0f && !currobj->squirts, 1);
   }
   SetParticleVariation2(animInfo, currobj, status);
@@ -472,11 +476,8 @@ static void ApplyFaceDir(const AnimInfo &animInfo, CAnimObj *currobj) {
 
   NTempest::C34Matrix matrix;
   WorldMatrixGet(&matrix);
-  const NTempest::C3Vector &lookAt = animInfo.unique->lookAtTarget[status->lookAtId];
-  NTempest::C3Vector        targetPos(
-      matrix.a0 * lookAt.x + (matrix.b0 * lookAt.y + matrix.c0 * lookAt.z), matrix.a1 * lookAt.x + (matrix.b1 * lookAt.y + matrix.c1 * lookAt.z),
-      matrix.a2 * lookAt.x + (matrix.b2 * lookAt.y + matrix.c2 * lookAt.z)
-  );
+
+  NTempest::C3Vector     targetPos = NTempest::C34Matrix::mul3v33m_(animInfo.unique->lookAtTarget[status->lookAtId], matrix);
   NTempest::C4Quaternion transform;
   LookAtPoint(NTempest::C3Vector(0.0f), targetPos, &transform);
   WorldMatrixRotate(transform);

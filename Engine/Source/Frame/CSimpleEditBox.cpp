@@ -1037,17 +1037,21 @@ void CSimpleEditBox::DeleteForward() {
   }
 }
 
+static inline int IsWhitespace(const char *text) {
+  int advance;
+  return iswspace(sgetu8((const BYTE *)text, &advance));
+}
+
 void CSimpleEditBox::DeleteForwardWord() {
   if (m_highlightLeft != m_highlightRight) {
     DeleteHighlight();
     return;
   }
 
-  int advance;
-  while (m_cursorPos < m_textLength && iswspace(sgetu8((const BYTE *)&m_text[m_cursorPos], &advance))) {
+  while (m_cursorPos < m_textLength && IsWhitespace(&m_text[m_cursorPos])) {
     Delete(1);
   }
-  while (m_cursorPos < m_textLength && !iswspace(sgetu8((const BYTE *)&m_text[m_cursorPos], &advance))) {
+  while (m_cursorPos < m_textLength && !IsWhitespace(&m_text[m_cursorPos])) {
     Delete(1);
   }
 }
@@ -1066,11 +1070,10 @@ void CSimpleEditBox::DeleteBackwardWord() {
     return;
   }
 
-  int advance;
-  while (m_cursorPos > 0 && iswspace(sgetu8((const BYTE *)&m_text[PrevCharOffset(m_cursorPos)], &advance))) {
+  while (m_cursorPos > 0 && IsWhitespace(&m_text[PrevCharOffset(m_cursorPos)])) {
     Delete(-1);
   }
-  while (m_cursorPos > 0 && !iswspace(sgetu8((const BYTE *)&m_text[PrevCharOffset(m_cursorPos)], &advance))) {
+  while (m_cursorPos > 0 && !IsWhitespace(&m_text[PrevCharOffset(m_cursorPos)])) {
     Delete(-1);
   }
 }
@@ -1177,11 +1180,10 @@ void CSimpleEditBox::MoveBackward(int highlight) {
 }
 
 void CSimpleEditBox::MoveBackwardWord(int highlight) {
-  int advance;
-  while (m_cursorPos > 0 && iswspace(sgetu8((const BYTE *)&m_text[m_cursorPos], &advance))) {
+  while (m_cursorPos > 0 && IsWhitespace(&m_text[m_cursorPos])) {
     Move(-1, highlight);
   }
-  while (m_cursorPos > 0 && !iswspace(sgetu8((const BYTE *)&m_text[m_cursorPos], &advance))) {
+  while (m_cursorPos > 0 && !IsWhitespace(&m_text[m_cursorPos])) {
     Move(-1, highlight);
   }
 }

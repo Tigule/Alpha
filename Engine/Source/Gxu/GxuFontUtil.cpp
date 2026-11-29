@@ -718,18 +718,19 @@ void CalcWrapPoint(
   UINT   lineBytes = currentText ? SStrLen(currentText) : 0;
   float  extent = 0.0f;
   LPCSTR nextText = NULL;
-  UINT   bytesInString;
 
-  InternalGetMaxCharsWithinWidth(face, currentText, fontHeight, blockWidth, lineBytes, &extent, flags, &bytesInString, 0, 0);
-  if (bytesInString == lineBytes) {
-    nextText = NULL;
-    goto finallylabel;
+  {
+    UINT bytesInString;
+    InternalGetMaxCharsWithinWidth(face, currentText, fontHeight, blockWidth, lineBytes, &extent, flags, &bytesInString, 0, 0);
+    if (bytesInString == lineBytes) {
+      nextText = NULL;
+    } else {
+      UINT wrapBytes = FindWrappingIndex(currentText, bytesInString, flags, &nextText);
+      InternalGetTextExtent(face, currentText, wrapBytes, fontHeight, &extent, flags);
+      lineBytes = wrapBytes;
+    }
   }
 
-  lineBytes = FindWrappingIndex(currentText, bytesInString, flags, &nextText);
-  InternalGetTextExtent(face, currentText, lineBytes, fontHeight, &extent, flags);
-
-finallylabel:
   if (numBytes) {
     *numBytes = lineBytes;
   }
@@ -1870,7 +1871,8 @@ float CGxFont::ComputeStep(UINT currentCode, UINT nextCode) {
   }
 
   node->flags |= 0x2;
-  node->proporportionalSpacing = ceilf(spacing);
+  spacing = ceilf(spacing);
+  node->proporportionalSpacing = spacing;
   return node->proporportionalSpacing;
 }
 

@@ -254,9 +254,7 @@ namespace NTempest {
 
   bool CMemBlock::Resize(DWORD newsize, bool preserve) {
     if (newsize != size) {
-      ASSERT(IsValid());
-
-      DWORD prologue = size_ - size;
+      DWORD prologue = Prologue_();
       DWORD allocSize = prologue + newsize;
 
       if (mem_ != (char *)-1) {

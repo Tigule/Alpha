@@ -394,8 +394,10 @@ BOOL CGWorldMap::GetWorldLocFromPos(float x, float y, NTempest::C2Vector &loc, i
     return FALSE;
   }
 
-  x = (areaRec->m_rightBoundary - areaRec->m_leftBoundary + 1) * x + areaRec->m_leftBoundary;
-  y = (areaRec->m_bottomBoundary - areaRec->m_topBoundary + 1) * y + areaRec->m_topBoundary;
+  x *= areaRec->m_rightBoundary - areaRec->m_leftBoundary + 1;
+  x += areaRec->m_leftBoundary;
+  y *= areaRec->m_bottomBoundary - areaRec->m_topBoundary + 1;
+  y += areaRec->m_topBoundary;
   loc.x = (32.0f - y) * 533.33331f;
   loc.y = (32.0f - x) * 533.33331f;
   mapID = m_continents[m_currentContinent].continentID;

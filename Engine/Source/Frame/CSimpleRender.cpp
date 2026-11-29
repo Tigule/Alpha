@@ -6,6 +6,7 @@
 #include "Base/Handle.h"
 #include "Base/Status.h"
 #include "Frame/CSimpleFrame.h"
+#include "Frame/CSimpleTop.h"
 #include "Frame/SimpleFrameRegistry.h"
 #include "FrameXML/LoadXML.h"
 #include "FrameXML/XMLTree.h"

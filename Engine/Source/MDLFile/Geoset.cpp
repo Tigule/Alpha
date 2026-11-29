@@ -733,8 +733,8 @@ static void IWriteGeosetSection(const MDLGEOSETSECTION &section, int writeMateri
 
 BOOL MDL::ReadGeoset(Parser &parse, MDLDATA &data, CMDLStatus *status) {
   LPCSTR                tokentext;
-  MDLGEOSETSECTION     *geoset = data.geosets.New();
   TSet                  errors;
+  MDLGEOSETSECTION     *geoset = data.geosets.New();
   MDLGEOSETANIMSECTION *geoAnim = NULL;
   if (data.version < 600) {
     geoAnim = data.geosetAnims.New();
@@ -1003,8 +1003,8 @@ static BOOL IReadBinPrimitiveTypes(DWORD magic, CMsgBuffer &buf, TSGrowableArray
     return TRUE;
   }
   section->SetCount(count);
-  buf.GetData(section->Ptr(), count);
-  *localBytesRead += section->Count();
+  buf.GetData(section->Ptr(), count * section->SizeOfElement());
+  *localBytesRead += section->Count() * section->SizeOfElement();
   return TRUE;
 }
 
@@ -1129,8 +1129,9 @@ static UINT GetBinGeosetSize(const MDLGEOSETSECTION &section) {
   size += 8 + 4 * section.boneWeights.Count();
   size += 40;
   size += 4 + sizeof(CMdlBounds) * section.seqBounds.Count();
-  if (section.texCoords.Count() > 0) {
-    size += 8 + 8 * section.texCoords.Count() * section.vertices.Count();
+  UINT numTexCoords = section.texCoords.Count();
+  if (numTexCoords > 0) {
+    size += 8 + numTexCoords * (section.vertices.Count() * sizeof(NTempest::C2Vector));
   }
   return size;
 }

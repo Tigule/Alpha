@@ -247,7 +247,8 @@ inline BYTE *AddKeyFramesType(BYTE *fileData, UINT fileBytes, DWORD tag, CAnimDa
     for (i = 0; i < numKeys; ++i) {
       int keyTime = *(int *)fileData;
       fileData += sizeof(int);
-      interp->AddKey(keyTime - timeAdjustment, *(const T *)fileData);
+      const T *value = (const T *)fileData;
+      interp->AddKey(keyTime - timeAdjustment, value[0]);
       fileData += sizeof(T);
     }
   }
@@ -278,15 +279,12 @@ inline void AddKeyFrames(CAnimData *shared, const MDLKEYTRACK<U> &keyTrack, CKey
   interp->SetTrackType(trackType);
   interp->SetNumKeys(numKeys);
 
-  if (trackType >= KEYTYPE_HERMITE) {
-    for (; numKeys; --numKeys, ++key) {
+  if (trackType >= KEYTYPE_HERMITE)
+    for (; numKeys; --numKeys, ++key)
       interp->AddKey(key->time - timeAdjustment, key->value, key->inTan, key->outTan);
-    }
-  } else {
-    for (; numKeys; --numKeys, ++key) {
+  else
+    for (; numKeys; --numKeys, ++key)
       interp->AddKey(key->time - timeAdjustment, key->value);
-    }
-  }
 
   interp->SetSequenceIndices(shared->seq);
 }
@@ -804,7 +802,7 @@ void AnimAddGeosets(BYTE *fileData, UINT fileBytes, CAnimData *shared, MDLTRACKT
 
   shared->geo.SetCount(numGeosetAnims);
   shared->geoIdToGeoAnimId.SetCount(numGeosets);
-  memset(shared->geoIdToGeoAnimId.Ptr(), 0xFF, shared->geoIdToGeoAnimId.Bytes());
+  memset(shared->geoIdToGeoAnimId.Ptr(), 0xFF, shared->geoIdToGeoAnimId.Count() * sizeof(UINT));
 
   for (UINT i = 0; i < numGeosetAnims; ++i) {
     BYTE *geosetDone = data + *(UINT *)data;

@@ -597,26 +597,27 @@ GxuFontStripEscapeCodes(LPCSTR inputString, UINT numBytes, UINT flags, char *buf
   return buffer;
 }
 BOOL GxuFontGetLastColorCode(LPCSTR string, UINT numBytes, NTempest::CImVector *color) {
-  UINT                wide;
-  UINT                advance;
   NTempest::CImVector colorCode;
-  int                 found;
+  BOOL                found = FALSE;
+  UINT                bytesLeft = numBytes;
 
-  found = 0;
-  while (*string && numBytes) {
+  while (*string && bytesLeft) {
+    UINT                advance;
     NTempest::CImVector foundColor;
-    switch (GxuDetermineQuotedCode(string, advance, &foundColor, 0, wide, numBytes)) {
+    UINT                wide;
+
+    switch (GxuDetermineQuotedCode(string, advance, &foundColor, 0, wide, bytesLeft)) {
     case CODE_COLORON:
-      found = 1;
+      found = TRUE;
       colorCode = foundColor;
       break;
     case CODE_COLORRESTORE:
-      found = 0;
+      found = FALSE;
       break;
     }
 
     string += advance;
-    numBytes -= advance;
+    bytesLeft -= advance;
   }
 
   if (found) {

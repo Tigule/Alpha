@@ -326,7 +326,9 @@ static HEAPPTR AllocateHeap(LPCSTR filename, int linenumber, HSHEAP handle, DWOR
   heapptr->linenumber = linenumber;
   heapptr->active = TRUE;
   heapptr->uncombinedfree = 0;
-  ZeroMemory(heapptr->firstfreeblock, sizeof(heapptr->firstfreeblock));
+  for (DWORD loop = 0; loop < sizeof(heapptr->firstfreeblock) / sizeof(heapptr->firstfreeblock[0]); ++loop) {
+    heapptr->firstfreeblock[loop] = NULL;
+  }
   if (filename) {
     memcpy(heapptr->filename, filename, filenamebytes);
   } else {
@@ -745,7 +747,7 @@ static void FreeHeapBlock(HEAPPTR heapptr, BLOCKPTR block) {
   block->padding = 0;
   nextblock = (BLOCKPTR)((LPBYTE)block + block->bytes);
   freeblock = (FREEBLOCKPTR)block;
-  if (nextblock == heapptr->termblock) {
+  if (heapptr->termblock == nextblock) {
     freeblock->next = NULL;
     heapptr->termblock = block;
   } else {
@@ -762,7 +764,9 @@ static void FreeHeapBlock(HEAPPTR heapptr, BLOCKPTR block) {
 
   if (!heapptr->allocatedblocks) {
     heapptr->termblock = heapptr->firstblock;
-    ZeroMemory(heapptr->firstfreeblock, sizeof(heapptr->firstfreeblock));
+    for (DWORD loop = 0; loop < sizeof(heapptr->firstfreeblock) / sizeof(heapptr->firstfreeblock[0]); ++loop) {
+      heapptr->firstfreeblock[loop] = NULL;
+    }
     heapptr->uncombinedfree = 0;
     if (heapptr->handle < (HSHEAP)FIRSTUSERHEAP) {
       s_emptyheap[heapptr->slot] = TRUE;
@@ -816,19 +820,19 @@ static BOOL GrowHeapBlock(HEAPPTR heapptr, BLOCKPTR blockptr, DWORD sourceBytes,
     return FALSE;
   }
 
-  newBlockSize = blockptr->bytes;
-  if (blockSize <= newBlockSize) {
-    padding += newBlockSize - blockSize;
-    blockSize = newBlockSize;
+  if (blockSize <= blockptr->bytes) {
+    DWORD extra = blockptr->bytes - blockSize;
+    blockSize += extra;
+    padding += extra;
   } else {
     DWORD    neededBytes;
     DWORD    adjacentFreeBytes;
     BLOCKPTR scan;
 
-    neededBytes = blockSize - newBlockSize;
+    neededBytes = blockSize - blockptr->bytes;
     newEndBlock = (BLOCKPTR)((LPBYTE)blockptr + blockSize);
     adjacentFreeBytes = 0;
-    scan = (BLOCKPTR)((LPBYTE)blockptr + newBlockSize);
+    scan = (BLOCKPTR)((LPBYTE)blockptr + blockptr->bytes);
 
     while (adjacentFreeBytes < neededBytes) {
       if (scan == heapptr->termblock) {
@@ -842,7 +846,7 @@ static BOOL GrowHeapBlock(HEAPPTR heapptr, BLOCKPTR blockptr, DWORD sourceBytes,
       scan = (BLOCKPTR)((LPBYTE)scan + scan->bytes);
     }
 
-    newBlockSize += adjacentFreeBytes > neededBytes ? adjacentFreeBytes : neededBytes;
+    newBlockSize = blockptr->bytes + (adjacentFreeBytes > neededBytes ? adjacentFreeBytes : neededBytes);
     if (newBlockSize > 0xFFFF) {
       return FALSE;
     }
@@ -851,10 +855,7 @@ static BOOL GrowHeapBlock(HEAPPTR heapptr, BLOCKPTR blockptr, DWORD sourceBytes,
       DWORD newheapsize = (LPBYTE)newEndBlock - (LPBYTE)heapptr;
 
       if (newheapsize > heapptr->committedbytes) {
-        if (newheapsize > heapptr->reservedbytes) {
-          return FALSE;
-        }
-        if (!GrowCommitSize(heapptr, newheapsize)) {
+        if (newheapsize > heapptr->reservedbytes || !GrowCommitSize(heapptr, newheapsize)) {
           return FALSE;
         }
       }

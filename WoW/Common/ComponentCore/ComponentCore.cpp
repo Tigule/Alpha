@@ -860,8 +860,8 @@ void CTexComponent::UpdateSection(CStatus *status, TEXCOMPONENT_SECTIONS section
     }
   }
 
-  for (; layer < NUM_TEXLAYERS; ++layer) {
-    Paste(status, section, (TEXCOMPONENT_LAYERS)layer, x, y, width, height);
+  for (UINT i = layer; i < NUM_TEXLAYERS; ++i) {
+    Paste(status, section, (TEXCOMPONENT_LAYERS)i, x, y, width, height);
   }
 
   if (bUpdate) {

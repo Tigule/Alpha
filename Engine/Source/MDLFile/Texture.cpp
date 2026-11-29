@@ -101,20 +101,18 @@ namespace MDL {
   BOOL ReadTextures(Parser &parse, MDLDATA &data, CMDLStatus *status) {
     UINT   savedtoken;
     LPCSTR tokentext;
-    long   count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
+    long   count;
+    long   actual = 0;
+
+    count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
     parse.Expect('{', savedtoken, tokentext);
     if (count > 0) {
       data.textures.ReserveSpace(count);
     }
 
-    long actual = 0;
     savedtoken = parse.Token(&tokentext, 0);
     while (savedtoken == MDLTOK_BITMAP) {
-      MDLTEXTURESECTION *texture = data.textures.New();
-      texture->replaceableId = 0;
-      ((char *)texture->image)[0] = 0;
-      texture->flags = 0;
-      IReadBitmap(parse, texture, status);
+      IReadBitmap(parse, data.textures.New(), status);
       ++actual;
       savedtoken = parse.Token(&tokentext, 0);
     }

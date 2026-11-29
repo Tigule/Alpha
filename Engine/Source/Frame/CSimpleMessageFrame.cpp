@@ -179,7 +179,7 @@ void CSimpleMessageFrame::OnLayerUpdate(float elapsedSec) {
         message.text = NULL;
       }
 
-      m_pendingMessages.Clear();
+      m_pendingMessages.SetCount(0);
     }
   }
 
@@ -208,7 +208,7 @@ void CSimpleMessageFrame::OnLayerUpdate(float elapsedSec) {
         } else {
           node->fadeLeft = fadeLeft;
           node->color.a = fadeLeft / m_fadeDuration * 255.0f;
-          node->string->SetVertexColor(node->color);
+          node->string->SetTextColor(node->color);
         }
       }
     }

@@ -192,8 +192,8 @@ void PLAYERNAMEDESC::Render(const NTempest::C44Matrix &b) {
       if (m_flags & 1) {
         if (m_string) {
           GxuFontDestroyString(m_string);
+          m_heightOffset = 0.0f;
         }
-        m_heightOffset = 0.0f;
         m_string = NULL;
 
         char buffer[260];

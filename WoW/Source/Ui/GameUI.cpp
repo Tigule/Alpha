@@ -2877,8 +2877,8 @@ void CGGameUI::Initialize() {
 
   m_screenWidth = 0;
   CSizeEvent evt;
-  evt.w = screenRect.r - screenRect.l;
-  evt.h = screenRect.b - screenRect.t;
+  evt.w = screenRect.Width();
+  evt.h = screenRect.Height();
   HandleDisplaySizeChanged(evt);
 
   ConsoleCommandRegister("script", CCommand_Script, DEFAULT, 0);
@@ -3201,9 +3201,8 @@ void CGGameUI::OnTargetContextAction() {
   FATALASSERT(worldFramePtr);
 
   float scale = object->GetScale();
-
   NTempest::C2Vector position =
-      worldFramePtr->GetScreenCoordinates(object->GetPosition() + NTempest::C3Vector(0.0f, 0.0f, scale * object->GetObjectHeight() * 0.5f));
+      worldFramePtr->GetScreenCoordinates(object->GetPosition() + NTempest::C3Vector(0.0f, 0.0f, scale * object->GetObjectHeight()) * 0.5f);
   OnSpriteRightClick(m_lockedTarget, position.x, position.y);
 }
 
@@ -3464,6 +3463,10 @@ void CGGameUI::CloseInteraction() {
   }
 }
 
+inline bool CGUnit_C::CanAttackNow(const CGUnit_C *unit) const {
+  return !IsDead() && !IsMounted() && !unit->IsDead() && CanAttack(unit);
+}
+
 void CGGameUI::Target(const DWORDLONG &target, int usingNearest) {
   if (!usingNearest) {
     s_nearestListTime = 0;
@@ -3477,9 +3480,7 @@ void CGGameUI::Target(const DWORDLONG &target, int usingNearest) {
   }
 
   bool enterCombatMode = false;
-  if (player && player->IsInCombatMode() && oldTarget->IsA(ID_UNIT) && player->GetHealth() > 0 && !player->IsMounted() &&
-      ((CGUnit_C *)oldTarget)->GetHealth() > 0 && player->CanAttack((CGUnit_C *)oldTarget))
-  {
+  if (player && player->IsInCombatMode() && oldTarget->IsA(ID_UNIT) && player->CanAttackNow((CGUnit_C *)oldTarget)) {
     enterCombatMode = true;
   }
 
@@ -3491,47 +3492,49 @@ void CGGameUI::Target(const DWORDLONG &target, int usingNearest) {
   msg.Finalize();
   ClientServices_Send(&msg);
 
-  if (target) {
-    m_lockedTarget = target;
-    CGObject_C *object = ClntObjMgrObjectPtr(m_lockedTarget, __FILE__, __LINE__);
-    if (object) {
-      object->ShowHighlightType(HT_OBJSELECTION);
-      object->UpdatePlayerName();
+  if (!target) {
+    return;
+  }
 
-      if (object->IsA(ID_UNIT)) {
-        CGUnit_C *unit = (CGUnit_C *)object;
-        unit->RegisterScript();
+  m_lockedTarget = target;
+  CGObject_C *object = ClntObjMgrObjectPtr(m_lockedTarget, __FILE__, __LINE__);
+  if (object) {
+    object->ShowHighlightType(HT_OBJSELECTION);
+    object->UpdatePlayerName();
 
-        if (player && player->GetHealth() > 0 && !player->IsMounted() && unit->GetHealth() > 0 && player->CanAttack(unit)) {
-          m_lastEnemyTarget = target;
-        }
+    if (object->IsA(ID_UNIT)) {
+      CGUnit_C *unit = (CGUnit_C *)object;
+      unit->RegisterScript();
 
-        CGTutorial::TriggerTutorial(TUTORIAL_TARGETING);
-        if (player->CanCooperate(unit)) {
-          CGTutorial::TriggerTutorial(TUTORIAL_GROUPING);
-        }
-        if (player->CanAttack(unit)) {
-          CGTutorial::TriggerTutorial(TUTORIAL_TARGETING_ENEMY);
-        }
-
-        if (unit->IsNPC()) {
-          SndInterfacePlayInterfaceSound("igCharacterNPCSelect");
-        } else if (object->IsA(ID_PLAYER)) {
-          SndInterfacePlayInterfaceSound("igCharacterSelect");
-        } else if (unit->UnitReaction(player) <= UNIT_REACTION_HOSTILE) {
-          SndInterfacePlayInterfaceSound("igCreatureAggroSelect");
-        } else {
-          SndInterfacePlayInterfaceSound("igCreatureNeutralSelect");
-        }
+      if (player && player->CanAttackNow(unit)) {
+        m_lastEnemyTarget = target;
       }
-    } else {
-      SndInterfacePlayInterfaceSound("igCharacterSelect");
-    }
 
-    FrameScript_SignalEvent(191);
-    if (enterCombatMode && m_lockedTarget != player->GetGUID()) {
-      player->SetCombatMode(1);
+      CGTutorial::TriggerTutorial(TUTORIAL_TARGETING);
+      if (player->CanCooperate(unit)) {
+        CGTutorial::TriggerTutorial(TUTORIAL_GROUPING);
+      }
+      if (player->CanAttack(unit)) {
+        CGTutorial::TriggerTutorial(TUTORIAL_TARGETING_ENEMY);
+      }
+
+      if (unit->IsNPC()) {
+        SndInterfacePlayInterfaceSound("igCharacterNPCSelect");
+      } else if (object->IsA(ID_PLAYER)) {
+        SndInterfacePlayInterfaceSound("igCharacterSelect");
+      } else if (unit->UnitReaction(player) <= UNIT_REACTION_HOSTILE) {
+        SndInterfacePlayInterfaceSound("igCreatureAggroSelect");
+      } else {
+        SndInterfacePlayInterfaceSound("igCreatureNeutralSelect");
+      }
     }
+  } else {
+    SndInterfacePlayInterfaceSound("igCharacterSelect");
+  }
+
+  FrameScript_SignalEvent(191);
+  if (enterCombatMode && m_lockedTarget != player->GetGUID()) {
+    player->SetCombatMode(1);
   }
 }
 
@@ -3675,10 +3678,9 @@ static BOOL TargetUpdateProc(DWORDLONG guid, LPVOID) {
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unit && unit->IsA(ID_UNIT)) {
     CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-    if (player && player->GetHealth() > 0 && !player->IsMounted() && unit->GetHealth() > 0 && player->CanAttack(unit) &&
-        unit->GetHealth() > 0 && !unit->IsFeignDeath())
-    {
-      float distSq = (unit->GetPosition() - player->GetPosition()).SquaredMag();
+    if (player && player->CanAttackNow(unit) && unit->GetHealth() > 0 && !unit->IsFeignDeath()) {
+      NTempest::C3Vector delta = unit->GetPosition() - player->GetPosition();
+      float              distSq = delta.SquaredMag();
       if (distSq > TARGET_NEAREST_MAX_DISTANCE_SQUARED) {
         return TRUE;
       }

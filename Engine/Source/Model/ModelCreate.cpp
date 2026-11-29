@@ -378,16 +378,19 @@ static void MdxReadHitTestData(BYTE *data, UINT fileBytes, CModelComplex *modelp
     return;
   }
 
-  dataDone = data + 4 + *(UINT *)data;
-  numShapes = *(UINT *)(data + 4);
-  data += 8;
+  UINT sectionBytes = *(UINT *)data;
+  data += 4;
+  dataDone = data + sectionBytes;
+  numShapes = *(UINT *)data;
+  data += 4;
 
   shared->hitTest.SetCount(numShapes);
   modelptr->m_hitTestMtx.SetCount(numShapes);
 
   for (i = 0; i < numShapes; ++i) {
     shapeDone = data + *(UINT *)data;
-    data += *(UINT *)(data + 4) + 4;
+    data += 4;
+    data += *(UINT *)data;
 
     switch (*data++) {
       case COLLIDE_BOX:
@@ -401,7 +404,7 @@ static void MdxReadHitTestData(BYTE *data, UINT fileBytes, CModelComplex *modelp
         shared->hitTest[i].extent[0] = *(NTempest::C3Vector *)data;
         data += sizeof(NTempest::C3Vector);
         shared->hitTest[i].extent[1] = shared->hitTest[i].extent[0];
-        shared->hitTest[i].extent[1].z += *(float *)data;
+        (&shared->hitTest[i].extent[1].x)[2] += *(float *)data;
         data += sizeof(float);
         shared->hitTest[i].radius = *(float *)data;
         data += sizeof(float);
@@ -417,10 +420,8 @@ static void MdxReadHitTestData(BYTE *data, UINT fileBytes, CModelComplex *modelp
 
       case COLLIDE_PLANE:
         shared->hitTest[i].type = COLLIDE_PLANE;
-        shared->hitTest[i].extent[0].x = *(float *)data;
-        data += sizeof(float);
-        shared->hitTest[i].extent[0].y = *(float *)data;
-        data += sizeof(float);
+        memcpy(shared->hitTest[i].extent, data, 2 * sizeof(float));
+        data += 2 * sizeof(float);
         break;
     }
 
@@ -1112,7 +1113,8 @@ static HMODEL IModelCreate(LPCSTR fileName, char *actualPath, CModelCreate *crea
   model->asyncObject->offset = 0;
   model->asyncObject->size = SFile::GetFileSize(file, 0);
 
-  if (s_asyncLoadBuffer.MaxCount() - s_asyncLoadBufferUsed >= model->asyncObject->size) {
+  UINT available = s_asyncLoadBuffer.MaxCount() - s_asyncLoadBufferUsed;
+  if (available >= model->asyncObject->size) {
     model->asyncObject->buffer = &s_asyncLoadBuffer[s_asyncLoadBufferUsed];
     model->asyncObject->canReorder = 1;
     s_asyncLoadBufferUsed += model->asyncObject->size;

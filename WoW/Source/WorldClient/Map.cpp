@@ -700,8 +700,8 @@ bool CMap::VectorIntersectDoodadDefLinkList(
   NTempest::C3Vector camrelP0 = *p0 - CWorldScene::camPos;
   NTempest::C3Vector camrelP1 = *p1 - CWorldScene::camPos;
   float              oovmag = 1.0f / (camrelP1 - camrelP0).Mag();
-  float              hitT = *t;
   bool               hit = false;
+  float              hitT = *t;
 
   ITERATELIST(CMapBaseObjLink, doodadDefLinkList, link) {
     CMapDoodadDef *doodadDef = (CMapDoodadDef *)link->owner;
@@ -808,9 +808,9 @@ bool CMap::VectorIntersectTri(
   int    i0 = 0;
   int    i1 = 2;
   float  fac = -n->y;
-  float  nx = NTempest::CMath::fabs_(n->x);
-  float  ny = NTempest::CMath::fabs_(n->y);
-  float  nz = NTempest::CMath::fabs_(n->z);
+  float  nx = fabsf(n->x);
+  float  ny = fabsf(n->y);
+  float  nz = fabsf(n->z);
 
   if (nx > ny) {
     i0 = 2;
@@ -952,16 +952,14 @@ bool CMap::GetFacetMapObjs(const NTempest::C3Segment &seg, float &t, NTempest::C
       flags = SMOPoly::F_RENDER;
     }
 
-    if (!mapObj->GetTris(triData, relSeg, t, mapObjDef, flags)) {
-      continue;
+    if (mapObj->GetTris(triData, relSeg, t, mapObjDef, flags)) {
+      hit = true;
+      CWTriData::Batch batch = triData.GetBatch(0);
+      facet.Set(
+          batch.vertices[batch.vertexIndices[0]] * *batch.matrix, batch.vertices[batch.vertexIndices[1]] * *batch.matrix,
+          batch.vertices[batch.vertexIndices[2]] * *batch.matrix
+      );
     }
-
-    hit = true;
-    CWTriData::Batch batch = triData.GetBatch(0);
-    facet.Set(
-        batch.vertices[batch.vertexIndices[0]] * *batch.matrix, batch.vertices[batch.vertexIndices[1]] * *batch.matrix,
-        batch.vertices[batch.vertexIndices[2]] * *batch.matrix
-    );
   }
 
   return hit;
@@ -1144,7 +1142,7 @@ bool CMap::GetTrisMapObjs(const NTempest::CAaBox &aaBox, CWTriData &triData, UIN
   bool got = false;
 
   NTempest::CAaBox   tBox;
-  NTempest::C3Vector lCen = (aaBox.b + aaBox.t) * 0.5f;
+  NTempest::C3Vector lCen = aaBox.Center();
   NTempest::CAaBox   lBox = aaBox;
   lBox.Offset(-lCen);
   ITERATELIST(CMapObjDef, mapObjDefHash, mapObjDef) {
@@ -1153,10 +1151,7 @@ bool CMap::GetTrisMapObjs(const NTempest::CAaBox &aaBox, CWTriData &triData, UIN
     }
 
     NTempest::C3Vector  tCen = lCen * mapObjDef->invMat;
-    NTempest::C33Matrix tMat(
-        mapObjDef->invMat.a0, mapObjDef->invMat.a1, mapObjDef->invMat.a2, mapObjDef->invMat.b0, mapObjDef->invMat.b1, mapObjDef->invMat.b2,
-        mapObjDef->invMat.c0, mapObjDef->invMat.c1, mapObjDef->invMat.c2
-    );
+    const NTempest::C33Matrix &tMat = mapObjDef->invMat;
     CWorldMath::TransformAABox(tMat, lBox, tBox);
     tBox.Offset(tCen);
 
@@ -1177,7 +1172,7 @@ bool CMap::GetFacetsMapObjs(const NTempest::CAaBox &aaBox, CWFacetData *facetDat
   UINT origFacetCount = facetData->facets.Count();
 
   NTempest::CAaBox   tBox;
-  NTempest::C3Vector lCen = (aaBox.b + aaBox.t) * 0.5f;
+  NTempest::C3Vector lCen = aaBox.Center();
   NTempest::CAaBox   lBox = aaBox;
   lBox.Offset(-lCen);
   ITERATELIST(CMapObjDef, mapObjDefHash, mapObjDef) {
@@ -1189,10 +1184,7 @@ bool CMap::GetFacetsMapObjs(const NTempest::CAaBox &aaBox, CWFacetData *facetDat
     }
 
     NTempest::C3Vector  tCen = lCen * mapObjDef->invMat;
-    NTempest::C33Matrix tMat(
-        mapObjDef->invMat.a0, mapObjDef->invMat.a1, mapObjDef->invMat.a2, mapObjDef->invMat.b0, mapObjDef->invMat.b1, mapObjDef->invMat.b2,
-        mapObjDef->invMat.c0, mapObjDef->invMat.c1, mapObjDef->invMat.c2
-    );
+    const NTempest::C33Matrix &tMat = mapObjDef->invMat;
     CWorldMath::TransformAABox(tMat, lBox, tBox);
     tBox.Offset(tCen);
 
@@ -1221,10 +1213,11 @@ bool CMap::GetFacetsMapObjs(const NTempest::CAaBox &aaBox, CWFacetData *facetDat
           if (doodadDef->cCount != cCount && doodadDef->model) {
             NTempest::CAaBox collideExt;
             doodadDef->GetCollideExt(collideExt);
-            if (aaBox.Intersects(collideExt)) {
-              AddDoodadFacets(aaBox, doodadDef, facetData);
-              doodadDef->cCount = cCount;
+            if (!aaBox.Intersects(collideExt)) {
+              continue;
             }
+            AddDoodadFacets(aaBox, doodadDef, facetData);
+            doodadDef->cCount = cCount;
           }
         }
       }
@@ -1235,11 +1228,11 @@ bool CMap::GetFacetsMapObjs(const NTempest::CAaBox &aaBox, CWFacetData *facetDat
           if (!entity->flagCollidable) {
             continue;
           }
-
           WorldObjCollisionHandlerData data;
-          if (entityCollisionHandler(entity->param64, entity->param32, &data) && aaBox.Intersects(data.collideExt)) {
-            AddGameObjFacets(aaBox, data, entity->param64, facetData);
+          if (!entityCollisionHandler(entity->param64, entity->param32, &data) || !aaBox.Intersects(data.collideExt)) {
+            continue;
           }
+          AddGameObjFacets(aaBox, data, entity->param64, facetData);
         }
       }
     }
@@ -1269,6 +1262,21 @@ static void AddGameObjFacets(const NTempest::CAaBox &aaBox, const WorldObjCollis
   for (UINT index = existing; index < count; ++index) {
     facetData->gameObjects[index] = guid;
   }
+}
+
+static inline void CullVertex(const NTempest::C3Vector &vertex, const NTempest::CAaBox &box, UINT &flags) {
+  float cmp = vertex.x - box.b.x + 0.019444443f;
+  flags = *(UINT *)&cmp >> 31;
+  cmp = vertex.y - box.b.y + 0.019444443f;
+  flags |= (*(UINT *)&cmp >> 30) & 0x02;
+  cmp = vertex.z - box.b.z + 0.019444443f;
+  flags |= (*(UINT *)&cmp >> 29) & 0x04;
+  cmp = box.t.x - vertex.x + 0.019444443f;
+  flags |= (*(UINT *)&cmp >> 28) & 0x08;
+  cmp = box.t.y - vertex.y + 0.019444443f;
+  flags |= (*(UINT *)&cmp >> 27) & 0x10;
+  cmp = box.t.z - vertex.z + 0.019444443f;
+  flags |= (*(UINT *)&cmp >> 26) & 0x20;
 }
 
 bool CMap::GetTrisChunk(int cx, int cy, NTempest::CiRect &sRect, const NTempest::CAaBox &aaBox, CWTriData &triData, UINT queryFlags) {

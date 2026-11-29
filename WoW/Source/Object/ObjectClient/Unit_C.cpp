@@ -8682,10 +8682,9 @@ void DDGenerateLogString(HSLOG handle, TSGrowableArray<char> *stringBuffer, char
     buf[newline] = '\r';
     buf[newline + 1] = '\n';
 
-    UINT count = length + 1;
     UINT current = stringBuffer->Count();
-    stringBuffer->Add(count, buf);
-    memcpy(stringBuffer->Ptr() + current, buf, count);
+    stringBuffer->Add(length + 1, buf);
+    memcpy(stringBuffer->Ptr() + current, buf, length + 1);
   }
 }
 

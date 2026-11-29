@@ -45,9 +45,7 @@ void PlayerShutdownSounds() {
 
 static BOOL CheckPlayerPlaySound(UNITSOUNDTYPE soundType) {
   FATALASSERT(soundType < NUM_UNITSOUNDTYPES);
-  UINT random = NTempest::CRandom::uint32_(g_rndSeed);
-  UINT value = NTempest::CMath::mulhwu_(random, 101);
-  return s_playerSoundChances[soundType] >= value;
+  return s_playerSoundChances[soundType] >= NTempest::CRandom::dice_(101, g_rndSeed);
 }
 
 void CGPlayer_C::PlayUnitSound(UNITSOUNDTYPE soundType, int alwaysPlay) const {
@@ -89,11 +87,13 @@ void CGPlayer_C::HandleSpellEventSound() {
     return;
   }
 
-  if (visual->m_animEventSoundID) {
-    NTempest::C3Vector position = GetPosition();
-    position.z += 1.0f;
-    SndInterfacePlaySound(visual->m_animEventSoundID, position, -1, 1.0f);
+  if (!visual->m_animEventSoundID) {
+    return;
   }
+
+  NTempest::C3Vector position = GetPosition();
+  position.z += 1.0f;
+  SndInterfacePlaySound(visual->m_animEventSoundID, position, -1, 1.0f);
 }
 
 UINT CGPlayer_C::GetImpactType() const {
@@ -115,6 +115,8 @@ UINT CGPlayer_C::GetImpactType() const {
 
   if (material->m_flags & 2) {
     return 2;
+  } else if (material->m_flags & 4) {
+    return 1;
   }
-  return (material->m_flags & 4) >> 2;
+  return 0;
 }

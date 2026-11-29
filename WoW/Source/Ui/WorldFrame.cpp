@@ -818,7 +818,9 @@ void CGWorldFrame::CursorTrackUnit(CGUnit_C *unit) {
   }
 
   if (unit->CanBeLooted(m_updateTimeStamp)) {
-    if (player->CanLoot(unit) || player->m_lootingUnitSent == unit->GetGUID() || player->GetUnitBeingLooted() == unit->GetGUID()) {
+    bool canLoot =
+        player->CanLoot(unit) || player->m_lootingUnitSent == unit->GetGUID() || player->GetUnitBeingLooted() == unit->GetGUID();
+    if (canLoot) {
       CursorModelSetSequence(PICKUP_CURSOR);
     } else {
       CursorModelSetSequence(PICKUP_ERROR_CURSOR);

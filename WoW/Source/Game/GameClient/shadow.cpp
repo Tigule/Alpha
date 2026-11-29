@@ -365,6 +365,7 @@ void ShadowDestroy() {
 
 static BOOL ConsoleCommand_ShadowLOD(LPCSTR, LPCSTR args) {
   int lod;
+  BOOL result = FALSE;
   sscanf(args, "%d", &lod);
   if (lod >= 0 && lod <= 1) {
     s_shadowLOD = lod;
@@ -382,9 +383,9 @@ static BOOL ConsoleCommand_ShadowLOD(LPCSTR, LPCSTR args) {
         GxTexUpdate(s_fadeTex, updRect, 0);
         break;
     }
-    return TRUE;
-  }
-
+    result = TRUE;
+  } else {
   ConsoleWrite("Shadow LOD must be in the range (0, 1)", DEFAULT_COLOR);
-  return FALSE;
+  }
+  return result;
 }

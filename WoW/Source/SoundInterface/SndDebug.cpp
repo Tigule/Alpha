@@ -50,14 +50,11 @@ static BOOL PingSound(LPCSTR command, LPCSTR arguments) {
       return TRUE;
     }
 
-    if (s_pingFrequency <= 100) {
-      s_pingFrequency = 100;
-    }
+    s_pingFrequency = max(s_pingFrequency, 100);
 
     CGObject_C *object = ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__);
     if (object) {
-      s_pingPosition = object->GetPosition();
-      s_pingPosition.z += 2.0f;
+      s_pingPosition = object->GetPosition() + NTempest::C3Vector(0.0f, 0.0f, 2.0f);
     } else {
       Sound::GetListenerPosition(s_pingPosition);
     }
