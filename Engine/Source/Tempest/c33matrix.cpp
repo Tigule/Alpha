@@ -298,11 +298,11 @@ namespace NTempest {
   void C33Matrix::FromEulerAnglesXYZ(float yaw, float pitch, float roll) {
     float s, c;
     CMath::sincos_(yaw, s, c);
-    C33Matrix x_(1.0f, 0.0f, 0.0f, 0.0f, c, -s, 0.0f, s, c);
+    C33Matrix x_(1.0f, 0.0f, 0.0f, 0.0f, c, (-s), 0.0f, s, c);
     CMath::sincos_(pitch, s, c);
-    C33Matrix y_(c, 0.0f, s, 0.0f, 1.0f, 0.0f, -s, 0.0f, c);
+    C33Matrix y_(c, 0.0f, s, 0.0f, 1.0f, 0.0f, (-s), 0.0f, c);
     CMath::sincos_(roll, s, c);
-    C33Matrix z_(c, -s, 0.0f, s, c, 0.0f, 0.0f, 0.0f, 1.0f);
+    C33Matrix z_(c, (-s), 0.0f, s, c, 0.0f, 0.0f, 0.0f, 1.0f);
 
     *this = (x_ * (y_ * z_)).Transpose();
   }
@@ -310,11 +310,11 @@ namespace NTempest {
   void C33Matrix::FromEulerAnglesXZY(float yaw, float pitch, float roll) {
     float s, c;
     CMath::sincos_(yaw, s, c);
-    C33Matrix x_(1.0f, 0.0f, 0.0f, 0.0f, c, -s, 0.0f, s, c);
+    C33Matrix x_(1.0f, 0.0f, 0.0f, 0.0f, c, (-s), 0.0f, s, c);
     CMath::sincos_(pitch, s, c);
-    C33Matrix z_(c, -s, 0.0f, s, c, 0.0f, 0.0f, 0.0f, 1.0f);
+    C33Matrix z_(c, (-s), 0.0f, s, c, 0.0f, 0.0f, 0.0f, 1.0f);
     CMath::sincos_(roll, s, c);
-    C33Matrix y_(c, 0.0f, s, 0.0f, 1.0f, 0.0f, -s, 0.0f, c);
+    C33Matrix y_(c, 0.0f, s, 0.0f, 1.0f, 0.0f, (-s), 0.0f, c);
 
     *this = (x_ * (z_ * y_)).Transpose();
   }
@@ -322,11 +322,11 @@ namespace NTempest {
   void C33Matrix::FromEulerAnglesYXZ(float yaw, float pitch, float roll) {
     float s, c;
     CMath::sincos_(yaw, s, c);
-    C33Matrix y_(c, 0.0f, s, 0.0f, 1.0f, 0.0f, -s, 0.0f, c);
+    C33Matrix y_(c, 0.0f, s, 0.0f, 1.0f, 0.0f, (-s), 0.0f, c);
     CMath::sincos_(pitch, s, c);
-    C33Matrix x_(1.0f, 0.0f, 0.0f, 0.0f, c, -s, 0.0f, s, c);
+    C33Matrix x_(1.0f, 0.0f, 0.0f, 0.0f, c, (-s), 0.0f, s, c);
     CMath::sincos_(roll, s, c);
-    C33Matrix z_(c, -s, 0.0f, s, c, 0.0f, 0.0f, 0.0f, 1.0f);
+    C33Matrix z_(c, (-s), 0.0f, s, c, 0.0f, 0.0f, 0.0f, 1.0f);
 
     *this = (y_ * (x_ * z_)).Transpose();
   }
@@ -334,11 +334,11 @@ namespace NTempest {
   void C33Matrix::FromEulerAnglesYZX(float yaw, float pitch, float roll) {
     float s, c;
     CMath::sincos_(yaw, s, c);
-    C33Matrix y_(c, 0.0f, s, 0.0f, 1.0f, 0.0f, -s, 0.0f, c);
+    C33Matrix y_(c, 0.0f, s, 0.0f, 1.0f, 0.0f, (-s), 0.0f, c);
     CMath::sincos_(pitch, s, c);
-    C33Matrix z_(c, -s, 0.0f, s, c, 0.0f, 0.0f, 0.0f, 1.0f);
+    C33Matrix z_(c, (-s), 0.0f, s, c, 0.0f, 0.0f, 0.0f, 1.0f);
     CMath::sincos_(roll, s, c);
-    C33Matrix x_(1.0f, 0.0f, 0.0f, 0.0f, c, -s, 0.0f, s, c);
+    C33Matrix x_(1.0f, 0.0f, 0.0f, 0.0f, c, (-s), 0.0f, s, c);
 
     *this = (y_ * (z_ * x_)).Transpose();
   }
@@ -346,11 +346,11 @@ namespace NTempest {
   void C33Matrix::FromEulerAnglesZXY(float yaw, float pitch, float roll) {
     float s, c;
     CMath::sincos_(yaw, s, c);
-    C33Matrix z_(c, -s, 0.0f, s, c, 0.0f, 0.0f, 0.0f, 1.0f);
+    C33Matrix z_(c, (-s), 0.0f, s, c, 0.0f, 0.0f, 0.0f, 1.0f);
     CMath::sincos_(pitch, s, c);
-    C33Matrix x_(1.0f, 0.0f, 0.0f, 0.0f, c, -s, 0.0f, s, c);
+    C33Matrix x_(1.0f, 0.0f, 0.0f, 0.0f, c, (-s), 0.0f, s, c);
     CMath::sincos_(roll, s, c);
-    C33Matrix y_(c, 0.0f, s, 0.0f, 1.0f, 0.0f, -s, 0.0f, c);
+    C33Matrix y_(c, 0.0f, s, 0.0f, 1.0f, 0.0f, (-s), 0.0f, c);
 
     *this = (z_ * (x_ * y_)).Transpose();
   }
@@ -358,11 +358,11 @@ namespace NTempest {
   void C33Matrix::FromEulerAnglesZYX(float yaw, float pitch, float roll) {
     float s, c;
     CMath::sincos_(yaw, s, c);
-    C33Matrix z_(c, -s, 0.0f, s, c, 0.0f, 0.0f, 0.0f, 1.0f);
+    C33Matrix z_(c, (-s), 0.0f, s, c, 0.0f, 0.0f, 0.0f, 1.0f);
     CMath::sincos_(pitch, s, c);
-    C33Matrix y_(c, 0.0f, s, 0.0f, 1.0f, 0.0f, -s, 0.0f, c);
+    C33Matrix y_(c, 0.0f, s, 0.0f, 1.0f, 0.0f, (-s), 0.0f, c);
     CMath::sincos_(roll, s, c);
-    C33Matrix x_(1.0f, 0.0f, 0.0f, 0.0f, c, -s, 0.0f, s, c);
+    C33Matrix x_(1.0f, 0.0f, 0.0f, 0.0f, c, (-s), 0.0f, s, c);
 
     *this = (z_ * (y_ * x_)).Transpose();
   }

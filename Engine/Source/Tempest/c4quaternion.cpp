@@ -152,8 +152,10 @@ namespace NTempest {
     }
 
     float angle = atan2(s, c);
-    float coef0 = CMath::sin_((1.0f - t) * angle) * (1.0f / s);
-    float coef1 = CMath::sin_(t * angle) * (1.0f / s) * sign;
+    float sin0 = CMath::sin_((1.0f - t) * angle) * (1.0f / s);
+    float coef0 = sin0;
+    float sin1 = CMath::sin_(t * angle) * (1.0f / s);
+    float coef1 = sin1 * sign;
     return p * coef0 + q * coef1;
   }
 

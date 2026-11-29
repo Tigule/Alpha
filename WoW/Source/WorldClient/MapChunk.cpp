@@ -1027,13 +1027,12 @@ void CMapChunk::CreateRefs(CMapArea *area, UINT *ref, UINT doodadCnt, UINT mapOb
     --doodadCnt;
   }
 
-  while (mapObjCnt > 0) {
+  for (; mapObjCnt > 0; --mapObjCnt) {
     CMapObjDef      *mapObjDef = CMap::CreateMapObjDef(area->mapObjDefList[*ref], pos);
     CMapBaseObjLink *link = CMap::AllocBaseObjLink(mapObjDef);
     link->ref = this;
     mapObjDefLinkList.LinkNode(link, LIST_TAIL, 0);
     ++ref;
-    --mapObjCnt;
   }
 }
 

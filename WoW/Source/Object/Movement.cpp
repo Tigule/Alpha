@@ -1313,9 +1313,10 @@ void CMovement::UpdateAnchors(DWORD eventTime) {
   m_moveStartTime = eventTime;
   m_moveFlags |= MOVEFLAG_TIME_VALID;
   FallLogWrite("0x%016" FMT_I64 "X: setting move start time (0x%08X)\n", GetGUID(), eventTime);
+  float facing = m_anchorFacing * 57.29578f;
   LogWrite(
       "0x%016" FMT_I64 "X: Updating Anchors (0x%X): position(%g,%g) facing(%g degrees)", GetGUID(), m_moveStartTime, m_anchorPosition.x, m_anchorPosition.y,
-      m_anchorFacing * 57.29578f
+      facing
   );
   CalcDirection();
   LogWrite(" direction(%g,%g,%g)\n", m_direction.x, m_direction.y, m_direction.z);

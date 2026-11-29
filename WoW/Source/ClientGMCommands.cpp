@@ -82,7 +82,8 @@ static BOOL CCommand_Summon(LPCSTR command, LPCSTR args) {
 static BOOL CCommand_ShowLabel(LPCSTR command, LPCSTR args) {
   WDataStore msg;
   msg.Put(MSG_GM_SHOWLABEL);
-  msg.Put(SStrToInt(args));
+  int label = SStrToInt(args);
+  msg.Put(label);
   msg.Finalize();
   ClientServices_Send(&msg);
   return TRUE;
@@ -90,10 +91,11 @@ static BOOL CCommand_ShowLabel(LPCSTR command, LPCSTR args) {
 
 static BOOL CCommand_SetSecurity(LPCSTR command, LPCSTR args) {
   char   name[50];
-  char  *namePtr = name;
   LPCSTR argPtr = args;
+  char  *namePtr = name;
   while (*argPtr && !isspace(*argPtr) && namePtr < name + 49) {
-    *namePtr++ = *argPtr++;
+    *namePtr = *argPtr++;
+    ++namePtr;
   }
   *namePtr = 0;
   while (isspace(*argPtr)) {

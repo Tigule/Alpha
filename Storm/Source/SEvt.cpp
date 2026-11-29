@@ -60,11 +60,10 @@ static void CopyIdHashTable(IDHASHTABLEPTR dest, IDHASHTABLEPTR source) {
   for (DWORD id = 0; id < source->size; ++id) {
     IDHASHENTRYPTR  entry = source->data[id];
     IDHASHENTRYPTR *tail = &dest->data[id];
-    while (entry) {
+    for (; entry; entry = entry->next) {
       *tail = NEW(IDHASHENTRY);
       **tail = *entry;
       tail = &(*tail)->next;
-      entry = entry->next;
     }
     *tail = NULL;
   }

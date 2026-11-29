@@ -128,10 +128,8 @@ void CGameTime::GameTimeSync(const WowTime &time, bool reset) {
   int delta = biasTime.GetHourAndMinutes() - GetHourAndMinutes();
   if (reset || delta > 0) {
     UINT forward = (UINT)(delta + 1440) % 1440;
-    while (forward > 0) {
+    for (; forward > 0; --forward)
       TickMinute();
-      --forward;
-    }
     delta = 0;
   } else {
     delta = -delta;

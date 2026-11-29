@@ -772,10 +772,9 @@ void AnimProcessEvents(HANIM anim, const TSFixedArray<NTempest::C3Vector> &posit
   InterpInfo     interpInfo(container, animptr, positions);
   CAnimEventObj *eventObject = animptr->eventObjs.Ptr();
   UINT           count = animptr->eventObjs.Count();
-  while (count) {
+  while (count--) {
     IProcessEvent(interpInfo, eventObject);
     ++eventObject;
-    --count;
   }
   ISetEventSequenceUnchanged(container);
 }

@@ -981,7 +981,7 @@ static LPCSTR LanguageRule1(LPCSTR text) {
 }
 
 static bool CheckJongsung(const WORD *text, int position) {
-  while (position >= 0) {
+  for (; position >= 0; --position) {
     WORD character = text[position];
 
     if (character & 0xFF00) {
@@ -993,8 +993,6 @@ static bool CheckJongsung(const WORD *text, int position) {
     } else if (isalpha(character)) {
       return AlphabeticJongsung[tolower(character) - 'a'] != 0;
     }
-
-    --position;
   }
 
   return false;

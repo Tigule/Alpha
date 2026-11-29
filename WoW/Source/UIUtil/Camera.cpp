@@ -611,7 +611,8 @@ void CGCamera::SetPositionAndTarget(const NTempest::C3Vector &position, const NT
   NTempest::C3Vector facing(target.x - position.x, target.y - position.y, target.z - position.z);
   float              magnitude = facing.Mag();
   if (NTempest::CMath::fnotequal_(magnitude, 0.0f)) {
-    facing *= 1.0f / magnitude;
+    float invMagnitude = 1.0f / magnitude;
+    facing *= invMagnitude;
   }
 
   m_position = position;
@@ -622,11 +623,13 @@ void CGCamera::SetPositionAndTargetWithRoll(const NTempest::C3Vector &position, 
   NTempest::C3Vector facing = target - position;
   float              magnitude = facing.Mag();
   if (NTempest::CMath::fnotequal_(magnitude, 0.0f)) {
-    facing *= 1.0f / magnitude;
+    float invMagnitude = 1.0f / magnitude;
+    facing *= invMagnitude;
   }
 
   m_position = position;
-  NTempest::C3Vector up(0.0f, NTempest::CMath::sin_(roll), NTempest::CMath::cos_(roll));
+  float cosRoll = NTempest::CMath::cos_(roll);
+  NTempest::C3Vector up(0.0f, NTempest::CMath::sin_(roll), cosRoll);
   SetFacing(facing, up);
 }
 
@@ -801,7 +804,8 @@ float CGCamera::GetCameraDistance(float cameraDist, const NTempest::C3Vector &ta
   NTempest::C3Vector cameraPosition = targetPosition - Forward() * cameraDist;
   CWFrustum          cameraFrustum(cameraPosition, cameraPosition + Forward(), Up(), m_fov * 57.29578f, m_aspect, m_nearZ, m_farZ);
 
-  float              boxLength = cameraDist - m_nearZ;
+  float              distance = cameraDist - m_nearZ;
+  float              boxLength = distance;
   NTempest::C3Vector boxExtent = Forward() * boxLength;
   NTempest::C3Vector boxPoints[8] = {
       cameraFrustum.Corner(0),

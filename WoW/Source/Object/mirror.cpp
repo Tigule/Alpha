@@ -190,15 +190,12 @@ static ObjDataDescriptor *s_descriptors[8] = {
 static void CopyAndExpandDescriptors(ObjDataDescriptor *dest, ObjDataDescriptor *source, UINT num, UINT destArraySize) {
   UINT d = 0;
 
-  while (num > 0) {
+  for (; num > 0; --num) {
     UINT fieldSize = source->fieldSize;
 
-    while (fieldSize > 0) {
+    for (; fieldSize > 0; --fieldSize)
       dest[d++] = *source;
-      --fieldSize;
-    }
     ++source;
-    --num;
   }
 
   ASSERT(d == destArraySize);

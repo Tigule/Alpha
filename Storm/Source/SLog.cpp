@@ -465,12 +465,10 @@ extern "C" void APIENTRY SLogFlushAll() {
 
   for (i = 0; i < SLOTS; i++) {
     EnterCriticalSection(&s_critsect[i]);
-    rec = s_loghead[i];
-    while (rec) {
+    for (rec = s_loghead[i]; rec; rec = rec->next) {
       if (rec->file != INVALID_HANDLE_VALUE) {
         FlushLog(rec);
       }
-      rec = rec->next;
     }
     LeaveCriticalSection(&s_critsect[i]);
   }

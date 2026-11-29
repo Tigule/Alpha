@@ -142,10 +142,8 @@ void Sha1::Append(LPCVOID _data, DWORD size) {
     size += offset;
     cursor -= offset;
     if (size >= DATA_SIZE) {
-      while (offset < DATA_SIZE) {
+      for (; offset < DATA_SIZE; offset++)
         m_data[offset] = cursor[offset];
-        offset++;
-      }
       Pump(m_hash, m_data);
       cursor += DATA_SIZE;
       size -= DATA_SIZE;

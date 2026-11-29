@@ -2540,7 +2540,8 @@ static HBITMAP sMaskFromImageData(int inWidth, int inHeight, LPVOID inData, HDC 
   for (int y = 0; y < inHeight; ++y) {
     for (int x = 0; x < inWidth; ++x) {
       if (!rgba[(y * inWidth + x) * 4 + 3]) {
-        bits[y * rowBytes * 2 + x / 8] |= 1 << (7 - x % 8);
+        UINT column = x / 8;
+        bits[y * rowBytes * 2 + column] |= 1 << (7 - x % 8);
       }
     }
   }

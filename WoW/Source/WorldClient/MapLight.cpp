@@ -92,10 +92,8 @@ void CMap::GxuLightSelect(NTempest::C3Vector worldPos, const NTempest::C3Vector 
     }
   }
 
-  while (whichLight != 8) {
+  for (; whichLight != 8; ++whichLight)
     GxLightEnable(whichLight, 0);
-    ++whichLight;
-  }
 }
 
 BOOL CMap::GxuLightEnable(DWORD_PTR lightId) {

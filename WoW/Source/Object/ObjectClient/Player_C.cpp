@@ -4206,11 +4206,10 @@ BYTE CGPlayer_C::FindItemSlot(DWORDLONG containerGUID, CGItem_C *item) {
   FATALASSERT(container->GetBag());
 
   BYTE slot = 0;
-  while (slot < container->GetBag()->NumSlots()) {
+  for (; slot < container->GetBag()->NumSlots(); ++slot) {
     if (container->GetBag()->GetItem(slot) == item->GetGUID()) {
       return slot;
     }
-    ++slot;
   }
   return 0xFF;
 }

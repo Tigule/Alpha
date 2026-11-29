@@ -55,7 +55,8 @@ class CCamera : public CDataMgr {
 void CCamera::SetupWorldProjection(const NTempest::CRect &projectionRect, UINT flags) {
   NTempest::C44Matrix mProj;
 
-  GxuXformCreateProjection(m_fov.Get(), projectionRect.Width() / projectionRect.Height(), m_zNear.Get(), m_zFar.Get(), mProj);
+  float aspect = projectionRect.Width() / projectionRect.Height();
+  GxuXformCreateProjection(m_fov.Get(), aspect, m_zNear.Get(), m_zFar.Get(), mProj);
   GxXformSetProjection(mProj);
 
   NTempest::C44Matrix      mView;

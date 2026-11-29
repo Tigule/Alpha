@@ -400,7 +400,8 @@ void CMapObj::GetBounds(NTempest::CAaSphere &aaSphere) {
     aaSphere.r = 0.0f;
   } else {
     aaSphere.c = aaBox.Center();
-    aaSphere.r = (aaBox.t - aaSphere.c).Mag();
+    float radius = (aaBox.t - aaSphere.c).Mag();
+    aaSphere.r = radius;
   }
 }
 

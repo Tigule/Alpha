@@ -1082,10 +1082,9 @@ namespace OsNet {
 
   TCPLISTEN::TCPLISTEN(SOCKET sock, WORD port, NETEVENTPROC eventProc, LPVOID user, DWORD acceptCount)
       : NETSELSOCK(sock), m_portAddr(port), m_eventProc(eventProc), m_user(user), m_enabled(1) {
-    while (acceptCount > 0) {
+    for (; acceptCount > 0; --acceptCount) {
       TCPACCEPT *accept = new (ALLOC(sizeof(TCPACCEPT))) TCPACCEPT(this);
       m_acceptList.LinkNode(accept, LIST_TAIL, 0);
-      --acceptCount;
     }
   }
 

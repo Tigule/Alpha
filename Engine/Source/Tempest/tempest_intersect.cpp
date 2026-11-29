@@ -321,7 +321,8 @@ namespace NTempest {
 
   bool Intersect(const C3Ray &ray, const C4Plane &plane, float *t, C3Vector *p) {
     float denom = C3Vector::Dot(plane.n, ray.dir);
-    if (CMath::fabs_(denom) < 0.0001) {
+    float absDenom = CMath::fabs_(denom);
+    if (absDenom < 0.0001) {
       if (CMath::fabs_(C3Vector::Dot(plane.n, ray.origin) + plane.d) < 0.01f) {
         if (t) {
           *t = 0.0f;
@@ -506,7 +507,8 @@ namespace NTempest {
   bool Intersect(const C3Vector &point, const CCone &cone) {
     C3Vector offset = point - cone.position;
     float    adotl = C3Vector::Dot(offset, cone.axis);
-    bool     inside = adotl * adotl >= offset.SquaredMag() * (cone.CosAngle() * cone.CosAngle());
+    float    cosAngle = cone.CosAngle();
+    bool     inside = adotl * adotl >= offset.SquaredMag() * (cosAngle * cosAngle);
     return cone.height != 0.0f ? adotl <= cone.height && inside : inside;
   }
 

@@ -260,8 +260,10 @@ void CMap::PrepareArea(int x, int y) {
 
   area->cOffset.x = 16 * x;
   area->cOffset.y = 16 * y;
-  area->corner.x = area->cOffset.x * 33.333332f;
-  area->corner.y = area->cOffset.y * 33.333332f;
+  float offsetX = area->cOffset.x;
+  float offsetY = area->cOffset.y;
+  area->corner.x = offsetX * 33.333332f;
+  area->corner.y = offsetY * 33.333332f;
   float temp = (-area->corner.x) + 17066.666f;
   area->corner.x = (-area->corner.y) + 17066.666f;
   area->corner.y = temp;

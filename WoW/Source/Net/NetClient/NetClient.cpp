@@ -552,7 +552,7 @@ void NetClient::GetNetStats(float &bandwidthIn, float &bandwidthOut, DWORD &late
   DWORD total = 0;
   DWORD current = m_latencyStart;
 
-  while (current != m_latencyEnd) {
+  for (; current != m_latencyEnd; ++current) {
     if (current >= 16) {
       current = 0;
       if (!m_latencyEnd) {
@@ -562,7 +562,6 @@ void NetClient::GetNetStats(float &bandwidthIn, float &bandwidthOut, DWORD &late
 
     total += m_latency[current];
     ++count;
-    ++current;
   }
 
   latency = count > 0 ? total / count : 0;

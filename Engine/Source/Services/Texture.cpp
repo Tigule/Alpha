@@ -620,9 +620,8 @@ static MipBits *LoadTgaMips(LPCSTR fileName, UINT *width, UINT *height, EGxTexFo
   C4Pixel    *dst = buffer->mip[0];
   UINT        pixelCount = imageHeight * imageWidth;
 
-  while (pixelCount) {
+  while (pixelCount--) {
     (dst++)->C4Pixel::C4Pixel(*source++);
-    --pixelCount;
   }
 
   texFile.Close();
@@ -687,9 +686,8 @@ static UINT LoadPredrawnMips(const CTgaFile &mipZero, LPCSTR filemask, MipBits *
     UINT        pixelCount = height * width;
     ++index;
 
-    while (pixelCount) {
+    while (pixelCount--) {
       (dest++)->C4Pixel::C4Pixel(*source++);
-      --pixelCount;
     }
 
     if (width > 1) {

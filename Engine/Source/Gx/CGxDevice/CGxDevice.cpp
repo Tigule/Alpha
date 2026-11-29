@@ -285,8 +285,7 @@ CGxDevice::CGxDevice() {
 
   UINT i;
   for (i = 0; i < 8; ++i) {
-    m_appState.m_lightsDirty[i] = 0;
-    m_hwState.m_lightsDirty[i] = 0;
+    m_hwState.m_lightsDirty[i] = m_appState.m_lightsDirty[i] = 0;
   }
   m_appState.m_masterEnables = (1u << GxMasterEnables_Last) - 1;
   m_hwState.m_masterEnables = (1u << GxMasterEnables_Last) - 1;

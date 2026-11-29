@@ -21,6 +21,8 @@ struct CHUNKHASHOBJ : public TSHashObject<CHUNKHASHOBJ, HASHKEY_STRI> {
   _FSOUND_REVERB_PROPERTIES desc;
 
   CHUNKHASHOBJ() {
+    zoneName[0] = 0;
+    subZoneName[0] = 0;
   }
 
   CHUNKHASHOBJ(const CHUNKHASHOBJ &rhs);

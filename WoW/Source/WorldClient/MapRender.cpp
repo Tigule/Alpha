@@ -266,35 +266,33 @@ void DNPlanet::Render() {
 
   GenGeometry(billbGeov, billbTexv, billbClrv, billbIdx, vertCount, idxCount);
 
-  if (!vertCount) {
-    return;
+  if (vertCount) {
+    GxRsPush();
+
+    DNInfo            *dnInfo = DayNightGetInfo();
+    NTempest::C3Vector worldFaceDir = m_pos - dnInfo->cameraPos;
+
+    NTempest::C44Matrix worldMat;
+    Billboard(worldFaceDir, worldMat);
+    *worldMat.Row3AsVec3() = m_pos - dnInfo->cameraPos;
+    GxXformPush(GxXform_World, worldMat);
+    GxVertexShaderSelect(GxVS_PassThru);
+    GxRsSet(GxRs_Blend, GxBlend_Alpha);
+    GxRsSet(GxRs_Lighting, 0);
+    GxRsSet(GxRs_Fog, 0);
+    GxRsSet(GxRs_DepthWrite, 0);
+    GxRsSet(GxRs_DepthTest, 0);
+    GxRsSet(GxRs_Culling, 0);
+    GxRsSet(GxRs_Texture0, TextureGetGxTex(m_texid, 1, 0));
+    GxRsSet(GxRs_TexBlend0, GxTexBlend_Mod);
+    GxPrimLockVertexPtrs(
+        vertCount, billbGeov, sizeof(billbGeov[0]), 0, 0, billbClrv, sizeof(billbClrv[0]), 0, 0, billbTexv, sizeof(billbTexv[0]), 0, 0
+    );
+    GxPrimDrawElements(GxPrim_TriangleStrip, idxCount, billbIdx);
+    GxPrimUnlockVertexPtrs();
+    GxXformPop(GxXform_World);
+    GxRsPop();
   }
-
-  GxRsPush();
-
-  DNInfo            *dnInfo = DayNightGetInfo();
-  NTempest::C3Vector worldFaceDir = m_pos - dnInfo->cameraPos;
-
-  NTempest::C44Matrix worldMat;
-  Billboard(worldFaceDir, worldMat);
-  *worldMat.Row3AsVec3() = m_pos - dnInfo->cameraPos;
-  GxXformPush(GxXform_World, worldMat);
-  GxVertexShaderSelect(GxVS_PassThru);
-  GxRsSet(GxRs_Blend, GxBlend_Alpha);
-  GxRsSet(GxRs_Lighting, 0);
-  GxRsSet(GxRs_Fog, 0);
-  GxRsSet(GxRs_DepthWrite, 0);
-  GxRsSet(GxRs_DepthTest, 0);
-  GxRsSet(GxRs_Culling, 0);
-  GxRsSet(GxRs_Texture0, TextureGetGxTex(m_texid, 1, 0));
-  GxRsSet(GxRs_TexBlend0, GxTexBlend_Mod);
-  GxPrimLockVertexPtrs(
-      vertCount, billbGeov, sizeof(billbGeov[0]), 0, 0, billbClrv, sizeof(billbClrv[0]), 0, 0, billbTexv, sizeof(billbTexv[0]), 0, 0
-  );
-  GxPrimDrawElements(GxPrim_TriangleStrip, idxCount, billbIdx);
-  GxPrimUnlockVertexPtrs();
-  GxXformPop(GxXform_World);
-  GxRsPop();
 }
 
 void DNClouds::Render() {

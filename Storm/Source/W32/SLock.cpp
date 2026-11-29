@@ -520,10 +520,8 @@ template <class T>
 void CDebugLock<T>::IDumpAllEntries() {
   CDebugLockData *data;
 
-  data = s_locks;
-  while (data) {
+  for (data = s_locks; data; data = data->m_nextLock) {
     IDumpEntries(data);
-    data = data->m_nextLock;
   }
 }
 
@@ -536,8 +534,7 @@ void CDebugLock<T>::IDumpEntries(CDebugLockData *lock) {
 
   previous = NULL;
   now = GetTickCount();
-  index = lock->m_entries;
-  while (index) {
+  for (index = lock->m_entries; index; index = entry->m_next) {
     if (index >= 256) {
       IRepairBadEntry(lock, index, previous, __FILE__, __LINE__);
       return;
@@ -549,7 +546,6 @@ void CDebugLock<T>::IDumpEntries(CDebugLockData *lock) {
         (entry->m_line & 0x40000000) ? 'W' : 'R', (entry->m_line & 0x80000000) ? 'T' : 'F', now - entry->m_time
     );
     previous = entry;
-    index = entry->m_next;
   }
 }
 

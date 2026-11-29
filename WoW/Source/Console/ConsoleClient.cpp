@@ -325,7 +325,8 @@ static void PaintText(LPVOID, const RECTF *, const RECTF *, float elapsedSec) {
   }
 
   CONSOLELINE       *inputLine = GetInputLine();
-  NTempest::C3Vector pos(s_rect.left, s_fontHeight * 0.75f + s_rect.bottom, -0.9f);
+  float              offset = s_fontHeight * 0.75f;
+  NTempest::C3Vector pos(s_rect.left, offset + s_rect.bottom, -0.9f);
 
   GxuFontRenderString(
       TextBlockGetFontPtr(s_textFont), inputLine->buffer, s_fontHeight, pos, s_colorArray[INPUT_COLOR], 1.0f, s_fontHeight, GxVJ_Middle, GxHJ_Left,

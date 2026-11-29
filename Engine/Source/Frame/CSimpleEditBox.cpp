@@ -1361,9 +1361,8 @@ BOOL CSimpleEditBox::ConvertCoordinateToIndex(float x, float y, int &position) {
 
   if (m_multiline) {
     float distance = (stringRect.b - stringRect.t) - (y - stringRect.t);
-    while (distance > fontHeight && line < lastLine) {
+    for (; distance > fontHeight && line < lastLine; ++line) {
       distance -= fontHeight;
-      ++line;
     }
   }
 

@@ -106,7 +106,7 @@ static WORD HToI(LPCSTR h, UINT count) {
   char c;
   int  cValue;
 
-  while (count) {
+  while (count--) {
     value = value * 16;
     c = *h++;
     cValue = c;
@@ -117,7 +117,6 @@ static WORD HToI(LPCSTR h, UINT count) {
         value = value + toupper(cValue) - 'A' + 10;
       }
     }
-    --count;
   }
 
   return value;
@@ -167,14 +166,13 @@ BOOL CGxDevice::AdapterMonitorModes(TSGrowableArray<CGxMonitorMode> &modes) {
 
   modeIndex = 0;
   dm.dmSize = sizeof(dm);
-  while (EnumDisplaySettingsA(dd.DeviceName, modeIndex, &dm)) {
+  for (; EnumDisplaySettingsA(dd.DeviceName, modeIndex, &dm); ++modeIndex) {
     if (dm.dmPelsWidth >= 0x280 && dm.dmPelsHeight >= 0x1E0 && dm.dmBitsPerPel >= 0x10 && dm.dmDisplayFrequency >= 0x3C) {
       mode = modes.New();
       mode->size = NTempest::C2iVector(dm.dmPelsWidth, dm.dmPelsHeight);
       mode->bpp = dm.dmBitsPerPel;
       mode->refreshRate = dm.dmDisplayFrequency;
     }
-    ++modeIndex;
   }
 
   return modes.Count() != 0;

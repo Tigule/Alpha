@@ -330,7 +330,8 @@ static int Script_GetFriendInfo(lua_State *L) {
     return 0;
   }
   LPCSTR                    unknown = FrameScript_GetText("UNKNOWN", -1, GENDER_NOT_APPLICABLE);
-  const FriendList::Friend *info = g_friendList->GetFriend((UINT)lua_tonumber(L, 1) - 1);
+  UINT                      index = (UINT)lua_tonumber(L, 1) - 1;
+  const FriendList::Friend *info = g_friendList->GetFriend(index);
   if (info) {
     lua_pushstring(L, info->m_name);
     lua_pushnumber(L, info->m_level);

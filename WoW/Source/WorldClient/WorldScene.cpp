@@ -233,7 +233,8 @@ void CWorldScene::Render() {
   NTempest::C3Vector saveMax;
   GxXformViewport(saveMin.x, saveMax.x, saveMin.y, saveMax.y, saveMin.z, saveMax.z);
 
-  NTempest::C3Vector max = saveMax;
+  NTempest::C3Vector max;
+  max = saveMax;
   max.z = saveMax.z - (saveMax.z - saveMin.z) * 0.05f;
   GxXformSetViewport(saveMin.x, max.x, saveMin.y, max.y, saveMin.z, max.z);
 

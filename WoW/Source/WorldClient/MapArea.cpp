@@ -191,7 +191,7 @@ void CMapArea::LoadTextures(char *texNames, DWORD size) {
   texIdTable.SetCount(0);
   char *fileNames = texNames;
   UINT  i = 0;
-  while (i < size) {
+  for (; i < size; ++i) {
     HTEXTURE hTexture;
 
     if (CMap::EnableSpecularTerrain()) {
@@ -215,7 +215,6 @@ void CMapArea::LoadTextures(char *texNames, DWORD size) {
     while (texNames[i]) {
       ++i;
     }
-    ++i;
   }
 }
 

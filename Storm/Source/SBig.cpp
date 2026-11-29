@@ -571,20 +571,16 @@ static void MulMod(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, const B
 static void Not(BigBuffer &a, const BigBuffer &b) {
   UINT index = 0;
 
-  while (b.IsUsed(index)) {
+  for (; b.IsUsed(index); ++index)
     a[index] = ~b[index];
-    ++index;
-  }
   a.SetCount(index);
 }
 
 static void Or(BigBuffer &a, const BigBuffer &b, const BigBuffer &c) {
   UINT index = 0;
 
-  while (b.IsUsed(index) || c.IsUsed(index)) {
+  for (; b.IsUsed(index) || c.IsUsed(index); ++index)
     a[index] = b[index] | c[index];
-    ++index;
-  }
   a.SetCount(index);
 }
 
@@ -787,10 +783,8 @@ static void Sub(BigBuffer &a, const BigBuffer &b, const BigBuffer &c) {
 static void Xor(BigBuffer &a, const BigBuffer &b, const BigBuffer &c) {
   UINT index = 0;
 
-  while (b.IsUsed(index) || c.IsUsed(index)) {
+  for (; b.IsUsed(index) || c.IsUsed(index); ++index)
     a[index] = b[index] ^ c[index];
-    ++index;
-  }
   a.SetCount(index);
 }
 

@@ -762,7 +762,8 @@ void CHARCODEDESC::GenerateTextureCoords(UINT rowNumber, UINT glyphSide) {
 
   int   top = rowNumber * glyphSide;
   float l = glyphStartPixel;
-  float pr = l + width;
+  float right = l + width;
+  float pr = right;
 
   l *= ONEOVERTEXSIZE;
   float r = ONEOVERTEXSIZE * pr;

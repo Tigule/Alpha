@@ -265,7 +265,7 @@ class CFrameStrata {
     NTempest::CRect otherRect;
     UINT            level = thisFrame->GetFrameLevel();
 
-    while (level < topLevel) {
+    for (; level < topLevel; ++level) {
       ITERATELIST(CSimpleFrame, levels[level]->frames, otherFrame) {
         if (thisFrame != otherFrame && !otherFrame->IsAncestor(thisFrame)) {
           thisFrame->GetRect(&thisRect);
@@ -275,8 +275,6 @@ class CFrameStrata {
           }
         }
       }
-
-      ++level;
     }
 
     return FALSE;

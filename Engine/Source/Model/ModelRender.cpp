@@ -1471,9 +1471,9 @@ static void GenerateSphereVerts(
     latZ = CMath::cos_(angle) * bounds.r;
     for (UINT lon = 0; lon < latLongLines; ++lon, ++vertex, ++normal) {
       angle = lon * PI * 2.0f / latLongLines;
+      vertex->z = latZ;
       vertex->x = CMath::sin_(angle) * radius;
       vertex->y = CMath::cos_(angle) * radius;
-      vertex->z = latZ;
       *normal = *vertex;
       normal->Normalize();
       *vertex += bounds.c;
@@ -2419,8 +2419,8 @@ static void CreatePlanarQuadGeometry(
 ) {
   texCoords->SetCount(texCoords->Count() + 4);
 
-  UINT indexOffset = vertIndices->Count();
   UINT vertexOffset = positions->Count();
+  UINT indexOffset = vertIndices->Count();
   vertIndices->SetCount(indexOffset + 6);
 
   (*vertIndices)[indexOffset] = (WORD)vertexOffset;
@@ -2439,7 +2439,8 @@ static void CreatePlanarQuadGeometry(
   UINT normalOffset = normals->Count();
   normals->SetCount(normalOffset + 4);
   NTempest::C3Vector *normal = &(*normals)[normalOffset];
-  for (UINT i = normals->Count() - normalOffset; i; --i) {
+  UINT count = normals->Count() - normalOffset;
+  while (count--) {
     normal->Set(0.0f, 0.0f, 1.0f);
     ++normal;
   }

@@ -38,7 +38,8 @@ namespace NTempest {
   float CMath::sinoid_(float x, const float oneOverPi) {
     float fraction;
     LONG  integer;
-    split_(x * oneOverPi - 0.5f, fraction, integer);
+    float scaled = x * oneOverPi - 0.5f;
+    split_(scaled, fraction, integer);
     float result = 1.0f - (6.0f - fraction * 4.0f) * fraction * fraction;
     return integer & 1 ? -result : result;
   }
@@ -46,7 +47,8 @@ namespace NTempest {
   float CMath::cosoid_(float x, const float oneOverPi) {
     float fraction;
     LONG  integer;
-    split_(x * oneOverPi, fraction, integer);
+    float scaled = x * oneOverPi;
+    split_(scaled, fraction, integer);
     float result = 1.0f - (6.0f - fraction * 4.0f) * fraction * fraction;
     return integer & 1 ? -result : result;
   }
