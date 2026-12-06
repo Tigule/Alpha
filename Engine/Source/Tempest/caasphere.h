@@ -9,7 +9,9 @@ namespace NTempest {
 
   class CAaSphere {
    protected:
-    static float  square_(float value);
+    static float  square_(float value) {
+      return value * value;
+    }
     static float  cube_(float value);
     static CAaBox FindExtrema(const CAaSphere *spheres, DWORD count);
 
@@ -30,8 +32,8 @@ namespace NTempest {
     float        SquaredD(const CAaSphere &sphere) const;
     BYTE         NotEmpty() const;
     BYTE         Empty() const;
-    BYTE         Intersects(const C3Vector &p) const {
-      return SquaredD(p) <= r * r ? 1 : 0;
+    bool         Intersects(const C3Vector &p) const {
+      return SquaredD(p) <= square_(r);
     }
     BYTE         Intersects(const CAaSphere &sphere) const;
     BYTE         Encloses(const C3Vector &point) const;

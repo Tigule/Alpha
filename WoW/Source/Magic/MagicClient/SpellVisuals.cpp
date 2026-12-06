@@ -419,8 +419,8 @@ void FishingLineObject::Render() {
     return;
   }
 
-  NTempest::C3Vector casterAnchorPos;
   NTempest::C3Vector objectAnchorPos;
+  NTempest::C3Vector casterAnchorPos;
   if (GetFishingLineStartPos(casterModel, casterAnchorPos)) {
     if (!ModelGetEventObjectPosition(objectModel, 2, 0, &objectAnchorPos)) {
       objectAnchorPos = gameObject->GetPosition() - CGWorldFrame::GetActiveCamera()->Position();
@@ -449,7 +449,8 @@ static bool GetFishingLineStartPos(HMODEL model, NTempest::C3Vector &pos) {
 void FishingLineObject::RenderLine(const NTempest::C3Vector &p0, const NTempest::C3Vector &p1, const NTempest::CImVector &color) {
   NTempest::C3Vector point0 = p0;
   NTempest::C3Vector point1 = p1;
-  float              maxDip = (point0 - point1).Mag() * 0.05f;
+  NTempest::C3Vector diff = point0 - point1;
+  float              maxDip = diff.Mag() * 0.05f;
   NTempest::C3Vector xy = point0;
   NTempest::C3Vector xyIncr = (point1 - point0) * 0.005f;
   NTempest::C3Vector points[201];
@@ -493,18 +494,19 @@ static void FreeBlizzard(BlizzardObject *bliz) {
 }
 
 void SpellVisualsInitialize() {
-  TSGrowableArray<int> animCheck;
-  int                  i;
-  UINT                 map;
-  SpellVisualKitRec   *constKit;
-  bool                 found;
+  int                i;
+  UINT               map;
+  SpellVisualKitRec *constKit;
+  bool               found;
 
   InitializeAuraNames();
   InitializeFishingLineIntervals();
   InitializeFishingLineIndices();
 
-  animCheck.SetCount(g_spellVisualAnimNameDB.GetNumRecords());
-  for (i = 0; i < g_spellVisualAnimNameDB.GetNumRecords(); ++i) {
+  int                  numAnimNames = g_spellVisualAnimNameDB.GetNumRecords();
+  TSGrowableArray<int> animCheck;
+  animCheck.SetCount(numAnimNames);
+  for (i = 0; i < numAnimNames; ++i) {
     animCheck[i] = -1;
   }
 
@@ -602,7 +604,9 @@ static void InitializeFishingLineIntervals() {
   int   index;
 
   for (index = 0; index < (int)s_segmentPoints.Count(); ++index) {
-    s_segmentPoints[index] = -NTempest::CMath::sin_(PI * min(max(0.0f, current), 1.0f));
+    float t = current;
+    t = min(max(0.0f, t), 1.0f);
+    s_segmentPoints[index] = -NTempest::CMath::sin_(PI * t);
     current += 0.005f;
   }
 }

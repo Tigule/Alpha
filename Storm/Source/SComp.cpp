@@ -266,8 +266,8 @@ inline DWORD CBitInput::InputBits(DWORD count, DWORD mask) {
 inline DWORD CBitInput::PeekBits(DWORD count, DWORD mask) {
   if (m_rackbits <= count) {
     m_rack |= (DWORD)(*(const WORD *)m_currsource) << m_rackbits;
-    m_currsource = (const DWORD *)((const BYTE *)m_currsource + sizeof(WORD));
     m_rackbits += 16;
+    m_currsource = (const DWORD *)((const BYTE *)m_currsource + sizeof(WORD));
   }
   return m_rack & mask;
 }
@@ -278,9 +278,8 @@ inline void CBitInput::RemoveBits(DWORD count) {
 }
 
 CBitOutput::CBitOutput(LPVOID dest, DWORD destsize) {
-  m_basedest = (BYTE *)dest;
+  m_basedest = m_currdest = (BYTE *)dest;
   m_bytesleft = destsize;
-  m_currdest = (BYTE *)dest;
   m_rack = 0;
   m_rackbits = 0;
 }
@@ -524,9 +523,9 @@ inline int CHuffmanDecoder::DecodeSymbol(CBitInput *input) {
 
   if (!cachevalid) {
     if (bits > 7) {
+      cacheslot->sequence = m_changesequence;
       cacheslot->bits = bits;
       cacheslot->nodeptr = cachenode;
-      cacheslot->sequence = m_changesequence;
     } else {
       index = cachebits & (0xFFFFFFFFUL >> (32 - bits));
       stride = 1UL << bits;
@@ -572,7 +571,7 @@ DWORD CHuffmanDecoder::Decompress(LPVOID dest, DWORD destsize, CBitInput *input)
     }
     *currdest++ = (BYTE)symbol;
     if (!--destsize) {
-      break;
+      return (DWORD)(currdest - (BYTE *)dest);
     }
     if (m_adaptive) {
       IncrementWeight(m_symbol[symbol]);
@@ -625,10 +624,10 @@ inline void CHuffmanEncoder::EncodeSymbol(CBitOutput *output, int symbol) {
   node = m_symbol[symbol];
   bits = 0;
   bitcount = 0;
-  while (node->parent) {
-    bits = (bits << 1) | (node->parent->child != node);
+  for (HUFFNODE *parent = node->parent; parent; parent = parent->parent) {
+    bits = (bits << 1) | (parent->child != node);
     ++bitcount;
-    node = node->parent;
+    node = parent;
   }
   output->OutputBits(bits, bitcount);
 }
@@ -668,71 +667,55 @@ namespace {
     _IMAHEADER header;
     DWORD      bit;
 
+    basedest = dest;
     if (destsize < 2) {
       return 2;
     }
 
-    basedest = dest;
     header.roundshift = bitspersample - 1;
     header.reserved = 0;
     *(WORD *)dest = *(WORD *)&header;
     dest += sizeof(header);
 
-    if ((DWORD)(dest - basedest) + channels * sizeof(SHORT) > destsize) {
-      return (DWORD)(dest - basedest);
-    }
+    if ((LONG)(dest - basedest + channels * sizeof(SHORT)) <= (LONG)destsize) {
+      index[1] = index[0] = 44;
 
-    index[0] = index[1] = 44;
-
-    for (channel = 0; channel < channels; ++channel) {
-      last[channel] = *source++;
-      *(SHORT *)dest = (SHORT)last[channel];
-      dest += sizeof(SHORT);
-    }
-
-    escapebudget = (LONG)sourcesize / sizeof(SHORT) - (dest - basedest);
-    if ((LONG)escapebudget < 0) {
-      escapebudget = 0;
-    }
-
-    loop = channels;
-    samples = sourcesize / sizeof(SHORT);
-    if (loop >= samples) {
-      return (DWORD)(dest - basedest);
-    }
-
-    channel = channels - 1;
-    do {
-      DWORD step;
-      DWORD difference;
-      DWORD sign;
-
-      if ((DWORD)(dest - basedest + 2) > destsize) {
-        return (DWORD)(dest - basedest + 2);
+      for (channel = 0; channel < channels; ++channel) {
+        last[channel] = *source++;
+        *(SHORT *)dest = (SHORT)last[channel];
+        dest += sizeof(SHORT);
       }
 
-      if (channels == 2) {
-        channel = channel == 0;
-      }
+      escapebudget = (LONG)sourcesize / 2 - (dest - basedest);
+      escapebudget = (LONG)escapebudget < 0 ? 0 : escapebudget;
 
-      val[channel] = *source++;
-      difference = val[channel] - last[channel];
-      sign = val[channel] < last[channel] ? 0x40 : 0;
-      if ((LONG)difference < 0) {
-        difference = -difference;
-      }
+      for (loop = channels, samples = sourcesize / sizeof(SHORT), channel = channels - 1; loop < samples; ++loop) {
+        DWORD step;
+        DWORD difference;
+        DWORD sign;
 
-      step = s_ima_steptable[index[channel]];
-      if (difference < (step >> bitspersample)) {
-        if (index[channel]) {
-          --index[channel];
+        if ((LONG)(dest - basedest + 2) > (LONG)destsize) {
+          return (DWORD)(dest - basedest + 2);
         }
-        *dest++ = 0x80;
-        continue;
-      }
 
-      if (difference > step * 2) {
-        while (index[channel] < 88 && escapebudget) {
+        if (channels == 2) {
+          channel = channel == 0;
+        }
+
+        val[channel] = *source++;
+        difference = abs(val[channel] - last[channel]);
+        sign = val[channel] < last[channel] ? 0x40 : 0;
+
+        step = s_ima_steptable[index[channel]];
+        if (difference < (step >> bitspersample)) {
+          if (index[channel]) {
+            --index[channel];
+          }
+          *dest++ = 0x80;
+          continue;
+        }
+
+        while (difference > step * 2 && index[channel] < 88 && escapebudget) {
           index[channel] += 8;
           if (index[channel] > 88) {
             index[channel] = 88;
@@ -740,55 +723,43 @@ namespace {
           step = s_ima_steptable[index[channel]];
           *dest++ = 0x81;
           --escapebudget;
-          if (difference <= step * 2) {
+        }
+
+        round = step >> header.roundshift;
+        for (delta = 0, vpdiff = 0, bit = 1, highbit = min(0x20, 1UL << (bitspersample - 2));;) {
+          if (vpdiff + step <= difference) {
+            delta |= bit;
+            vpdiff += step;
+          }
+          if (bit == highbit) {
             break;
           }
-        }
-      }
-
-      round = step >> header.roundshift;
-      delta = 0;
-      vpdiff = 0;
-      bit = 1;
-      highbit = 1UL << (bitspersample - 2);
-      if (highbit > 0x20) {
-        highbit = 0x20;
-      }
-      do {
-        DWORD candidate;
-
-        candidate = vpdiff + step;
-        if (candidate <= difference) {
-          delta |= bit;
-          vpdiff = candidate;
-        }
-        if (bit != highbit) {
           step >>= 1;
           bit <<= 1;
         }
-      } while (bit != highbit);
 
-      vpdiff += round;
+        vpdiff += round;
 
-      if (sign) {
-        last[channel] -= vpdiff;
-        if (last[channel] < -32768) {
-          last[channel] = -32768;
+        if (sign) {
+          last[channel] -= vpdiff;
+          if (last[channel] < -32768) {
+            last[channel] = -32768;
+          }
+        } else {
+          last[channel] += vpdiff;
+          if (last[channel] > 32767) {
+            last[channel] = 32767;
+          }
         }
-      } else {
-        last[channel] += vpdiff;
-        if (last[channel] > 32767) {
-          last[channel] = 32767;
+        *dest++ = (BYTE)(delta | sign);
+        index[channel] += s_ima_adjtable[delta & 0x1F];
+        if (index[channel] < 0) {
+          index[channel] = 0;
+        } else if (index[channel] > 88) {
+          index[channel] = 88;
         }
       }
-      *dest++ = (BYTE)(delta | sign);
-      index[channel] += s_ima_adjtable[delta & 0x1F];
-      if (index[channel] < 0) {
-        index[channel] = 0;
-      } else if (index[channel] > 88) {
-        index[channel] = 88;
-      }
-    } while (++loop < samples);
+    }
 
     return (DWORD)(dest - basedest);
   }

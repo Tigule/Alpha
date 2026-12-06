@@ -157,28 +157,29 @@ void CMapArea::Create(BYTE *data) {
   data += sizeof(SIffChunk);
 
   mIffChunk = (SIffChunk *)(data + ((SMAreaHeader *)data)->offsInfo);
+  char        *mTexNames = (char *)(data + ((SMAreaHeader *)data)->offsTex + sizeof(SIffChunk));
+  SMDoodadDef *mDoodadDef = (SMDoodadDef *)(data + ((SMAreaHeader *)data)->offsDoo + sizeof(SIffChunk));
+  SMMapObjDef *mMapObjDef = (SMMapObjDef *)(data + ((SMAreaHeader *)data)->offsMob + sizeof(SIffChunk));
+
   FATALASSERT(mIffChunk->token == 'MCIN');
   memcpy(chunkInfo, mIffChunk + 1, mIffChunk->size);
 
   mIffChunk = (SIffChunk *)(data + ((SMAreaHeader *)data)->offsTex);
   FATALASSERT(mIffChunk->token == 'MTEX');
-  char *mTexNames = (char *)(mIffChunk + 1);
   LoadTextures(mTexNames, mIffChunk->size);
 
   mIffChunk = (SIffChunk *)(data + ((SMAreaHeader *)data)->offsDoo);
   FATALASSERT(mIffChunk->token == 'MDDF');
   doodadDefList.SetCount(mIffChunk->size / sizeof(SMDoodadDef));
   if (doodadDefList.Count()) {
-    SMDoodadDef *mDoodadDef = doodadDefList.Ptr();
-    memcpy(mDoodadDef, mIffChunk + 1, mIffChunk->size);
+    memcpy(doodadDefList.Ptr(), mDoodadDef, mIffChunk->size);
   }
 
   mIffChunk = (SIffChunk *)(data + ((SMAreaHeader *)data)->offsMob);
   FATALASSERT(mIffChunk->token == 'MODF');
   mapObjDefList.SetCount(mIffChunk->size / sizeof(SMMapObjDef));
   if (mapObjDefList.Count()) {
-    SMMapObjDef *mMapObjDef = mapObjDefList.Ptr();
-    memcpy(mMapObjDef, mIffChunk + 1, mIffChunk->size);
+    memcpy(mapObjDefList.Ptr(), mMapObjDef, mIffChunk->size);
   }
 
   CMap::areaTable[infoIndex] = this;

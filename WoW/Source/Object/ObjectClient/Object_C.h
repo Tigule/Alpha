@@ -120,7 +120,9 @@ class CGObject_C : public CGObject {
   void         ReportMissingAnimObj(LPCSTR message, UINT objectID, LPCSTR modelName) const;
   CGObject_C  &operator=(const CGObject_C &object);
   virtual BOOL GetSelectionHighlightColor(NTempest::CImVector *outPtr) const {
+#line 180
     FATALASSERT(outPtr);
+#line 124
     outPtr->Set(0xFFFFFFFF);
     return TRUE;
   }

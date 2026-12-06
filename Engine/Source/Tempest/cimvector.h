@@ -216,13 +216,18 @@ namespace NTempest {
     void  Get(DWORD &alpha, DWORD &red, DWORD &green, DWORD &blue) const;
     void  Get(float &alpha, float &red, float &green, float &blue) const;
     DWORD GetRGB() const;
+
     void SetA(BYTE alpha) {
       *IV_() = ((DWORD)alpha << eAlphaS) | (*IV_() & eNotAlphaMask);
     }
 
-    void  SetR(BYTE red);
-    void  SetG(BYTE green);
-    void  SetB(BYTE blue);
+    void SetR(BYTE red);
+
+    void SetG(BYTE green) {
+      *IV_() = ((DWORD)green << eGreenS) | (*IV_() & eNotGreenMask);
+    }
+
+    void SetB(BYTE blue);
 
     void Set(BYTE alpha, BYTE red, BYTE green, BYTE blue) {
       *IV_() = MakeARGB(alpha, red, green, blue);

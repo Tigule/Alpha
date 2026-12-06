@@ -58,11 +58,14 @@ void ProjectTex2dMakeMatrices(
   NTempest::C3Vector cameraPos;
   CGWorldFrame::GetCameraPosition(&cameraPos);
 
-  const NTempest::C3Vector boxCenter = (box.b + box.t) * 0.5f;
-  NTempest::C44Matrix      worldTransMat;
-  worldTransMat.Translate(inWorldSpace ? -boxCenter : cameraPos - boxCenter);
+  NTempest::C44Matrix worldTransMat;
+  if (!inWorldSpace) {
+    worldTransMat.Translate(cameraPos - box.Center());
+  } else {
+    worldTransMat.Translate(-box.Center());
+  }
 
-  const NTempest::C3Vector boxSize = box.t - box.b;
+  NTempest::C3Vector boxSize(box.t.x - box.b.x, box.t.y - box.b.y, box.t.z - box.b.z);
   if (boxSize.x < 0.001f || boxSize.y < 0.001f) {
     return;
   }
@@ -75,8 +78,7 @@ void ProjectTex2dMakeMatrices(
   if (basis) {
     texmat0 *= *basis;
   }
-  texmat0.d0 += 0.5f;
-  texmat0.d1 += 0.5f;
+  *texmat0.Row3AsVec3() += NTempest::C3Vector(0.5f, 0.5f, 0.0f);
 
   NTempest::C44Matrix scaleTransMapRtoS(
       0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f / boxSize.z, 0.0f, 1.0f / boxSize.z, 0.0f, fadeOffset, 0.5f, fadeOffset, 1.0f

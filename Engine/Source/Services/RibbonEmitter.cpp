@@ -368,7 +368,7 @@ void CRibbonEmitter::Update(float elapsedSec, int suppressNewEdges) {
       InitInterpDeltas();
       while (count) {
         float interpTime = (newEdgeTime - m_startTime) * ooDenom;
-        InterpEdge(-(interpTime * elapsedSec), interpTime, 1);
+        InterpEdge(-interpTime * elapsedSec, interpTime, 1);
         --count;
         newEdgeTime += 1.0f;
       }
@@ -386,12 +386,12 @@ void CRibbonEmitter::Update(float elapsedSec, int suppressNewEdges) {
     CRibbonVertex &v0 = m_gxVertices[2 * start];
     CRibbonVertex &v1 = m_gxVertices[2 * start + 1];
 
-    float z = (2.0f * m_edges[start] + elapsedSec) * m_gravity * elapsedSec;
+    float z = ((2.0f * m_edges[start] + elapsedSec) * m_gravity) * elapsedSec;
     v0.pos.z += z;
     v1.pos.z += z;
 
     m_edges[start] += elapsedSec;
-    float u = m_edges[start] * m_ooLifeSpan * m_tmpDU + m_texSlotBox.l;
+    float u = (m_edges[start] * m_tmpDU) * m_ooLifeSpan + m_texSlotBox.l;
     v0.texCoord = NTempest::C2Vector(u, m_texSlotBox.t);
     v1.texCoord = NTempest::C2Vector(u, m_texSlotBox.b);
 

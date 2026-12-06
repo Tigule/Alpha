@@ -390,8 +390,9 @@ static LPVOID AllocateHeapBlock(HEAPPTR heapptr, DWORD bytes, BYTE baseflags) {
   }
 
   link = &heapptr->firstfreeblock[slot];
-  while (!*link && ++slot < 9) {
-    link = &heapptr->firstfreeblock[slot];
+  while (!*link && slot + 1 < 9) {
+    ++link;
+    ++slot;
   }
 
   bestfreeblock = NULL;

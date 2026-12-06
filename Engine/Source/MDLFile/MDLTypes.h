@@ -369,7 +369,6 @@ struct MDLTARGETSECTION {
 
 struct MDLCAMERASECTION {
   MDLCAMERASECTION() : pivot(0.0f), fieldOfView(0.0f), farClip(1000.0f), nearClip(8.0f) {
-    ((char *)name)[0] = 0;
   }
 
   CMdlString<80>                  name;

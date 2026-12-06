@@ -500,7 +500,11 @@ static int Script_SplitContainerItem(lua_State *L) {
   }
   CGGameUI::ClearCursor(1);
   Spell_C_StopTargeting();
-  CGGameUI::SetCursorItem(itemGUID, container, slot, 1, split == item->GetStackCount() ? 0 : split);
+  if (split == item->GetStackCount()) {
+    CGGameUI::SetCursorItem(itemGUID, container, slot, 1, 0);
+  } else {
+    CGGameUI::SetCursorItem(itemGUID, container, slot, 1, split);
+  }
   CGGameUI::LockItem(itemGUID);
   return 0;
 }

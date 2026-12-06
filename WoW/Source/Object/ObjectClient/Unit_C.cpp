@@ -1387,7 +1387,7 @@ CGUnit_C::CGUnit_C(DWORD *storage, DWORD eventTime, CClientObjCreate *init)
   AddWorldObject();
   RefreshDataPointers();
   if (GetType() == HIER_TYPE_UNIT) {
-    m_stats = (CreatureStats_C *)g_creatureDBCache.GetRecord(m_obj->m_entryID, GetGUID(), CreatureQueryCallback, 0);
+    m_stats = (CreatureStats_C *)g_creatureDBCache.GetRecord(GetEntryID(), GetGUID(), CreatureQueryCallback, 0);
     m_NPCSoundsRec = g_nPCSoundsDB.GetRecord(GetSoundData()->m_NPCSoundID);
     m_numNPCPissedSounds = m_NPCSoundsRec ? SndInterfaceGetSoundVariations(m_NPCSoundsRec->m_SoundID[2]) : 0;
     InitializeExtendedDisplay();
@@ -3312,94 +3312,96 @@ BOOL CGUnit_C::OnMoveEvent(NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
   switch (msgId) {
     case MSG_MOVE_START_FORWARD:
       OnMoveStart(eventTime, update, 1);
-      return TRUE;
+      break;
     case MSG_MOVE_START_BACKWARD:
       OnMoveStart(eventTime, update, 0);
-      return TRUE;
+      break;
     case MSG_MOVE_STOP:
       OnMoveStop(eventTime, update);
-      return TRUE;
+      break;
     case MSG_MOVE_START_STRAFE_LEFT:
       OnStrafeStart(eventTime, update, 1);
-      return TRUE;
+      break;
     case MSG_MOVE_START_STRAFE_RIGHT:
       OnStrafeStart(eventTime, update, 0);
-      return TRUE;
+      break;
     case MSG_MOVE_STOP_STRAFE:
       OnStrafeStop(eventTime, update);
-      return TRUE;
+      break;
     case MSG_MOVE_JUMP:
       OnJump(eventTime, update);
-      return TRUE;
+      break;
     case MSG_MOVE_START_TURN_LEFT:
       OnTurnStart(eventTime, update, 1);
-      return TRUE;
+      break;
     case MSG_MOVE_START_TURN_RIGHT:
       OnTurnStart(eventTime, update, 0);
-      return TRUE;
+      break;
     case MSG_MOVE_STOP_TURN:
       OnTurnStop(eventTime, update);
-      return TRUE;
+      break;
     case MSG_MOVE_SET_RUN_MODE:
       OnSetRunMode(eventTime, update, 1);
-      return TRUE;
+      break;
     case MSG_MOVE_SET_WALK_MODE:
       OnSetRunMode(eventTime, update, 0);
-      return TRUE;
+      break;
     case MSG_MOVE_TELEPORT:
       OnTeleport(eventTime, update);
-      return TRUE;
+      break;
     case MSG_MOVE_TELEPORT_ACK:
       OnTeleportAck(eventTime, update);
-      return TRUE;
+      break;
     case MSG_MOVE_SET_FACING:
       OnSetFacing(eventTime, update);
-      return TRUE;
+      break;
     case MSG_MOVE_SET_PITCH:
       OnSetPitch(eventTime, update);
-      return TRUE;
+      break;
     case MSG_MOVE_TOGGLE_COLLISION_CHEAT:
       OnToggleCollision(eventTime, update);
-      return TRUE;
+      break;
     case MSG_MOVE_SET_RUN_SPEED:
       OnRunSpeedChange(eventTime, update, msg);
-      return TRUE;
+      break;
     case MSG_MOVE_SET_WALK_SPEED:
       OnWalkSpeedChange(eventTime, update, msg);
-      return TRUE;
+      break;
     case MSG_MOVE_SET_SWIM_SPEED:
       OnSwimSpeedChange(eventTime, update, msg);
-      return TRUE;
+      break;
     case MSG_MOVE_SET_TURN_RATE:
       OnTurnRateChange(eventTime, update, msg);
-      return TRUE;
+      break;
     case MSG_MOVE_ROOT:
       m_move.m_moveFlags = (m_move.m_moveFlags & ~(MOVEFLAG_ROOTED | MOVEFLAG_PEND_MOVE_MASK | MOVEFLAG_PEND_STRAFE_MASK)) | 0x2000;
-      return TRUE;
+      break;
     case MSG_MOVE_UNROOT:
       m_move.m_moveFlags &= ~MOVEFLAG_ROOTED;
-      return TRUE;
+      break;
     case MSG_MOVE_START_SWIM:
       OnSwimStart(eventTime, update);
-      return TRUE;
+      break;
     case MSG_MOVE_STOP_SWIM:
       OnSwimStop(eventTime, update);
-      return TRUE;
+      break;
     case MSG_MOVE_START_PITCH_UP:
       OnPitchStart(eventTime, update, 1);
-      return TRUE;
+      break;
     case MSG_MOVE_START_PITCH_DOWN:
       OnPitchStart(eventTime, update, 0);
-      return TRUE;
+      break;
     case MSG_MOVE_STOP_PITCH:
       OnPitchStop(eventTime, update);
-      return TRUE;
+      break;
     case MSG_MOVE_HEARTBEAT:
       OnMoveHeartBeat(eventTime, update);
-      return TRUE;
+      break;
     default:
       return FALSE;
   }
+
+  return TRUE;
 }
 
 void CGUnit_C::OnMonsterMove(DWORD eventTime, CDataStore *msg) {
@@ -5817,10 +5819,6 @@ float CGUnit_C::GetRenderFacing() const {
   return GetDisplayFacing();
 }
 
-inline void NTempest::CImVector::SetG(BYTE green) {
-  *IV_() = ((DWORD)green << 8) | (*IV_() & 0xFFFF00FF);
-}
-
 void CGUnit_C::PreAnimate(CGWorldFrame *worldFrame) {
   static DWORD s_lastTargetFlashTime;
   static int s_targetPulseDirection;
@@ -5942,7 +5940,8 @@ static BOOL CalculateScreenSortOrder(CGWorldFrame *worldFrame, NAMEPLATEDESC *de
   FATALASSERT(unit);
 
   NTempest::C3Vector namePlatePos = unit->GetPosition();
-  namePlatePos.z += unit->GetScale() * unit->GetObjectHeight();
+  float              scale = unit->GetScale();
+  namePlatePos.z += scale * unit->GetObjectHeight();
   desc->screenCoords = worldFrame->GetScreenCoordinates(namePlatePos);
 
   static NTempest::C2Vector CENTER_POINT(0.4f, 0.3f);
@@ -7881,7 +7880,7 @@ void CGUnit_C::InitializeNPCItems() {
         char buffer[512];
         status.GetErrorStr(buffer, sizeof(buffer), STATUS_INFO);
         NTempest::C3Vector pos = GetPosition();
-        FATALERROR(("unit: 0x%I64X(%d:%s)(%g,%g,%g): %s", GetGUID(), m_obj->m_entryID, GetUnitName(), pos.x, pos.y, pos.z, buffer));
+        FATALERROR(("unit: 0x%I64X(%d:%s)(%g,%g,%g): %s", GetGUID(), GetEntryID(), GetUnitName(), pos.x, pos.y, pos.z, buffer));
       }
     }
 
@@ -8704,7 +8703,7 @@ void CGUnit_C::DumpGeneralDeathHoldLog(HSLOG handle, TSGrowableArray<char> *stri
   }
 
   DDGenerateLogString(handle, stringBuffer, "======================================");
-  DDGenerateLogString(handle, stringBuffer, "Death Holds for unit %s%s (0x%016I64X)", GetUnitName(), labelString, m_obj->m_guid);
+  DDGenerateLogString(handle, stringBuffer, "Death Holds for unit %s%s (0x%016I64X)", GetUnitName(), labelString, GetGUID());
 
   NTempest::C3Vector pos = GetPosition();
   DDGenerateLogString(handle, stringBuffer, "Unit at %g, %g, %g", pos.x, pos.y, pos.z);

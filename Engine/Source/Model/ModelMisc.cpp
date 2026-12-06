@@ -209,12 +209,17 @@ CModelBase::CModelBase(const CModelBase &source) {
   m_pickLightsParm = source.m_pickLightsParm;
 }
 
-CModelComplex::CModelComplex(const CModelSimple &source) : CModelBase(source) {
-  UINT numMaterials = source.m_materials.Count();
-  m_materials.SetCount(numMaterials);
+template <class T>
+static void DuplicateMaterials(TSGrowableArray<HMATERIAL> &dest, const T &source) {
+  UINT numMaterials = source.Count();
+  dest.SetCount(numMaterials);
   for (UINT i = 0; i < numMaterials; ++i) {
-    m_materials[i] = (HMATERIAL)HandleDuplicate(source.m_materials[i]);
+    dest[i] = (HMATERIAL)HandleDuplicate(source[i]);
   }
+}
+
+CModelComplex::CModelComplex(const CModelSimple &source) : CModelBase(source) {
+  DuplicateMaterials(m_materials, source.m_materials);
 
   m_textures.Set(source.m_textures.Count(), source.m_textures.Ptr());
   m_geosets.Set(source.m_geosets.Count(), source.m_geosets.Ptr());
@@ -222,11 +227,7 @@ CModelComplex::CModelComplex(const CModelSimple &source) : CModelBase(source) {
 }
 
 CModelComplex::CModelComplex(const CModelComplex &source) : CModelBase(source) {
-  UINT numMaterials = source.m_materials.Count();
-  m_materials.SetCount(numMaterials);
-  for (UINT i = 0; i < numMaterials; ++i) {
-    m_materials[i] = (HMATERIAL)HandleDuplicate(source.m_materials[i]);
-  }
+  DuplicateMaterials(m_materials, source.m_materials);
 
   CopyAttachments(source);
   CopyCameras(source);
@@ -500,18 +501,14 @@ BOOL ModelGetLinkPoint(HMODEL model, UINT index, HMODEL *modelList, UINT *entrie
   VALIDATE(*entriesInOut > 0);
   VALIDATEEND;
 
-  if (!IModelDerefHandle((CModel *)model, &unique, &shared) || !(unique->m_flags & 0x20)) {
+  if (!IModelDerefHandle((CModel *)model, &unique, &shared) || !(unique->m_flags & 0x20) || !LinkIdToIndex(shared, index)) {
     *entriesInOut = 0;
     return FALSE;
   }
 
-  if (!LinkIdToIndex(shared, index)) {
-    *entriesInOut = 0;
-    return FALSE;
-  }
-
+  CModelComplex *complex = (CModelComplex *)unique;
   added = 0;
-  ITERATELIST(LINKUNIQUE, ((CModelComplex *)unique)->m_attached[index], link) {
+  for (LINKUNIQUE *link = complex->m_attached[index].Head(); (INT_PTR)link > 0; link = complex->m_attached[index].RawNext(link)) {
     if (added == *entriesInOut) {
       break;
     }
@@ -530,15 +527,12 @@ BOOL ModelGetNumLinkedAtPoint(HMODEL model, UINT index, UINT *numLinked) {
   VALIDATE2(numLinked);
   *numLinked = 0;
 
-  if (!IModelDerefHandle((CModel *)model, &unique, &shared) || !(unique->m_flags & 0x20)) {
+  if (!IModelDerefHandle((CModel *)model, &unique, &shared) || !(unique->m_flags & 0x20) || !LinkIdToIndex(shared, index)) {
     return FALSE;
   }
 
-  if (!LinkIdToIndex(shared, index)) {
-    return FALSE;
-  }
-
-  ITERATELIST(LINKUNIQUE, ((CModelComplex *)unique)->m_attached[index], link) {
+  CModelComplex *complex = (CModelComplex *)unique;
+  for (LINKUNIQUE *link = complex->m_attached[index].Head(); (INT_PTR)link > 0; link = complex->m_attached[index].RawNext(link)) {
     ++*numLinked;
   }
 

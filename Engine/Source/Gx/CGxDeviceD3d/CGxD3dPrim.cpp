@@ -575,10 +575,10 @@ void CGxDeviceD3d::IPrimSetupPos(LPVOID dstBuf) {
   NTempest::C2Vector *dstT0 = &tmpTex0;
   NTempest::C2Vector *dstT1 = &tmpTex1;
   UINT                dpStride = GxVertexSize(m_vertexBufferFormat);
-  UINT                dnStride = 0;
-  UINT                dcStride = 0;
-  UINT                dt0Stride = 0;
   UINT                dt1Stride = 0;
+  UINT                dt0Stride = 0;
+  UINT                dcStride = 0;
+  UINT                dnStride = 0;
 
   switch (m_vertexBufferFormat) {
     case GxVBF_PN:

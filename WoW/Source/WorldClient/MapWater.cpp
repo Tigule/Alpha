@@ -855,8 +855,7 @@ void WaveTrain::Init(const NTempest::C2Vector &pPos, const NTempest::C2Vector &p
   halfSize = 0.5f * pSize;
 
   NTempest::C2Vector phaseExtent = (1.0f / PHASE_GRID_SIZE) * pSize;
-  phaseSize.x = (int)ceil(phaseExtent.x) + 1;
-  phaseSize.y = (int)ceil(phaseExtent.y) + 1;
+  phaseSize = NTempest::C2iVector((int)ceil(phaseExtent.x) + 1, (int)ceil(phaseExtent.y) + 1);
   speed = pSpeed;
   localToWorld = NTempest::C22Matrix::Rotation(radAngle);
 

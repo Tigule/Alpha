@@ -150,21 +150,17 @@ void          PlayerNameShutdown();
 HWORLDTEXT WorldTextCreate(WORLDTEXTTYPE type, LPCSTR text, DWORDLONG object, const NTempest::CImVector *colorOverride);
 
 static void CalculateBillboardRotation(const NTempest::C3Vector &direction, NTempest::C44Matrix &matrix) {
-  NTempest::C3Vector zprime(direction);
+  NTempest::C3Vector &zprime = *matrix.Row2AsVec3();
+  zprime = direction;
   zprime.Normalize();
-  matrix.c0 = zprime.x;
-  matrix.c1 = zprime.y;
-  matrix.c2 = zprime.z;
 
-  NTempest::C3Vector xprime(matrix.c1, -matrix.c0, 0.0f);
-  xprime.Normalize();
-  matrix.a0 = xprime.x;
-  matrix.a1 = xprime.y;
-  matrix.a2 = xprime.z;
+  matrix.a0 = zprime.y;
+  matrix.a1 = -zprime.x;
+  matrix.a2 = 0.0f;
+  NTempest::CMath::normalize_(matrix.a0, matrix.a1);
 
-  matrix.b0 = matrix.a1 * matrix.c2;
-  matrix.b1 = -matrix.a0 * matrix.c2;
-  matrix.b2 = matrix.a0 * matrix.c1 - matrix.a1 * matrix.c0;
+  NTempest::C3Vector xprime = *matrix.Row0AsVec3();
+  *matrix.Row1AsVec3() = NTempest::C3Vector(xprime.y * zprime.z, -(xprime.x * zprime.z), xprime.x * zprime.y - xprime.y * zprime.x);
 }
 
 void PLAYERNAMEDESC::Render(const NTempest::C44Matrix &b) {

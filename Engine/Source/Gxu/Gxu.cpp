@@ -108,17 +108,11 @@ void GxuXformCreateLookAtSgCompat(
   NTempest::C3Vector yv = NTempest::C3Vector::Cross(xv, zv);
   yv.Normalize();
 
-  dst.a0 = xv.x;
-  dst.a1 = yv.x;
-  dst.a2 = zv.x;
-  dst.b0 = xv.y;
-  dst.b1 = yv.y;
-  dst.b2 = zv.y;
-  dst.c0 = xv.z;
-  dst.c1 = yv.z;
-  dst.c2 = zv.z;
+  *dst.Row0AsVec3() = NTempest::C3Vector(xv.x, yv.x, zv.x);
+  *dst.Row1AsVec3() = NTempest::C3Vector(xv.y, yv.y, zv.y);
+  *dst.Row2AsVec3() = NTempest::C3Vector(xv.z, yv.z, zv.z);
 
-  dst.Translate(NTempest::C3Vector(-eye.x, -eye.y, -eye.z));
+  dst.Translate(-eye);
 }
 
 void GxuXformCreateLookAtXXX(
@@ -141,16 +135,10 @@ void GxuXformCreateLookAtXXX(
   NTempest::C3Vector yv = NTempest::C3Vector::Cross(zv, xv);
   yv.Normalize();
 
-  dst.a0 = xv.x;
-  dst.a1 = yv.x;
-  dst.a2 = zv.x;
-  dst.b0 = xv.y;
-  dst.b1 = yv.y;
-  dst.b2 = zv.y;
-  dst.c0 = xv.z;
-  dst.c1 = yv.z;
-  dst.c2 = zv.z;
-  dst.Translate(NTempest::C3Vector(-eye.x, -eye.y, -eye.z));
+  *dst.Row0AsVec3() = NTempest::C3Vector(xv.x, yv.x, zv.x);
+  *dst.Row1AsVec3() = NTempest::C3Vector(xv.y, yv.y, zv.y);
+  *dst.Row2AsVec3() = NTempest::C3Vector(xv.z, yv.z, zv.z);
+  dst.Translate(-eye);
 }
 
 void GxuXformCalcFrustumCorners(const NTempest::C44Matrix &view, const NTempest::C44Matrix &proj, NTempest::C3Vector corners[8]) {
@@ -192,8 +180,10 @@ void GxuXformCalcFrustumPlanes(const NTempest::C44Matrix &viewProj, NTempest::C4
   planes[5] = -viewProj.Col2() - viewProj.Col3();
 
   for (UINT i = 0; i < 6; ++i) {
-    float mag = NTempest::C3Vector(planes[i].x, planes[i].y, planes[i].z).Mag();
-    planes[i] *= 1.0f / mag;
+    NTempest::C4Vector &plane = planes[i];
+    float               mag = plane.x * plane.x + plane.y * plane.y + plane.z * plane.z;
+    mag = 1.0f / NTempest::CMath::sqrt_(mag);
+    plane *= mag;
   }
 }
 
@@ -415,6 +405,7 @@ BOOL GxuTestRayAndMesh(
   VALIDATE(indexCount >= 3);
   VALIDATEEND;
 
+#line 759
   static TSFixedArray_<NTempest::C3Vector, 'GxuT', __LINE__> tmpVtx;
   NTempest::C34Matrix identity;
   if (!modelToWorldMatrices) {

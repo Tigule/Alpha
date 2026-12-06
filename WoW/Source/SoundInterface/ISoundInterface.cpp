@@ -268,8 +268,8 @@ static void InitializeSheatheSounds() {
   const SheatheSoundLookupsRec *rec;
   SHEATHSOUNDHASH              *hash;
 
-  for (i = g_sheatheSoundLookupsDB.GetNumRecords(); i; --i) {
-    rec = g_sheatheSoundLookupsDB.GetRecordByIndex(i - 1);
+  for (i = g_sheatheSoundLookupsDB.GetNumRecords(); i--;) {
+    rec = g_sheatheSoundLookupsDB.GetRecordByIndex(i);
     ASSERT(rec);
 
     hash = g_sheathSoundList.Ptr(rec->m_classID, s_nullHashKey);

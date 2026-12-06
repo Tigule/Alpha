@@ -389,7 +389,7 @@ BOOL ReadBinGenObject(MDLGENOBJECT &obj, CMsgBuffer &buf, CMDLStatus *status, UI
 }
 
 void MDLBASE::RebuildObjectPtrs() {
-  memset(objects.Ptr(), 0, objects.Count() * sizeof(MDLGENOBJECT *));
+  objects.Zero();
   UINT numElements;
   UINT i;
   numElements = bones.Count();

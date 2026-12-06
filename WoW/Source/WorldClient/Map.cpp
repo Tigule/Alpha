@@ -758,8 +758,8 @@ bool CMap::VectorIntersectGameObjLinkList(
   NTempest::C3Vector camrelP0 = *p0 - CWorldScene::camPos;
   NTempest::C3Vector camrelP1 = *p1 - CWorldScene::camPos;
   float              oovmag = 1.0f / (camrelP1 - camrelP0).Mag();
-  float              hitT = *t;
   bool               hit = false;
+  float              hitT = *t;
 
   ITERATELIST(CMapBaseObjLink, gameObjLinkList, link) {
     CMapEntity *entity = (CMapEntity *)link->owner;
@@ -768,24 +768,26 @@ bool CMap::VectorIntersectGameObjLinkList(
     }
 
     WorldObjCollisionHandlerData data;
-    if (entityCollisionHandler(entity->param64, entity->param32, &data)) {
-      if (CWorldMath::VectorIntersectAABox2(data.collideExt, *p0, *p1)) {
-        float it;
-        if (queryFlags & 1) {
-          if (data.model) {
-            if (ModelCollisionVectorIntersect(data.model, data.matrix, *p0, *p1, it)) {
-              if (it < hitT) {
-                hitT = it;
-              }
-              hit = true;
+    if (!entityCollisionHandler(entity->param64, entity->param32, &data)) {
+      continue;
+    }
+
+    if (CWorldMath::VectorIntersectAABox2(data.collideExt, *p0, *p1)) {
+      float it;
+      if (queryFlags & 1) {
+        if (data.model) {
+          if (ModelCollisionVectorIntersect(data.model, data.matrix, *p0, *p1, it)) {
+            if (it < hitT) {
+              hitT = it;
             }
-          }
-        } else if (ModelHitTestGeometry(data.model, data.scale, camrelP0, camrelP1, 0, &it)) {
-          it *= oovmag;
-          if (it <= 1.0f && it < hitT) {
-            hitT = it;
             hit = true;
           }
+        }
+      } else if (ModelHitTestGeometry(data.model, data.scale, camrelP0, camrelP1, 0, &it)) {
+        it *= oovmag;
+        if (it <= 1.0f && it < hitT) {
+          hitT = it;
+          hit = true;
         }
       }
     }
@@ -988,7 +990,7 @@ bool CMap::GetFacetTerrain(const NTempest::C3Segment &seg, float &t, NTempest::C
   }
 
   float               nt = t;
-  NTempest::C3Segment nb(seg.start, seg.start + (seg.end - seg.start) * nt);
+  NTempest::C3Segment nb(seg.start, seg.Point(nt));
 
   bool hit = GetFacetSubchunks(nb, nt, facet, queryFlags);
   if (hit) {
@@ -1311,19 +1313,7 @@ bool CMap::GetTrisChunk(int cx, int cy, NTempest::CiRect &sRect, const NTempest:
       FATALASSERT(s_vertexIndex[2][2] == 18);
       for (UINT index = 0; index < 5; ++index) {
         int vertexIndex = s_vertexIndexFlat[index];
-        const NTempest::C3Vector &vertex = v[vertexIndex];
-        float                     cmp = vertex.x - lBox.b.x + 0.019444443f;
-        culled[vertexIndex] = *(UINT *)&cmp >> 31;
-        cmp = vertex.y - lBox.b.y + 0.019444443f;
-        culled[vertexIndex] |= (*(UINT *)&cmp >> 30) & 0x02;
-        cmp = vertex.z - lBox.b.z + 0.019444443f;
-        culled[vertexIndex] |= (*(UINT *)&cmp >> 29) & 0x04;
-        cmp = lBox.t.x - vertex.x + 0.019444443f;
-        culled[vertexIndex] |= (*(UINT *)&cmp >> 28) & 0x08;
-        cmp = lBox.t.y - vertex.y + 0.019444443f;
-        culled[vertexIndex] |= (*(UINT *)&cmp >> 27) & 0x10;
-        cmp = lBox.t.z - vertex.z + 0.019444443f;
-        culled[vertexIndex] |= (*(UINT *)&cmp >> 26) & 0x20;
+        CullVertex(v[vertexIndex], lBox, culled[vertexIndex]);
       }
 
       UINT chunkIndexBase = v - chunk->vertexList;
@@ -1452,9 +1442,9 @@ bool CMap::GetChunkFacets(int cx, int cy, NTempest::CiRect &sRect, const NTempes
 
   UINT facetCount = facetData->facets.Count();
   facetData->gameObjects.SetCount(facetCount);
-  facetCount -= origFacetCount;
-  if (facetCount) {
-    memset(&facetData->gameObjects[origFacetCount], 0, facetCount * sizeof(facetData->gameObjects[0]));
+  UINT newCount = facetCount - origFacetCount;
+  if (newCount) {
+    memset(&facetData->gameObjects[origFacetCount], 0, newCount * sizeof(facetData->gameObjects[0]));
   }
 
   if (queryFlags & CWorld::WQF_doodadCollision) {
@@ -1462,14 +1452,19 @@ bool CMap::GetChunkFacets(int cx, int cy, NTempest::CiRect &sRect, const NTempes
       CMapDoodadDef *doodadDef = (CMapDoodadDef *)link->owner;
       FATALASSERT(doodadDef);
 
-      if (doodadDef->cCount != cCount && doodadDef->model) {
-        NTempest::CAaBox collideExt;
-        doodadDef->GetCollideExt(collideExt);
-        if (collideExt.b <= aaBox.t && collideExt.t >= aaBox.b) {
-          AddDoodadFacets(aaBox, doodadDef, facetData);
-          doodadDef->cCount = cCount;
-        }
+      if (doodadDef->cCount == cCount) {
+        continue;
       }
+      if (!doodadDef->model) {
+        continue;
+      }
+      NTempest::CAaBox collideExt;
+      doodadDef->GetCollideExt(collideExt);
+      if (!aaBox.Intersects(collideExt)) {
+        continue;
+      }
+      AddDoodadFacets(aaBox, doodadDef, facetData);
+      doodadDef->cCount = cCount;
     }
 
     if (entityCollisionHandler) {
@@ -1480,9 +1475,13 @@ bool CMap::GetChunkFacets(int cx, int cy, NTempest::CiRect &sRect, const NTempes
         }
 
         WorldObjCollisionHandlerData data;
-        if (entityCollisionHandler(entity->param64, entity->param32, &data) && data.collideExt.b <= aaBox.t && data.collideExt.t >= aaBox.b) {
-          AddGameObjFacets(aaBox, data, entity->param64, facetData);
+        if (!entityCollisionHandler(entity->param64, entity->param32, &data)) {
+          continue;
         }
+        if (!aaBox.Intersects(data.collideExt)) {
+          continue;
+        }
+        AddGameObjFacets(aaBox, data, entity->param64, facetData);
       }
     }
   }
@@ -1618,10 +1617,9 @@ bool CMap::GetChunkFacets(int cx, int cy, const NTempest::CiRect &sRect, const C
   if (scRect.r >= 8)
     scRect.r = 7;
 
-  CWFrustum lFrustum = wFrustum;
+  CWFrustum lFrustum(wFrustum);
   lFrustum.Translate(-chunk->corner);
 
-  UINT                culled[19];
   NTempest::C4Plane  *p = &chunk->planeList[4 * (scRect.l + 8 * scRect.t)];
   NTempest::C3Vector *v = &chunk->vertexList[scRect.l + 17 * scRect.t];
   int                 width = scRect.r - scRect.l + 1;
@@ -1631,10 +1629,10 @@ bool CMap::GetChunkFacets(int cx, int cy, const NTempest::CiRect &sRect, const C
         continue;
       }
 
+      UINT culled[19];
       FATALASSERT(s_vertexIndex[2][2] == 18);
       for (UINT index = 0; index < 5; ++index) {
-        int vertexIndex = s_vertexIndexFlat[index];
-        lFrustum.Cull(v[vertexIndex], culled[vertexIndex]);
+        lFrustum.Cull(v[s_vertexIndexFlat[index]], culled[s_vertexIndexFlat[index]]);
       }
 
       for (UINT triangle = 0; triangle < 4; ++triangle, ++p) {
@@ -1664,10 +1662,11 @@ bool CMap::GetChunkFacets(int cx, int cy, const NTempest::CiRect &sRect, const C
 
     NTempest::CAaBox collideExt;
     doodadDef->GetCollideExt(collideExt);
-    if (collideExt.b <= frustumBox.t && collideExt.t >= frustumBox.b) {
-      ModelAddCollisionFacets(doodadDef->model, doodadDef->mat, doodadDef->scale, frustumBox, &facetData->facets);
-      doodadDef->cCount = cCount;
+    if (!frustumBox.Intersects(collideExt)) {
+      continue;
     }
+    ModelAddCollisionFacets(doodadDef->model, doodadDef->mat, doodadDef->scale, frustumBox, &facetData->facets);
+    doodadDef->cCount = cCount;
   }
 
   return origFacetCount != facetData->facets.Count();

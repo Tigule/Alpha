@@ -1023,25 +1023,21 @@ static void IReadBinAnimBounds(CMsgBuffer &buf, MDLGEOSETSECTION *section, UINT 
 }
 
 static BOOL ReadBinGeosetTags(CMsgBuffer &buf, MDLGEOSETSECTION *pGeoset, CMDLStatus *status, UINT *localBytesRead) {
-  if (!ReadBinC3VectorSection(buf, 'XTRV', "vertex", &pGeoset->vertices, localBytesRead, status)) {
+  if (!ReadBinC3VectorSection(buf, 'XTRV', "vertex", &pGeoset->vertices, localBytesRead, status))
     return FALSE;
-  }
-  if (!ReadBinC3VectorSection(buf, 'SMRN', "normal", &pGeoset->normals, localBytesRead, status)) {
+  if (!ReadBinC3VectorSection(buf, 'SMRN', "normal", &pGeoset->normals, localBytesRead, status))
     return FALSE;
-  }
-
-  UINT  count;
   DWORD magic = buf.GetDword();
   *localBytesRead += 4;
   if (magic == 'SAVU') {
-    count = buf.GetUint();
+    UINT count = buf.GetUint();
     *localBytesRead += 4;
     FATALASSERT(count);
     pGeoset->texCoords.SetCount(count);
     UINT numVertices = pGeoset->vertices.Count();
     UINT floatsToRead = 2 * numVertices;
     for (UINT i = 0; i < count; ++i) {
-      pGeoset->texCoords.Ptr()[i].SetCount(numVertices);
+      pGeoset->texCoords[i].SetCount(numVertices);
       buf.GetFloatArray(&pGeoset->texCoords[i].Ptr()->x, floatsToRead);
     }
     *localBytesRead += floatsToRead * count * 4;
@@ -1049,29 +1045,20 @@ static BOOL ReadBinGeosetTags(CMsgBuffer &buf, MDLGEOSETSECTION *pGeoset, CMDLSt
     *localBytesRead += 4;
   }
 
-  if (!IReadBinPrimitiveTypes(magic, buf, &pGeoset->primitives.types, localBytesRead, status)) {
+  if (!IReadBinPrimitiveTypes(magic, buf, &pGeoset->primitives.types, localBytesRead, status))
     return FALSE;
-  }
-
-  if (!IReadBinUintSection(buf, 'TNCP', "primitives count", &pGeoset->primitives.counts, localBytesRead, status)) {
+  if (!IReadBinUintSection(buf, 'TNCP', "primitives count", &pGeoset->primitives.counts, localBytesRead, status))
     return FALSE;
-  }
-
-  if (!IReadBinUintSection(buf, 'XTVP', "primitives vertices", &pGeoset->primitives.vertices, localBytesRead, status)) {
+  if (!IReadBinUintSection(buf, 'XTVP', "primitives vertices", &pGeoset->primitives.vertices, localBytesRead, status))
     return FALSE;
-  }
-  if (!IReadBinUintSection(buf, 'XDNG', "vertex group indices", &pGeoset->vertGroupIndices, localBytesRead, status)) {
+  if (!IReadBinUintSection(buf, 'XDNG', "vertex group indices", &pGeoset->vertGroupIndices, localBytesRead, status))
     return FALSE;
-  }
-  if (!IReadBinUintSection(buf, 'CGTM', "group matrix counts", &pGeoset->groupMatrixCounts, localBytesRead, status)) {
+  if (!IReadBinUintSection(buf, 'CGTM', "group matrix counts", &pGeoset->groupMatrixCounts, localBytesRead, status))
     return FALSE;
-  }
-  if (!IReadBinUintSection(buf, 'STAM', "matrices", &pGeoset->matrices, localBytesRead, status)) {
+  if (!IReadBinUintSection(buf, 'STAM', "matrices", &pGeoset->matrices, localBytesRead, status))
     return FALSE;
-  }
-  if (!IReadBinUintSection(buf, 'XDIB', "bone indices", &pGeoset->boneIndices, localBytesRead, status)) {
+  if (!IReadBinUintSection(buf, 'XDIB', "bone indices", &pGeoset->boneIndices, localBytesRead, status))
     return FALSE;
-  }
   return IReadBinUintSection(buf, 'TGWB', "bone weights", &pGeoset->boneWeights, localBytesRead, status) != FALSE;
 }
 

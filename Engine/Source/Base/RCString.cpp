@@ -183,10 +183,11 @@ RCString RCString::SubString(RCStringIndex start, RCStringIndex end) const {
         end = len;
       }
 
-      char save = str[end];
-      str[end] = 0;
+      char *endp = &str[end];
+      char  save = *endp;
+      *endp = 0;
       RCString rstr(&str[start]);
-      str[end] = save;
+      *endp = save;
       return rstr;
     }
   }

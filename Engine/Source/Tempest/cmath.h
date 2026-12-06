@@ -148,7 +148,7 @@ namespace NTempest {
     }
 
     static uint8 ftol_0_1_(real x) {
-      if (x < 0.0f) x = 0.0f; if (x > 1.0f) x = 1.0f; return ftol_0_256_(x * 255.0f);
+      return ftol_0_256_(clamp_(x, 0.0f, 1.0f) * 255.0f);
     }
 
     static int8 iabs_(int8 x) {

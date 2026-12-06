@@ -95,9 +95,7 @@ void CParticleEmitter::SyncAllocation() {
 
 void CParticleEmitter::CreateParticle(CParticle &p, float elapsedTime, const NTempest::C3Vector &cameraWorldPos) {
   p.m_elapsed = NTempest::CRandom::real_(s_randSeed) * elapsedTime;
-  if (p.m_elapsed >= m_particleLifeSpan) {
-    p.m_elapsed = 0.0f;
-  }
+  p.m_elapsed = p.m_elapsed >= m_particleLifeSpan ? 0.0f : p.m_elapsed;
   p.m_timeToLive = m_particleLifeSpan - p.m_elapsed;
   p.m_position = 0.0f;
   WorldMatrixTransform(&p.m_position);

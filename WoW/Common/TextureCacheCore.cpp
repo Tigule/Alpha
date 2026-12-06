@@ -34,18 +34,6 @@ struct CACHEENTRY : public TSHashObject<CACHEENTRY, HASHKEY_STRI>, public CHandl
   int            m_uncached;
   HMIPPEDTEXTURE m_selfReference;
 
-  void LoadData(LPCSTR fileName) {
-    char altFileName[0x104];
-
-    m_texture = TextureLoadImage(fileName);
-    if (!m_texture) {
-      TEXFILETYPE fileType = TextureDiscoverFileType(fileName);
-
-      TexturePickAlternateFilename(fileName, fileType, altFileName, sizeof(altFileName));
-      m_texture = TextureLoadImage(altFileName);
-    }
-  }
-
   CACHEENTRY() : m_texture(NULL), m_size(0), m_expireTime(0), m_uncached(0) {
   }
 
@@ -104,19 +92,20 @@ void CACHEOBJECT::PurgeTextureCache() {
       break;
 
     case CACHEMODE_ENTRIES: {
-      UINT entriesFound = 0;
+      UINT entriesFound;
 
       curr = m_LRUList.Head();
+      entriesFound = 0;
       while (curr && m_currentCacheSize > m_cacheSize) {
         next = m_LRUList.Next(curr);
 
         if (!curr->IsInUse()) {
-          if (entriesFound < m_cacheEntries) {
-            ++entriesFound;
-          } else {
+          if (entriesFound >= m_cacheEntries) {
             m_currentCacheSize -= curr->m_size;
             ASSERT(curr->m_selfReference);
             HandleClose(curr->m_selfReference);
+          } else {
+            ++entriesFound;
           }
         }
 
@@ -161,6 +150,7 @@ CACHEOBJECT::~CACHEOBJECT() {
 
 HMIPPEDTEXTURE CACHEOBJECT::GetTexture(LPCSTR fileName, TEXTUREINFO *info) {
   CACHEENTRY *object;
+  char        altFileName[0x104];
 
   ASSERT(fileName);
   ASSERT(info);
@@ -177,7 +167,13 @@ HMIPPEDTEXTURE CACHEOBJECT::GetTexture(LPCSTR fileName, TEXTUREINFO *info) {
 
   CStatus status;
 
-  object->LoadData(fileName);
+  object->m_texture = TextureLoadImage(fileName);
+  if (!object->m_texture) {
+    TEXFILETYPE fileType = TextureDiscoverFileType(fileName);
+
+    TexturePickAlternateFilename(fileName, fileType, altFileName, sizeof(altFileName));
+    object->m_texture = TextureLoadImage(altFileName);
+  }
 
   if (!object->m_texture) {
     m_cacheTable.Delete(fileName);

@@ -441,8 +441,10 @@ int CGxDevice::IDevIsWindowed() {
 }
 
 void CGxDevice::DeviceSetRenderTarget(EGxBuffer buffer, CGxTex *texture, UINT plane) {
-  m_textureTarget[buffer].m_texture = texture;
-  m_textureTarget[buffer].m_plane = plane;
+  TextureTarget &target = m_textureTarget[buffer];
+
+  target.m_texture = texture;
+  target.m_plane = plane;
 
   if (!m_textureTarget[GxBuffers_Color].m_texture && !m_textureTarget[GxBuffers_Depth].m_texture) {
     DeviceSetCurWindow(DeviceDefWindow());

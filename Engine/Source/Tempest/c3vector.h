@@ -128,15 +128,10 @@ namespace NTempest {
       return C3Vector(-x, -y, -z);
     }
 
-    const float &operator[](UINT sub) const {
-      ASSERT(sub < eComponents);
-      return (&x)[sub];
-    }
-
-    float &operator[](UINT sub) {
-      ASSERT(sub < eComponents);
-      return (&x)[sub];
-    }
+#line 81
+    const float &operator[](UINT sub) const { ASSERT(sub < eComponents); return (&x)[sub]; }
+    float &operator[](UINT sub) { ASSERT(sub < eComponents); return (&x)[sub]; }
+#line 140
 
     float SquaredMag() const {
       return x * x + y * y + z * z;

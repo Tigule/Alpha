@@ -862,7 +862,7 @@ static BOOL AnimBuild(const MDLDATA &data, CAnim *unique, UINT flags) {
   MaterialHandlerAnim(shared, data.materials, forceType);
 
   UINT               numObjects = data.objects.Count();
-  TSStackArray<UINT> idConversion(_alloca(numObjects * sizeof(UINT)), numObjects, numObjects);
+  TSStackArray<UINT> idConversion(_alloca(numObjects * sizeof(UINT)), numObjects, data.objects.Count());
   AnimBuildObjectIdTranslation(data, flags, &idConversion);
   IAnimCreateObjects(shared, data, flags, idConversion);
   BuildHierarchy(shared, data, idConversion);

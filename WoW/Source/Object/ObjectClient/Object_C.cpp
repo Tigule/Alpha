@@ -113,13 +113,10 @@ static void s_BlobFadeTex(EGxTexCommand cmd, UINT w, UINT h, UINT d, UINT mipLev
           } else if (position < 10.0f) {
             alpha = 1.0f;
           } else {
-            alpha = (12.0f - position) * 0.5f;
-            if (alpha <= 0.0f) {
-              alpha = 0.0f;
-            }
+            alpha = __max((12.0f - position) * 0.5f, 0.0f);
           }
 
-          tex[column].Set((BYTE)(alpha * 255.0f), 255, 255, 255);
+          tex[column] = NTempest::CImVector((BYTE)(alpha * 255.0f), 255, 255, 255);
         }
       }
       break;
@@ -649,48 +646,30 @@ void CGObject_C::Shutdown() {
 }
 
 void CGObject_C::PreAnimate(CGWorldFrame *worldFrame) {
-  const DWORDLONG lockedGUID = CGGameUI::GetLockedTarget();
-  if (GetGUID() == lockedGUID && GetGUID() != ClntObjMgrGetActivePlayer() && s_objectSelectionCircle->GetInt()) {
+  DWORDLONG lockedGUID = CGGameUI::GetLockedTarget();
+  if (lockedGUID == GetGUID() && ClntObjMgrGetActivePlayer() != GetGUID() && s_objectSelectionCircle->GetInt()) {
     RenderTargetSelection();
   }
 
-  if (s_debugTargetPath->GetInt()) {
-    const DWORDLONG guid = GetGUID();
-    const DWORDLONG activePlayer = ClntObjMgrGetActivePlayer();
-
-    if (guid == lockedGUID) {
-      ((CGUnit_C *)this)->RenderDebugPathing();
-    } else if (guid == activePlayer) {
-      CGUnit_C *unit = (CGUnit_C *)this;
-
-      if (!unit->IsClientControlled()) {
-        unit->RenderDebugPathing();
-      }
-    }
+  if (s_debugTargetPath->GetInt() &&
+      (lockedGUID == GetGUID() || (ClntObjMgrGetActivePlayer() == GetGUID() && !((CGUnit_C *)this)->IsClientControlled()))) {
+    ((CGUnit_C *)this)->RenderDebugPathing();
   }
 
   BYTE alpha;
-  if (!m_fadeStartTime) {
-    alpha = m_endAlpha;
-  } else {
+  if (m_fadeStartTime) {
     int elapsed = OsGetAsyncTimeMs() - m_fadeStartTime;
     if (elapsed > (int)m_fadeDuration) {
-      m_fadeStartTime = 0;
       alpha = m_endAlpha;
+      m_fadeStartTime = 0;
     } else {
-      if (elapsed < 0) {
-        elapsed = 0;
-      }
-      float amount = (float)m_startAlpha + (float)elapsed / (float)m_fadeDuration *
-                                                            ((float)m_endAlpha - (float)m_startAlpha);
-      amount = NTempest::CMath::clamp_(amount * (1.0f / 255.0f), 0.0f, 1.0f);
-      alpha = NTempest::CMath::ftol_0_256_(amount * 255.0f);
+      float percent = (float)__max(elapsed, 0) / (float)m_fadeDuration;
+      alpha = NTempest::CMath::ftol_0_1_(((float)m_startAlpha + ((float)m_endAlpha - (float)m_startAlpha) * percent) * (1.0f / 255.0f));
     }
+  } else {
+    alpha = m_endAlpha;
   }
-
-  if (alpha > m_maxAlpha) {
-    alpha = m_maxAlpha;
-  }
+  alpha = __min(alpha, m_maxAlpha);
   if (alpha != m_alpha) {
     ModelSetVertexAlpha(m_model, alpha, 1);
     m_alpha = alpha;

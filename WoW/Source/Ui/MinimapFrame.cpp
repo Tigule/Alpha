@@ -552,10 +552,13 @@ void CGMinimapFrame::RenderInsideSortQuads(QUADDATA *&rHead) {
 
 void CGMinimapFrame::RenderInsideQuad(QUADDATA *q) {
   static WORD idx[4] = {0, 1, 3, 2};
-  NTempest::C3Vector t(q->aaBox.b.x, q->aaBox.b.y, q->sortz);
+  float minX = q->aaBox.b.x;
+  float minY = q->aaBox.b.y;
+  float maxX = q->aaBox.t.x;
+  NTempest::C3Vector t(maxX, q->aaBox.t.y, q->sortz);
   NTempest::C3Vector geo[4] = {
-      t, NTempest::C3Vector(q->aaBox.t.x, q->aaBox.b.y, q->sortz), NTempest::C3Vector(q->aaBox.t.x, q->aaBox.t.y, q->sortz),
-      NTempest::C3Vector(q->aaBox.b.x, q->aaBox.t.y, q->sortz)
+      NTempest::C3Vector(minX, minY, q->sortz), NTempest::C3Vector(t.x, minY, q->sortz), NTempest::C3Vector(maxX, t.y, q->sortz),
+      NTempest::C3Vector(minX, t.y, q->sortz)
   };
   static NTempest::C2Vector tex[4] = {
       NTempest::C2Vector(0.0f, 1.0f), NTempest::C2Vector(1.0f, 1.0f), NTempest::C2Vector(1.0f, 0.0f), NTempest::C2Vector(0.0f, 0.0f)
@@ -1118,7 +1121,8 @@ static int CGMinimapFrame_PingLocation(lua_State *L) {
   if (lua_isnumber(L, 2) && lua_isnumber(L, 3)) {
     CGMinimapFrame *object = (CGMinimapFrame *)FrameScript_GetObjectThis(L);
     y = -(((float)lua_tonumber(L, 2) / 1024.0f) * 0.8f);
-    x = ((float)lua_tonumber(L, 3) / 1024.0f) * 0.8f;
+    x = (float)lua_tonumber(L, 3);
+    x = (x / 1024.0f) * 0.8f;
     x = x / object->GetWidth() * viewSize;
     y = y / object->GetHeight() * viewSize;
   }

@@ -27,23 +27,23 @@ void CMap::SnapBaseObjToSubChunk(CMapBaseObj *baseObj, NTempest::C3Vector &pos, 
   NTempest::C44Matrix mat;
   mat.Rotate(angle, NTempest::C3Vector(0.0f, 0.0f, 1.0f), 1);
 
-  NTempest::CAaBox tAaBox;
+  NTempest::CAaBox aaBox;
   if (baseObj->GetType() & CMapBaseObj::Type_MapObjDef) {
     CMapObjDef *mapObjDef = (CMapObjDef *)baseObj;
-    mapObjDef->mapObj->GetBounds(tAaBox);
+    mapObjDef->mapObj->GetBounds(aaBox);
   } else {
     CMapStaticEntity *entity = (CMapStaticEntity *)baseObj;
-    ModelGetExtents(entity->model, &tAaBox);
+    ModelGetExtents(entity->model, &aaBox);
   }
 
-  NTempest::C3Vector cen = (tAaBox.b + tAaBox.t) * 0.5f;
-  tAaBox.t -= cen;
-  tAaBox.b -= cen;
+  NTempest::C3Vector cen = (aaBox.t + aaBox.b) * 0.5f;
+  aaBox.t -= cen;
+  aaBox.b -= cen;
 
-  NTempest::CAaBox aaBox;
-  CWorldMath::TransformAABox(mat, tAaBox, aaBox);
+  NTempest::CAaBox tAaBox;
+  CWorldMath::TransformAABox(mat, aaBox, tAaBox);
 
-  NTempest::C3Vector tVec = aaBox.b + pos;
+  NTempest::C3Vector tVec = tAaBox.t + pos;
   int                x = Fast_ftol((tVec.x + 150.0f / 36.0f) * OO_COORD_TO_SUBCHUNK);
   int                y = Fast_ftol((tVec.y + 150.0f / 36.0f) * OO_COORD_TO_SUBCHUNK);
   pos.x -= tVec.x - x * (150.0f / 36.0f);

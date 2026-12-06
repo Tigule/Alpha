@@ -84,12 +84,6 @@ UINT WINAPI SoundFileCache::Open(LPCSTR filename) {
 
   if (cacheNode) {
     object = cacheNode->object;
-    if (object->openInstances == MAX_FILE_INSTANCES) {
-      ++s_openNoInstances;
-      s_soundFileCacheLock.Leave();
-      return 0;
-    }
-
     if (!object->openInstances) {
       s_freeSoundFileObjects.UnlinkNode(object);
       if (object->size > BIG_FILE_SIZE) {
@@ -97,10 +91,17 @@ UINT WINAPI SoundFileCache::Open(LPCSTR filename) {
         ASSERT(object->file);
         ++s_reopenPhysicalFile;
       }
+    } else if (object->openInstances == MAX_FILE_INSTANCES) {
+      ++s_openNoInstances;
+      s_soundFileCacheLock.Leave();
+      return 0;
     }
 
     UINT i;
-    for (i = 0; i < MAX_FILE_INSTANCES && object->instances[i].inUse; ++i) {
+    for (i = 0; i < MAX_FILE_INSTANCES; ++i) {
+      if (!object->instances[i].inUse) {
+        break;
+      }
     }
     ASSERT(i < MAX_FILE_INSTANCES);
 

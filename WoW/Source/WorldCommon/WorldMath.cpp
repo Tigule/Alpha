@@ -239,8 +239,8 @@ UINT CWorldMath::AABoxIntersectPlane(const NTempest::CAaBox &box, const NTempest
     }
   }
 
-  dists[0] = diagMin[0] * normal[0] + diagMin[1] * normal[1] + diagMin[2] * normal[2] + normal[3];
-  dists[1] = diagMax[0] * normal[0] + diagMax[1] * normal[1] + diagMax[2] * normal[2] + normal[3];
+  dists[0] = diagMin[2] * normal[2] + diagMin[0] * normal[0] + diagMin[1] * normal[1] + normal[3];
+  dists[1] = diagMax[2] * normal[2] + diagMax[0] * normal[0] + diagMax[1] * normal[1] + normal[3];
   if (((*(DWORD *)&dists[0] ^ *(DWORD *)&dists[1]) & 0x80000000) || NTempest::CMath::fequalz_(0.0f, dists[0], 0.019444443f) ||
       NTempest::CMath::fequalz_(0.0f, dists[1], 0.019444443f)) {
     return SIDE_ON;
@@ -260,7 +260,7 @@ float CWorldMath::TriSqrDistance(
   NTempest::C3Vector kDiff = origin - point;
   float              fA00 = edge0.SquaredMag();
   float              fA11 = edge1.SquaredMag();
-  float              fC = kDiff.SquaredMag();
+  float              fC = kDiff.y * kDiff.y + kDiff.z * kDiff.z + kDiff.x * kDiff.x;
   float              fA01 = NTempest::C3Vector::Dot(edge0, edge1);
   float              fB0 = kDiff.x * edge0.x + kDiff.y * edge0.y + kDiff.z * edge0.z;
   float              fB1 = kDiff.x * edge1.x + kDiff.y * edge1.y + kDiff.z * edge1.z;

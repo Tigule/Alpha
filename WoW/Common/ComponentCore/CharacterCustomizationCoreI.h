@@ -108,12 +108,16 @@ struct CHARACTERSEXVARIATIONS {
   }
 
   CHARACTERVARIATIONS &GetNames(int section, int variation) {
+#line 219
     ASSERT(section < (sizeof(names) / sizeof(names[0])));
+#line 112
     return names[section][variation % names[section].Count()];
   }
 
   int NumVariations(int section) const {
+#line 224
     ASSERT(section < (sizeof(names) / sizeof(names[0])));
+#line 117
     return names[section].Count();
   }
 
@@ -123,7 +127,9 @@ struct CHARACTERSEXVARIATIONS {
   }
 
   TSGrowableArray<CHARACTERVARIATIONS> &GetSectionData(int section) {
+#line 233
     ASSERT(section< (sizeof(names) / sizeof(names[0])));
+#line 127
     return names[section];
   }
 };

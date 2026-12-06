@@ -288,48 +288,53 @@ BOOL CGUIBindings::Load(LPCSTR commandsFile, CStatus *status) {
 
     name = node->GetAttributeByName("name");
     script = node->GetBody();
-    if (name && *name) {
-      if (script && *script) {
-        if (!m_commands.Ptr(name)) {
-          LPCSTR header = node->GetAttributeByName("header");
-          if (header && *header) {
-            headerIndex = SStrToInt(header);
-            if (headerIndex >= 0) {
-              SStrPrintf(headerBuf, sizeof(headerBuf), "HEADER%d", headerIndex);
-              if (!m_commands.Ptr(headerBuf)) {
-                KEYCOMMAND *headerCommand = m_commands.New(headerBuf, 0, 0);
-                headerCommand->index = m_numCommands++;
-                headerCommand->headerIndex = headerIndex;
-                headerCommand->function = 0;
-              } else {
-                status->Add(STATUS_WARNING, "Binding header %d is defined more than once in %s", headerIndex, commandsFile);
-              }
-            }
-          }
-
-          KEYCOMMAND *command = m_commands.New(name, 0, 0);
-          LPCSTR      hidden = node->GetAttributeByName("hidden");
-          if (hidden && StringToBOOL(hidden)) {
-            command->index = -++m_numHiddenCommands;
-          } else {
-            command->index = m_numCommands++;
-          }
-
-          command->function = FrameScript_CompileFunction(script, name);
-          LPCSTR runOnUp = node->GetAttributeByName("runOnUp");
-          if (runOnUp) {
-            command->runOnUp = StringToBOOL(runOnUp);
-          } else {
-            command->runOnUp = 0;
-          }
-        } else {
-          status->Add(STATUS_WARNING, "Binding %s is defined more than once in %s", name, commandsFile);
-        }
-      } else {
-        status->Add(STATUS_WARNING, "Found binding %s with no script in %s", name, commandsFile);
-      }
-    } else {
+    if (!name || !*name) {
       status->Add(STATUS_WARNING, "Found binding with no name in %s", commandsFile);
+      continue;
+    }
+
+    if (!script || !*script) {
+      status->Add(STATUS_WARNING, "Found binding %s with no script in %s", name, commandsFile);
+      continue;
+    }
+
+    KEYCOMMAND *command = m_commands.Ptr(name);
+    if (command) {
+      status->Add(STATUS_WARNING, "Binding %s is defined more than once in %s", name, commandsFile);
+      continue;
+    }
+
+    LPCSTR header = node->GetAttributeByName("header");
+    if (header && *header) {
+      headerIndex = SStrToInt(header);
+      if (headerIndex >= 0) {
+        SStrPrintf(headerBuf, sizeof(headerBuf), "HEADER%d", headerIndex);
+        command = m_commands.Ptr(headerBuf);
+        if (command) {
+          status->Add(STATUS_WARNING, "Binding header %d is defined more than once in %s", headerIndex, commandsFile);
+        } else {
+          command = m_commands.New(headerBuf, 0, 0);
+          command->index = m_numCommands++;
+          command->headerIndex = headerIndex;
+          command->function = 0;
+        }
+      }
+    }
+
+    command = m_commands.New(name, 0, 0);
+    LPCSTR hidden = node->GetAttributeByName("hidden");
+    if (hidden && StringToBOOL(hidden)) {
+      command->index = -++m_numHiddenCommands;
+    } else {
+      command->index = m_numCommands++;
+    }
+
+    command->function = FrameScript_CompileFunction(script, name);
+    LPCSTR runOnUp = node->GetAttributeByName("runOnUp");
+    if (runOnUp) {
+      command->runOnUp = StringToBOOL(runOnUp);
+    } else {
+      command->runOnUp = 0;
     }
   }
 

@@ -111,14 +111,17 @@ void CMap::CreateAreaLowDetailVertices(CMapAreaLow *areaLow, const CGxBufCommand
   DNInfo *dnInfo = DayNightGetInfo();
   ASSERT(dnInfo);
 
+  float *heights = areaLow->heights;
   float x = areaLow->corner.x;
   for (row = 0; row < 17; ++row) {
     float y = areaLow->corner.y;
+    float *h = heights;
+    heights += 17;
 
     for (column = 0; column < 17; ++column) {
       vtxBase->p.x = x;
       vtxBase->p.y = y;
-      vtxBase->p.z = areaLow->heights[row * 17 + column];
+      vtxBase->p.z = *h++;
       vtxBase->c = dnInfo->fogInfo.color;
       ++vtxBase;
       y -= 33.333332f;
@@ -127,14 +130,17 @@ void CMap::CreateAreaLowDetailVertices(CMapAreaLow *areaLow, const CGxBufCommand
     x -= 33.333332f;
   }
 
+  heights = &areaLow->heights[289];
   x = areaLow->corner.x - 16.666666f;
   for (row = 0; row < 16; ++row) {
     float y = areaLow->corner.y - 16.666666f;
+    float *h = heights;
+    heights += 16;
 
     for (column = 0; column < 16; ++column) {
       vtxBase->p.x = x;
       vtxBase->p.y = y;
-      vtxBase->p.z = areaLow->heights[289 + row * 16 + column];
+      vtxBase->p.z = *h++;
       vtxBase->c = dnInfo->fogInfo.color;
       ++vtxBase;
       y -= 33.333332f;
@@ -210,20 +216,22 @@ BOOL DNGlare::IsVisible() {
     return FALSE;
   }
 
+  BOOL visible = TRUE;
+
   DNInfo            *dnInfo = DayNightGetInfo();
   NTempest::C3Vector glareDir = m_pos - dnInfo->cameraPos;
   glareDir.Normalize();
 
   NTempest::C3Vector startPt = dnInfo->cameraPos + glareDir * 0.5f;
-  NTempest::C3Vector testPt = dnInfo->cameraPos + glareDir * dnInfo->farClip;
   NTempest::C3Vector hitPt(0.0f, 0.0f, 0.0f);
+  NTempest::C3Vector testPt = dnInfo->cameraPos + glareDir * dnInfo->farClip;
   float              hitDist = 1.0f;
 
   if (CWorld::Intersect(&startPt, &testPt, 0.0f, &hitPt, &hitDist, 0x1112)) {
-    return FALSE;
+    visible = FALSE;
   }
 
-  return TRUE;
+  return visible;
 }
 
 void DNGlare::Render() {

@@ -315,8 +315,8 @@ void DetectHardware(Hardware &hardware, bool &changed) {
     }
   }
 
-  hardware.cpuHw = &s_cpuHwSettings[hardware.cpuIdx];
   hardware.soundIdx = 0;
+  hardware.cpuHw = &s_cpuHwSettings[hardware.cpuIdx];
   hardware.videoHw = g_videoHardwareDB.GetRecordByIndex(hardware.videoIdx);
   hardware.soundHw = &s_soundHwSettings[hardware.soundIdx];
 

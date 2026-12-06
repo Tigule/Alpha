@@ -91,39 +91,38 @@ void CGxDeviceOpenGl::ITexDownload(CGxTex *texId, UINT w, UINT h, UINT startLeve
   UINT             dxtw;
   UINT             dataType;
 
-  r.l = texId->m_updateRect.l >> startLevel;
-  r.t = texId->m_updateRect.t >> startLevel;
-  r.r = (texId->m_updateRect.r >> startLevel) + 1;
-  r.b = (texId->m_updateRect.b >> startLevel) + 1;
-  if (r.r > (int)w) {
-    r.r = w;
-  }
-  if (r.b > (int)h) {
-    r.b = h;
-  }
+  r = texId->m_updateRect;
+  r.t >>= startLevel;
+  r.l >>= startLevel;
+  r.b = min((r.b >> startLevel) + 1, (int)h);
+  r.r = min((r.r >> startLevel) + 1, (int)w);
 
   w = r.r - r.l;
   recth = r.b - r.t;
   intFmt = s_convertTexFmt[texId->m_format];
-  gxDataFmt = texId->m_dataFormat;
 
   switch (texId->m_format) {
     case GxTex_Argb8888:
     case GxTex_Argb4444:
     case GxTex_Argb1555:
     case GxTex_Rgb565: {
-      const BYTE *uploadTexels = (const BYTE *)texels;
-      if (gxDataFmt == GxTex_Dxt1 || gxDataFmt == GxTex_Dxt3 || gxDataFmt == GxTex_Dxt5) {
-        static TSGrowableArray<BYTE> scratchTexels;
-        scratchTexels.SetCount((w * 16 * recth) >> 3);
+      static TSGrowableArray<BYTE> scratchTexels;
+      const BYTE                  *uploadTexels;
 
-        const BYTE *src = uploadTexels + ((r.l * s_texFormatBitDepth[gxDataFmt]) >> 3) + texelStrideInBytes * r.t;
+      gxDataFmt = texId->m_dataFormat;
+      if (gxDataFmt == GxTex_Dxt1 || gxDataFmt == GxTex_Dxt3 || gxDataFmt == GxTex_Dxt5) {
+        gxDataFmt = GxTex_Rgb565;
+        scratchTexels.SetCount((s_texFormatBitDepth[GxTex_Rgb565] * recth * w) >> 3);
+
+        const BYTE *src = (const BYTE *)texels + ((s_texFormatBitDepth[texId->m_dataFormat] * r.l) >> 3) + r.t * texelStrideInBytes;
+        BlitFormat  dstFmt = GxGetBlitFormat(GxTex_Rgb565);
         Blit(
-            NTempest::C2iVector(w, recth), BlitAlpha_0, src, texelStrideInBytes, GxGetBlitFormat(gxDataFmt), scratchTexels.Ptr(),
-            CalcRowStride(GxGetBlitFormat(GxTex_Rgb565), w), GxGetBlitFormat(GxTex_Rgb565)
+            NTempest::C2iVector(w, recth), BlitAlpha_0, src, texelStrideInBytes, GxGetBlitFormat(texId->m_dataFormat), scratchTexels.Ptr(),
+            CalcRowStride(dstFmt, w), dstFmt
         );
         uploadTexels = scratchTexels.Ptr();
-        gxDataFmt = GxTex_Rgb565;
+      } else {
+        uploadTexels = (const BYTE *)texels;
       }
 
       dataFmt = s_convertDataFmt[gxDataFmt];
@@ -138,7 +137,7 @@ void CGxDeviceOpenGl::ITexDownload(CGxTex *texId, UINT w, UINT h, UINT startLeve
       } else {
         glTexSubImage2D(
             GL_TEXTURE_2D, startLevel - oglBase, r.l, r.t, w, recth, dataFmt, dataType,
-            uploadTexels + r.l * s_dataFormatSize[gxDataFmt] + texelStrideInBytes * r.t
+            uploadTexels + r.l * s_dataFormatSize[gxDataFmt] + r.t * texelStrideInBytes
         );
       }
       break;
@@ -151,11 +150,11 @@ void CGxDeviceOpenGl::ITexDownload(CGxTex *texId, UINT w, UINT h, UINT startLeve
       h = recth > 4 ? recth : 4;
       if (texId->m_needsCreation) {
         glCompressedTexImage2DARB(
-            GL_TEXTURE_2D, startLevel - oglBase, intFmt, w, recth, 0, (dxtw * h * s_texFormatBitDepth[texId->m_format]) >> 3, texels
+            GL_TEXTURE_2D, startLevel - oglBase, intFmt, w, recth, 0, (s_texFormatBitDepth[texId->m_format] * h * dxtw) >> 3, texels
         );
       } else {
         glCompressedTexSubImage2DARB(
-            GL_TEXTURE_2D, startLevel - oglBase, r.l, r.t, w, recth, intFmt, (dxtw * h * s_texFormatBitDepth[texId->m_format]) >> 3, texels
+            GL_TEXTURE_2D, startLevel - oglBase, r.l, r.t, w, recth, intFmt, (s_texFormatBitDepth[texId->m_format] * h * dxtw) >> 3, texels
         );
       }
       break;

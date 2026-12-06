@@ -376,17 +376,28 @@ DWORDLONG CGWorldFrame::FindClosestModel(const NTempest::C3Vector &a, const NTem
   return picked->guid;
 }
 
+static inline void CalcHitPoint(const NTempest::C3Vector &a, const NTempest::C3Vector &b, float distance, NTempest::C3Vector &point) {
+  NTempest::C3Vector direction = b - a;
+  float              mag = direction.Mag();
+  point = a;
+  if (NTempest::CMath::fnotequal_(mag, 0.0f)) {
+    point += direction * (distance / mag);
+  }
+}
+
 CGWorldFrame::HIT_TYPE CGWorldFrame::HitTest(const NTempest::C3Vector &a, const NTempest::C3Vector &b, UINT hitFilter, HitTestResult *hitTestResult) {
   FATALASSERT(hitTestResult);
 
   NTempest::C3Vector ip(0.0f);
   float              terrDist = 1.0f;
-  int                terrainFound = 0;
+  int                terrainFound;
   if (hitFilter & HIT_TEST_GROUND) {
     terrainFound = CWorld::Intersect(&a, &b, 0.0f, &ip, &terrDist, 273);
     if (terrainFound) {
       terrDist *= (a - b).Mag();
     }
+  } else {
+    terrainFound = 0;
   }
 
   float     objDist = 0.0f;
@@ -399,24 +410,14 @@ CGWorldFrame::HIT_TYPE CGWorldFrame::HitTest(const NTempest::C3Vector &a, const 
     return HIT_NONE;
   }
 
-  if (!object || (terrainFound && terrDist < objDist)) {
-    NTempest::C3Vector direction = b - a;
-    float              mag = direction.Mag();
-    hitTestResult->point = a;
-    if (NTempest::CMath::fnotequal_(mag, 0.0f)) {
-      hitTestResult->point += direction * (terrDist / mag);
-    }
+  if (terrainFound && (!object || terrDist < objDist)) {
+    CalcHitPoint(a, b, terrDist, hitTestResult->point);
     hitTestResult->distance = terrDist;
     return HIT_GROUND;
   }
 
   hitTestResult->object = object;
-  NTempest::C3Vector direction = b - a;
-  float              mag = direction.Mag();
-  hitTestResult->point = a;
-  if (NTempest::CMath::fnotequal_(mag, 0.0f)) {
-    hitTestResult->point += direction * (objDist / mag);
-  }
+  CalcHitPoint(a, b, objDist, hitTestResult->point);
   hitTestResult->distance = objDist;
   return HIT_OBJECT;
 }
@@ -1193,24 +1194,25 @@ static void DrawCursorShadow() {
       HandleClose(model);
     }
     HandleClose(texture);
-  } else {
-    float            z = CWorld::CalcAltitude(s_spellShadowPos.x, s_spellShadowPos.y, 1.0f);
-    float            r = s_spellShadowSize != 0.0f ? s_spellShadowSize : 1.3888888f;
-    NTempest::CAaBox box;
-    box.t = NTempest::C3Vector(s_spellShadowPos.x + r, s_spellShadowPos.y + r, z + 2.0f);
-    box.b = NTempest::C3Vector(s_spellShadowPos.x - r, s_spellShadowPos.y - r, z - 2.0f);
-
-    GxRsPush();
-    GxRsSet(GxRs_Culling, 0);
-    GxRsSet(GxRs_Lighting, 0);
-    GxRsSet(GxRs_DepthWrite, 0);
-    GxRsSet(GxRs_Blend, GxBlend_Alpha);
-    if (s_spellShadowTexture[s_spellShadowStyle]) {
-      GxRsSet(GxRs_Texture0, TextureGetGxTex(s_spellShadowTexture[s_spellShadowStyle], 1, 0));
-    }
-    ProjectTex2d(box, NTempest::CImVector(0xFFFFFFFF), 0, 0.5f);
-    GxRsPop();
+    return;
   }
+
+  float            z = CWorld::CalcAltitude(s_spellShadowPos.x, s_spellShadowPos.y, 1.0f);
+  float            r = s_spellShadowSize != 0.0f ? s_spellShadowSize : 1.3888888f;
+  NTempest::CAaBox box;
+  box.t = NTempest::C3Vector(s_spellShadowPos.x + r, s_spellShadowPos.y + r, z + 2.0f);
+  box.b = NTempest::C3Vector(s_spellShadowPos.x - r, s_spellShadowPos.y - r, z - 2.0f);
+
+  GxRsPush();
+  GxRsSet(GxRs_Culling, 0);
+  GxRsSet(GxRs_Lighting, 0);
+  GxRsSet(GxRs_DepthWrite, 0);
+  GxRsSet(GxRs_Blend, GxBlend_Alpha);
+  if (s_spellShadowTexture[s_spellShadowStyle]) {
+    GxRsSet(GxRs_Texture0, TextureGetGxTex(s_spellShadowTexture[s_spellShadowStyle], 1, 0));
+  }
+  ProjectTex2d(box, NTempest::CImVector(0xFFFFFFFF), 0, 0.5f);
+  GxRsPop();
 }
 
 void CGWorldFrame::OnWorldRender() {

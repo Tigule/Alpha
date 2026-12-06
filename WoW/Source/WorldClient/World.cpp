@@ -681,20 +681,20 @@ void CWorld::UpdateObject(DWORD_PTR hWorldObject, const NTempest::C44Matrix &mat
   FATALASSERT(baseObj->GetType() & (CMapBaseObj::Type_Entity | CMapBaseObj::Type_DoodadDef));
 
   baseObj->pos = *mat.Row3AsVec3();
-  baseObj->scale = NTempest::CMath::sqrt_(mat.a0 * mat.a0 + mat.a1 * mat.a1 + mat.a2 * mat.a2);
+  baseObj->scale = mat.Row0AsVec3()->Mag();
 
   if (baseObj->scale != 1.0f) {
-    NTempest::C33Matrix normMat = NTempest::C33Matrix(mat.a0, mat.a1, mat.a2, mat.b0, mat.b1, mat.b2, mat.c0, mat.c1, mat.c2);
-    normMat = normMat * (1.0f / baseObj->scale);
+    NTempest::C33Matrix normMat = mat;
+    normMat *= 1.0f / baseObj->scale;
     baseObj->rot.FromRotationMatrix(normMat);
   } else {
-    baseObj->rot.FromRotationMatrix(NTempest::C33Matrix(mat.a0, mat.a1, mat.a2, mat.b0, mat.b1, mat.b2, mat.c0, mat.c1, mat.c2));
+    baseObj->rot.FromRotationMatrix(mat);
   }
 
   NTempest::CAaBox nAaBox;
   CWorldMath::TransformAABox(mat, aaBox, nAaBox);
   baseObj->aaBox = nAaBox;
-  baseObj->aaSphere.c = (nAaBox.b + nAaBox.t) * 0.5f;
+  baseObj->aaSphere.c = nAaBox.Center();
   baseObj->aaSphere.r = (nAaBox.t - baseObj->aaSphere.c).Mag();
 
   if (baseObj->GetType() & CMapBaseObj::Type_Entity) {
@@ -760,19 +760,19 @@ void CWorld::TriDataToFacetData(const CWTriData &triData, CWFacetData &facetData
     const CWTriData::Batch &batch = triData.GetBatch(i);
     const WORD             *idx = batch.vertexIndices;
 
-    for (UINT v = 0; v < batch.triCount; ++v) {
+    for (UINT v = 0; v < batch.triCount; ++v, idx += 3) {
       NTempest::CFacet *facet = facetData.facets.New();
       facet->vertices[0] = batch.vertices[idx[0]] * *batch.matrix;
       facet->vertices[1] = batch.vertices[idx[1]] * *batch.matrix;
       facet->vertices[2] = batch.vertices[idx[2]] * *batch.matrix;
       facet->plane.Set(facet->vertices[0], facet->vertices[1], facet->vertices[2]);
-      idx += 3;
     }
   }
 
-  if (facetData.facets.Count() - startIndex) {
-    facetData.gameObjects.SetCount(facetData.facets.Count());
-    for (i = startIndex; i < facetData.facets.Count(); ++i) {
+  UINT endIndex = facetData.facets.Count();
+  if (endIndex - startIndex) {
+    facetData.gameObjects.SetCount(endIndex);
+    for (i = startIndex; i < endIndex; ++i) {
       facetData.gameObjects[i] = param64;
     }
   }

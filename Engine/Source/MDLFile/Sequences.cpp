@@ -277,19 +277,18 @@ BOOL MDL::ReadBinSequences(CMsgBuffer &buf, UINT length, MDLDATA &data, CMDLStat
 
   data.sequences.SetCount(numSeqs);
   for (UINT i = 0; i < numSeqs; ++i) {
-    MDLSEQUENCESSECTION &sequence = data.sequences.Ptr()[i];
-    buf.GetTcharArray(sequence.name, 80);
-    sequence.time.l = buf.GetInt();
-    sequence.time.h = buf.GetInt();
-    sequence.movespeed = buf.GetFloat();
-    sequence.flags = buf.GetUint();
-    sequence.bounds.radius = buf.GetFloat();
-    buf.GetFloatArray(&sequence.bounds.extent.b.x, 3);
-    buf.GetFloatArray(&sequence.bounds.extent.t.x, 3);
-    sequence.frequency = buf.GetFloat();
-    sequence.replay.l = buf.GetInt();
-    sequence.replay.h = buf.GetInt();
-    sequence.blendTime = buf.GetUint();
+    buf.GetTcharArray(data.sequences[i].name, 80);
+    data.sequences[i].time.l = buf.GetInt();
+    data.sequences[i].time.h = buf.GetInt();
+    data.sequences[i].movespeed = buf.GetFloat();
+    data.sequences[i].flags = buf.GetUint();
+    data.sequences[i].bounds.radius = buf.GetFloat();
+    buf.GetFloatArray(&data.sequences[i].bounds.extent.b.x, 3);
+    buf.GetFloatArray(&data.sequences[i].bounds.extent.t.x, 3);
+    data.sequences[i].frequency = buf.GetFloat();
+    data.sequences[i].replay.l = buf.GetInt();
+    data.sequences[i].replay.h = buf.GetInt();
+    data.sequences[i].blendTime = buf.GetUint();
   }
   return TRUE;
 }

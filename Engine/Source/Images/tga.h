@@ -117,12 +117,7 @@ class CTgaFile {
   }
 
   UINT ColorMapEntryBytes() const {
-    int componentBits = m_header.bColorMapEntrySize / 3;
-
-    if (componentBits >= 8) {
-      componentBits = 8;
-    }
-
+    int componentBits = min(m_header.bColorMapEntrySize / 3, 8);
     return componentBits * 3 / 8;
   }
 

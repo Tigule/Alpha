@@ -609,23 +609,21 @@ void Sound::ProcessPanningList(const NTempest::C3Vector &listenerPos) {
 
 void Sound::ProcessCutoffList(const NTempest::C3Vector &listenerPos) {
   ITERATELIST(Sound, s_soundListCutoff, sound) {
-    if (!((sound->m_worldPosition - listenerPos).SquaredMag() > sound->m_cutoffDistanceSquared)) {
-      if (sound->m_flags & 0x01000000) {
-        sound->m_flags &= ~0x01000000U;
-        sound->Resume();
-
-        if (sound->m_flags & 0x80000000) {
-          sound->SetFadeIn(2.0f, sound->m_fadeVolume * (1.0f / 255.0f));
-        } else {
-          sound->SetFadeIn(2.0f, sound->m_volume);
-        }
-      }
-    } else {
+    if ((sound->m_worldPosition - listenerPos).SquaredMag() > sound->m_cutoffDistanceSquared) {
       if (!(sound->m_flags & 0x01000000)) {
         if (sound->m_flags & 0x04000000) {
           sound->m_flags |= 0x01000000;
         }
         sound->Stop(2.0f);
+      }
+    } else if (sound->m_flags & 0x01000000) {
+      sound->m_flags &= ~0x01000000U;
+      sound->Resume();
+
+      if (sound->m_flags & 0x80000000) {
+        sound->SetFadeIn(2.0f, sound->m_fadeVolume * (1.0f / 255.0f));
+      } else {
+        sound->SetFadeIn(2.0f, sound->m_volume);
       }
     }
   }

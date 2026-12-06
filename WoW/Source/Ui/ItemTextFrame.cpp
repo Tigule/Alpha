@@ -104,26 +104,24 @@ void CGItemText::SetItem(const DWORDLONG &item, int callback) {
   CGGameUI::SetInteractTarget(item, MAX_SHOP_DISTANCE_SQUARED);
   FrameScript_SignalEvent(273);
 
-  if (!(object->GetType() & TYPE_ITEM)) {
-    DisplayText(item, 1);
-    return;
-  }
-
-  CGItem_C *itemObject = (CGItem_C *)object;
-  if (itemObject->IsTranslated()) {
-    DisplayText(item, 1);
-    return;
-  }
-
-  CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-  if (player) {
-    CGObject_C *container = ClntObjMgrObjectPtr(itemObject->GetContainedIn(), __FILE__, __LINE__);
-    if (container) {
-      int slot = container->GetBag()->GetIndexOfObject(item);
-      if (slot >= 0) {
-        player->ReadItem(itemObject->GetContainedIn(), slot);
+  if (object->IsA(ID_ITEM)) {
+    CGItem_C *itemObject = (CGItem_C *)object;
+    if (!itemObject->IsTranslated()) {
+      CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
+      if (player) {
+        CGObject_C *container = ClntObjMgrObjectPtr(itemObject->GetContainedIn(), __FILE__, __LINE__);
+        if (container) {
+          int slot = container->GetBag()->GetIndexOfObject(object->GetGUID());
+          if (slot >= 0) {
+            player->ReadItem(itemObject->GetContainedIn(), slot);
+          }
+        }
       }
+    } else {
+      DisplayText(item, 1);
     }
+  } else {
+    DisplayText(item, 1);
   }
 }
 

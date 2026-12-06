@@ -80,7 +80,9 @@ WowConnection::~WowConnection() {
 
   FREEIFUSED(m_readBuffer);
 
-  while (SENDNODE *sn = m_sendList.Head()) {
+  SENDNODE *next;
+  for (SENDNODE *sn = m_sendList.Head(); sn; sn = next) {
+    next = m_sendList.Next(sn);
     m_sendList.UnlinkNode(sn);
     FreeSendNode(sn);
   }

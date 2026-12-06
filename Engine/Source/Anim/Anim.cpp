@@ -170,17 +170,19 @@ static void IProcessEvent(const InterpInfo &animInfo, CAnimEventObj *currEvent) 
   }
   currEvent->events.SetAnimTime(eventStatus->base, &eventStatus->event, animInfo);
 
-  if (currEvent->events.JustPastKey(
+  if (!currEvent->events.JustPastKey(
           animInfo.unique->seq[sequence].scaledElapsedTime, animInfo.shared->seq[sequence], animInfo.unique->seq[sequence].elapsed, sequence,
           eventStatus->base.flags & 0x10, prevStatus, eventStatus->event
       ))
   {
-    NTempest::C3Vector position = eventStatus->position;
-    WorldMatrixTransform(&position);
-    ActivityBegin(ACTIVITY_ANIMEVENTS);
-    animInfo.unique->appEvent.callback(currEvent->name, position, animInfo.unique->appEvent.param);
-    ActivityEnd(ACTIVITY_ANIMEVENTS);
+    return;
   }
+
+  NTempest::C3Vector position = eventStatus->position;
+  WorldMatrixTransform(&position);
+  ActivityBegin(ACTIVITY_ANIMEVENTS);
+  animInfo.unique->appEvent.callback(currEvent->name, position, animInfo.unique->appEvent.param);
+  ActivityEnd(ACTIVITY_ANIMEVENTS);
 }
 
 static void PlaceModelObject(const AnimInfo &animInfo, CAnimModelObj *modelObj) {
@@ -198,16 +200,20 @@ static void PlaceModelObject(const AnimInfo &animInfo, CAnimModelObj *modelObj) 
 
 static void SetLightColor(const AnimInfo &animInfo, CAnimLightObj *currobj, CAnimLightObjStatus *lightStatus, CGxLight *light) {
   C3Color colorKey;
-  if (currobj->color.InterpolateRetained(animInfo, lightStatus->base, &lightStatus->color, C3Color(), &colorKey)) {
-    light->m_dirColor.r = NTempest::CMath::ftol_0_1_(colorKey.r);
-    light->m_dirColor.g = NTempest::CMath::ftol_0_1_(colorKey.g);
-    light->m_dirColor.b = NTempest::CMath::ftol_0_1_(colorKey.b);
+  int     newColor = currobj->color.InterpolateRetained(animInfo, lightStatus->base, &lightStatus->color, C3Color(), &colorKey);
+  if (newColor) {
+    ((BYTE *)light->m_dirColor.IV_())[2] = NTempest::CMath::ftol_0_1_(colorKey.r);
+    ((BYTE *)light->m_dirColor.IV_())[1] = NTempest::CMath::ftol_0_1_(colorKey.g);
+    ((BYTE *)light->m_dirColor.IV_())[0] = NTempest::CMath::ftol_0_1_(colorKey.b);
   }
-  if (currobj->ambColor.InterpolateRetained(animInfo, lightStatus->base, &lightStatus->ambColor, C3Color(), &colorKey)) {
-    light->m_ambColor.r = NTempest::CMath::ftol_0_1_(colorKey.r);
-    light->m_ambColor.g = NTempest::CMath::ftol_0_1_(colorKey.g);
-    light->m_ambColor.b = NTempest::CMath::ftol_0_1_(colorKey.b);
+  int newAmbColor = currobj->ambColor.InterpolateRetained(animInfo, lightStatus->base, &lightStatus->ambColor, C3Color(), &colorKey);
+  if (!newAmbColor) {
+    return;
   }
+
+  ((BYTE *)light->m_ambColor.IV_())[2] = NTempest::CMath::ftol_0_1_(colorKey.r);
+  ((BYTE *)light->m_ambColor.IV_())[1] = NTempest::CMath::ftol_0_1_(colorKey.g);
+  ((BYTE *)light->m_ambColor.IV_())[0] = NTempest::CMath::ftol_0_1_(colorKey.b);
 }
 
 static void SetLightIntensity(const AnimInfo &animInfo, CAnimLightObj *currobj, CAnimLightObjStatus *lightStatus, CGxLight *light) {

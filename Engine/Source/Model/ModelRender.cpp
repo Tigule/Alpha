@@ -447,16 +447,15 @@ static void AddGeosetToScene(
 
   int opaque = IsOpaque(uniqueMtl);
   if (!opaque && !(renderFlags & 3)) {
-    NTempest::C3Vector position = GetGeosetSortPos((CModelBase *)modelptr->data, geoShared);
-    EnqueueTransparentGeoset(modelptr, geoUnique, geoShared, position, sharedMtl->priorityPlane);
+    EnqueueTransparentGeoset(modelptr, geoUnique, geoShared, GetGeosetSortPos((CModelBase *)modelptr->data, geoShared), sharedMtl->priorityPlane);
   }
 
   if (!opaque && ((renderFlags & 1) || !(renderFlags & 2))) {
     return;
   }
 
-  UINT numLayers = uniqueMtl->layers.Count();
   UINT passNumber = 0;
+  UINT numLayers = uniqueMtl->layers.Count();
   UINT layerIndex;
   for (layerIndex = 0; layerIndex < numLayers; ++layerIndex) {
     if (!uniqueMtl->layers[layerIndex].layerAlpha) {
@@ -479,15 +478,17 @@ static void AddGeosetToScene(
     }
 
     opaqueLayer->passNumber = passNumber++;
-    if (opaqueLayer->passNumber) {
+    if (opaqueLayer->passNumber > 0) {
       opaqueLayer->flags |= 0x2000;
     } else {
-      UINT j;
-      for (j = layerIndex + 1; j < numLayers; ++j) {
-        if (uniqueMtl->layers[j].layerAlpha) {
-          opaqueLayer->flags |= 0x2000;
-          break;
+      UINT j = layerIndex;
+      while (++j < numLayers) {
+        if (!uniqueMtl->layers[j].layerAlpha) {
+          continue;
         }
+
+        opaqueLayer->flags |= 0x2000;
+        break;
       }
       if (opaqueLayer->flags & 0x1000) {
         return;

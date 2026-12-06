@@ -546,7 +546,8 @@ void CGxDeviceD3d::DeviceReadPixels(NTempest::CiRect &rect, TSGrowableArray<NTem
   ClampRectToWindow(rect);
 
   width = rect.r - rect.l;
-  pixels.SetCount(width * (rect.b - rect.t));
+  int height = rect.b - rect.t;
+  pixels.SetCount(height * width);
 
   if (m_d3dDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb) < 0) {
     return;
@@ -555,46 +556,56 @@ void CGxDeviceD3d::DeviceReadPixels(NTempest::CiRect &rect, TSGrowableArray<NTem
   bb->GetDesc(&desc);
 
   if (bb->LockRect(&r, 0, D3DLOCK_READONLY | D3DLOCK_NOSYSLOCK) >= 0) {
-    BYTE *src = (BYTE *)r.pBits;
-    BYTE *dst = (BYTE *)pixels.Ptr();
-
-    for (int y = rect.b - rect.t; y; --y) {
-      switch (desc.Format) {
-        case D3DFMT_A8R8G8B8:
-        case D3DFMT_X8R8G8B8:
-          memcpy(dst, src, width * sizeof(NTempest::CImVector));
-          break;
-
-        case D3DFMT_R5G6B5: {
-          for (int x = 0; x < width; ++x) {
-            WORD pixel = ((WORD *)src)[x];
-            dst[x * 4 + 0] = pixel << 3;
-            dst[x * 4 + 1] = (pixel >> 3) & 0xFC;
-            dst[x * 4 + 2] = (pixel >> 8) & 0xF8;
-            dst[x * 4 + 3] = 0xFF;
-          }
-          break;
+    switch (desc.Format) {
+      case D3DFMT_A8R8G8B8:
+      case D3DFMT_X8R8G8B8: {
+        BYTE *dst = (BYTE *)pixels.Ptr();
+        for (int y = height; y; --y) {
+          memcpy(dst, r.pBits, width * sizeof(NTempest::CImVector));
+          r.pBits = (BYTE *)r.pBits + r.Pitch;
+          dst += width * sizeof(NTempest::CImVector);
         }
-
-        case D3DFMT_X1R5G5B5:
-        case D3DFMT_A1R5G5B5: {
-          for (int x = 0; x < width; ++x) {
-            WORD pixel = ((WORD *)src)[x];
-            dst[x * 4 + 0] = pixel << 3;
-            dst[x * 4 + 1] = (pixel >> 2) & 0xF8;
-            dst[x * 4 + 2] = (pixel >> 7) & 0xF8;
-            dst[x * 4 + 3] = 0xFF;
-          }
-          break;
-        }
-
-        default:
-          memset(dst, 0xFF, width * sizeof(NTempest::CImVector));
-          break;
+        break;
       }
 
-      src += r.Pitch;
-      dst += width * sizeof(NTempest::CImVector);
+      case D3DFMT_R5G6B5: {
+        BYTE *dst = (BYTE *)pixels.Ptr();
+        for (int y = height; y; --y) {
+          WORD *src = (WORD *)r.pBits;
+          for (int x = width; x; --x) {
+            dst[3] = 0xFF;
+            dst[2] = (*src >> 8) & 0xF8;
+            dst[1] = (*src >> 3) & 0xFC;
+            dst[0] = *src << 3;
+            dst += 4;
+            ++src;
+          }
+          r.pBits = (BYTE *)r.pBits + r.Pitch;
+        }
+        break;
+      }
+
+      case D3DFMT_X1R5G5B5:
+      case D3DFMT_A1R5G5B5: {
+        BYTE *dst = (BYTE *)pixels.Ptr();
+        for (int y = height; y; --y) {
+          WORD *src = (WORD *)r.pBits;
+          for (int x = width; x; --x) {
+            dst[3] = 0xFF;
+            dst[2] = (*src >> 7) & 0xF8;
+            dst[1] = (*src >> 2) & 0xF8;
+            dst[0] = *src << 3;
+            dst += 4;
+            ++src;
+          }
+          r.pBits = (BYTE *)r.pBits + r.Pitch;
+        }
+        break;
+      }
+
+      default:
+        memset(pixels.Ptr(), 0xFF, height * width * sizeof(NTempest::CImVector));
+        break;
     }
 
     bb->UnlockRect();

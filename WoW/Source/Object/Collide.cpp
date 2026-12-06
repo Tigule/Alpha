@@ -26,7 +26,7 @@ struct CWalkableSurface {
   UINT               facetId;
   float              highestElevation;
 
-  static BYTE HasHigherPriority(const CWalkableSurface &, const CWalkableSurface &);
+  static bool HasHigherPriority(const CWalkableSurface &, const CWalkableSurface &);
 };
 
 class CClippedTriangle {
@@ -93,7 +93,7 @@ enum {
 
 static CWFacetData                       s_facetData;
 
-inline BYTE CWalkableSurface::HasHigherPriority(const CWalkableSurface &a, const CWalkableSurface &b) {
+inline bool CWalkableSurface::HasHigherPriority(const CWalkableSurface &a, const CWalkableSurface &b) {
   if (!CMath::fequalz_(a.closeDist, b.closeDist, 0.0013888889f)) {
     return a.closeDist <= b.closeDist;
   }
@@ -104,12 +104,10 @@ inline BYTE CWalkableSurface::HasHigherPriority(const CWalkableSurface &a, const
     return a.lastPtOfContact.z >= b.lastPtOfContact.z;
   }
   if (a.farDist < b.farDist) {
-    const C4Plane &plane = s_facetData.facets[b.facetId].plane;
-    float          elevation = plane.SolveForZ(a.lastPtOfContact.x, a.lastPtOfContact.y);
+    float elevation = s_facetData.facets[b.facetId].plane.SolveForZ(a.lastPtOfContact.x, a.lastPtOfContact.y);
     return elevation <= a.lastPtOfContact.z;
   }
-  const C4Plane &plane = s_facetData.facets[a.facetId].plane;
-  float          elevation = plane.SolveForZ(b.lastPtOfContact.x, b.lastPtOfContact.y);
+  float elevation = s_facetData.facets[a.facetId].plane.SolveForZ(b.lastPtOfContact.x, b.lastPtOfContact.y);
   return elevation >= b.lastPtOfContact.z;
 }
 
@@ -1321,7 +1319,7 @@ UINT CMovement::Slide(UINT fallenSoFar, UINT timeIncrement) {
   }
 
   FallLogWrite(
-      "0x%016" FMT_I64 "X: ====| Wanted to slide (%g) (%g,%g,%g), slid (%g) to (%g,%g,%g)\n", GetGUID(), distance, moveWanted.x, moveWanted.y, moveWanted.z,
+      "0x%016" FMT_I64 "X: ====| Wanted to slide (%g) (%g,%g,%g), slid (%g) to (%g,%g,%g)\n", m_guid, distance, moveWanted.x, moveWanted.y, moveWanted.z,
       distanceSlid, m_position.x, m_position.y, m_position.z
   );
   SetOrientation();
@@ -1859,9 +1857,11 @@ static void InsertSurface(const CWalkableSurface &toBeInserted, UINT startIndex,
   UINT insertId;
   for (insertId = startIndex; insertId < numSurfaces; ++insertId) {
     if (CWalkableSurface::HasHigherPriority(toBeInserted, (*surfacePool)[insertId])) {
-      memmove(&(*surfacePool)[insertId + 1], &(*surfacePool)[insertId], sizeof(CWalkableSurface) * (numSurfaces - insertId));
       break;
     }
+  }
+  if (insertId < numSurfaces) {
+    memmove(&(*surfacePool)[insertId + 1], &(*surfacePool)[insertId], sizeof(CWalkableSurface) * (numSurfaces - insertId));
   }
   (*surfacePool)[insertId] = toBeInserted;
 }

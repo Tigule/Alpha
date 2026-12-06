@@ -360,18 +360,16 @@ static void LoadGeosetData(BYTE *geosetData, UINT bytesLeft, UINT loadFlags, UIN
   geoShared->radius = *(float *)geosetData;
   geosetData += 4;
 
-  const NTempest::C3Vector &minimum = *(const NTempest::C3Vector *)geosetData;
-  const NTempest::C3Vector &maximum = *(const NTempest::C3Vector *)(geosetData + 12);
-  geosetData += 24;
-  geoShared->centroid = (minimum + maximum) * 0.5f;
+  const NTempest::CAaBox *extents = (const NTempest::CAaBox *)geosetData;
+  geosetData += sizeof(NTempest::CAaBox);
+  geoShared->centroid = extents->Center();
   geoShared->geosetId = geosetId;
 
   UINT numSequenceBounds = *(UINT *)geosetData;
   geosetData += 4;
   geosetData += numSequenceBounds * 7 * sizeof(UINT);
   ASSERT(geosetData == sectionDone);
-
-  geoShared->vertexShader = geoShared->groupMatrixCounts.Count() > 1 ? GxVS_Skin : GxVS_PassThru;
+  SetVertexShader(geoShared, geoShared->groupMatrixCounts.Count());
 }
 
 static void CreateGeoset(const MDLGEOSETSECTION &geosetdata, UINT geosetId, UINT loadFlags, CGeosetShared *geoShared) {
@@ -419,10 +417,10 @@ static void CreateGeoset(const MDLGEOSETSECTION &geosetdata, UINT geosetId, UINT
   geoShared->materialId = geosetdata.materialId;
   geoShared->selectionGroup = geosetdata.selectionGroup;
   geoShared->geosetId = geosetId;
-  geoShared->centroid = (geosetdata.bounds.extent.b + geosetdata.bounds.extent.t) * 0.5f;
+  geoShared->centroid = geosetdata.bounds.extent.Center();
   geoShared->radius = geosetdata.bounds.radius;
   geoShared->flags = geosetdata.flags;
-  geoShared->vertexShader = geoShared->groupMatrixCounts.Count() > 1 ? GxVS_Skin : GxVS_PassThru;
+  SetVertexShader(geoShared, geoShared->groupMatrixCounts.Count());
 }
 
 static void CreateGeosetWithNormals(const MDLGEOSETSECTION &geoset, UINT geosetId, UINT loadFlags, CGeosetShared *geoShared) {
@@ -476,11 +474,12 @@ static void BuildAllGeosets(const MDLDATA &data, CGeosetShared *geosets, CGeoset
   for (i = 0; i < numGeosetAnims; ++i) {
     const MDLGEOSETANIMSECTION &source = data.geosetAnims[i];
     CGeosetColor               &color = geosetColor[source.geosetId];
+    float red = source.staticColor.r;
+    color.animatedColor.r = NTempest::CMath::ftol_0_256_(red * 255.0f);
+    color.animatedColor.g = NTempest::CMath::ftol_0_256_(source.staticColor.g * 255.0f);
+    color.animatedColor.b = NTempest::CMath::ftol_0_256_(source.staticColor.b * 255.0f);
+    color.animatedColor.a = NTempest::CMath::ftol_0_256_(source.staticAlpha * 255.0f);
     color.animatedAlpha = source.staticAlpha;
-    color.animatedColor.Set(
-        NTempest::CMath::ftol_0_256_(source.staticAlpha * 255.0f), NTempest::CMath::ftol_0_256_(source.staticColor.r * 255.0f),
-        NTempest::CMath::ftol_0_256_(source.staticColor.g * 255.0f), NTempest::CMath::ftol_0_256_(source.staticColor.b * 255.0f)
-    );
   }
 }
 
@@ -498,28 +497,29 @@ static void ProcessAttachments(
 
   modelptr->m_attached.SetCount(attachments.Count());
   modelptr->m_attachmentFlags.SetCount(attachments.Count());
-  memset(modelptr->m_attachmentFlags.Ptr(), 0, modelptr->m_attachmentFlags.Count());
+  modelptr->m_attachmentFlags.Zero();
   shared->attachIdToIndex.SetCount(attachments.Top()->attachmentId + 1);
   memset(shared->attachIdToIndex.Ptr(), 0xFF, shared->attachIdToIndex.Count() * sizeof(UINT));
 
+  const MDLATTACHMENTSECTION *attachment = attachments.Ptr();
   LISTPTR(LINKUNIQUE) instance = modelptr->m_attached.Ptr();
   CStatus             subStatus;
-  for (UINT i = 0; i < attachments.Count(); ++i, ++instance) {
-    shared->attachIdToIndex[attachments.Ptr()[i].attachmentId] = i;
-    if (!SStrLen(attachments.Ptr()[i].path)) {
+  for (UINT i = 0; i < attachments.Count(); ++i, ++attachment, ++instance) {
+    shared->attachIdToIndex[attachment->attachmentId] = i;
+    if (!SStrLen(attachment->path)) {
       continue;
     }
 
     CModelCreate createData;
     createData.flags = loadFlags;
-    HMODEL child = ModelCreate(attachments.Ptr()[i].path, &createData, &subStatus);
+    HMODEL child = ModelCreate(attachment->path, &createData, &subStatus);
     if (child) {
       LINKUNIQUE *link = instance->NewNode(LIST_TAIL, 0, 8);
       link->child = child;
     }
 
     if (!subStatus.IsEmpty()) {
-      status->Add(subStatus.GetHighestSeverity(), "%s:\n", (LPCSTR)attachments.Ptr()[i].path);
+      status->Add(subStatus.GetHighestSeverity(), "%s:\n", (LPCSTR)attachment->path);
       status->Add(subStatus);
       subStatus.Clear();
     }

@@ -81,7 +81,9 @@ class CGxDeviceOpenGl : public CGxDevice {
 
   void DsSet(EDeviceState which, UINT newVal, int force);
   UINT DsGet(EDeviceState which) {
+#line 196
     ASSERT(which < DeviceStates_Last);
+#line 85
     return m_deviceState[which];
   }
   void DsInit();

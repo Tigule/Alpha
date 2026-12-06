@@ -89,6 +89,7 @@ class BigStack {
   }
 };
 
+#line 102
 typedef TSGrowableArray_<BYTE, 'SBIG', __LINE__> SBigOutputArray;
 
 class BigData {

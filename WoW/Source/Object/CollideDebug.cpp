@@ -187,9 +187,10 @@ void CollisionInfoColorFace(UINT faceId, FACET_COLOR color) {
     return;
   }
 
-  g_debugVertColors[faceId * 3] = s_facetColor[color];
-  g_debugVertColors[faceId * 3 + 1] = s_facetColor[color];
-  g_debugVertColors[faceId * 3 + 2] = s_facetColor[color];
+  UINT idx = faceId * 3;
+  g_debugVertColors[idx] = s_facetColor[color];
+  g_debugVertColors[idx + 1] = s_facetColor[color];
+  g_debugVertColors[idx + 2] = s_facetColor[color];
 }
 
 void CollisionInfoSetFallBox(const NTempest::C3Vector &position, float boxHalfDepth, float boxHeight) {

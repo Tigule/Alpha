@@ -102,6 +102,7 @@ static BlitFormat blitFmt[NUM_PIXEL_FORMATS] = {BlitFormat_Dxt1,   BlitFormat_Dx
                                                 BlitFormat_Rgb565, BlitFormat_Unknown, BlitFormat_Dxt5,     BlitFormat_Unknown};
 
 static CNullStatus                              s_nullStatus;
+#line 85
 static TSGrowableArray_<BYTE, 'BLPB', __LINE__> s_blpFileLoadBuffer;
 
 static BOOL IsLegalDimension(UINT dimension);

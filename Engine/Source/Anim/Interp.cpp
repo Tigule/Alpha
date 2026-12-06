@@ -342,6 +342,16 @@ void CKeyFrameTrack<NTempest::C4QuaternionCompressed, NTempest::C4Quaternion>::I
   *transform = NTempest::C4Quaternion::Slerp(ratio, currkey.transform, nextkey.transform);
 }
 
+template <class T>
+static void EvaluateSpline(const CSplineKeyFrame<T> &currkey, const CSplineKeyFrame<T> &nextkey, float ratio, const NTempest::C44Matrix &coeffs, T *transform) {
+  float coefficients[4];
+  for (UINT i = 0; i < 4; ++i) {
+    coefficients[i] = EvaluateCubicPolynomial(ratio, coeffs[i]);
+  }
+  *transform =
+      currkey.transform * coefficients[0] + currkey.outTan * coefficients[1] + nextkey.inTan * coefficients[2] + nextkey.transform * coefficients[3];
+}
+
 template <>
 void CKeyFrameTrack<NTempest::C3Vector, NTempest::C3Vector>::InterpolateHermite(
     const CSplineKeyFrame<NTempest::C3Vector> &currkey,
@@ -350,12 +360,7 @@ void CKeyFrameTrack<NTempest::C3Vector, NTempest::C3Vector>::InterpolateHermite(
     NTempest::C3Vector                        *transform
 ) {
   ASSERT(transform);
-  float coefficients[4];
-  for (UINT i = 0; i < 4; ++i) {
-    coefficients[i] = EvaluateCubicPolynomial(ratio, s_hermiteCoeffs[i]);
-  }
-  *transform =
-      currkey.transform * coefficients[0] + currkey.outTan * coefficients[1] + nextkey.inTan * coefficients[2] + nextkey.transform * coefficients[3];
+  EvaluateSpline(currkey, nextkey, ratio, s_hermiteCoeffs, transform);
 }
 
 template <>
@@ -366,12 +371,7 @@ void CKeyFrameTrack<NTempest::C3Vector, NTempest::C3Vector>::InterpolateBezier(
     NTempest::C3Vector                        *transform
 ) {
   ASSERT(transform);
-  float coefficients[4];
-  for (UINT i = 0; i < 4; ++i) {
-    coefficients[i] = EvaluateCubicPolynomial(ratio, s_bezierCoeffs[i]);
-  }
-  *transform =
-      currkey.transform * coefficients[0] + currkey.outTan * coefficients[1] + nextkey.inTan * coefficients[2] + nextkey.transform * coefficients[3];
+  EvaluateSpline(currkey, nextkey, ratio, s_bezierCoeffs, transform);
 }
 
 template <>

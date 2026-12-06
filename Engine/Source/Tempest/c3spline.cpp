@@ -178,17 +178,17 @@ namespace NTempest {
       t = s;
       return;
     }
-    float tLength = cachedLength * s;
+    float length = cachedLength;
+    float tLength = length * s;
     float totLength = 0.0f;
     UINT  segCountm1 = segCount - 1;
-    seg = 0;
-    do {
-      if (tLength < totLength + cachedSegLength[seg]) {
+    for (seg = 0; seg < segCountm1; ++seg) {
+      float segLength = cachedSegLength[seg];
+      if (tLength < totLength + segLength) {
         break;
       }
-      totLength += cachedSegLength[seg];
-      ++seg;
-    } while (seg < segCountm1);
+      totLength += segLength;
+    }
     ASSERT(cachedSegLength[seg] > 0.0f);
     t = (tLength - totLength) / cachedSegLength[seg];
   }
@@ -396,7 +396,7 @@ namespace NTempest {
     frame.Row1AsVec3()->Set(-frame.a1, frame.a0, 0.0f);
     C2Vector &binormal = *(C2Vector *)frame.Row1AsVec3();
     binormal.SafeNormalize();
-    *frame.Row2AsVec3() = C3Vector::Cross(*frame.Row0AsVec3(), binormal);
+    *frame.Row2AsVec3() = C3Vector::Cross(*frame.Row0AsVec3(), *(C2Vector *)frame.Row1AsVec3());
   }
 
   void C3Spline_CatmullRom::ISetPoints(const C3Vector *pts, UINT count) {

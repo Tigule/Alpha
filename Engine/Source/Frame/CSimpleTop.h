@@ -98,7 +98,9 @@ class CSimpleSortedArray {
   }
 
   T &operator[](UINT index) {
+#line 146
     ASSERT(index < m_count);
+#line 102
     return m_array[index];
   }
 
@@ -118,7 +120,9 @@ class CSimpleTop : public CLayoutFrame {
 
  public:
   static CSimpleTop *GetInstance() {
+#line 167
     ASSERT(s_instance);
+#line 122
     return s_instance;
   }
 

@@ -201,7 +201,9 @@ void CGxDeviceD3d::ITexMarkAsUpdated(CGxTex *texId) {
     UINT startLevel;
     UINT endLevel;
 
-    if (texId->m_flags.m_filter == GxTex_Nearest || texId->m_flags.m_filter == GxTex_Linear || (texId->m_flags.m_generateMipMaps && !texId->m_flags.m_forceMipTracking)) {
+    if ((texId->m_flags.m_filter == GxTex_Nearest || texId->m_flags.m_filter == GxTex_Linear || texId->m_flags.m_generateMipMaps) &&
+        !texId->m_flags.m_forceMipTracking)
+    {
       startLevel = 0;
       endLevel = 1;
     } else {

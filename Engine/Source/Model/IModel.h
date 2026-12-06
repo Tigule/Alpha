@@ -207,12 +207,14 @@ struct CPrimitive {
   UINT    vertexCount;
 };
 
+#line 266
 typedef TSFixedArray_<NTempest::C2Vector, 'IMod', __LINE__> CModelTexCoordArray;
 
 struct CGeosetShared {
   CGeosetShared() : vertexShader(GxVS_PassThru), materialId(0), centroid(0.0f), radius(0.0f), selectionGroup(0), geosetId(0), flags(0) {
   }
 
+#line 276
   TSFixedArray_<NTempest::C3Vector, 'IMod', __LINE__>  position;
   TSFixedArray_<BYTE, 'IMod', __LINE__>                boneWeights;
   TSFixedArray_<NTempest::C3Vector, 'IMod', __LINE__>  normal;
@@ -342,6 +344,7 @@ struct CModelShared : public CHandleObject {
 
   TSFixedArray<CBoundsData>                      seqBounds;
   TSFixedArray<UINT>                             attachIdToIndex;
+#line 376
   TSFixedArray_<NTempest::C3Vector, 'IMod', __LINE__> positions;
   TSFixedArray<CHitTest>                         hitTest;
   TSFixedArray<CGeosetShared>                    geosets;
@@ -429,6 +432,7 @@ class CModelComplex : public CModelBase {
   TSGrowableArray<CModelTexture>    m_textures;
   TSFixedArray<DWORD_PTR>           m_lights;
   TSFixedArray<LIST(LINKUNIQUE)>    m_attached;
+#line 484
   TSFixedArray_<BYTE, 'MDLF', __LINE__>  m_attachmentFlags;
   TSFixedArray<CParticleEmitter2 *> m_emitters2;
   TSFixedArray<CRibbonEmitter *>    m_ribbons;

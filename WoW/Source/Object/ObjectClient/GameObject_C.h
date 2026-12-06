@@ -383,19 +383,27 @@ class CGGameObject_C : public CGObject_C, public CGGameObject {
   void         UnsetMirrorHandlers();
 
   virtual NTempest::C3Vector GetPosition() const {
+#line 83
     FATALASSERT(m_baseObj);
+#line 387
     return m_baseObj->GetPosition();
   }
   virtual void GetPosition(NTempest::C3Vector &vec) const {
+#line 84
     FATALASSERT(m_baseObj);
+#line 391
     vec = m_baseObj->GetPosition();
   }
   virtual float GetFacing() const {
+#line 85
     FATALASSERT(m_baseObj);
+#line 395
     return m_baseObj->GetFacing();
   }
   virtual NTempest::C3Vector GetCurrentMoveVector() const {
+#line 86
     FATALASSERT(m_baseObj);
+#line 399
     return m_baseObj->GetCurrentMoveVector();
   }
   virtual void GetWorldMatrix(NTempest::C34Matrix *worldMatrix) const {
@@ -412,7 +420,9 @@ class CGGameObject_C : public CGObject_C, public CGGameObject {
   virtual BOOL FloatingTooltip() const;
   virtual void OnRightClick();
   virtual BOOL IsPointInside(const NTempest::C3Vector &point) const {
+#line 96
     FATALASSERT(m_baseObj);
+#line 416
     return m_baseObj->IsPointInside(point);
   }
 

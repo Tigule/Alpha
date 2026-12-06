@@ -304,35 +304,44 @@ static int SpellParserReplaceText(char *buf, UINT size, const SpellRec *spell, i
   if (!spell) {
     return 0;
   }
+
   UINT effect = 0;
-  int  indexed = token[1] >= '1' && token[1] <= '9';
-  if (indexed) {
+  int  foundIndex = 0;
+  if (token[1] >= '1' && token[1] <= '9') {
     effect = token[1] - '1';
-    if (effect >= 3) {
-      effect = 0;
-    }
+    foundIndex = 1;
   }
-  char string[32];
+  if (effect >= 3) {
+    effect = 0;
+  }
+
   switch (*token) {
     case 'G':
     case 'g':
-      ++token;
+      if (*token) {
+        ++token;
+      }
       return SpellParserGenderConditional(buf, size);
+
     case 'L':
     case 'l':
-      ++token;
+      if (*token) {
+        ++token;
+      }
       return SpellParserPluralConditional(buf, size, s_lastNumber);
+
     case 'M':
     case 'O':
     case 'S':
     case 'm':
     case 'o':
     case 's': {
-      int min;
-      int max;
+      char points[32];
+      int  min;
+      int  max;
       Spell_C_GetMinMaxPoints(spell, effect, &min, &max, level, isPet);
 
-      if (*token == 'O' || *token == 'o') {
+      if (*token == 'o' || *token == 'O') {
         int period = spell->m_effectAuraPeriod[effect];
         if (!period) {
           period = 5000;
@@ -340,10 +349,7 @@ static int SpellParserReplaceText(char *buf, UINT size, const SpellRec *spell, i
         if (period > 0) {
           const SpellDurationRec *duration = g_spellDurationDB.GetRecord(spell->m_durationIndex);
           if (duration) {
-            int milliseconds = duration->m_duration + level * duration->m_durationPerLevel;
-            if (milliseconds >= duration->m_maxDuration) {
-              milliseconds = duration->m_maxDuration;
-            }
+            int milliseconds = min(duration->m_duration + level * duration->m_durationPerLevel, duration->m_maxDuration);
             if (milliseconds > 0) {
               min = min * milliseconds / period;
               max = max * milliseconds / period;
@@ -358,51 +364,54 @@ static int SpellParserReplaceText(char *buf, UINT size, const SpellRec *spell, i
         }
       }
 
-      min = abs(min);
-      max = abs(max);
-      s_lastNumber = *token == 'M' ? max : min;
+      s_lastNumber = abs(*token == 'M' ? max : min);
       if (*token == 'm') {
-        SStrPrintf(string, sizeof(string), "%d", min);
+        SStrPrintf(points, sizeof(points), "%d", abs(min));
       } else if (*token == 'M') {
-        SStrPrintf(string, sizeof(string), "%d", max);
+        SStrPrintf(points, sizeof(points), "%d", abs(max));
       } else if (min == max) {
-        SStrPrintf(string, sizeof(string), "%d", min);
+        SStrPrintf(points, sizeof(points), "%d", abs(min));
       } else {
-        SStrPrintf(string, sizeof(string), FrameScript_GetText("SPELL_POINTS_SPREAD_TEMPLATE", -1, GENDER_NOT_APPLICABLE), min, max);
+        SStrPrintf(points, sizeof(points), FrameScript_GetText("SPELL_POINTS_SPREAD_TEMPLATE", -1, GENDER_NOT_APPLICABLE), abs(min), abs(max));
       }
-      SStrPack(buf, string, size);
+      SStrPack(buf, points, size);
       break;
     }
+
     case 'A':
     case 'a': {
-      const SpellRadiusRec *radius = g_spellRadiusDB.GetRecord(spell->m_effectRadiusIndex[effect]);
-      SStrPrintf(string, sizeof(string), "%d", radius ? (int)radius->m_radius : 0);
+      char                  string[32];
+      int                   radius = 0;
+      const SpellRadiusRec *radiusRec = g_spellRadiusDB.GetRecord(spell->m_effectRadiusIndex[effect]);
+      if (radiusRec) {
+        radius = (int)radiusRec->m_radius;
+      }
+      SStrPrintf(string, sizeof(string), "%d", radius);
       SStrPack(buf, string, size);
       break;
     }
+
     case 'D':
     case 'd': {
       const SpellDurationRec *duration = g_spellDurationDB.GetRecord(spell->m_durationIndex);
       if (duration) {
-        int milliseconds = duration->m_duration + level * duration->m_durationPerLevel;
-        if (milliseconds >= duration->m_maxDuration) {
-          milliseconds = duration->m_maxDuration;
-        }
-        if (milliseconds <= 0) {
-          SStrPack(buf, FrameScript_GetText("SPELL_DURATION_UNTIL_CANCELLED", -1, GENDER_NOT_APPLICABLE), size);
+        char durationString[64];
+        int  milliseconds = min(duration->m_duration + level * duration->m_durationPerLevel, duration->m_maxDuration);
+        if (milliseconds > 0) {
+          char   temp[64];
+          BOOL   minutes = milliseconds >= 60000;
+          LPCSTR format = FrameScript_GetText(minutes ? "SPELL_DURATION_MIN" : "SPELL_DURATION_SEC", -1, GENDER_NOT_APPLICABLE);
+          SStrCopy(temp, format, sizeof(temp));
+          SStrPrintf(durationString, sizeof(durationString), temp, milliseconds / (minutes ? 60000 : 1000));
         } else {
-          char format[64];
-          char formatted[64];
-          SStrCopy(
-              format, FrameScript_GetText(milliseconds < 60000 ? "SPELL_DURATION_SEC" : "SPELL_DURATION_MIN", -1, GENDER_NOT_APPLICABLE),
-              sizeof(format)
-          );
-          SStrPrintf(formatted, sizeof(formatted), format, milliseconds / (milliseconds >= 60000 ? 60000 : 1000));
-          SStrPack(buf, formatted, size);
+          LPCSTR format = FrameScript_GetText("SPELL_DURATION_UNTIL_CANCELLED", -1, GENDER_NOT_APPLICABLE);
+          SStrCopy(durationString, format, sizeof(durationString));
         }
+        SStrPack(buf, durationString, size);
       }
       break;
     }
+
     case 'R':
     case 'r': {
       const SpellRangeRec *range = g_spellRangeDB.GetRecord(spell->m_rangeIndex > 1 ? spell->m_rangeIndex : 1);
@@ -411,36 +420,54 @@ static int SpellParserReplaceText(char *buf, UINT size, const SpellRec *spell, i
       }
       break;
     }
+
     case 'C':
-    case 'c':
-      SStrPrintf(string, sizeof(string), "%d", Spell_C_GetManaCost(spell->m_ID, isPet));
+    case 'c': {
+      char string[32];
+      int  id = spell->m_ID;
+      SStrPrintf(string, sizeof(string), "%d", Spell_C_GetManaCost(id, isPet));
       SStrPack(buf, string, size);
       break;
+    }
+
     case 'P':
-    case 'p':
-      SStrPrintf(string, sizeof(string), "%d", Spell_C_GetManaCostPerSecond(spell->m_ID, isPet));
+    case 'p': {
+      char string[32];
+      int  id = spell->m_ID;
+      SStrPrintf(string, sizeof(string), "%d", Spell_C_GetManaCostPerSecond(id, isPet));
       SStrPack(buf, string, size);
       break;
+    }
+
     case 'X':
-    case 'x':
+    case 'x': {
+      char string[32];
       s_lastNumber = spell->m_effectChainTargets[effect];
-      SStrPrintf(string, sizeof(string), "%d", s_lastNumber);
+      SStrPrintf(string, sizeof(string), "%d", spell->m_effectChainTargets[effect]);
       SStrPack(buf, string, size);
       break;
+    }
+
     case 'T':
-    case 't':
-      SStrPrintf(string, sizeof(string), "%d", ((spell->m_procFlags & 8) ? 5000 : spell->m_effectAuraPeriod[effect]) / 1000);
+    case 't': {
+      char string[32];
+      int  period = (spell->m_procFlags & 8) ? 5000 : spell->m_effectAuraPeriod[effect];
+      SStrPrintf(string, sizeof(string), "%d", period / 1000);
       SStrPack(buf, string, size);
       break;
+    }
+
     default:
       return 0;
   }
+
   if (*token) {
     ++token;
-    if (indexed) {
+    if (foundIndex) {
       ++token;
     }
   }
+
   return 1;
 }
 

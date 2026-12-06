@@ -941,13 +941,18 @@ void CWorldScene::RenderHorizon() {
   GxXformProjection(saveProjMat);
 
   NTempest::C44Matrix projMat;
-  GxuXformCreateProjection(fov, aspect, farZ - 33.0f, farZ + 2000.0f, projMat);
+  float               horizonFarZ = farZ + 2000.0f;
+  GxuXformCreateProjection(fov, aspect, farZ - 33.0f, horizonFarZ, projMat);
   GxXformSetProjection(projMat);
 
   NTempest::C3Vector saveMin;
   NTempest::C3Vector saveMax;
   GxXformViewport(saveMin.x, saveMax.x, saveMin.y, saveMax.y, saveMin.z, saveMax.z);
-  GxXformSetViewport(saveMin.x, saveMax.x, saveMin.y, saveMax.y, saveMax.z, 1.0f);
+  NTempest::C3Vector horizonMin = saveMin;
+  NTempest::C3Vector horizonMax = saveMax;
+  horizonMin.z = saveMax.z;
+  horizonMax.z = 1.0f;
+  GxXformSetViewport(horizonMin.x, horizonMax.x, horizonMin.y, horizonMax.y, horizonMin.z, horizonMax.z);
 
   NTempest::C44Matrix cMat;
   cMat.Translate(-camPos);

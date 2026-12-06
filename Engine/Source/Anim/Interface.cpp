@@ -209,11 +209,11 @@ static BOOL ApplyObjectLookAtType(HANIM anim, UINT objectId, const NTempest::C3V
   } else {
     ASSERT(unique->lookAtTarget.Count() < 0xff);
     status->lookAtId = unique->lookAtTarget.Count();
-    unique->lookAtTarget.Add(1, &target);
+    unique->lookAtTarget.New(target);
   }
 
   status->base.flags |= lookAtTypeFlag | 4;
-  if ((unique->flags & 0x10) && (lookAtTypeFlag & 2)) {
+  if ((unique->flags & 0x10) && (status->base.flags & 2)) {
     unique->blendStatus[objectId].blendTimer = shared->seq[status->base.currSeq].blendTime;
   }
   return TRUE;

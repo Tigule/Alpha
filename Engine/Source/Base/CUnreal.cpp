@@ -977,115 +977,91 @@ unreal acos(const unreal &a) {
   UINT   absoluteBits = a.bits & 0x7FFFFFFF;
   unreal x;
 
-  if (absoluteBits > 0x3F7E8000) {
-    if (absoluteBits > 0x3F800000) {
-      absoluteBits = 0x3F800000;
+  if (absoluteBits <= 0x3F7E8000) {
+    ASSERT(a >= u_n1_01 && a <= u_1_01);
+
+    x = unreal::fromBits(a.bits + 0x0F000000);
+    int integer = unreal::asInt(x);
+    if ((UINT)(integer + 0x3FFFFFFF) > 0x7FFFFFFE) {
+      integer = (~((integer + 0x3FFFFFFF) >> 31) & 0x7FFFFFFE) - 0x3FFFFFFF;
     }
 
-    UINT difference = 0x3F800000 - absoluteBits;
-    UINT leading;
-    if (!difference) {
-      leading = 32;
+    int  index = (integer >> 20) & 0x3FF;
+    UINT fraction = integer << 12;
+    fraction |= fraction >> 20;
+    UINT sample;
+    UINT delta;
+    if (integer >= 0) {
+      sample = acosTable[index];
+      delta = sample - acosTable[index + 1];
     } else {
-      UINT highBit = 0;
-      for (UINT scan = difference; scan >>= 1;) {
-        ++highBit;
-      }
-      leading = 31 - highBit;
+      UINT reflected = acosTable[1024 - index];
+      delta = acosTable[1023 - index] - reflected;
+      sample = 0x6487ED51 - reflected;
     }
 
-    UINT fraction = leading >= 32 ? 0 : ~difference << leading;
-    UINT index = (fraction >> 28) | (8 * leading - 120);
-    UINT interpolation = ((DWORDLONG)(16 * fraction) * (acosEdgeTable[index] - acosEdgeTable[index + 1])) >> 32;
-    x = unreal::fromInt(acosEdgeTable[index] - interpolation);
-    x.bits -= (x.bits & 0x7F800000) ? 0x11000000 : 0;
-
-    return (int)a.bits >= 0 ? x : u_pi - x;
+    x = unreal::fromInt(sample - (UINT)(((DWORDLONG)fraction * delta) >> 32));
+    x.bits -= (x.bits & 0x7F800000) ? 0x0E800000 : 0;
+    return x;
   }
 
-  ASSERT(a >= u_n1_01 && a <= u_1_01);
-
-  unreal bits = unreal::fromBits(a.bits + 0x0F000000);
-  int    integer = unreal::asInt(bits);
-  if ((UINT)(integer + 0x3FFFFFFF) > 0x7FFFFFFE) {
-    integer = (~((integer + 0x3FFFFFFF) >> 31) & 0x7FFFFFFE) - 0x3FFFFFFF;
+  if (absoluteBits > 0x3F800000) {
+    absoluteBits = ~((int)absoluteBits >> 31) & 0x3F800000;
   }
 
-  int  index = (integer >> 20) & 0x3FF;
-  UINT fraction = ((UINT)(integer << 12) >> 20) | (integer << 12);
-  UINT sample;
-  UINT delta;
-
-  if (integer < 0) {
-    UINT reflected = acosTable[1024 - index];
-    sample = 0x6487ED51 - reflected;
-    delta = acosTable[1023 - index] - reflected;
-  } else {
-    sample = acosTable[index];
-    delta = sample - acosTable[index + 1];
-  }
-
-  x = unreal::fromInt(sample - (UINT)(((DWORDLONG)fraction * delta) >> 32));
-  x.bits -= (x.bits & 0x7F800000) ? 0x0E800000 : 0;
-  return x;
+  UINT difference = 0x3F800000 - absoluteBits;
+  UINT leading = CountLeadingZeros(difference);
+  UINT fraction = leading < 32 ? ~difference << leading : 0;
+  UINT index = (8 * leading - 120) | (fraction >> 28);
+  x = unreal::fromInt(acosEdgeTable[index] - (UINT)(((DWORDLONG)(16 * fraction) * (acosEdgeTable[index] - acosEdgeTable[index + 1])) >> 32));
+  x.bits -= (x.bits & 0x7F800000) ? 0x11000000 : 0;
+  return (a.bits & 0x80000000) ? u_pi - x : x;
 }
 
 unreal asin(const unreal &a) {
   UINT   absoluteBits = a.bits & 0x7FFFFFFF;
   unreal x;
 
-  if (absoluteBits > 0x3F7E8000) {
-    if (absoluteBits > 0x3F800000) {
-      absoluteBits = 0x3F800000;
+  if (absoluteBits <= 0x3F7E8000) {
+    ASSERT(a >= u_n1_01 && a <= u_1_01);
+
+    x = unreal::fromBits(a.bits + 0x0F000000);
+    int integer = unreal::asInt(x);
+    if ((UINT)(integer + 0x3FFFFFFF) > 0x7FFFFFFE) {
+      integer = (~((integer + 0x3FFFFFFF) >> 31) & 0x7FFFFFFE) - 0x3FFFFFFF;
     }
 
-    UINT difference = 0x3F800000 - absoluteBits;
-    UINT leading;
-    if (!difference) {
-      leading = 32;
+    integer = -integer;
+    int  index = (integer >> 20) & 0x3FF;
+    UINT fraction = integer << 12;
+    fraction |= fraction >> 20;
+    UINT sample;
+    UINT delta;
+    if (integer >= 0) {
+      sample = acosTable[index];
+      delta = sample - acosTable[index + 1];
     } else {
-      UINT highBit = 0;
-      for (UINT scan = difference; scan >>= 1;) {
-        ++highBit;
-      }
-      leading = 31 - highBit;
+      UINT reflected = acosTable[1024 - index];
+      delta = acosTable[1023 - index] - reflected;
+      sample = 0x6487ED51 - reflected;
     }
 
-    UINT fraction = leading >= 32 ? 0 : ~difference << leading;
-    UINT index = (fraction >> 28) | (8 * leading - 120);
-    UINT interpolation = ((DWORDLONG)(16 * fraction) * (acosEdgeTable[index] - acosEdgeTable[index + 1])) >> 32;
-    x = unreal::fromInt(acosEdgeTable[index] - interpolation);
-    x.bits -= (x.bits & 0x7F800000) ? 0x11000000 : 0;
-
-    return (int)a.bits >= 0 ? u_piov2 - x : u_npiov2 + x;
+    x = unreal::fromInt(sample - (UINT)(((DWORDLONG)fraction * delta) >> 32) - 0x3243F6A8);
+    x.bits -= (x.bits & 0x7F800000) ? 0x0E800000 : 0;
+    return x;
   }
 
-  ASSERT(a >= u_n1_01 && a <= u_1_01);
-
-  unreal bits = unreal::fromBits(a.bits + 0x0F000000);
-  int    integer = unreal::asInt(bits);
-  if ((UINT)(integer + 0x3FFFFFFF) > 0x7FFFFFFE) {
-    integer = (~((integer + 0x3FFFFFFF) >> 31) & 0x7FFFFFFE) - 0x3FFFFFFF;
+  if (absoluteBits > 0x3F800000) {
+    absoluteBits = ~((int)absoluteBits >> 31) & 0x3F800000;
   }
 
-  integer = -integer;
-  int  index = (integer >> 20) & 0x3FF;
-  UINT fraction = ((UINT)(integer << 12) >> 20) | (integer << 12);
-  UINT sample;
-  UINT delta;
-
-  if (integer < 0) {
-    UINT reflected = acosTable[1024 - index];
-    sample = 0x6487ED51 - reflected;
-    delta = acosTable[1023 - index] - reflected;
-  } else {
-    sample = acosTable[index];
-    delta = sample - acosTable[index + 1];
-  }
-
-  x = unreal::fromInt(sample - (UINT)(((DWORDLONG)fraction * delta) >> 32) - 0x3243F6A8);
-  x.bits -= (x.bits & 0x7F800000) ? 0x0E800000 : 0;
-  return x;
+  UINT difference = 0x3F800000 - absoluteBits;
+  UINT leading = CountLeadingZeros(difference);
+  UINT fraction = leading < 32 ? ~difference << leading : 0;
+  UINT index = (8 * leading - 120) | (fraction >> 28);
+  x = unreal::fromInt(acosEdgeTable[index] - (UINT)(((DWORDLONG)(16 * fraction) * (acosEdgeTable[index] - acosEdgeTable[index + 1])) >> 32));
+  x.bits -= (x.bits & 0x7F800000) ? 0x11000000 : 0;
+  return (a.bits & 0x80000000) ? u_npiov2 + x : u_piov2 - x;
 }
 
 unreal atan(const unreal &a) {

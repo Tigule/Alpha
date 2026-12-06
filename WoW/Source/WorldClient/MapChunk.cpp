@@ -925,7 +925,9 @@ void CMapChunk::CreateFacePlanes() {
     for (int x = 0; x < 8; ++x) {
       NTempest::C3Vector *center = v + 9;
       for (UINT face = 0; face < 4; ++face) {
-        NTempest::C3Vector normal = NTempest::C3Vector::Cross(v[iIndiciesP[face][1]] - *center, v[iIndiciesP[face][0]] - *center);
+        NTempest::C3Vector a = v[iIndiciesP[face][1]] - *center;
+        NTempest::C3Vector normal;
+        normal = NTempest::C3Vector::Cross(a, v[iIndiciesP[face][0]] - *center);
         normal.Normalize();
         p->Set(normal, *center);
         ++p;

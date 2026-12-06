@@ -330,7 +330,7 @@ BOOL EventReg::DispatchEvent(CEvent &event) {
 
   dispatchList.LinkNode(&endOfList, LIST_TAIL, 0);
 
-  for (EVENTDISPATCHREG *entry = dispatchList.Head(); entry != &endOfList; entry = dispatchList.Next(entry)) {
+  for (EVENTDISPATCHREG *entry = dispatchList.Head(); entry != &endOfList; entry = entry->Next()) {
     if (entry->pObserver) {
       event.SetId(entry->expectedEventId);
       if (entry->pObserver->OnEvent(event)) {

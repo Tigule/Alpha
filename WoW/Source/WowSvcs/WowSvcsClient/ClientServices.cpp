@@ -429,7 +429,7 @@ BOOL ClientConnection::HandleAuthChallenge(NETMESSAGE msgId, DWORD, CDataStore *
   resp.Put(m_loginData.m_loginServerID);
   resp.PutString(m_loginData.m_account);
 
-  localChallenge = NTempest::CRandom::uint32_(g_rndSeed);
+  localChallenge = NTempest::CRandom::int32_(g_rndSeed);
   resp.Put(localChallenge);
 
   addr = 0;

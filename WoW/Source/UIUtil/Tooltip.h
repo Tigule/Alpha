@@ -133,7 +133,9 @@ class CGTooltip : public CSimpleFrame {
 };
 
 inline CSimpleFrame *CGTooltip::Create(CSimpleFrame *parent) {
+#line 50
   return NEW(CGTooltip)(parent);
+#line 137
 }
 
 #endif

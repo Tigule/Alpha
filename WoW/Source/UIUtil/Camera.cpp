@@ -754,15 +754,18 @@ void CGCamera::PerformTerrainTilt(DWORD timestamp, NTempest::C3Vector position, 
   position.z += WAIST_HEIGHT;
   pos[0] = position;
 
-  NTempest::C3Vector direction(NTempest::CMath::cos_(facing), NTempest::CMath::sin_(facing), 0.0f);
+  NTempest::C3Vector direction;
+  NTempest::CMath::sincos_(facing, direction.y, direction.x);
+  direction.z = 0.0f;
   pos[1] = position + direction * FOCAL_DISTANCE;
   pos[2] = pos[1];
 
   float dist = 1.0f;
   CWorld::Intersect(&pos[0], &pos[1], 0.0f, &pos[2], &dist, 0x111);
 
-  pos[2] = NTempest::C3Vector(pos[2].x - direction.x * 0.27777779f, pos[2].y - direction.y * 0.27777779f, pos[2].z);
-  pos[3] = NTempest::C3Vector(pos[2].x, pos[2].y, pos[2].z - 7.1111112f);
+  pos[2] -= direction * 0.27777779f;
+  pos[3] = pos[2];
+  pos[3].z -= 7.1111112f;
   pos[4] = pos[3];
   dist = 1.0f;
   CWorld::Intersect(&pos[2], &pos[3], 0.0f, &pos[4], &dist, 0x111);
@@ -930,11 +933,12 @@ void CGCamera::CalcThirdPerson(CGObject_C *target, DWORD timestamp) {
   if (unit) {
     unit->UpdateSmoothFacing();
     playerYaw = unit->GetRawSmoothFacing();
-    if (!unit->IsClientControlled()) {
-      playerYaw = GetSmoothedYawAngle(playerYaw, hasMoved);
-    }
   } else {
     playerYaw = target->GetFacing();
+  }
+
+  if (unit && !unit->IsClientControlled()) {
+    playerYaw = GetSmoothedYawAngle(playerYaw, hasMoved);
   }
 
   if (m_motionMask) {
@@ -993,10 +997,10 @@ void CGCamera::CalcThirdPerson(CGObject_C *target, DWORD timestamp) {
   m_position = targetPosition - Forward() * cameraDist;
 
   if (m_distance - cameraDist > CAMERA_BUMP_DIST) {
-    m_zoomTime = 2.0f;
-    m_zoomSmoothingTimestamp = timestamp;
     m_distance = CAMERA_BUMP_DIST + cameraDist + 0.00000095367432f;
     m_previousDistance = m_distance;
+    m_zoomTime = 2.0f;
+    m_zoomSmoothingTimestamp = timestamp;
   }
 
   float fadeDistance = s_cameraDistanceA->GetFloat() * 0.33f;

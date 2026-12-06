@@ -30,6 +30,7 @@ class CLightning {
   float                                               mTexCoordScale;
   float                                               mDuration;
   BOOL                                                mRebuildPoints;
+#line 38
   TSFixedArray_<NTempest::C3Vector, 'Ligh', __LINE__> mPoints;
   TSFixedArray_<NTempest::C3Vector, 'Ligh', __LINE__> mPos;
   TSFixedArray_<NTempest::C2Vector, 'Ligh', __LINE__> mTexCoords;

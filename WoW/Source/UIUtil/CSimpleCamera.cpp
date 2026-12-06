@@ -54,11 +54,11 @@ static void FaceDirectionWithRoll(
 
   *xprime = direction;
 
-  if (NTempest::CMath::fnotequal_(NTempest::CMath::fabs_(NTempest::C3Vector::Dot(up, *xprime)), 1.0f)) {
+  if (NTempest::CMath::fequal_(NTempest::CMath::fabs_(NTempest::C3Vector::Dot(up, *xprime)), 1.0f)) {
+    yprime->Set(1.0f, 0.0f, 0.0f);
+  } else {
     *yprime = NTempest::C3Vector::Cross(up, *xprime);
     yprime->Normalize();
-  } else {
-    yprime->Set(1.0f, 0.0f, 0.0f);
   }
 
   *zprime = NTempest::C3Vector::Cross(*xprime, *yprime);

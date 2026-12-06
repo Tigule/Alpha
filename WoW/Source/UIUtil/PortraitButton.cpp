@@ -549,6 +549,9 @@ void SetPortraitTexture(CSimpleTexture *texture, LPCSTR textureFile) {
   hash = s_itemPortraits.New(textureFile, 0, 0);
 
   CBLPFile texFile;
+  CGxTex  *gxTex;
+  BYTE    *texData;
+  UINT     stride;
   if (texFile.Open(textureFile)) {
     ASSERT(texFile.Width() == PORTRAIT_SIZE_SMALL);
     ASSERT(texFile.Height() == PORTRAIT_SIZE_SMALL);
@@ -558,11 +561,10 @@ void SetPortraitTexture(CSimpleTexture *texture, LPCSTR textureFile) {
       pixels.SetCount(PORTRAIT_SIZE_SMALL * PORTRAIT_SIZE_SMALL);
     }
 
-    BYTE *texData;
-    UINT  stride;
     if (texFile.Lock(PIXEL_ARGB8888, 0, texData, stride)) {
       for (UINT i = 0; i < pixels.Count(); ++i) {
-        pixels[i] = NTempest::CImVector(texData[4 * i + 3], texData[4 * i + 2], texData[4 * i + 1], texData[4 * i]);
+        NTempest::CImVector &pixel = pixels[i];
+        pixel = NTempest::CImVector(texData[4 * i + 3], texData[4 * i + 2], texData[4 * i + 1], texData[4 * i]);
       }
     }
     texFile.Unlock(0);
@@ -574,7 +576,6 @@ void SetPortraitTexture(CSimpleTexture *texture, LPCSTR textureFile) {
       pixels[i].a = alphaMask[i];
     }
 
-    CGxTex *gxTex;
     GxTexCreate(PORTRAIT_SIZE_SMALL, PORTRAIT_SIZE_SMALL, GxTex_Argb8888, CGxTexFlags(GxTex_Linear, 0, 0, 0, 0, 0, 1), &pixels, TextureUpdate, gxTex);
     HTEXTURE portraitTexture = TextureCreate(gxTex);
     texture->SetTexture(portraitTexture);

@@ -37,26 +37,22 @@ static NTempest::C2iVector projAxisTable[3] = {NTempest::C2iVector(1, 2), NTempe
 
 namespace NTempest {
 
-  bool Intersect(const C3Ray &ray, const CAaBox &box, float *t, C3Vector *p) {
-    float    lt;
-    C3Vector lp;
-    float   *time = t ? t : &lt;
-    float   *point = p ? &p->x : &lp.x;
-    bool     inside = true;
-    char     quadrant[3];
-    float    candidate[3];
-    float    maxT[3];
-    int      plane;
-    int      i;
+  static inline bool HitBoundingBox(const float *minB, const float *maxB, const float *origin, const float *dir, float *coord, float *t) {
+    bool  inside = true;
+    char  quadrant[3];
+    int   i;
+    int   whichPlane;
+    float maxT[3];
+    float candidatePlane[3];
 
     for (i = 0; i < 3; ++i) {
-      if ((&ray.origin.x)[i] < (&box.b.x)[i]) {
+      if (origin[i] < minB[i]) {
         quadrant[i] = 1;
-        candidate[i] = (&box.b.x)[i];
+        candidatePlane[i] = minB[i];
         inside = false;
-      } else if ((&ray.origin.x)[i] > (&box.t.x)[i]) {
+      } else if (origin[i] > maxB[i]) {
         quadrant[i] = 0;
-        candidate[i] = (&box.t.x)[i];
+        candidatePlane[i] = maxB[i];
         inside = false;
       } else {
         quadrant[i] = 2;
@@ -64,51 +60,60 @@ namespace NTempest {
     }
 
     if (inside) {
-      *time = 0.0f;
+      *t = 0.0f;
       for (i = 0; i < 3; ++i) {
-        point[i] = (&ray.origin.x)[i];
+        coord[i] = origin[i];
       }
       return true;
     }
 
     for (i = 0; i < 3; ++i) {
-      if (quadrant[i] != 2 && (&ray.dir.x)[i] != 0.0f) {
-        maxT[i] = (candidate[i] - (&ray.origin.x)[i]) / (&ray.dir.x)[i];
+      if (quadrant[i] != 2 && dir[i] != 0.0f) {
+        maxT[i] = (candidatePlane[i] - origin[i]) / dir[i];
       } else {
         maxT[i] = -1.0f;
       }
     }
 
-    plane = 0;
+    whichPlane = 0;
     for (i = 1; i < 3; ++i) {
-      if (maxT[plane] < maxT[i]) {
-        plane = i;
+      if (maxT[whichPlane] < maxT[i]) {
+        whichPlane = i;
       }
     }
 
-    if (maxT[plane] < 0.0f) {
+    if (maxT[whichPlane] < 0.0f) {
       return false;
     }
 
-    *time = maxT[plane];
+    *t = maxT[whichPlane];
     for (i = 0; i < 3; ++i) {
-      if (plane != i) {
-        point[i] = (&ray.origin.x)[i] + maxT[plane] * (&ray.dir.x)[i];
-        if (point[i] < (&box.b.x)[i] || point[i] > (&box.t.x)[i]) {
+      if (whichPlane != i) {
+        coord[i] = origin[i] + maxT[whichPlane] * dir[i];
+        if (coord[i] < minB[i] || coord[i] > maxB[i]) {
           return false;
         }
       } else {
-        point[i] = candidate[i];
+        coord[i] = candidatePlane[i];
       }
     }
     return true;
   }
 
-  bool Intersect(const C3Ray &ray, const CAaSphere &sphere, float *t, C3Vector *p) {
-    C3Vector toCenter = sphere.c - ray.origin;
+  bool Intersect(const C3Ray &ray, const CAaBox &box, float *t, C3Vector *p) {
+    float    lt;
+    C3Vector lp;
+    float   *time = t ? t : &lt;
+    float   *point = p ? &p->x : &lp.x;
+
+    return HitBoundingBox(&box.b.x, &box.t.x, &ray.origin.x, &ray.dir.x, point, time);
+  }
+
+  static inline bool IntersectRaySphere(const C3Ray &ray, const C3Vector &center, float radius, float *t) {
+    C3Vector toCenter = center - ray.origin;
     float    projection = C3Vector::Dot(toCenter, ray.dir);
-    float    centerDistanceSquared = toCenter.SquaredMag();
-    float    radiusSquared = sphere.r * sphere.r;
+    float    centerDistanceSquared = toCenter.y * toCenter.y + toCenter.x * toCenter.x + toCenter.z * toCenter.z;
+    float    radiusSquared = radius * radius;
 
     if (projection < 0.0f && centerDistanceSquared > radiusSquared) {
       return false;
@@ -127,10 +132,15 @@ namespace NTempest {
         *t = projection + offset;
       }
     }
-    if (t && p) {
-      *p = C3Vector(ray.dir.x * *t + ray.origin.x, ray.dir.y * *t + ray.origin.y, ray.dir.z * *t + ray.origin.z);
-    }
     return true;
+  }
+
+  bool Intersect(const C3Ray &ray, const CAaSphere &sphere, float *t, C3Vector *p) {
+    bool result = IntersectRaySphere(ray, sphere.c, sphere.r, t);
+    if (result && t && p) {
+      *p = ray.Point(*t);
+    }
+    return result;
   }
 
   bool Intersect(const CAaBox &box, const CAaSphere &sphere, SolidIntersect mode) {

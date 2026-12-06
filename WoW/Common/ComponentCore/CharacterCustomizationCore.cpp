@@ -769,7 +769,7 @@ static void InitializeHairGeosets() {
       s_characterVariations[rec->m_RaceID][rec->m_SexID].hairGeosets.SetCount(rec->m_VariationID + 1);
     }
 
-    s_characterVariations[rec->m_RaceID][rec->m_SexID].hairGeosets[rec->m_VariationID].theInt = geoset;
+    (int &)s_characterVariations[rec->m_RaceID][rec->m_SexID].hairGeosets[rec->m_VariationID] = geoset;
   }
 }
 

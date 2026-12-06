@@ -260,6 +260,7 @@ BOOL CMapEntity::QueryMapObjFog(SMOFog::Fogs &oFog, float &oPct) {
   CMapObj         *mapObj;
   CMapObjDefGroup *mapObjDefGroup;
   CMapObjGroup    *mapObjGroup;
+  BOOL             result = FALSE;
   if (GetMapObjAndGroup(mapObjDef, mapObj, mapObjDefGroup, mapObjGroup) && mapObj->fogCount > 1) {
     NTempest::C3Vector localPos = pos * mapObjDef->invMat;
     oFog = mapObj->GetFog(0).fogs;
@@ -296,10 +297,10 @@ BOOL CMapEntity::QueryMapObjFog(SMOFog::Fogs &oFog, float &oPct) {
     } else {
       oPct = 1.0f;
     }
-    return TRUE;
+    result = TRUE;
   }
 
-  return FALSE;
+  return result;
 }
 
 BOOL CMapEntity::QueryCameraFog(SMOFog::Fogs &oFog, float &oPct) {

@@ -999,9 +999,10 @@ void DNSky::GenTexture(UINT w, UINT h, NTempest::CImVector *texels) {
         NTempest::CImVector clr = InterpColor(s_dnInfo.light.SkyArray[i], s_dnInfo.light.SkyArray[next], blend);
 
         for (UINT x = 0; x < w; ++x) {
-          *texptr++ = clr;
+          texptr[x] = clr;
         }
 
+        texptr += w;
         blend += delta;
       }
     }

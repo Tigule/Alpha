@@ -969,171 +969,190 @@ void TEXTURECACHE::PasteGlyphOutlinedAA(GLYPHBITMAPDATA *glyphData, DWORD *dst, 
   ASSERT(dst);
   ASSERT(glyphData->m_data);
 
-  UINT outlineScratch[32][256];
-  UINT savedGlyphScratch[32][256];
-  UINT blurScratch[32][256];
+  const BYTE *src = (const BYTE *)glyphData->m_data;
+
+  UINT outlineScratch[32 * 256];
   memset(outlineScratch, 0, sizeof(outlineScratch));
+
+  UINT savedGlyphScratch[32 * 256];
   memset(savedGlyphScratch, 0, sizeof(savedGlyphScratch));
 
-  const BYTE *src = (const BYTE *)glyphData->m_data;
-  UINT        glyphX = 1 + (thick ? 1 : 0);
-  UINT        glyphY = glyphData->m_yStart + 1;
-  UINT       *savedGlyphScratchDst = &savedGlyphScratch[glyphY][glyphX];
-  for (UINT y = 0; y < glyphData->m_glyphHeight; ++y) {
+  UINT *outlineScratchDst = &outlineScratch[(glyphData->m_yStart + 1) * 256 + 1];
+  if (thick) {
+    ++outlineScratchDst;
+  }
+
+  UINT  y;
+  UINT *savedGlyphScratchDst = &savedGlyphScratch[outlineScratchDst - outlineScratch];
+  for (y = 0; y < glyphData->m_glyphHeight; ++y) {
     for (UINT x = 0; x < glyphData->m_glyphWidth; ++x) {
       UINT alpha = src[x];
       if (alpha) {
-        outlineScratch[glyphY + y][glyphX + x] = 1;
+        outlineScratchDst[x] = 1;
         savedGlyphScratchDst[x] = alpha;
       }
     }
     src += glyphData->m_glyphPitch;
+    outlineScratchDst += 256;
     savedGlyphScratchDst += 256;
   }
 
   UINT cellHeight = m_theFace->m_cellHeight;
-  UINT cellWidth = glyphData->m_glyphCellWidth;
   UINT passes = 1 + (thick ? 1 : 0);
-
   for (UINT pass = 0; pass < passes; ++pass) {
-    UINT sourceMask = pass ? 3 : 1;
     UINT writeBit = pass ? 4 : 2;
+    UINT sourceMask = pass ? 3 : 1;
 
-    for (UINT y = 0; y < cellHeight; ++y) {
-      for (UINT x = 0; x < cellWidth; ++x) {
-        if (outlineScratch[y][x] & sourceMask) {
+    for (y = max(glyphData->m_yStart - 1, 0); y < cellHeight; ++y) {
+      for (UINT x = 0; x < glyphData->m_glyphCellWidth; ++x) {
+        if (outlineScratch[y * 256 + x] & sourceMask) {
           continue;
         }
 
         if (!y) {
           if (!x) {
-            if ((outlineScratch[y][x + 1] & sourceMask) || (outlineScratch[y + 1][x + 1] & sourceMask) || (outlineScratch[y + 1][x] & sourceMask)) {
-              outlineScratch[y][x] = writeBit;
+            if ((outlineScratch[y * 256 + x + 1] & sourceMask) || (outlineScratch[(y + 1) * 256 + x + 1] & sourceMask) ||
+                (outlineScratch[(y + 1) * 256 + x] & sourceMask))
+            {
+              outlineScratch[y * 256 + x] = writeBit;
             }
-          } else if (x == cellWidth - 1) {
-            if ((outlineScratch[y][x - 1] & sourceMask) || (outlineScratch[y + 1][x - 1] & sourceMask) || (outlineScratch[y + 1][x] & sourceMask)) {
-              outlineScratch[y][x] = writeBit;
+          } else if (x == glyphData->m_glyphCellWidth - 1) {
+            if ((outlineScratch[y * 256 + x - 1] & sourceMask) || (outlineScratch[(y + 1) * 256 + x - 1] & sourceMask) ||
+                (outlineScratch[(y + 1) * 256 + x] & sourceMask))
+            {
+              outlineScratch[y * 256 + x] = writeBit;
             }
           } else if (
-              (outlineScratch[y][x - 1] & sourceMask) || (outlineScratch[y][x + 1] & sourceMask) || (outlineScratch[y + 1][x - 1] & sourceMask) ||
-              (outlineScratch[y + 1][x] & sourceMask) || (outlineScratch[y + 1][x + 1] & sourceMask)
+              (outlineScratch[y * 256 + x - 1] & sourceMask) || (outlineScratch[y * 256 + x + 1] & sourceMask) ||
+              (outlineScratch[(y + 1) * 256 + x - 1] & sourceMask) || (outlineScratch[(y + 1) * 256 + x] & sourceMask) ||
+              (outlineScratch[(y + 1) * 256 + x + 1] & sourceMask)
           )
           {
-            outlineScratch[y][x] = writeBit;
+            outlineScratch[y * 256 + x] = writeBit;
           }
         } else if (y == cellHeight - 1) {
           if (!x) {
-            if ((outlineScratch[y - 1][x] & sourceMask) || (outlineScratch[y - 1][x + 1] & sourceMask) || (outlineScratch[y][x + 1] & sourceMask)) {
-              outlineScratch[y][x] = writeBit;
+            if ((outlineScratch[(y - 1) * 256 + x] & sourceMask) || (outlineScratch[(y - 1) * 256 + x + 1] & sourceMask) ||
+                (outlineScratch[y * 256 + x + 1] & sourceMask))
+            {
+              outlineScratch[y * 256 + x] = writeBit;
             }
-          } else if (x == cellWidth - 1) {
-            if ((outlineScratch[y][x - 1] & sourceMask) || (outlineScratch[y - 1][x - 1] & sourceMask) || (outlineScratch[y - 1][x] & sourceMask)) {
-              outlineScratch[y][x] = writeBit;
+          } else if (x == glyphData->m_glyphCellWidth - 1) {
+            if ((outlineScratch[y * 256 + x - 1] & sourceMask) || (outlineScratch[(y - 1) * 256 + x - 1] & sourceMask) ||
+                (outlineScratch[(y - 1) * 256 + x] & sourceMask))
+            {
+              outlineScratch[y * 256 + x] = writeBit;
             }
           } else if (
-              (outlineScratch[y - 1][x - 1] & sourceMask) || (outlineScratch[y - 1][x] & sourceMask) || (outlineScratch[y - 1][x + 1] & sourceMask) ||
-              (outlineScratch[y][x - 1] & sourceMask) || (outlineScratch[y][x + 1] & sourceMask)
+              (outlineScratch[(y - 1) * 256 + x - 1] & sourceMask) || (outlineScratch[(y - 1) * 256 + x] & sourceMask) ||
+              (outlineScratch[(y - 1) * 256 + x + 1] & sourceMask) || (outlineScratch[y * 256 + x - 1] & sourceMask) ||
+              (outlineScratch[y * 256 + x + 1] & sourceMask)
           )
           {
-            outlineScratch[y][x] = writeBit;
+            outlineScratch[y * 256 + x] = writeBit;
           }
         } else if (!x) {
-          if ((outlineScratch[y - 1][x] & sourceMask) || (outlineScratch[y - 1][x + 1] & sourceMask) || (outlineScratch[y][x + 1] & sourceMask) ||
-              (outlineScratch[y + 1][x + 1] & sourceMask) || (outlineScratch[y + 1][x] & sourceMask))
+          if ((outlineScratch[(y - 1) * 256 + x] & sourceMask) || (outlineScratch[(y - 1) * 256 + x + 1] & sourceMask) ||
+              (outlineScratch[y * 256 + x + 1] & sourceMask) || (outlineScratch[(y + 1) * 256 + x + 1] & sourceMask) ||
+              (outlineScratch[(y + 1) * 256 + x] & sourceMask))
           {
-            outlineScratch[y][x] = writeBit;
+            outlineScratch[y * 256 + x] = writeBit;
           }
-        } else if (x == cellWidth - 1) {
-          if ((outlineScratch[y - 1][x] & sourceMask) || (outlineScratch[y - 1][x - 1] & sourceMask) || (outlineScratch[y][x - 1] & sourceMask) ||
-              (outlineScratch[y + 1][x - 1] & sourceMask) || (outlineScratch[y + 1][x] & sourceMask))
+        } else if (x == glyphData->m_glyphCellWidth - 1) {
+          if ((outlineScratch[(y - 1) * 256 + x] & sourceMask) || (outlineScratch[(y - 1) * 256 + x - 1] & sourceMask) ||
+              (outlineScratch[y * 256 + x - 1] & sourceMask) || (outlineScratch[(y + 1) * 256 + x - 1] & sourceMask) ||
+              (outlineScratch[(y + 1) * 256 + x] & sourceMask))
           {
-            outlineScratch[y][x] = writeBit;
+            outlineScratch[y * 256 + x] = writeBit;
           }
         } else if (
-            (outlineScratch[y - 1][x - 1] & sourceMask) || (outlineScratch[y - 1][x] & sourceMask) || (outlineScratch[y - 1][x + 1] & sourceMask) ||
-            (outlineScratch[y][x - 1] & sourceMask) || (outlineScratch[y][x + 1] & sourceMask) || (outlineScratch[y + 1][x - 1] & sourceMask) ||
-            (outlineScratch[y + 1][x] & sourceMask) || (outlineScratch[y + 1][x + 1] & sourceMask)
+            (outlineScratch[(y - 1) * 256 + x - 1] & sourceMask) || (outlineScratch[(y - 1) * 256 + x] & sourceMask) ||
+            (outlineScratch[(y - 1) * 256 + x + 1] & sourceMask) || (outlineScratch[y * 256 + x - 1] & sourceMask) ||
+            (outlineScratch[y * 256 + x + 1] & sourceMask) || (outlineScratch[(y + 1) * 256 + x - 1] & sourceMask) ||
+            (outlineScratch[(y + 1) * 256 + x] & sourceMask) || (outlineScratch[(y + 1) * 256 + x + 1] & sourceMask)
         )
         {
-          outlineScratch[y][x] = writeBit;
+          outlineScratch[y * 256 + x] = writeBit;
         }
       }
     }
   }
 
+  UINT blurScratch[32 * 256];
   memset(blurScratch, 0, sizeof(blurScratch));
-  for (UINT lightY = 0; lightY < cellHeight; ++lightY) {
-    for (UINT x = 0; x < cellWidth; ++x) {
-      UINT pixelsLit = outlineScratch[lightY][x] != 0;
+  for (y = 0; y < cellHeight; ++y) {
+    for (UINT x = 0; x < glyphData->m_glyphCellWidth; ++x) {
+      UINT pixelsLit = outlineScratch[y * 256 + x] != 0;
 
-      if (!lightY) {
+      if (!y) {
         if (!x) {
-          pixelsLit += outlineScratch[lightY + 1][x] != 0;
-          pixelsLit += outlineScratch[lightY + 1][x + 1] != 0;
-          pixelsLit += outlineScratch[lightY][x + 1] != 0;
-        } else if (x == cellWidth - 1) {
-          pixelsLit += outlineScratch[lightY][x - 1] != 0;
-          pixelsLit += outlineScratch[lightY + 1][x - 1] != 0;
-          pixelsLit += outlineScratch[lightY + 1][x] != 0;
+          pixelsLit += outlineScratch[(y + 1) * 256 + x] != 0;
+          pixelsLit += outlineScratch[(y + 1) * 256 + x + 1] != 0;
+          pixelsLit += outlineScratch[y * 256 + x + 1] != 0;
+        } else if (x == glyphData->m_glyphCellWidth - 1) {
+          pixelsLit += outlineScratch[y * 256 + x - 1] != 0;
+          pixelsLit += outlineScratch[(y + 1) * 256 + x - 1] != 0;
+          pixelsLit += outlineScratch[(y + 1) * 256 + x] != 0;
         } else {
-          pixelsLit += outlineScratch[lightY][x - 1] != 0;
-          pixelsLit += outlineScratch[lightY + 1][x - 1] != 0;
-          pixelsLit += outlineScratch[lightY + 1][x] != 0;
-          pixelsLit += outlineScratch[lightY + 1][x + 1] != 0;
-          pixelsLit += outlineScratch[lightY][x + 1] != 0;
+          pixelsLit += outlineScratch[y * 256 + x - 1] != 0;
+          pixelsLit += outlineScratch[(y + 1) * 256 + x - 1] != 0;
+          pixelsLit += outlineScratch[(y + 1) * 256 + x] != 0;
+          pixelsLit += outlineScratch[(y + 1) * 256 + x + 1] != 0;
+          pixelsLit += outlineScratch[y * 256 + x + 1] != 0;
         }
-      } else if (lightY == cellHeight - 1) {
+      } else if (y == cellHeight - 1) {
         if (!x) {
-          pixelsLit += outlineScratch[lightY - 1][x] != 0;
-          pixelsLit += outlineScratch[lightY - 1][x + 1] != 0;
-          pixelsLit += outlineScratch[lightY][x + 1] != 0;
-        } else if (x == cellWidth - 1) {
-          pixelsLit += outlineScratch[lightY - 1][x - 1] != 0;
-          pixelsLit += outlineScratch[lightY - 1][x] != 0;
-          pixelsLit += outlineScratch[lightY][x - 1] != 0;
+          pixelsLit += outlineScratch[(y - 1) * 256 + x] != 0;
+          pixelsLit += outlineScratch[(y - 1) * 256 + x + 1] != 0;
+          pixelsLit += outlineScratch[y * 256 + x + 1] != 0;
+        } else if (x == glyphData->m_glyphCellWidth - 1) {
+          pixelsLit += outlineScratch[(y - 1) * 256 + x - 1] != 0;
+          pixelsLit += outlineScratch[(y - 1) * 256 + x] != 0;
+          pixelsLit += outlineScratch[y * 256 + x - 1] != 0;
         } else {
-          pixelsLit += outlineScratch[lightY - 1][x - 1] != 0;
-          pixelsLit += outlineScratch[lightY - 1][x] != 0;
-          pixelsLit += outlineScratch[lightY - 1][x + 1] != 0;
-          pixelsLit += outlineScratch[lightY][x - 1] != 0;
-          pixelsLit += outlineScratch[lightY][x + 1] != 0;
+          pixelsLit += outlineScratch[(y - 1) * 256 + x - 1] != 0;
+          pixelsLit += outlineScratch[(y - 1) * 256 + x] != 0;
+          pixelsLit += outlineScratch[(y - 1) * 256 + x + 1] != 0;
+          pixelsLit += outlineScratch[y * 256 + x - 1] != 0;
+          pixelsLit += outlineScratch[y * 256 + x + 1] != 0;
         }
       } else if (!x) {
-        pixelsLit += outlineScratch[lightY - 1][x] != 0;
-        pixelsLit += outlineScratch[lightY - 1][x + 1] != 0;
-        pixelsLit += outlineScratch[lightY + 1][x] != 0;
-        pixelsLit += outlineScratch[lightY + 1][x + 1] != 0;
-        pixelsLit += outlineScratch[lightY][x + 1] != 0;
-      } else if (x == cellWidth - 1) {
-        pixelsLit += outlineScratch[lightY - 1][x - 1] != 0;
-        pixelsLit += outlineScratch[lightY - 1][x] != 0;
-        pixelsLit += outlineScratch[lightY + 1][x - 1] != 0;
-        pixelsLit += outlineScratch[lightY + 1][x] != 0;
-        pixelsLit += outlineScratch[lightY][x - 1] != 0;
+        pixelsLit += outlineScratch[(y - 1) * 256 + x] != 0;
+        pixelsLit += outlineScratch[(y - 1) * 256 + x + 1] != 0;
+        pixelsLit += outlineScratch[(y + 1) * 256 + x] != 0;
+        pixelsLit += outlineScratch[(y + 1) * 256 + x + 1] != 0;
+        pixelsLit += outlineScratch[y * 256 + x + 1] != 0;
+      } else if (x == glyphData->m_glyphCellWidth - 1) {
+        pixelsLit += outlineScratch[(y - 1) * 256 + x - 1] != 0;
+        pixelsLit += outlineScratch[(y - 1) * 256 + x] != 0;
+        pixelsLit += outlineScratch[(y + 1) * 256 + x - 1] != 0;
+        pixelsLit += outlineScratch[(y + 1) * 256 + x] != 0;
+        pixelsLit += outlineScratch[y * 256 + x - 1] != 0;
       } else {
-        pixelsLit += outlineScratch[lightY - 1][x - 1] != 0;
-        pixelsLit += outlineScratch[lightY - 1][x] != 0;
-        pixelsLit += outlineScratch[lightY - 1][x + 1] != 0;
-        pixelsLit += outlineScratch[lightY + 1][x - 1] != 0;
-        pixelsLit += outlineScratch[lightY + 1][x] != 0;
-        pixelsLit += outlineScratch[lightY + 1][x + 1] != 0;
-        pixelsLit += outlineScratch[lightY][x + 1] != 0;
-        pixelsLit += outlineScratch[lightY][x - 1] != 0;
+        pixelsLit += outlineScratch[(y - 1) * 256 + x - 1] != 0;
+        pixelsLit += outlineScratch[(y - 1) * 256 + x] != 0;
+        pixelsLit += outlineScratch[(y - 1) * 256 + x + 1] != 0;
+        pixelsLit += outlineScratch[(y + 1) * 256 + x - 1] != 0;
+        pixelsLit += outlineScratch[(y + 1) * 256 + x] != 0;
+        pixelsLit += outlineScratch[(y + 1) * 256 + x + 1] != 0;
+        pixelsLit += outlineScratch[y * 256 + x + 1] != 0;
+        pixelsLit += outlineScratch[y * 256 + x - 1] != 0;
       }
 
-      blurScratch[lightY][x] = pixelsLitLevels[pixelsLit];
+      blurScratch[y * 256 + x] = pixelsLitLevels[pixelsLit];
     }
   }
 
-  for (UINT outputY = 0; outputY < cellHeight; ++outputY) {
-    for (UINT x = 0; x < cellWidth; ++x) {
-      if (!outlineScratch[outputY][x]) {
+  for (y = 0; y < cellHeight; ++y) {
+    for (UINT x = 0; x < glyphData->m_glyphCellWidth; ++x) {
+      if (!outlineScratch[y * 256 + x]) {
         dst[x] = 0;
-      } else if (savedGlyphScratch[outputY][x]) {
-        UINT gray = (255 * savedGlyphScratch[outputY][x]) >> 8;
-        dst[x] = (blurScratch[outputY][x] << 24) | (gray << 16) | (gray << 8) | gray;
+      } else if (!savedGlyphScratch[y * 256 + x]) {
+        dst[x] = blurScratch[y * 256 + x] << 24;
       } else {
-        dst[x] = blurScratch[outputY][x] << 24;
+        BYTE alpha = (BYTE)savedGlyphScratch[y * 256 + x];
+        BYTE gray = (BYTE)((alpha * 255) >> 8);
+        dst[x] = (blurScratch[y * 256 + x] << 24) | (gray << 16) | (gray << 8) | gray;
       }
     }
     dst += 256;
@@ -1482,12 +1501,13 @@ void CGxString::GenerateVertexIndices() {
 
       WORD *index = indices.Ptr();
       for (UINT quad = 0; quad < numQuads; ++quad) {
-        index[quad * 6 + 0] = baseIndices[0] + quad * 4;
-        index[quad * 6 + 1] = baseIndices[1] + quad * 4;
-        index[quad * 6 + 2] = baseIndices[2] + quad * 4;
-        index[quad * 6 + 3] = baseIndices[3] + quad * 4;
-        index[quad * 6 + 4] = baseIndices[4] + quad * 4;
-        index[quad * 6 + 5] = baseIndices[5] + quad * 4;
+        WORD offset = quad * 4;
+        index[quad * 6 + 0] = baseIndices[0] + offset;
+        index[quad * 6 + 1] = baseIndices[1] + offset;
+        index[quad * 6 + 2] = baseIndices[2] + offset;
+        index[quad * 6 + 3] = baseIndices[3] + offset;
+        index[quad * 6 + 4] = baseIndices[4] + offset;
+        index[quad * 6 + 5] = baseIndices[5] + offset;
       }
     }
   }

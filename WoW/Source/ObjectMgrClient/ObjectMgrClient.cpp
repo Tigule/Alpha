@@ -53,6 +53,7 @@ NODEDECL(CMirrorHandler) {
   LPVOID                             param;
   UINT                               blocksLeft;
   UINT                               offset;
+#line 71
   TSGrowableArray_<BYTE, 'OMGR', __LINE__> previous;
   HANDLER_PRIORITY                   priority;
 };

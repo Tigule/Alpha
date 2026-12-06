@@ -646,8 +646,11 @@ BOOL CGTooltip::SetUnit(const DWORDLONG &unit) {
   if (CGPartyInfo::IsMember(unit) && unit != ClntObjMgrGetActivePlayer()) {
     if (unitPtr) {
       AddLine(CGGameUI::GetZoneText(), s_normalColor, 0);
-    } else if (stats && AreaListGetName(stats->mapID, HIWORD(stats->areaID), 0, buf, sizeof(buf), 0)) {
-      AddLine(buf, s_normalColor, 0);
+    } else if (stats) {
+      UINT areaID = (stats->areaID >> 16) & 0xFFFF;
+      if (AreaListGetName(stats->mapID, areaID, 0, buf, sizeof(buf), 0)) {
+        AddLine(buf, s_normalColor, 0);
+      }
     }
   }
 
@@ -3239,6 +3242,7 @@ static int CGTooltip_SetSpell(lua_State *L) {
       }
     }
 
+    int result = 0;
     int spellID = CGSpellBook::GetSpell(slot, type);
     if (spellID > 0) {
       DWORD startTime = 0;
@@ -3246,13 +3250,14 @@ static int CGTooltip_SetSpell(lua_State *L) {
       UINT  enable = 0;
       BOOL  isPet = type == PET_SPELL;
       Spell_C_GetSpellCooldown(spellID, isPet, &duration, &startTime, &enable);
-      if (startTime > 0 && duration > 0 ? tooltip->SetSpell(spellID, 0, duration + startTime - OsGetAsyncTimeMs(), isPet)
-                                        : tooltip->SetSpell(spellID, 0, 0, isPet))
-      {
-        lua_pushnumber(L, 1.0);
+      if (startTime > 0 && duration > 0) {
+        result = tooltip->SetSpell(spellID, 0, duration + startTime - OsGetAsyncTimeMs(), isPet);
       } else {
-        lua_pushnil(L);
+        result = tooltip->SetSpell(spellID, 0, 0, isPet);
       }
+    }
+    if (result) {
+      lua_pushnumber(L, 1.0);
     } else {
       lua_pushnil(L);
     }

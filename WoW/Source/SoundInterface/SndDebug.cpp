@@ -79,8 +79,9 @@ static BOOL RoomType(LPCSTR command, LPCSTR arguments) {
 static void SndDebugTick() {
   if (s_pingSound) {
     int currentTime = OsGetAsyncTimeMs();
+    int nextPingTime = s_pingFrequency + s_lastPingTime;
 
-    if (currentTime >= (int)(s_lastPingTime + s_pingFrequency)) {
+    if (currentTime >= nextPingTime) {
       CGObject_C *object = ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__);
       if (object) {
         SndInterfacePlaySound(s_pingSound, s_pingPosition, -1, 1.0f);

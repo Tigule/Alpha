@@ -22,6 +22,24 @@
 #include <float.h>
 #include <string.h>
 
+namespace NTempest {
+
+  inline void CAaBox::Set(const C3Vector &bottom, const C3Vector &top) {
+    b = bottom;
+    t = top;
+  }
+
+  inline CAaBox CAaBox::Union(const CAaBox &a, const CAaBox &b) {
+    return CAaBox(C3Vector::Min(a.b, b.b), C3Vector::Max(a.t, b.t));
+  }
+
+  inline CAaBox CAaBox::Unite(const CAaBox &value) {
+    *this = Union(*this, value);
+    return *this;
+  }
+
+}
+
 void CMapObj::AsyncPostloadCallbackHeader(LPVOID userArg) {
   CMapObj *mapObj = (CMapObj *)userArg;
   FATALASSERT(mapObj);
@@ -160,25 +178,10 @@ void CMapObj::CreateData() {
   CreateDataPointers();
   CreateMaterials();
   ambColor = header->ambColor;
-  aaBox.b.x = FLT_MAX;
-  aaBox.b.y = FLT_MAX;
-  aaBox.b.z = FLT_MAX;
-  aaBox.t.x = -FLT_MAX;
-  aaBox.t.y = -FLT_MAX;
-  aaBox.t.z = -FLT_MAX;
-  for (n = 0; n < groupCount; ++n) {
-    if (groupInfoList[n].aaBox.b.x < aaBox.b.x)
-      aaBox.b.x = groupInfoList[n].aaBox.b.x;
-    if (groupInfoList[n].aaBox.b.y < aaBox.b.y)
-      aaBox.b.y = groupInfoList[n].aaBox.b.y;
-    if (groupInfoList[n].aaBox.b.z < aaBox.b.z)
-      aaBox.b.z = groupInfoList[n].aaBox.b.z;
-    if (groupInfoList[n].aaBox.t.x > aaBox.t.x)
-      aaBox.t.x = groupInfoList[n].aaBox.t.x;
-    if (groupInfoList[n].aaBox.t.y > aaBox.t.y)
-      aaBox.t.y = groupInfoList[n].aaBox.t.y;
-    if (groupInfoList[n].aaBox.t.z > aaBox.t.z)
-      aaBox.t.z = groupInfoList[n].aaBox.t.z;
+  aaBox.Set(NTempest::C3Vector(FLT_MAX, FLT_MAX, FLT_MAX), NTempest::C3Vector(-FLT_MAX, -FLT_MAX, -FLT_MAX));
+  SMOGroupInfo *groupInfo = groupInfoList;
+  for (n = 0; n < groupCount; ++n, ++groupInfo) {
+    aaBox.Unite(groupInfo->aaBox);
   }
 
   FATALASSERT(groupPtrList.Count() == 0);

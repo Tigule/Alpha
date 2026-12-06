@@ -141,6 +141,7 @@ void CGBuffBar::UpdateBuffs() {
     BOOL found = FALSE;
     for (aura = 0; aura < 56; ++aura) {
       if (player->GetAura(aura) == id && (player->GetAuraFlags(aura) & 0xE)) {
+        m_buffs[desc].SetAuraIndex(aura, player);
         found = TRUE;
         break;
       }
@@ -148,10 +149,10 @@ void CGBuffBar::UpdateBuffs() {
     if (!found) {
       memcpy(&m_buffs[desc], &m_buffs[desc + 1], sizeof(CGBuffDesc) * (55 - desc));
       m_buffs[55].SetAuraIndex(-1, 0);
-    } else {
-      m_buffs[desc].SetAuraIndex(aura, player);
-      ++desc;
+      continue;
     }
+
+    ++desc;
   }
 
   for (aura = 0; aura < 56; ++aura) {

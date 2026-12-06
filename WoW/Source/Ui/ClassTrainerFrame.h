@@ -34,7 +34,7 @@ struct TrainerSkillLineInfo {
   int  collapsed;
   int  allCostPoints;
 
-  void ClearSkills() {
+  __forceinline void ClearSkills() {
     for (int i = 0; i < NUM_TRAINER_SERVICE_TYPES; ++i) {
       numSkills[i] = 0;
     }

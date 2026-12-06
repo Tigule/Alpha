@@ -656,11 +656,9 @@ void CSimpleFontString::LoadXML(const XMLNode *node, CStatus *status) {
     }
   }
 
-  value = node->GetAttributeByName("font");
-  if (value && *value) {
-    LPCSTR font = value;
-    float  fontHeight = 0.0f;
-    UINT   fontFlags = 0;
+  LPCSTR font = node->GetAttributeByName("font");
+  if (font && *font) {
+    float fontHeight = 0.0f;
 
     child = node->GetChildByName("FontHeight");
     if (child) {
@@ -672,6 +670,7 @@ void CSimpleFontString::LoadXML(const XMLNode *node, CStatus *status) {
       return;
     }
 
+    UINT fontFlags = 0;
     value = node->GetAttributeByName("outline");
     if (value && *value) {
       if (!SStrCmpI(value, "NORMAL", 0x7FFFFFFF)) {
@@ -936,13 +935,11 @@ static LPCSTR LanguageProcess(LPCSTR text) {
 
 static LPCSTR LanguageRule1(LPCSTR text) {
   WORD *readpos;
+  WORD *writepos;
 
   SUniConvertUTF8to16(output16, 0x1000, text, 0x7FFFFFFF, 0, 0);
 
-  readpos = output16;
-  WORD *writepos = output16;
-
-  while (*readpos) {
+  for (readpos = writepos = output16; *readpos; ++readpos) {
     if (*readpos == '|') {
       ++readpos;
 
@@ -951,28 +948,41 @@ static LPCSTR LanguageRule1(LPCSTR text) {
         WORD *nonJongsungText = jongsungText;
         WORD *selectedText;
 
-        while (*nonJongsungText && *nonJongsungText++ != ';') {
+        while (*nonJongsungText) {
+          if (*nonJongsungText == ';') {
+            ++nonJongsungText;
+            break;
+          }
+          ++nonJongsungText;
         }
 
         readpos = nonJongsungText;
-        while (*readpos && *readpos++ != ';') {
+        while (*readpos) {
+          if (*readpos == ';') {
+            ++readpos;
+            break;
+          }
+          ++readpos;
         }
 
         --readpos;
-        selectedText = CheckJongsung(output16, (writepos - output16) - 1) ? jongsungText : nonJongsungText;
+        if (CheckJongsung(output16, (writepos - output16) - 1)) {
+          selectedText = jongsungText;
+        } else {
+          selectedText = nonJongsungText;
+        }
 
         while (*selectedText && *selectedText != ';') {
           *writepos++ = *selectedText++;
         }
 
-        ++readpos;
         continue;
       }
 
       *writepos++ = '|';
     }
 
-    *writepos++ = *readpos++;
+    *writepos++ = *readpos;
   }
 
   *writepos = 0;

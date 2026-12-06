@@ -99,7 +99,9 @@ class CLayoutFrame {
 
   CFramePoint *GetPoint(FRAMEPOINT whichPoint) {
     VALIDATEBEGIN;
+#line 173
     VALIDATE(whichPoint < FRAMEPOINT_NUMPOINTS);
+#line 103
     VALIDATEEND;
 
     return m_points[whichPoint];

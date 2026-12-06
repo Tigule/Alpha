@@ -115,7 +115,9 @@ class CGWorldFrame : public CSimpleFrame {
 
  public:
   static CSimpleFrame *Create(CSimpleFrame *parent) {
+#line 201
     return NEW(CGWorldFrame)(parent);
+#line 119
   }
 
   static CGWorldFrame *GetActive() {
@@ -123,7 +125,9 @@ class CGWorldFrame : public CSimpleFrame {
   }
 
   CGCamera *Camera() {
+#line 231
     FATALASSERT(m_camera);
+#line 127
     return m_camera;
   }
 

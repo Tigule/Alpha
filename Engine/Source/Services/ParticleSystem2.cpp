@@ -317,9 +317,10 @@ void CParticleEmitter2::ProjectParticle(CParticle2 &p) {
 }
 
 void CParticleEmitter2::CreateParticle(CParticle2 &p, float elapsedTime, const NTempest::C34Matrix &basis) {
-  p.m_age = NTempest::CRandom::real_(m_randSeed) * elapsedTime;
+  float age = NTempest::CRandom::real_(m_randSeed);
   p.m_keyFrame = 0;
   p.m_position.Set(0.0f, 0.0f, 0.0f);
+  p.m_age = age * elapsedTime;
 
   if (!m_useModelSpace) {
     p.m_position *= basis;

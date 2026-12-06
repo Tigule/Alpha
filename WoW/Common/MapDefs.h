@@ -49,7 +49,9 @@ struct SMOFog {
     }
 
     Fog &operator[](UINT sub) {
+#line 1627
       ASSERT(sub < NUM_FOGS);
+#line 53
       return fog[sub];
     }
 
@@ -117,7 +119,9 @@ struct SLTiles {
 
  public:
   int GetLiquid(const NTempest::C2iVector &pos, UINT &liquid, int &fishable, int &deep) const {
+#line 738
     ASSERT(pos.x >= 0 && pos.x < MD_LIQUID_NPOLY && pos.y >= 0 && pos.y < MD_LIQUID_NPOLY);
+#line 121
     const BYTE &tile = tiles[pos.y][pos.x];
     liquid = tile & 0xF;
     fishable = (tile >> 6) & 1;

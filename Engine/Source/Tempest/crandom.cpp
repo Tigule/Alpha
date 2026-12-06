@@ -356,9 +356,9 @@ namespace NTempest {
     }
 
     double radius = lrealp_(seed);
-    double s;
-    double c;
-    CMath::sincos_(lreal_(seed) * 6.28318530718, s, c);
+    double angle = lreal_(seed) * 6.28318530718;
+    double s = CMath::sin_(angle);
+    double c = CMath::cos_(angle);
     radius = CMath::sqrt_(CMath::log2_(radius) * -1.3862943611198906);
     cache = s * radius;
     return radius * c;
@@ -657,21 +657,22 @@ namespace NTempest {
   }
 
   float CRandom::noise_(double x) {
-    LONG integer = x;
-    if (x < 0.0)
-      --integer;
-    float fraction = x - integer;
+    LONG xi = x;
+    if (x < -x)
+      --xi;
+    float fraction = x - xi;
 
-    DWORD first = ::lattice_(integer);
-    DWORD second = ::lattice_(integer + 1);
-    DWORD bits = 0x40000000 | ((first & 0xFFFF) << 7);
-    float firstSlope = *(float *)&bits - 3.0f;
-    bits = 0x40000000 | ((second & 0xFFFF) << 7);
-    float secondSlope = *(float *)&bits - 3.0f;
-    bits = 0x40400000 + ((first >> 10) & 0x3FFFC0);
-    float firstValue = *(float *)&bits - 3.0f;
-    bits = 0x40400000 + ((second >> 10) & 0x3FFFC0) - ((first >> 10) & 0x3FFFC0);
-    float difference = *(float *)&bits - 3.0f;
+    DWORD first = ::lattice_(xi);
+    DWORD second = ::lattice_(xi + 1);
+    DWORD buf[4];
+    buf[0] = 0x40400000 + ((first >> 10) & 0x3FFFC0);
+    buf[1] = ((first & 0xFFFF) + 0x800000) << 7;
+    buf[2] = 0x40400000 + ((second >> 10) & 0x3FFFC0) - ((first >> 10) & 0x3FFFC0);
+    buf[3] = ((second & 0xFFFF) + 0x800000) << 7;
+    float firstValue = *(float *)&buf[0] - 3.0f;
+    float firstSlope = *(float *)&buf[1] - 3.0f;
+    float difference = *(float *)&buf[2] - 3.0f;
+    float secondSlope = *(float *)&buf[3] - 3.0f;
 
     float fraction2 = fraction * fraction;
     float value = (((fraction - 2.0f) * fraction2 + fraction) * firstSlope + (3.0f - (fraction + fraction)) * fraction2 * difference +
@@ -684,46 +685,47 @@ namespace NTempest {
   float CRandom::noise_(double x, double y) {
     LONG xi = x;
     LONG yi = y;
-    if (x < 0.0)
+    if (x < -x)
       --xi;
-    if (y < 0.0)
+    if (y < -y)
       --yi;
-    float xf = x - xi;
-    float yf = y - yi;
-    DWORD vertices[4];
-    lattice4_(xi, yi, vertices);
+    float xp = x - xi;
+    float yp = y - yi;
+    DWORD v[4];
+    lattice4_(xi, yi, v);
 
-    float values[4];
-    float derivativesX[4];
-    float derivativesY[4];
-    float derivativesXY[4];
-    for (DWORD i = 0; i < 4; ++i) {
-      DWORD bits = (vertices[i] >> 10 & 0x3FF800) | 0x40400000;
-      values[i] = *(float *)&bits;
-      bits = ((vertices[i] & 0x3F80) | 0x200000) << 9;
-      derivativesX[i] = *(float *)&bits;
-      bits = 4 * ((vertices[i] & 0x1FC000) | 0x10000000);
-      derivativesY[i] = *(float *)&bits;
-      bits = ((vertices[i] & 0x7F) | 0x4000) << 16;
-      derivativesXY[i] = *(float *)&bits;
-    }
+    float xp2 = xp * xp;
+    float yp2 = yp * yp;
+    float hxv = (3.0f - (xp + xp)) * xp2;
+    DWORD buf[16];
+    buf[0] = (v[0] >> 10 & 0x3FF800) | 0x40400000;
+    buf[1] = 4 * ((v[0] & 0x1FC000) | 0x10000000);
+    buf[2] = ((v[0] & 0x3F80) | 0x200000) << 9;
+    buf[3] = ((v[0] & 0x7F) | 0x4000) << 16;
+    buf[4] = (v[1] >> 10 & 0x3FF800) | 0x40400000;
+    buf[5] = 4 * ((v[1] & 0x1FC000) | 0x10000000);
+    buf[6] = ((v[1] & 0x3F80) | 0x200000) << 9;
+    buf[7] = ((v[1] & 0x7F) | 0x4000) << 16;
+    buf[8] = (v[2] >> 10 & 0x3FF800) | 0x40400000;
+    buf[9] = 4 * ((v[2] & 0x1FC000) | 0x10000000);
+    buf[10] = ((v[2] & 0x3F80) | 0x200000) << 9;
+    buf[11] = ((v[2] & 0x7F) | 0x4000) << 16;
+    buf[12] = (v[3] >> 10 & 0x3FF800) | 0x40400000;
+    buf[13] = 4 * ((v[3] & 0x1FC000) | 0x10000000);
+    buf[14] = ((v[3] & 0x3F80) | 0x200000) << 9;
+    buf[15] = ((v[3] & 0x7F) | 0x4000) << 16;
 
-    float xf2 = xf * xf;
-    float yf2 = yf * yf;
-    float hx0 = (xf - 2.0f) * xf2 + xf;
-    float hx1 = xf2 * xf - xf2;
-    float hxv = (3.0f - xf - xf) * xf2;
-    float hy0 = (yf - 2.0f) * yf2 + yf;
-    float hy1 = yf2 * yf - yf2;
-    float hyv = (3.0f - yf - yf) * yf2;
-
-    float row0 = (values[1] - values[0]) * hxv + derivativesX[0] * hx0 + derivativesX[1] * hx1 + values[0];
-    float row1 = (values[3] - values[2]) * hxv + derivativesX[2] * hx0 + derivativesX[3] * hx1 + values[2];
-    float rowDerivative0 = (derivativesY[1] - derivativesY[0]) * hxv + derivativesXY[0] * hx0 + derivativesXY[1] * hx1 + derivativesY[0];
-    float rowDerivative1 = (derivativesY[3] - derivativesY[2]) * hxv + derivativesXY[2] * hx0 + derivativesXY[3] * hx1 + derivativesY[2];
-    float value =
-        (row1 - row0) * hyv + (row0 - ((hx0 + hx1 + 1.0f) * 3.0f * (hy0 + hy1 + 1.0f) - 0.30000001f)) + rowDerivative1 * hy1 + rowDerivative0 * hy0;
-    return (1.17188f - value * 0.48828f) * (value * value);
+    float hx1 = xp2 * xp - xp2;
+    float hy1 = yp2 * yp - yp2;
+    float d0x = (xp - 2.0f) * xp2 + xp;
+    float d0y = (yp - 2.0f) * yp2 + yp;
+    float zzt = (*(float *)&buf[4] - *(float *)&buf[0]) * hxv + *(float *)&buf[2] * d0x + *(float *)&buf[6] * hx1 + *(float *)&buf[0];
+    float val = ((*(float *)&buf[12] - *(float *)&buf[8]) * hxv + *(float *)&buf[10] * d0x + *(float *)&buf[14] * hx1 + *(float *)&buf[8] - zzt) *
+                    ((3.0f - (yp + yp)) * yp2) +
+                (zzt - (((d0x + hx1 + 1.0f) * 3.0f) * (d0y + hy1 + 1.0f) - 0.30000001f)) +
+                ((*(float *)&buf[5] - *(float *)&buf[1]) * hxv + *(float *)&buf[3] * d0x + *(float *)&buf[7] * hx1 + *(float *)&buf[1]) * d0y +
+                ((*(float *)&buf[13] - *(float *)&buf[9]) * hxv + *(float *)&buf[11] * d0x + *(float *)&buf[15] * hx1 + *(float *)&buf[9]) * hy1;
+    return (1.17188f - val * 0.48828f) * (val * val);
   }
 
   float CRandom::noise_(double x, double y, double z) {
@@ -790,97 +792,82 @@ namespace NTempest {
       --yi;
     if (z < 0.0)
       --zi;
-    float xf = (float)(x - xi);
-    float yf = y - yi;
-    float zf = (float)(z - zi);
-    DWORD vertices[8];
-    lattice8_(xi, yi, zi, vertices);
+    float xp = (float)(x - xi);
+    float yp = y - yi;
+    float zp = (float)(z - zi);
+    DWORD vtx[8];
+    lattice8_(xi, yi, zi, vtx);
 
-    float xf2 = xf * xf;
-    float yf2 = yf * yf;
-    float zf2 = zf * zf;
-    float hxv = (3.0f - xf - xf) * xf2;
-    float hx0 = (xf - 2.0f) * xf2 + xf;
-    float hx1 = xf2 * xf - xf2;
-    float hyv = (3.0f - yf - yf) * yf2;
-    float hy0 = (yf - 2.0f) * yf2 + yf;
-    float hy1 = yf2 * yf - yf2;
-    float hzv = (3.0f - zf - zf) * zf2;
-    float hz0 = (zf - 2.0f) * zf2 + zf;
-    float hz1 = zf2 * zf - zf2;
+    float xp2 = xp * xp;
+    float yp2 = yp * yp;
+    float zp2 = zp * zp;
+    float d1m = xp2 * xp - xp2;
+    float d1y = yp * yp2 - yp2;
+    float d1z = zp2 * zp - zp2;
+    float d0m = (xp - 2.0f) * xp2 + xp;
+    float d0y = (yp - 2.0f) * yp2 + yp;
+    float d0z = (zp - 2.0f) * zp2 + zp;
+    xp = (3.0f - (xp + xp)) * xp2;
+    yp = (3.0f - (yp + yp)) * yp2;
+    zp = (3.0f - (zp + zp)) * zp2;
 
-    float xValues[4][4];
-    for (DWORD pair = 0; pair < 4; ++pair) {
-      DWORD first = vertices[pair * 2];
-      DWORD second = vertices[pair * 2 + 1];
-      LONG  a = first >> 28, b = second >> 28;
-      xValues[pair][0] = fr4u[b - a] * hxv + fr4s[(first >> 24) & 0xF] * hx0 +
-                         fr4s[(second >> 24) & 0xF] * hx1 + fr4u[a];
-      a = (first >> 20) & 0xF;
-      b = (second >> 20) & 0xF;
-      xValues[pair][1] = fr4d[b - a] * hxv +
-                         fr4s[(first >> 16) & 0xF] * hx0 +
-                         fr4s[(second >> 16) & 0xF] * hx1 + fr4s[a];
-      a = (first >> 12) & 0xF;
-      b = (second >> 12) & 0xF;
-      xValues[pair][2] = fr4d[b - a] * hxv +
-                         fr4s[(first >> 8) & 0xF] * hx0 +
-                         fr4s[(second >> 8) & 0xF] * hx1 + fr4s[a];
-      a = (first >> 4) & 0xF;
-      b = (second >> 4) & 0xF;
-      xValues[pair][3] = fr4d[b - a] * hxv + fr4s[first & 0xF] * hx0 +
-                         fr4s[second & 0xF] * hx1 + fr4s[a];
+    float  v_[8][4];
+    float *v = v_[0];
+    DWORD *vtp = vtx;
+    DWORD  i;
+    for (i = 0; i < 4; ++i) {
+      DWORD first = vtp[0];
+      DWORD second = vtp[1];
+      v[0] = fr4u[(second >> 28) - (first >> 28)] * xp + fr4s[(first >> 24) & 15] * d0m + fr4s[(second >> 24) & 15] * d1m + fr4u[first >> 28];
+      v[1] = fr4d[((second >> 20) & 15) - ((first >> 20) & 15)] * xp + fr4s[(first >> 16) & 15] * d0m + fr4s[(second >> 16) & 15] * d1m +
+             fr4s[(first >> 20) & 15];
+      v[2] = fr4d[((second >> 12) & 15) - ((first >> 12) & 15)] * xp + fr4s[(first >> 8) & 15] * d0m + fr4s[(second >> 8) & 15] * d1m +
+             fr4s[(first >> 12) & 15];
+      v[3] = fr4d[((second >> 4) & 15) - ((first >> 4) & 15)] * xp + fr4s[first & 15] * d0m + fr4s[second & 15] * d1m + fr4s[(first >> 4) & 15];
+      v += 4;
+      vtp += 2;
+    }
+    vtp = vtx;
+    for (i = 0; i < 4; ++i) {
+      DWORD first = vtp[0];
+      DWORD second = vtp[4];
+      v[0] = fr4u[(second >> 28) - (first >> 28)] * zp + fr4s[(first >> 12) & 15] * d0z + fr4s[(second >> 12) & 15] * d1z + fr4u[first >> 28];
+      v[1] = fr4d[((second >> 24) & 15) - ((first >> 24) & 15)] * zp + fr4s[(first >> 8) & 15] * d0z + fr4s[(second >> 8) & 15] * d1z +
+             fr4s[(first >> 24) & 15];
+      v[2] = fr4d[((second >> 20) & 15) - ((first >> 20) & 15)] * zp + fr4s[(first >> 4) & 15] * d0z + fr4s[(second >> 4) & 15] * d1z +
+             fr4s[(first >> 20) & 15];
+      v[3] = fr4d[((second >> 16) & 15) - ((first >> 16) & 15)] * zp + fr4s[first & 15] * d0z + fr4s[second & 15] * d1z + fr4s[(first >> 16) & 15];
+      v += 4;
+      ++vtp;
     }
 
-    float zValues[4][4];
-    for (DWORD zPair = 0; zPair < 4; ++zPair) {
-      DWORD first = vertices[zPair];
-      DWORD second = vertices[zPair + 4];
-      LONG  a = first >> 28, b = second >> 28;
-      zValues[zPair][0] = fr4u[b - a] * hzv +
-                          fr4s[(first >> 12) & 0xF] * hz0 +
-                          fr4s[(second >> 12) & 0xF] * hz1 + fr4u[a];
-      a = (first >> 24) & 0xF;
-      b = (second >> 24) & 0xF;
-      zValues[zPair][1] = fr4d[b - a] * hzv +
-                          fr4s[(first >> 8) & 0xF] * hz0 +
-                          fr4s[(second >> 8) & 0xF] * hz1 + fr4s[a];
-      a = (first >> 20) & 0xF;
-      b = (second >> 20) & 0xF;
-      zValues[zPair][2] = fr4d[b - a] * hzv +
-                          fr4s[(first >> 4) & 0xF] * hz0 +
-                          fr4s[(second >> 4) & 0xF] * hz1 + fr4s[a];
-      a = (first >> 16) & 0xF;
-      b = (second >> 16) & 0xF;
-      zValues[zPair][3] = fr4d[b - a] * hzv + fr4s[first & 0xF] * hz0 +
-                          fr4s[second & 0xF] * hz1 + fr4s[a];
-    }
+    float yDerivative1 = (v_[3][1] - v_[1][1]) * zp + v_[1][3] * d0z + v_[3][3] * d1z + v_[1][1];
+    float yDerivative0 = (v_[2][1] - v_[0][1]) * zp + v_[0][3] * d0z + v_[2][3] * d1z + v_[0][1];
+    float value0 = (v_[2][0] - v_[0][0]) * zp + v_[0][2] * d0z + v_[2][2] * d1z + v_[0][0];
+    float valueDifference = (v_[3][0] - v_[1][0]) * zp + v_[1][2] * d0z + v_[3][2] * d1z + v_[1][0] - value0;
 
-    float yDerivative1 = (xValues[3][1] - xValues[1][1]) * hzv + xValues[1][3] * hz0 + xValues[3][3] * hz1 + xValues[1][1];
-    float yDerivative0 = (xValues[2][1] - xValues[0][1]) * hzv + xValues[0][3] * hz0 + xValues[2][3] * hz1 + xValues[0][1];
-    float value0 = (xValues[2][0] - xValues[0][0]) * hzv + xValues[0][2] * hz0 + xValues[2][2] * hz1 + xValues[0][0];
-    float valueDifference = (xValues[3][0] - xValues[1][0]) * hzv + xValues[1][2] * hz0 + xValues[3][2] * hz1 + xValues[1][0] - value0;
+    float hxDifference = xp - xp * xp;
+    float hyDifference = yp - yp * yp;
+    float hzDifference = zp - zp * zp;
+    float hxEnd = xp - 3.0f * hxDifference;
+    float hyEnd = yp - 3.0f * hyDifference;
+    float hzEnd = zp - 3.0f * hzDifference;
+    derivative.x = ((v_[6][2] - v_[4][2]) * yp + v_[4][3] * d0y + v_[6][3] * d1y + v_[4][2]) * (hxEnd - (xp + xp) + 1.0f) +
+                   (((v_[7][0] - v_[5][0]) * yp + v_[5][1] * d0y + v_[7][1] * d1y + v_[5][0] - v_[4][0] - (v_[6][0] - v_[4][0]) * yp -
+                     v_[4][1] * d0y - v_[6][1] * d1y) *
+                    6.0f) *
+                       hxDifference +
+                   ((v_[7][2] - v_[5][2]) * yp + v_[5][3] * d0y + v_[7][3] * d1y + v_[5][2]) * hxEnd;
+    derivative.y = (hyEnd - (yp + yp) + 1.0f) * yDerivative0 + (valueDifference * 6.0f) * hyDifference + hyEnd * yDerivative1;
+    derivative.z = ((v_[1][2] - v_[0][2]) * yp + v_[0][3] * d0y + v_[1][3] * d1y + v_[0][2]) * (hzEnd - (zp + zp) + 1.0f) +
+                   (((v_[3][0] - v_[2][0]) * yp + v_[2][1] * d0y + v_[3][1] * d1y + v_[2][0] - v_[0][0] - (v_[1][0] - v_[0][0]) * yp -
+                     v_[0][1] * d0y - v_[1][1] * d1y) *
+                    6.0f) *
+                       hzDifference +
+                   ((v_[3][2] - v_[2][2]) * yp + v_[2][3] * d0y + v_[3][3] * d1y + v_[2][2]) * hzEnd;
 
-    float hxDifference = hxv - hxv * hxv;
-    float hyDifference = hyv - hyv * hyv;
-    float hzDifference = hzv - hzv * hzv;
-    float hxEnd = hxv - 3.0f * hxDifference;
-    float hyEnd = hyv - 3.0f * hyDifference;
-    float hzEnd = hzv - 3.0f * hzDifference;
-    derivative.x = ((zValues[2][2] - zValues[0][2]) * hyv + zValues[0][3] * hy0 + zValues[2][3] * hy1 + zValues[0][2]) * (hxEnd - hxv - hxv + 1.0f) +
-                   ((zValues[3][0] - zValues[1][0]) * hyv + zValues[1][1] * hy0 + zValues[3][1] * hy1 + zValues[1][0] - zValues[0][0] -
-                    (zValues[2][0] - zValues[0][0]) * hyv - zValues[0][1] * hy0 - zValues[2][1] * hy1) *
-                       6.0f * hxDifference +
-                   ((zValues[3][2] - zValues[1][2]) * hyv + zValues[1][3] * hy0 + zValues[3][3] * hy1 + zValues[1][2]) * hxEnd;
-    derivative.y = (hyEnd - hyv - hyv + 1.0f) * yDerivative0 + valueDifference * 6.0f * hyDifference + hyEnd * yDerivative1;
-    derivative.z = ((xValues[1][2] - xValues[0][2]) * hyv + xValues[0][3] * hy0 + xValues[1][3] * hy1 + xValues[0][2]) * (hzEnd - hzv - hzv + 1.0f) +
-                   ((xValues[3][0] - xValues[2][0]) * hyv + xValues[2][1] * hy0 + xValues[3][1] * hy1 + xValues[2][0] - xValues[0][0] -
-                    (xValues[1][0] - xValues[0][0]) * hyv - xValues[0][1] * hy0 - xValues[1][1] * hy1) *
-                       6.0f * hzDifference +
-                   ((xValues[3][2] - xValues[2][2]) * hyv + xValues[2][3] * hy0 + xValues[3][3] * hy1 + xValues[2][2]) * hzEnd;
-
-    float value = (yDerivative0 * hy0 + valueDifference * hyv + yDerivative1 * hy1 + value0) * 0.625f + 0.1875f;
-    return (3.0f - value - value) * value * value;
+    float value = (yDerivative0 * d0y + valueDifference * yp + yDerivative1 * d1y + value0) * 0.625f + 0.1875f;
+    return (3.0f - (value + value)) * (value * value);
   }
 
   float CRandom::turbulence_(double x, double y, double z, C3Vector &d, DWORD) {

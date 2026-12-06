@@ -369,7 +369,8 @@ void GetMissileTargetPosition(CGObject_C *target, SPELL_VISUAL_ATTACHMENT hitLoc
   switch (hitLocation) {
     case SPELL_VISUAL_ATTACH_HEAD:
       if (ModelGetEventObjectPosition(model, 24, 0, &position)) {
-        position += CGWorldFrame::GetActiveCamera()->Position();
+        CGCamera *camera = CGWorldFrame::GetActiveCamera();
+        position += camera->Position();
         break;
       }
       target->ReportMissingEventObject(24, 0);

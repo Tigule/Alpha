@@ -36,11 +36,15 @@ namespace NTempest {
 
     CPriorityQ(const CDynParms &dp = CDynParms()) : CDynTable<T>(dp, 0, 0, 0) {
       if (!this->IsValid()) {
+#line 177
         SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "\"CPriorityQ<T, B>: construction of base class failed.\"", FALSE);
+#line 40
       }
 
 #ifdef ASSERTIONS_ENABLED
+#line 178
       ASSERT(Grow());
+#line 44
 #else
       Grow();
 #endif
@@ -54,7 +58,9 @@ namespace NTempest {
     void Validate() const;
 
     bool HasEntries() const {
+#line 159
       ASSERT(Used() > 0);
+#line 58
       return Used() > eRootIndex;
     }
 

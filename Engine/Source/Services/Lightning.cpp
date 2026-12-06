@@ -75,6 +75,7 @@ void CLightning::Update(float elapsed) {
     mRebuildPoints = FALSE;
   }
 
+#line 74
   static TSFixedArray_<NTempest::C3Vector, 'Ligh', __LINE__> sPoints;
   UINT i = 1;
   UINT end = mPoints.Count() - 1;

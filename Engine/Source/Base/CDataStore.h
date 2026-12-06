@@ -83,7 +83,9 @@ class CDataStore {
   static void Free(BYTE *data, LPCSTR fileName, int lineNumber) {
     if (!fileName) {
       fileName = __FILE__;
+#line 262
       lineNumber = __LINE__;
+#line 87
     }
 
     SMemFree(data, fileName, lineNumber, 0);

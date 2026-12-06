@@ -129,6 +129,10 @@ struct CModelHash : public TSHashObject<CModelHash, CHashKeyFilePath> {
   CModelHash() : model(NULL), createFlags(0), timeStamp(0) {
   }
 
+  CModelHash(const CModelHash &source) : createFlags(source.createFlags), timeStamp(source.timeStamp) {
+    model = (HMODEL)HandleDuplicate(source.model);
+  }
+
   ~CModelHash() {
     if (model) {
       HandleClose(model);
@@ -927,12 +931,10 @@ void ModelRemoveFromCache(LPCSTR sourcefile) {
 BOOL ModelCacheUpdate(DWORD currentTime, CStatus *status) {
   UINT numModelsFlushed = 0;
 
-  while (CModelHash *modelHash = s_modelCacheLRU.Head()) {
-    if (numModelsFlushed >= 4) {
-      break;
-    }
-
-    if ((LONG)(currentTime - modelHash->timeStamp) < 30000L) {
+  CModelHash *modelHash;
+  while ((modelHash = s_modelCacheLRU.Head()) != NULL && numModelsFlushed < 4) {
+    LONG age = currentTime - modelHash->timeStamp;
+    if (age < 30000) {
       break;
     }
 
@@ -949,11 +951,14 @@ BOOL ModelCacheUpdate(DWORD currentTime, CStatus *status) {
     }
   }
 
-  if (numModelsFlushed && status) {
-    status->Add(STATUS_INFO, "%u model(s) flushed from model cache\n", numModelsFlushed);
+  if (numModelsFlushed > 0) {
+    if (status) {
+      status->Add(STATUS_INFO, "%u model(s) flushed from model cache\n", numModelsFlushed);
+    }
+    return TRUE;
   }
 
-  return numModelsFlushed != 0;
+  return FALSE;
 }
 
 HMODEL ModelGetModel(LPCSTR sourcefile, CModelCreate *data) {
@@ -1431,19 +1436,27 @@ void ExecuteQueuedActions(CModel *model) {
 
     switch (item->action) {
       case MODEL_ADD_LINK: {
+        UINT   parentIndex = *(UINT *)item->paramData;
         HMODEL child = *(HMODEL *)(item->paramData + sizeof(UINT));
-        ModelAddLink(modelHandle, *(UINT *)item->paramData, child, *(float *)(item->paramData + sizeof(UINT) + sizeof(HOBJECT)));
+        float  scale = *(float *)(item->paramData + sizeof(UINT) + sizeof(HOBJECT));
+        ModelAddLink(modelHandle, parentIndex, child, scale);
         HandleClose(child);
         break;
       }
 
-      case MODEL_APPLY_OBJECT_FACE_DIR:
-        ModelApplyObjectFaceDir(modelHandle, *(UINT *)item->paramData, *(NTempest::C3Vector *)(item->paramData + sizeof(UINT)));
+      case MODEL_APPLY_OBJECT_FACE_DIR: {
+        UINT                      objectId = *(UINT *)item->paramData;
+        const NTempest::C3Vector &direction = *(NTempest::C3Vector *)(item->paramData + sizeof(UINT));
+        ModelApplyObjectFaceDir(modelHandle, objectId, direction);
         break;
+      }
 
-      case MODEL_APPLY_OBJECT_LOOK_AT:
-        ModelApplyObjectLookAt(modelHandle, *(UINT *)item->paramData, *(NTempest::C3Vector *)(item->paramData + sizeof(UINT)));
+      case MODEL_APPLY_OBJECT_LOOK_AT: {
+        UINT                      objectId = *(UINT *)item->paramData;
+        const NTempest::C3Vector &target = *(NTempest::C3Vector *)(item->paramData + sizeof(UINT));
+        ModelApplyObjectLookAt(modelHandle, objectId, target);
         break;
+      }
 
       case MODEL_CLEAR_ALL_LINKS:
         ModelClearAllLinks(modelHandle);
@@ -1453,13 +1466,17 @@ void ExecuteQueuedActions(CModel *model) {
         ModelClearLink(modelHandle, *(UINT *)item->paramData);
         break;
 
-      case MODEL_ENABLE_ANIM_BLENDING:
-        ModelEnableAnimBlending(modelHandle, item->paramData[0]);
+      case MODEL_ENABLE_ANIM_BLENDING: {
+        int enabled = item->paramData[0];
+        ModelEnableAnimBlending(modelHandle, enabled);
         break;
+      }
 
-      case MODEL_ENABLE_FULL_ALPHA:
-        ModelEnableFullAlpha(modelHandle, item->paramData[0]);
+      case MODEL_ENABLE_FULL_ALPHA: {
+        int enable = item->paramData[0];
+        ModelEnableFullAlpha(modelHandle, enable);
         break;
+      }
 
       case MODEL_FINISH_DUPLICATION: {
         HMODEL  duplicate = *(HMODEL *)item->paramData;
@@ -1471,45 +1488,67 @@ void ExecuteQueuedActions(CModel *model) {
         break;
       }
 
-      case MODEL_FORCE_CURRENT_SEQUENCE_TIME:
-        ModelForceCurrentSequenceTime(modelHandle, *(int *)item->paramData, item->paramData[sizeof(UINT)]);
+      case MODEL_FORCE_CURRENT_SEQUENCE_TIME: {
+        int timeOffset = *(int *)item->paramData;
+        int doLinkedModels = item->paramData[sizeof(UINT)];
+        ModelForceCurrentSequenceTime(modelHandle, timeOffset, doLinkedModels);
         break;
+      }
 
-      case MODEL_FORCE_SEQUENCE_TIME:
-        ModelForceSequenceTime(modelHandle, *(UINT *)item->paramData, *(int *)(item->paramData + sizeof(UINT)), item->paramData[2 * sizeof(UINT)]);
+      case MODEL_FORCE_SEQUENCE_TIME: {
+        UINT seqIndex = *(UINT *)item->paramData;
+        int  timeOffset = *(int *)(item->paramData + sizeof(UINT));
+        int  doLinkedModels = item->paramData[2 * sizeof(UINT)];
+        ModelForceSequenceTime(modelHandle, seqIndex, timeOffset, doLinkedModels);
         break;
+      }
 
       case MODEL_HIDE_BOUNDS:
         ModelHideBounds(modelHandle);
         break;
 
-      case MODEL_HIDE_GEOSETS:
-        ModelHideGeosets(modelHandle, *(UINT *)item->paramData, item->paramData[sizeof(UINT)]);
+      case MODEL_HIDE_GEOSETS: {
+        UINT selectionGroup = *(UINT *)item->paramData;
+        int  hide = item->paramData[sizeof(UINT)];
+        ModelHideGeosets(modelHandle, selectionGroup, hide);
         break;
+      }
 
-      case MODEL_HIDE_GEOSETS_RANGE:
-        ModelHideGeosetsRange(modelHandle, *(UINT *)item->paramData, *(UINT *)(item->paramData + sizeof(UINT)), item->paramData[2 * sizeof(UINT)]);
+      case MODEL_HIDE_GEOSETS_RANGE: {
+        UINT selectionStart = *(UINT *)item->paramData;
+        UINT selectionEnd = *(UINT *)(item->paramData + sizeof(UINT));
+        int  hide = item->paramData[2 * sizeof(UINT)];
+        ModelHideGeosetsRange(modelHandle, selectionStart, selectionEnd, hide);
         break;
+      }
 
-      case MODEL_LOCK_OBJECT_SEQUENCE:
-        ModelLockObjectSequence(modelHandle, *(UINT *)item->paramData, item->paramData[sizeof(UINT)]);
+      case MODEL_LOCK_OBJECT_SEQUENCE: {
+        UINT objectId = *(UINT *)item->paramData;
+        int  set = item->paramData[sizeof(UINT)];
+        ModelLockObjectSequence(modelHandle, objectId, set);
         break;
+      }
 
       case MODEL_MARK_FOOTSTEP_SEQUENCE:
         ModelMarkFootstepSequence(modelHandle, *(UINT *)item->paramData);
         break;
 
-      case MODEL_MATCH_SEQUENCE:
-        ModelMatchSequence(modelHandle, *(UINT *)item->paramData, *(UINT *)(item->paramData + sizeof(UINT)), *(UINT *)(item->paramData + 2 * sizeof(UINT)));
+      case MODEL_MATCH_SEQUENCE: {
+        UINT objectId = *(UINT *)item->paramData;
+        UINT sameAsObjectId = *(UINT *)(item->paramData + sizeof(UINT));
+        UINT flags = *(UINT *)(item->paramData + 2 * sizeof(UINT));
+        ModelMatchSequence(modelHandle, objectId, sameAsObjectId, flags);
         break;
+      }
 
       case MODEL_OPTIMIZE_VISIBLE_GEOSETS:
         ModelOptimizeVisibleGeosets(modelHandle);
         break;
 
       case MODEL_REMOVE_LINK: {
+        UINT   parentIndex = *(UINT *)item->paramData;
         HMODEL child = *(HMODEL *)(item->paramData + sizeof(UINT));
-        ModelRemoveLink(modelHandle, *(UINT *)item->paramData, child);
+        ModelRemoveLink(modelHandle, parentIndex, child);
         HandleClose(child);
         break;
       }
@@ -1523,103 +1562,152 @@ void ExecuteQueuedActions(CModel *model) {
         break;
 
       case MODEL_REPLACE_TEXTURE: {
+        UINT     replaceableId = *(UINT *)item->paramData;
         HTEXTURE texture = *(HTEXTURE *)(item->paramData + sizeof(UINT));
-        ModelReplaceTexture(modelHandle, *(UINT *)item->paramData, texture, item->paramData[sizeof(UINT) + sizeof(HOBJECT)]);
+        int      doLinkedModels = item->paramData[sizeof(UINT) + sizeof(HOBJECT)];
+        ModelReplaceTexture(modelHandle, replaceableId, texture, doLinkedModels);
         HandleClose(texture);
         break;
       }
 
-      case MODEL_SET_EMISSIVE_COLOR:
-        ModelSetEmissiveColor(modelHandle, *(NTempest::CImVector *)item->paramData, item->paramData[sizeof(DWORD)]);
+      case MODEL_SET_EMISSIVE_COLOR: {
+        const NTempest::CImVector &color = *(NTempest::CImVector *)item->paramData;
+        int                        doLinkedModels = item->paramData[sizeof(DWORD)];
+        ModelSetEmissiveColor(modelHandle, color, doLinkedModels);
         break;
+      }
 
-      case MODEL_SET_EVENT_CALLBACK:
-        ModelSetEventCallback(
-            modelHandle, *(void ( **)(LPCSTR, const NTempest::C3Vector &, LPVOID))item->paramData, *(LPVOID *)(item->paramData + sizeof(LPVOID)),
-            item->paramData[2 * sizeof(LPVOID)]
-        );
+      case MODEL_SET_EVENT_CALLBACK: {
+        void (*callback)(LPCSTR, const NTempest::C3Vector &, LPVOID) = *(void ( **)(LPCSTR, const NTempest::C3Vector &, LPVOID))item->paramData;
+        LPVOID param = *(LPVOID *)(item->paramData + sizeof(LPVOID));
+        int    doLinkedModels = item->paramData[2 * sizeof(LPVOID)];
+        ModelSetEventCallback(modelHandle, callback, param, doLinkedModels);
         break;
+      }
 
-      case MODEL_SET_LIGHT_SELECT_CALLBACK:
-        ModelSetLightSelectCallback(
-            modelHandle, *(void ( **)(LPVOID, NTempest::C3Vector, const NTempest::C3Vector &, UINT))item->paramData,
-            *(LPVOID *)(item->paramData + sizeof(LPVOID)), item->paramData[2 * sizeof(LPVOID)]
-        );
+      case MODEL_SET_LIGHT_SELECT_CALLBACK: {
+        void (*callback)(LPVOID, NTempest::C3Vector, const NTempest::C3Vector &, UINT) =
+            *(void ( **)(LPVOID, NTempest::C3Vector, const NTempest::C3Vector &, UINT))item->paramData;
+        LPVOID param = *(LPVOID *)(item->paramData + sizeof(LPVOID));
+        int    doLinkedModels = item->paramData[2 * sizeof(LPVOID)];
+        ModelSetLightSelectCallback(modelHandle, callback, param, doLinkedModels);
         break;
+      }
 
-      case MODEL_SET_OBJECT_TIME_SCALE:
-        ModelSetObjectTimeScale(modelHandle, *(UINT *)item->paramData, *(float *)(item->paramData + sizeof(UINT)), item->paramData[sizeof(UINT) + sizeof(float)]);
+      case MODEL_SET_OBJECT_TIME_SCALE: {
+        UINT  objectId = *(UINT *)item->paramData;
+        float timeScale = *(float *)(item->paramData + sizeof(UINT));
+        int   doLinkedModels = item->paramData[sizeof(UINT) + sizeof(float)];
+        ModelSetObjectTimeScale(modelHandle, objectId, timeScale, doLinkedModels);
         break;
+      }
 
-      case MODEL_SET_RANDOM_SEQUENCE_FIDGET1:
-        ModelSetRandomSequenceFidget(modelHandle, *(UINT *)item->paramData, *(UINT *)(item->paramData + sizeof(UINT)));
+      case MODEL_SET_RANDOM_SEQUENCE_FIDGET1: {
+        UINT seqIndex = *(UINT *)item->paramData;
+        UINT flags = *(UINT *)(item->paramData + sizeof(UINT));
+        ModelSetRandomSequenceFidget(modelHandle, seqIndex, flags);
         break;
+      }
 
-      case MODEL_SET_RANDOM_SEQUENCE_FIDGET2:
-        ModelSetRandomSequenceFidget(
-            modelHandle, *(UINT *)item->paramData, *(UINT *)(item->paramData + sizeof(UINT)), *(UINT *)(item->paramData + 2 * sizeof(UINT))
-        );
+      case MODEL_SET_RANDOM_SEQUENCE_FIDGET2: {
+        UINT seqIndex = *(UINT *)item->paramData;
+        UINT objectId = *(UINT *)(item->paramData + sizeof(UINT));
+        UINT flags = *(UINT *)(item->paramData + 2 * sizeof(UINT));
+        ModelSetRandomSequenceFidget(modelHandle, seqIndex, objectId, flags);
         break;
+      }
 
-      case MODEL_SET_SEQ_FINISHED_HANDLER1:
-        ModelSetSeqFinishedHandler(modelHandle, *(ANIMSEQFINISHEDHANDLER *)item->paramData, *(LPVOID *)(item->paramData + sizeof(LPVOID)));
+      case MODEL_SET_SEQ_FINISHED_HANDLER1: {
+        ANIMSEQFINISHEDHANDLER callback = *(ANIMSEQFINISHEDHANDLER *)item->paramData;
+        LPVOID                 param = *(LPVOID *)(item->paramData + sizeof(LPVOID));
+        ModelSetSeqFinishedHandler(modelHandle, callback, param);
         break;
+      }
 
-      case MODEL_SET_SEQ_FINISHED_HANDLER2:
-        ModelSetSeqFinishedHandler(
-            modelHandle, *(UINT *)item->paramData, *(ANIMSEQFINISHEDHANDLER *)(item->paramData + sizeof(UINT)),
-            *(LPVOID *)(item->paramData + sizeof(UINT) + sizeof(LPVOID))
-        );
+      case MODEL_SET_SEQ_FINISHED_HANDLER2: {
+        UINT                   sequence = *(UINT *)item->paramData;
+        ANIMSEQFINISHEDHANDLER callback = *(ANIMSEQFINISHEDHANDLER *)(item->paramData + sizeof(UINT));
+        LPVOID                 param = *(LPVOID *)(item->paramData + sizeof(UINT) + sizeof(LPVOID));
+        ModelSetSeqFinishedHandler(modelHandle, sequence, callback, param);
         break;
+      }
 
-      case MODEL_SET_SEQUENCE1:
-        ModelSetSequence(modelHandle, *(UINT *)item->paramData, *(UINT *)(item->paramData + sizeof(UINT)));
+      case MODEL_SET_SEQUENCE1: {
+        UINT seqIndex = *(UINT *)item->paramData;
+        UINT flags = *(UINT *)(item->paramData + sizeof(UINT));
+        ModelSetSequence(modelHandle, seqIndex, flags);
         break;
+      }
 
-      case MODEL_SET_SEQUENCE2:
-        ModelSetSequence(modelHandle, *(UINT *)item->paramData, *(UINT *)(item->paramData + sizeof(UINT)), *(UINT *)(item->paramData + 2 * sizeof(UINT)));
+      case MODEL_SET_SEQUENCE2: {
+        UINT seqIndex = *(UINT *)item->paramData;
+        UINT objectId = *(UINT *)(item->paramData + sizeof(UINT));
+        UINT flags = *(UINT *)(item->paramData + 2 * sizeof(UINT));
+        ModelSetSequence(modelHandle, seqIndex, objectId, flags);
         break;
+      }
 
-      case MODEL_SET_SEQUENCE_FIDGET1:
-        ModelSetSequenceFidget(
-            modelHandle, *(UINT *)item->paramData, *(UINT *)(item->paramData + sizeof(UINT)), *(UINT *)(item->paramData + 2 * sizeof(UINT))
-        );
+      case MODEL_SET_SEQUENCE_FIDGET1: {
+        UINT seqIndex = *(UINT *)item->paramData;
+        UINT fidgetId = *(UINT *)(item->paramData + sizeof(UINT));
+        UINT flags = *(UINT *)(item->paramData + 2 * sizeof(UINT));
+        ModelSetSequenceFidget(modelHandle, seqIndex, fidgetId, flags);
         break;
+      }
 
-      case MODEL_SET_SEQUENCE_FIDGET2:
-        ModelSetSequenceFidget(
-            modelHandle, *(UINT *)item->paramData, *(UINT *)(item->paramData + sizeof(UINT)), *(UINT *)(item->paramData + 2 * sizeof(UINT)),
-            *(UINT *)(item->paramData + 3 * sizeof(UINT))
-        );
+      case MODEL_SET_SEQUENCE_FIDGET2: {
+        UINT seqIndex = *(UINT *)item->paramData;
+        UINT fidgetId = *(UINT *)(item->paramData + sizeof(UINT));
+        UINT objectId = *(UINT *)(item->paramData + 2 * sizeof(UINT));
+        UINT flags = *(UINT *)(item->paramData + 3 * sizeof(UINT));
+        ModelSetSequenceFidget(modelHandle, seqIndex, fidgetId, objectId, flags);
         break;
+      }
 
-      case MODEL_SET_TIME_SCALE:
-        ModelSetTimeScale(modelHandle, *(float *)item->paramData, item->paramData[sizeof(float)]);
+      case MODEL_SET_TIME_SCALE: {
+        float timeScale = *(float *)item->paramData;
+        int   doLinkedModels = item->paramData[sizeof(float)];
+        ModelSetTimeScale(modelHandle, timeScale, doLinkedModels);
         break;
+      }
 
-      case MODEL_SET_VERTEX_ALPHA:
-        ModelSetVertexAlpha(modelHandle, item->paramData[0], item->paramData[1]);
+      case MODEL_SET_VERTEX_ALPHA: {
+        BYTE alpha = item->paramData[0];
+        int  doLinkedModels = item->paramData[1];
+        ModelSetVertexAlpha(modelHandle, alpha, doLinkedModels);
         break;
+      }
 
-      case MODEL_SET_VERTEX_COLOR:
-        ModelSetVertexColor(modelHandle, item->paramData[0], item->paramData[1], item->paramData[2], item->paramData[3]);
+      case MODEL_SET_VERTEX_COLOR: {
+        BYTE red = item->paramData[0];
+        BYTE green = item->paramData[1];
+        BYTE blue = item->paramData[2];
+        int  doLinkedModels = item->paramData[3];
+        ModelSetVertexColor(modelHandle, red, green, blue, doLinkedModels);
         break;
+      }
 
       case MODEL_SHOW_BOUNDING_SPHERE:
         ModelShowBoundingSphere(modelHandle);
         break;
 
-      case MODEL_SHOW_COLLISION:
-        ModelShowCollision(modelHandle, item->paramData[0]);
+      case MODEL_SHOW_COLLISION: {
+        int show = item->paramData[0];
+        ModelShowCollision(modelHandle, show);
         break;
+      }
 
-      case MODEL_SHOW_COLLISION_AABOX:
-        ModelShowCollisionAaBox(modelHandle, item->paramData[0]);
+      case MODEL_SHOW_COLLISION_AABOX: {
+        int show = item->paramData[0];
+        ModelShowCollisionAaBox(modelHandle, show);
         break;
+      }
 
-      case MODEL_SHOW_MODEL:
-        ModelShowModel(modelHandle, item->paramData[0]);
+      case MODEL_SHOW_MODEL: {
+        int show = item->paramData[0];
+        ModelShowModel(modelHandle, show);
         break;
+      }
 
       default:
         break;

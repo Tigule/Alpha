@@ -191,9 +191,8 @@ bool QueryCull(const NTempest::CAaBox &aaBox, const NTempest::C3Vector *verts) {
 
     for (UINT vertex = 0; vertex < 3; ++vertex) {
       float dmax = aaBox.t[cc] - verts[vertex][cc];
-      signMax &= *(UINT *)&dmax & 0x80000000;
-
       float dmin = verts[vertex][cc] - aaBox.b[cc];
+      signMax &= *(UINT *)&dmax & 0x80000000;
       signMin &= *(UINT *)&dmin & 0x80000000;
     }
 
@@ -461,10 +460,10 @@ bool CMapObjGroup::PointInPoly(const NTempest::C3Vector *p, const UINT numIndici
     t[i] = &verts[*indicies++].x;
   }
 
-  float nx = fabs(n->x);
+  float nx = fabsf(n->x);
+  float ny = fabsf(n->y);
+  float nz = fabsf(n->z);
   float ns = n->y;
-  float ny = fabs(n->y);
-  float nz = fabs(n->z);
   UINT  axis0 = 0;
   UINT  axis1 = 2;
   if (nx > ny) {
@@ -554,23 +553,21 @@ bool CMapObjGroup::QueryLightmap(const NTempest::C3Vector &point, WORD polyIdx, 
     UINT                fracX = Fast_ftol(lInterp.x * 256.0f);
     NTempest::C2iVector dtex(ltex.x - dxtex.x, ltex.y - dxtex.y);
     NTempest::C2iVector dtexNext(next.x - dxtex.x, next.y - dxtex.y);
-    NTempest::CRgb565  &topRight = decomp[dtex.y][dtexNext.x];
-    NTempest::CRgb565  &topLeft = decomp[dtex.y][dtex.x];
-    NTempest::CRgb565  &bottomRight = decomp[dtexNext.y][dtexNext.x];
-    NTempest::CRgb565  &bottomLeft = decomp[dtexNext.y][dtex.x];
-
-    NTempest::CRgb565 min;
-    min.r = (BYTE)(topRight.r + ((WORD)(fracX * (topLeft.r - topRight.r)) >> 8));
-    min.g = (BYTE)(topRight.g + ((WORD)(fracX * (topLeft.g - topRight.g)) >> 8));
-    min.b = (BYTE)(topRight.b + ((WORD)(fracX * (topLeft.b - topRight.b)) >> 8));
-
-    BYTE bottomR = bottomRight.r + ((WORD)(fracX * (bottomLeft.r - bottomRight.r)) >> 8);
-    BYTE bottomG = bottomRight.g + ((WORD)(fracX * (bottomLeft.g - bottomRight.g)) >> 8);
-    BYTE bottomB = bottomRight.b + ((WORD)(fracX * (bottomLeft.b - bottomRight.b)) >> 8);
-
-    min.r = (BYTE)(bottomR + ((WORD)(fracY * (min.r - bottomR)) >> 8));
-    min.g = (BYTE)(bottomG + ((WORD)(fracY * (min.g - bottomG)) >> 8));
-    min.b = (BYTE)(bottomB + ((WORD)(fracY * (min.b - bottomB)) >> 8));
+    NTempest::CRgb565 topRight = decomp[dtex.y][dtexNext.x];
+    NTempest::CRgb565 topLeft = decomp[dtex.y][dtex.x];
+    NTempest::CRgb565 top(
+        topRight.r + ((fracX * (topLeft.r - topRight.r)) >> 8), topRight.g + ((fracX * (topLeft.g - topRight.g)) >> 8),
+        topRight.b + ((fracX * (topLeft.b - topRight.b)) >> 8)
+    );
+    NTempest::CRgb565 bottomRight = decomp[dtexNext.y][dtexNext.x];
+    NTempest::CRgb565 bottomLeft = decomp[dtexNext.y][dtex.x];
+    NTempest::CRgb565 bottom(
+        bottomRight.r + ((fracX * (bottomLeft.r - bottomRight.r)) >> 8), bottomRight.g + ((fracX * (bottomLeft.g - bottomRight.g)) >> 8),
+        bottomRight.b + ((fracX * (bottomLeft.b - bottomRight.b)) >> 8)
+    );
+    NTempest::CRgb565 min = NTempest::CRgb565(
+        bottom.r + ((fracY * (top.r - bottom.r)) >> 8), bottom.g + ((fracY * (top.g - bottom.g)) >> 8), bottom.b + ((fracY * (top.b - bottom.b)) >> 8)
+    );
 
     static const BYTE minval = 24;
     color = min.MakeArgb();
@@ -632,7 +629,8 @@ bool CMapObjGroup::QueryLiquidStatus(const NTempest::C3Vector &pos, UINT &liquid
     return false;
   }
 
-  NTempest::C2Vector  subf = OOSMOLTILE_SIZE * NTempest::C2Vector(pos.y - liquidCorner.y, -(pos.x - liquidCorner.x));
+  NTempest::C2Vector  subf(pos.y - liquidCorner.y, -(pos.x - liquidCorner.x));
+  subf *= OOSMOLTILE_SIZE;
   NTempest::C2iVector subi;
   subi.x = floor(subf.x);
   subi.y = floor(subf.y);
@@ -648,40 +646,43 @@ bool CMapObjGroup::QueryLiquidStatus(const NTempest::C3Vector &pos, UINT &liquid
   NTempest::C2Vector frac(subf.x - subi.x, subf.y - subi.y);
   UINT               vertex = subi.y * liquidVerts.x + subi.x;
   UINT               next = vertex + liquidVerts.x;
-  tile &= 3;
-  switch (tile) {
+  switch (tile & 3) {
     case 0:
     case 4:
     case 8: {
-      float h0 = liquidVertexList[vertex].waterVert.height +
-                 (liquidVertexList[vertex + 1].waterVert.height - liquidVertexList[vertex].waterVert.height) * frac.x;
-      float h1 = liquidVertexList[next].waterVert.height +
-                 (liquidVertexList[next + 1].waterVert.height - liquidVertexList[next].waterVert.height) * frac.x;
+      float h00 = liquidVertexList[vertex].waterVert.height;
+      float h01 = liquidVertexList[vertex + 1].waterVert.height;
+      float h0 = h00 + (h01 - h00) * frac.x;
+      float h10 = liquidVertexList[next].waterVert.height;
+      float h11 = liquidVertexList[next + 1].waterVert.height;
+      float h1 = h10 + (h11 - h10) * frac.x;
       float height = h0 + (h1 - h0) * frac.y;
-      if (height <= pos.z) {
-        return false;
+      if (pos.z < height) {
+        surface = height;
+        dir = NTempest::C3Vector(0.0f, 0.0f, 0.0f);
+        liquid = tile & 3;
+        return true;
       }
-      surface = height;
-      dir = NTempest::C3Vector(0.0f, 0.0f, 0.0f);
-      liquid = tile;
-      return true;
+      break;
     }
     case 2:
     case 3:
     case 6:
     case 7: {
-      float h0 = liquidVertexList[vertex].magmaVert.height +
-                 (liquidVertexList[vertex + 1].magmaVert.height - liquidVertexList[vertex].magmaVert.height) * frac.x;
-      float h1 = liquidVertexList[next].magmaVert.height +
-                 (liquidVertexList[next + 1].magmaVert.height - liquidVertexList[next].magmaVert.height) * frac.x;
+      float h00 = liquidVertexList[vertex].magmaVert.height;
+      float h01 = liquidVertexList[vertex + 1].magmaVert.height;
+      float h0 = h00 + (h01 - h00) * frac.x;
+      float h10 = liquidVertexList[next].magmaVert.height;
+      float h11 = liquidVertexList[next + 1].magmaVert.height;
+      float h1 = h10 + (h11 - h10) * frac.x;
       float height = h0 + (h1 - h0) * frac.y;
-      if (height <= pos.z) {
-        return false;
+      if (pos.z < height) {
+        surface = height;
+        dir = NTempest::C3Vector(0.0f, 0.0f, 0.0f);
+        liquid = tile & 3;
+        return true;
       }
-      surface = height;
-      dir = NTempest::C3Vector(0.0f, 0.0f, 0.0f);
-      liquid = tile;
-      return true;
+      break;
     }
   }
 
