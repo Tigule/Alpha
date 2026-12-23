@@ -1,8 +1,8 @@
 #include <Base/Base.h>
 #include "Os/OsTime.h"
 
-#include "RibbonEmitter.h"
-#include "IParticleMisc.h"
+#include "Services/RibbonEmitter.h"
+#include "GfxSingletonManager.h"
 #include "ParticleSystem.h"
 #include "ParticleSystem2.h"
 #include <stdio.h>

@@ -142,17 +142,17 @@ class CGTradeSkillInfo {
 };
 
 int                                       CGTradeSkillInfo::m_skillLine;
-int                                       CGTradeSkillInfo::m_currentSelection;
-UINT                                      CGTradeSkillInfo::m_itemsPending;
-UINT                                      CGTradeSkillInfo::m_numSkills;
-UINT                                      CGTradeSkillInfo::m_numSubClasses;
-UINT                                      CGTradeSkillInfo::m_filteredSkills;
+int                                       CGTradeSkillInfo::m_currentSelection = 0;
+UINT                                      CGTradeSkillInfo::m_itemsPending = 0;
+UINT                                      CGTradeSkillInfo::m_numSkills = 0;
+UINT                                      CGTradeSkillInfo::m_numSubClasses = 0;
+UINT                                      CGTradeSkillInfo::m_filteredSkills = 0;
 int                                       CGTradeSkillInfo::m_subClassFilter = -1;
 int                                       CGTradeSkillInfo::m_invTypeFilter = -1;
 int                                       CGTradeSkillInfo::m_collapseFilter = -1;
 TSGrowableArray<TradeSkillInfo *>         CGTradeSkillInfo::m_skills;
 TSGrowableArray<TradeSkillSubClassInfo *> CGTradeSkillInfo::m_subClasses;
-int                                       CGTradeSkillInfo::m_availableSlots;
+int                                       CGTradeSkillInfo::m_availableSlots = 0;
 
 static LPCSTR s_invSlotTokens[24] = {"HEADSLOT",    "NECKSLOT",    "SHOULDERSLOT", "SHIRTSLOT",    "CHESTSLOT",         "WAISTSLOT",
                                      "LEGSSLOT",    "FEETSLOT",    "WRISTSLOT",    "HANDSSLOT",    "FINGER0SLOT",       "FINGER1SLOT",
@@ -165,13 +165,13 @@ bool Spell_C_CastSpell(int spellID, const CGItem_C *item);
 
 extern LPCSTR g_invTypeTokens[];
 
-static void TradeSkillItemCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void TradeSkillItemCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted) {
     CGTradeSkillInfo::RefreshList(0);
   }
 }
 
-static void TradeSkillListItemCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void TradeSkillListItemCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted) {
     CGTradeSkillInfo::DecrementPendingItem();
   }
@@ -397,7 +397,7 @@ void CGTradeSkillInfo::RefreshList(int resetFilters) {
               }
             }
             const ItemStats_C *stats = g_itemDBCache.GetRecord(
-                spell->m_effectItemType[0], (DWORDLONG)spellID | 0xB000000000000000ui64, TradeSkillListItemCallback, 0
+                spell->m_effectItemType[0], (WOWGUID)spellID | 0xB000000000000000ui64, TradeSkillListItemCallback, 0
             );
             if (!stats) {
               ++m_itemsPending;
@@ -628,7 +628,7 @@ static int Script_GetTradeSkillIcon(lua_State *L) {
     const SpellRec *spell = g_spellDB.GetRecord(info->spellID);
     if (spell) {
       const ItemStats_C *stats =
-          g_itemDBCache.GetRecord(spell->m_effectItemType[0], (DWORDLONG)info->spellID | 0xB000000000000000ui64, TradeSkillItemCallback, 0);
+          g_itemDBCache.GetRecord(spell->m_effectItemType[0], (WOWGUID)info->spellID | 0xB000000000000000ui64, TradeSkillItemCallback, 0);
       if (stats) {
         char   buffer[MAX_PATH];
         LPCSTR path = ClientDBStringLookup(SLOOKUP_INVENTORYICONPATH);
@@ -673,7 +673,7 @@ static int Script_GetTradeSkillItemStats(lua_State *L) {
   char                   temp[128];
   int                    count;
   int                    itemID = spell->m_effectItemType[0];
-  const ItemStats       *stats = g_itemDBCache.GetRecord(itemID, (DWORDLONG)spell->m_ID | 0xB000000000000000ui64, TradeSkillItemCallback, 0);
+  const ItemStats       *stats = g_itemDBCache.GetRecord(itemID, (WOWGUID)spell->m_ID | 0xB000000000000000ui64, TradeSkillItemCallback, 0);
   CGPlayer_C *player;
   char        buf[128];
   if (!stats) {
@@ -1152,7 +1152,7 @@ static int Script_GetTradeSkillReagentInfo(lua_State *L) {
             if (count == reagentIndex) {
               int                itemID = spell->m_reagent[i];
               const ItemStats_C *stats =
-                  g_itemDBCache.GetRecord(itemID, (DWORDLONG)info->spellID | 0xB000000000000000ui64, TradeSkillItemCallback, 0);
+                  g_itemDBCache.GetRecord(itemID, (WOWGUID)info->spellID | 0xB000000000000000ui64, TradeSkillItemCallback, 0);
               if (stats) {
                 lua_pushstring(L, stats->m_displayName[0]);
                 char   buffer[MAX_PATH];
@@ -1207,7 +1207,7 @@ static int Script_GetTradeSkillTools(lua_State *L) {
       for (UINT i = 0; i < 2; ++i) {
         if (spell->m_totem[i]) {
           const ItemStats_C *stats =
-              g_itemDBCache.GetRecord(spell->m_totem[i], (DWORDLONG)info->spellID | 0xB000000000000000ui64, TradeSkillItemCallback, 0);
+              g_itemDBCache.GetRecord(spell->m_totem[i], (WOWGUID)info->spellID | 0xB000000000000000ui64, TradeSkillItemCallback, 0);
           if (stats) {
             lua_pushstring(L, stats->m_displayName[0]);
             ++count;

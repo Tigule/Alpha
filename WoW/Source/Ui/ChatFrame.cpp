@@ -46,8 +46,8 @@
 #include <string.h>
 
 NODEDECL(PENDINGUSERLIST) {
-  DWORDLONG guid;
-  BYTE      flags;
+  WOWGUID guid;
+  BYTE    flags;
 };
 
 struct ChatChannel {
@@ -71,15 +71,15 @@ NODEDECL(PENDINGCHAT) {
     FREEIFUSED(text);
   }
 
-  int       slashCmd;
-  DWORDLONG guid;
-  char     *text;
-  UINT      language;
-  int       waitingForUI;
-  int       parse;
-  char      channel[128];
-  DWORDLONG guid2;
-  char      specialFlag[5];
+  int     slashCmd;
+  WOWGUID guid;
+  char   *text;
+  UINT    language;
+  int     waitingForUI;
+  int     parse;
+  char    channel[128];
+  WOWGUID guid2;
+  char    specialFlag[5];
 };
 
 NODEDECL(PENDINGTEXTEMOTE) {
@@ -92,10 +92,10 @@ NODEDECL(PENDINGTEXTEMOTE) {
     FREEIFUSED(target);
   }
 
-  DWORDLONG sender;
-  int       textEmoteID;
-  char     *target;
-  int       waitingForUI;
+  WOWGUID sender;
+  int     textEmoteID;
+  char   *target;
+  int     waitingForUI;
 };
 
 class HASHKEY_LANGUAGE {
@@ -133,15 +133,15 @@ static const char s_msgGetHeaderTokens[30][32] = {"CHAT_SAY_GET",    "CHAT_PARTY
 static const UINT s_events[30] = {217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231,
                                   232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 338, 339, 340, 341, 342};
 static const char s_replacementChars[9] = "!@#$%^&*";
-static UINT       s_replacementIndex;
 static TSGrowableArray<ChatChannel> s_channels;
 static LISTDECL(PENDINGCHAT, s_pendingChat);
 static LISTDECL(PENDINGTEXTEMOTE, s_pendingTextEmote);
 TSHashTable<WORDLIST, HASHKEY_LANGUAGE> s_wordList;
-static int                                     s_loggingEnabled;
-static HSLOG                                   s_logHandle;
+static int                                     s_loggingEnabled = 0;
+static HSLOG                                   s_logHandle = NULL;
+static UINT                                    s_replacementIndex = 0;
 
-DWORDLONG Script_GetGUIDFromName(LPCSTR name);
+WOWGUID Script_GetGUIDFromName(LPCSTR name);
 extern TSFixedArray<regex_t> g_profanityTokens;
 
 int CGChat::m_paused = 1;
@@ -282,7 +282,7 @@ void CGChat::AddChatMessage(LPCSTR text, SLASH_COMMAND_ID type, LPCSTR player, U
   }
 }
 
-void CGChat::AddTextEmoteMessage(const DWORDLONG &senderGUID, int textEmoteID, LPCSTR target) {
+void CGChat::AddTextEmoteMessage(const WOWGUID &senderGUID, int textEmoteID, LPCSTR target) {
   VALIDATE2VOID(target);
 
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
@@ -487,10 +487,10 @@ void CGChat::ChannelNotify(CDataStore *msg) {
   char             buffer[512];
   char             channel[128];
   LPCSTR           name[2];
-  DWORDLONG        guid2;
+  WOWGUID          guid2;
   BYTE             oldFlags;
   BYTE             newFlags;
-  DWORDLONG        guid;
+  WOWGUID          guid;
   BYTE             type;
   SLASH_COMMAND_ID eventType;
 
@@ -748,15 +748,15 @@ void CGChat::DisplayPendingUserList(ChatChannel *channel) {
 }
 
 void CGChat::QueueChatText(
-    int       slashCmd,
-    DWORDLONG guid,
-    char     *text,
-    UINT      language,
-    int       waitingForUI,
-    int       parse,
-    LPCSTR    channel,
-    DWORDLONG guid2,
-    LPCSTR    specialFlag
+    int     slashCmd,
+    WOWGUID guid,
+    char   *text,
+    UINT    language,
+    int     waitingForUI,
+    int     parse,
+    LPCSTR  channel,
+    WOWGUID guid2,
+    LPCSTR  specialFlag
 ) {
   PENDINGCHAT *pending = s_pendingChat.NewNode(LIST_TAIL, 0, 0);
   pending->slashCmd = slashCmd;
@@ -770,7 +770,7 @@ void CGChat::QueueChatText(
   SStrCopy(pending->specialFlag, specialFlag, sizeof(pending->specialFlag));
 }
 
-void CGChat::QueueTextEmote(const DWORDLONG &sender, int textEmoteID, LPCSTR target, int waitingForUI) {
+void CGChat::QueueTextEmote(const WOWGUID &sender, int textEmoteID, LPCSTR target, int waitingForUI) {
   PENDINGTEXTEMOTE *pending = s_pendingTextEmote.NewNode(LIST_TAIL, 0, 0);
   pending->sender = sender;
   pending->textEmoteID = textEmoteID;
@@ -778,9 +778,9 @@ void CGChat::QueueTextEmote(const DWORDLONG &sender, int textEmoteID, LPCSTR tar
   pending->waitingForUI = waitingForUI;
 }
 
-extern bool QuestParserParseText(LPCSTR text, char *buf, UINT size, const DWORDLONG &target, int restoreToken);
+extern bool QuestParserParseText(LPCSTR text, char *buf, UINT size, const WOWGUID &target, int restoreToken);
 
-void CGChat::NameQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+void CGChat::NameQueryCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   SAFEITERATELIST(PENDINGCHAT, s_pendingChat, node)
   {
     if (node->waitingForUI) {
@@ -832,13 +832,13 @@ void CGChat::NameQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool g
       if (m_paused) {
         node->waitingForUI = 1;
         continue;
-      }
-
-      char buffer[512];
-      if (QuestParserParseText(node->text, buffer, sizeof(buffer), node->guid, 0)) {
-        AddChatMessage(
-            buffer, (SLASH_COMMAND_ID)node->slashCmd, nc[0]->m_name, node->language, node->channel, nc[1]->m_name, node->specialFlag
-        );
+      } else {
+        char buffer[512];
+        if (QuestParserParseText(node->text, buffer, sizeof(buffer), node->guid, 0)) {
+          AddChatMessage(
+              buffer, (SLASH_COMMAND_ID)node->slashCmd, nc[0]->m_name, node->language, node->channel, nc[1]->m_name, node->specialFlag
+          );
+        }
       }
     } else if (!(node->guid == guid && !nc[0]) && !(node->guid2 == guid && !nc[1])) {
       continue;
@@ -853,7 +853,7 @@ void CGChat::NameQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool g
   }
 }
 
-void CGChat::TextEmoteNameQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+void CGChat::TextEmoteNameQueryCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   SAFEITERATELIST(PENDINGTEXTEMOTE, s_pendingTextEmote, node)
   {
     if (node->waitingForUI || node->sender != guid) {
@@ -939,7 +939,7 @@ BOOL CGChat::ChatHandler(CDataStore *msg) {
   char             channel[128] = "";
   const NameCache *nc;
   UINT             language;
-  DWORDLONG        guid = 0;
+  WOWGUID          guid = 0;
   BYTE             afkDND = 0;
   LPCSTR           specialFlag = "";
   BYTE             slashCmd;
@@ -1028,9 +1028,9 @@ BOOL CGChat::ChatHandler(CDataStore *msg) {
 }
 
 BOOL CGChat::HandleTextEmote(CDataStore *msg) {
-  char      target[128];
-  DWORDLONG sender;
-  int       textEmoteID;
+  char    target[128];
+  WOWGUID sender;
+  int     textEmoteID;
 
   msg->Get(sender);
   msg->Get(textEmoteID);
@@ -1051,7 +1051,7 @@ LPCSTR CGChat::GetChannelString(LPCSTR commandString) {
 }
 
 void CGChat::CheckFlagChanged(
-    DWORDLONG,
+    WOWGUID,
     const NameCache *nc,
     BYTE             oldFlags,
     BYTE             newFlags,
@@ -1067,7 +1067,7 @@ void CGChat::CheckFlagChanged(
   }
 }
 
-void CGChat::HandleFlagsChanged(DWORDLONG guid, BYTE oldFlags, BYTE newFlags, LPCSTR channel) {
+void CGChat::HandleFlagsChanged(WOWGUID guid, BYTE oldFlags, BYTE newFlags, LPCSTR channel) {
   const NameCache *nc = g_nameDBCache.GetRecord(guid, guid, NameQueryCallback, 0);
   if (!nc)
     return;
@@ -1260,8 +1260,8 @@ static int Script_DoEmote(lua_State *L) {
     for (int i = g_emotesTextDB.GetNumRecords(); i;) {
       const EmotesTextRec *rec = g_emotesTextDB.GetRecordByIndex(--i);
       if (!SStrCmpI(name, rec->m_name, 0x7FFFFFFF)) {
-        DWORDLONG target = CGGameUI::GetLockedTarget();
-        LPCSTR    targetName = lua_tostring(L, 2);
+        WOWGUID target = CGGameUI::GetLockedTarget();
+        LPCSTR  targetName = lua_tostring(L, 2);
         if (targetName && *targetName) {
           target = CGGameUI::ClosestObjectMatch(targetName, TYPE_PLAYER);
         }

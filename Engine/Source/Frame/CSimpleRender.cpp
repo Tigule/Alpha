@@ -46,8 +46,6 @@ UINT TextBlockGetMaxCharsWithinWidth(
     UINT      flags
 );
 
-static char output8[0x1000];
-static WORD output16[0x1000];
 
 static const BYTE NumericJongsung[10] = {1, 1, 0, 1, 0, 0, 1, 1, 1, 0};
 static const BYTE AlphabeticJongsung[26] = {0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0};
@@ -934,6 +932,9 @@ static LPCSTR LanguageProcess(LPCSTR text) {
 }
 
 static LPCSTR LanguageRule1(LPCSTR text) {
+  static char output8[0x1000];
+  static WORD output16[0x1000];
+
   WORD *readpos;
   WORD *writepos;
 

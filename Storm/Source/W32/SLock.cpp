@@ -64,14 +64,16 @@ struct CDebugLockEntry {
 #define SRW_EVENT_SLOT_COUNT 2048
 #define SRW_EVENT_VALUE_MASK 0xFFE00000UL
 
-static CInitCritSect s_initCritsect;
-static long          s_initCount;
-static DWORD         s_spinCount = 1;
-static LPVOID        s_handle[SRW_EVENT_TYPES][SRW_EVENT_COUNT];
-static long          s_free[SRW_EVENT_TYPES][SRW_EVENT_SLOT_COUNT];
-static long          s_freeHead[SRW_EVENT_TYPES];
-static long          s_freeTail[SRW_EVENT_TYPES];
-static long          s_freeCount[SRW_EVENT_TYPES];
+namespace SRWLock {
+  static CInitCritSect s_initCritsect;
+  static long          s_initCount;
+  static DWORD         s_spinCount = 1;
+  static LPVOID        s_handle[SRW_EVENT_TYPES][SRW_EVENT_COUNT];
+  static long          s_free[SRW_EVENT_TYPES][SRW_EVENT_SLOT_COUNT];
+  static long          s_freeHead[SRW_EVENT_TYPES];
+  static long          s_freeTail[SRW_EVENT_TYPES];
+  static long          s_freeCount[SRW_EVENT_TYPES];
+}  // namespace SRWLock
 
 template <class T>
 class CDebugLock : public T {
@@ -723,12 +725,12 @@ void SCritSect::Enter() {
   EnterCriticalSection((LPCRITICAL_SECTION)m_opaqueData);
 }
 
-BOOL SCritSect::TryEnter() {
-  return STryEnterCriticalSection(m_opaqueData);
-}
-
 void SCritSect::Leave() {
   LeaveCriticalSection((LPCRITICAL_SECTION)m_opaqueData);
+}
+
+BOOL SCritSect::TryEnter() {
+  return STryEnterCriticalSection(m_opaqueData);
 }
 
 CDebugSCritSect::~CDebugSCritSect() {
@@ -1003,16 +1005,16 @@ SSemaphore::SSemaphore(UINT initialCount, UINT maximumCount) {
   *(HANDLE *)m_opaqueData = CreateSemaphoreA(NULL, initialCount, maximumCount, NULL);
 }
 
-BOOL SSemaphore::Signal(UINT count) {
-  return ReleaseSemaphore(*(HANDLE *)m_opaqueData, count, NULL);
-}
-
 BOOL SThread::Create(STHREADPROC threadProc, LPVOID param, SThread &thread, char *threadName) {
   UINT id;
 
   (void)threadName;
   *(HANDLE *)thread.m_opaqueData = SCreateThread(threadProc, param, &id, NULL, NULL);
   return *(HANDLE *)thread.m_opaqueData != NULL;
+}
+
+BOOL SSemaphore::Signal(UINT count) {
+  return ReleaseSemaphore(*(HANDLE *)m_opaqueData, count, NULL);
 }
 
 SMutex::SMutex() {

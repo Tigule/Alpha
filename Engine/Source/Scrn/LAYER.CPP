@@ -10,11 +10,12 @@
 #endif
 #include <Os/OsTime.h>
 #include <Os/W32/OsFile.h>
+#include <Os/W32/OsSound.h>
 #include <Tempest/c44matrix.h>
 #include <Tempest/c3vector.h>
 #include <Tempest/cimvector.h>
 
-#include <new>
+#include <new.h>
 
 DECLARE_DERIVED_HANDLE(HLAYER, HOBJECT);
 

@@ -98,7 +98,7 @@ static TSGrowableArray<WORD>   s_freeVertexIndices;
 static UINT                    STEPS_PER_180DEGS = 32;
 static int                     ALPHAFADEOUTRATE = 24;
 static int                     s_masterEnable = 1;
-static CVar                   *s_consoleVarHandle;
+static CVar                   *s_consoleVarHandle = NULL;
 
 static BOOL DiscontinueTimerHandler(LPCVOID data, LPVOID userArg);
 
@@ -239,27 +239,6 @@ void WTOBJECT::Recycle() {
   m_model = NULL;
 }
 
-void WTOBJECT::RenderVerts(const NTempest::C3Vector &cameraPos) {
-  GxVertexShaderSelect(GxVS_PassThru);
-  GxRsPush();
-  GxRsSet(GxRs_Culling, 0);
-  GxRsSet(GxRs_Fog, 0);
-  GxRsSet(GxRs_Lighting, 0);
-  GxRsSet(GxRs_Blend, GxBlend_Alpha);
-  GxRsSet(GxRs_DepthWrite, 1);
-  GxRsSet(GxRs_DepthTest, 1);
-
-  NTempest::C44Matrix world(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, -cameraPos.x, -cameraPos.y, -cameraPos.z, 1.0f);
-  GxXformPush(GxXform_World, world);
-
-  SAFEITERATELIST(SWING, m_swings, swing) {
-    swing->Render();
-  }
-
-  GxXformPop(GxXform_World);
-  GxRsPop();
-}
-
 void WTOBJECT::Render(const NTempest::C44Matrix &basis) {
   if (!m_model) {
     return;
@@ -283,6 +262,27 @@ void WTOBJECT::Render(const NTempest::C44Matrix &basis) {
 
   RenderVerts(cameraPos);
   FadeVerts();
+}
+
+void WTOBJECT::RenderVerts(const NTempest::C3Vector &cameraPos) {
+  GxVertexShaderSelect(GxVS_PassThru);
+  GxRsPush();
+  GxRsSet(GxRs_Culling, 0);
+  GxRsSet(GxRs_Fog, 0);
+  GxRsSet(GxRs_Lighting, 0);
+  GxRsSet(GxRs_Blend, GxBlend_Alpha);
+  GxRsSet(GxRs_DepthWrite, 1);
+  GxRsSet(GxRs_DepthTest, 1);
+
+  NTempest::C44Matrix world(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, -cameraPos.x, -cameraPos.y, -cameraPos.z, 1.0f);
+  GxXformPush(GxXform_World, world);
+
+  SAFEITERATELIST(SWING, m_swings, swing) {
+    swing->Render();
+  }
+
+  GxXformPop(GxXform_World);
+  GxRsPop();
 }
 
 void WTOBJECT::FadeVerts() {

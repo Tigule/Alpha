@@ -1,9 +1,9 @@
 #include "Model/IModel.h"
+#include "Services/GfxSingletonManager.h"
 #include "Services/ParticleSystem2.h"
 #include "Base/Status.h"
 #include "MDLFile/MDLTypes.h"
 #include "Tempest/cmath.h"
-
 #include <storm.h>
 #include <string.h>
 
@@ -173,6 +173,7 @@ static void ProcessLayerAlpha(const TSGrowableArray<MDLMATERIALSECTION> &section
 
 #define NUMPRIMITIVES 10
 
+static int s_multiPrimType[10] = {1, 1, 0, 0, 1, 0, 0, 1, 0, 0};
 static EGxPrim s_mdlToGxPrim[NUMPRIMITIVES] = {GxPrim_Points,        GxPrim_Lines,       GxPrims_Last, GxPrim_LineStrip, GxPrim_Triangles,
                                     GxPrim_TriangleStrip, GxPrim_TriangleFan, GxPrims_Last, GxPrims_Last,     GxPrims_Last};
 
@@ -182,8 +183,6 @@ static EGxPrim GetPrimitiveType(BYTE type) {
   ASSERT(gxPrim != GxPrims_Last);
   return gxPrim;
 }
-
-static int s_multiPrimType[10] = {1, 1, 0, 0, 1, 0, 0, 1, 0, 0};
 
 static UINT CountNumPrimLists(const BYTE *primTypes, UINT numPrimTypes) {
   UINT numPrimLists = 0;

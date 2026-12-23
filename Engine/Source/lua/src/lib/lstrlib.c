@@ -655,49 +655,37 @@ static void luaI_addquoted (lua_State *L, luaL_Buffer *b, int arg) {
 }
 
 
-static const char *scanformat (lua_State *L, const char *strfrmt,
-                                 char *form, int *hasprecision) {
-  const char *p = strfrmt;
-  while (strchr("-+ #0", *p)) p++;  /* skip flags */
-  if (isdigit(uchar(*p))) p++;  /* skip width */
-  if (isdigit(uchar(*p))) p++;  /* (2 digits at most) */
-  if (*p == '.') {
-    p++;
-    *hasprecision = 1;
-    if (isdigit(uchar(*p))) p++;  /* skip precision */
-    if (isdigit(uchar(*p))) p++;  /* (2 digits at most) */
-  }
-  if (isdigit(uchar(*p)))
-    luaL_error(L, "invalid format (width or precision too long)");
-  if (p-strfrmt+2 > MAX_FORMAT)  /* +2 to include `%' and the specifier */
-    luaL_error(L, "invalid format (too long)");
-  form[0] = '%';
-  strncpy(form+1, strfrmt, p-strfrmt+1);
-  form[p-strfrmt+2] = 0;
-  return p;
-}
-
-
 static int str_format (lua_State *L) {
   int arg = 1;
-  size_t sfl;
-  const char *strfrmt = luaL_checklstring(L, arg, &sfl);
-  const char *strfrmt_end = strfrmt+sfl;
+  const char *strfrmt = luaL_checkstring(L, arg);
   luaL_Buffer b;
   luaL_buffinit(L, &b);
-  while (strfrmt < strfrmt_end) {
+  while (*strfrmt) {
     if (*strfrmt != '%')
       luaL_putchar(&b, *strfrmt++);
     else if (*++strfrmt == '%')
       luaL_putchar(&b, *strfrmt++);  /* %% */
     else { /* format item */
+      MatchState ms;
       char form[MAX_FORMAT];  /* to store the format (`%...') */
       char buff[MAX_ITEM];  /* to store the formatted item */
-      int hasprecision = 0;
-      if (isdigit(uchar(*strfrmt)) && *(strfrmt+1) == '$')
-        return luaL_error(L, "obsolete option (d$) to `format'");
+      const char *initf = strfrmt;
+      form[0] = '%';
+      if (isdigit(uchar(*initf)) && *(initf+1) == '$') {
+        arg = *initf - '0';
+        initf += 2;  /* skip the `n$' */
+      }
       arg++;
-      strfrmt = scanformat(L, strfrmt, form, &hasprecision);
+      ms.L = L;
+      ms.src_init = strfrmt;
+      ms.src_end = strfrmt+strlen(strfrmt)+1;
+      ms.level = 0;
+      strfrmt = match(&ms, initf, "[-+ #0]*(%d*)%.?(%d*)");
+      if (ms.capture[0].len > 2 || ms.capture[1].len > 2 ||  /* < 100? */
+          strfrmt-initf > MAX_FORMAT-2)
+        luaL_error(L, "invalid format (width or precision too long)");
+      strncpy(form+1, initf, strfrmt-initf+1);  /* +1 to include conversion */
+      form[strfrmt-initf+2] = 0;
       switch (*strfrmt++) {
         case 'c':  case 'd':  case 'i': {
           sprintf(buff, form, luaL_checkint(L, arg));
@@ -719,7 +707,7 @@ static int str_format (lua_State *L) {
         case 's': {
           size_t l;
           const char *s = luaL_checklstring(L, arg, &l);
-          if (!hasprecision && l >= 100) {
+          if (ms.capture[1].len == 0 && l >= 100) {
             /* no precision and string is too long to be formatted;
                keep original string */
             lua_pushvalue(L, arg);
@@ -731,9 +719,8 @@ static int str_format (lua_State *L) {
             break;
           }
         }
-        default: {  /* also treat cases `pnLlh' */
-          return luaL_error(L, "invalid option to `format'");
-        }
+        default:  /* also treat cases `pnLlh' */
+          luaL_error(L, "invalid option in `format'");
       }
       luaL_addlstring(&b, buff, strlen(buff));
     }

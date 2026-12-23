@@ -5,11 +5,11 @@
 #include <storm.h>
 
 #include <ctype.h>
-#include <new>
+#include <new.h>
 #include <string.h>
 
-static _D3DFORMAT s_depthFormat[4] = {D3DFMT_D16, D3DFMT_D24X8, D3DFMT_D24S8, D3DFMT_D32};
 static _D3DFORMAT s_colorFormat[4] = {D3DFMT_R5G6B5, D3DFMT_X8R8G8B8, D3DFMT_A8R8G8B8, D3DFMT_A2R10G10B10};
+static _D3DFORMAT s_depthFormat[4] = {D3DFMT_D16, D3DFMT_D24X8, D3DFMT_D24S8, D3DFMT_D32};
 
 BOOL CGxDevice::D3dEnumFormats(TSGrowableArray<CGxFormat> &formats) {
   D3DDISPLAYMODE dm;

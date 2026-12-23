@@ -22,7 +22,7 @@ class CGCharacterInfo {
   static BOOL PutItemInBag(int slot);
   static int  PutItemInBackpack();
   static void UpdateAllSkillLines();
-  static void UpdateItem(DWORDLONG item);
+  static void UpdateItem(WOWGUID item);
   static int              GetNumClassSkills() {
     return m_profOffset - 1;
   }
@@ -42,8 +42,8 @@ class CGCharacterInfo {
   static const SkillInfo *GetSkillInfoByIndex(int index);
 
  protected:
-  static void InstallMirrorHandlers(DWORDLONG player);
-  static void RemoveMirrorHandlers(DWORDLONG player);
+  static void InstallMirrorHandlers(WOWGUID player);
+  static void RemoveMirrorHandlers(WOWGUID player);
   static void OrderSkillLines();
   static UINT OrderProficiencies(UINT offset);
 

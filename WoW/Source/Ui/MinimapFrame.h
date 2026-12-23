@@ -35,7 +35,7 @@ class CGMinimapFrame : public CSimpleFrame {
   static void                      RenderCallback(LPVOID param);
   void                             ForceUpdateGeometry();
   int                              OnEvent(const CEvent &event);
-  static void                      SetPingPosition(const DWORDLONG &sender, const NTempest::C2Vector &pos);
+  static void                      SetPingPosition(const WOWGUID &sender, const NTempest::C2Vector &pos);
   static const NTempest::C2Vector &GetPingPosition() {
     return m_pingPosition;
   }
@@ -63,7 +63,7 @@ class CGMinimapFrame : public CSimpleFrame {
   void UpdateGeometry(const NTempest::C2Vector &centerPoint, float radius);
   void RenderObjectBlips(const DNInfo *dnInfo);
 
-  static BOOL               ObjectEnumProc(DWORDLONG object, LPVOID param);
+  static BOOL               ObjectEnumProc(WOWGUID object, LPVOID param);
   static NTempest::C2Vector WorldPosToMinimapFrameCoords(const NTempest::C3Vector centerPoint, float radius, float x, float y, float scale);
   static void
        MinimapTextureCallback(EGxTexCommand cmd, UINT w, UINT h, UINT d, UINT mipLevel, LPVOID userArg, UINT &texelStrideInBytes, LPCVOID &texels);

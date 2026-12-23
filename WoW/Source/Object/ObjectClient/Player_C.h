@@ -31,10 +31,10 @@ struct CQuestLogData {
 };
 
 struct CGPlayerData {
-  DWORDLONG       invSlots[PLAYER_INVENTORY_SLOTS];
-  DWORDLONG       selection;
-  DWORDLONG       farsightObject;
-  DWORDLONG       duelArbiter;
+  WOWGUID         invSlots[PLAYER_INVENTORY_SLOTS];
+  WOWGUID         selection;
+  WOWGUID         farsightObject;
+  WOWGUID         duelArbiter;
   UINT            numInvSlots;
   UINT            guildID;
   UINT            guildRank;
@@ -96,7 +96,7 @@ class CGPlayer {
   const CQuestLogData *GetQuestLogData(int index) const {
     return (index >= 0 && index <= sizeof(m_plyr->questLog) / sizeof(m_plyr->questLog[0])) ? &m_plyr->questLog[index] : 0;
   }
-  DWORDLONG GetSelection() const {
+  WOWGUID GetSelection() const {
     return m_plyr->selection;
   }
   int       GetCharacterPoints(int index) const;
@@ -129,11 +129,11 @@ class CGPlayer {
   BYTE GetFacialHair() const {
     return m_plyr->facialHairStyleID;
   }
-  DWORDLONG GetFarsightFocus() const {
+  WOWGUID GetFarsightFocus() const {
     return m_plyr->farsightObject;
   }
   BYTE IsDueling() const;
-  const DWORDLONG &GetDuelArbiter() const {
+  const WOWGUID &GetDuelArbiter() const {
     return m_plyr->duelArbiter;
   }
   UINT GetDuelTeam() const {
@@ -208,84 +208,84 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
   virtual void PostReenable();
   virtual void Disable(int shutdown);
   virtual void Reenable();
-  static void  SellItem(DWORDLONG merchant, DWORDLONG item, UINT amount);
-  static DWORDLONG       GetActive() {
+  static void  SellItem(WOWGUID merchant, WOWGUID item, UINT amount);
+  static WOWGUID       GetActive() {
     return ClntObjMgrGetActivePlayer();
   }
-  static void       SetActive(const CGPlayer_C *playerPtr);
-  static void       TogglePlayerBounds();
-  static UINT       GetProficiency(BYTE type);
-  BOOL              SwapInventorySlots(int slotA, int slotB);
-  BOOL              ReportBagItemSubtypeMismatch(BYTE bagSlot) const;
-  BOOL              OnTerrainClick(const CTerrainClickEvent &);
-  void              OnUnitDeath(DWORDLONG guid);
-  void              OnObjectDestruct(DWORDLONG guid);
-  void              SaveDeathMessage(DWORDLONG guid);
-  void              CheckKillerFeedback();
-  virtual void      OnAttackStart(DWORDLONG victim);
-  virtual void      OnAttackStop(DWORDLONG previousTarget, int nowDead);
-  BOOL              CanEngageTarget(const CGUnit_C *unitPtr);
-  virtual void      CombatLoggingFlagChanged();
-  void              PlayerFlagsChanged(BYTE oldFlags);
-  virtual void      SetEmoteState(UINT emoteID);
-  void              SendTextEmote(const EmotesTextRec *rec, const DWORDLONG &target) const;
-  virtual void      SetTorsoAnimState(UINT newState);
-  virtual void      SetBaseAnimState(UINT newState);
-  virtual BOOL      ShouldRenderUnitName(UINT mode) const;
-  virtual void      CommitTexture(int force);
-  virtual UINT      UpdateUnitNameString(UINT localPlayerFlags, UINT otherUnitsFlags, char *buffer, UINT bufferSize) const;
-  virtual void      GetAFKText(char *buffer, int size) const;
-  virtual void      GetDNDText(char *buffer, int size) const;
-  virtual void      GetGMText(char *buffer, int size) const;
-  virtual void      OnBadAttackFacing(DWORDLONG victim);
-  virtual void      OnBadAttackPosition(DWORDLONG victim, float range);
-  virtual void      OnBadAttackTarget(DWORDLONG victim);
-  virtual void      OnNotStanding(DWORDLONG victim);
-  virtual void      OnDeath();
-  virtual void      OnDeathAnimate();
-  void              HandleRepopRequest();
-  void              MoveItem(DWORDLONG item, DWORDLONG itemContainer, UINT slot, DWORDLONG newContainer, UINT newSlot);
-  void              SwapItems(DWORDLONG cursorItem, DWORDLONG cursorContainer, int cursorSlot, DWORDLONG containerB, int slotB, int force);
-  void              SplitItem(DWORDLONG cursorItem, DWORDLONG cursorContainer, int cursorSlot, DWORDLONG containerB, int slotB, int quantity);
-  void              DropItemInCursor(DWORDLONG cursorItem, DWORDLONG cursorItemPack, UINT cursorSlot);
-  void              AutoStoreItemInBag(DWORDLONG cursorItem, DWORDLONG cursorContainer, int cursorSlot, DWORDLONG containerB, int ignoreOwnershipRules);
-  void              AutoEquipCursorItem(int force);
-  void              AutoEquipItem(DWORDLONG container, UINT slot, int force);
-  void              AutoStoreLootItem(BYTE slot);
-  void              PutLootInSlot(DWORDLONG container, BYTE containerSlot, BYTE lootSlot);
-  void              PutLootInBag(DWORDLONG container, BYTE lootSlot);
-  BYTE              FindSlotIndex(DWORDLONG obj);
-  void              ClearPendingEquip(UINT index, int equip);
-  BOOL              HasEquipped(int classID, int subclassID);
-  BOOL              LootUnit(CGUnit_C *unit);
-  BOOL              OnLootResponse(UINT eventTime, CDataStore *msg);
-  BOOL              OnLootReleaseResponse(CDataStore *msg);
-  BOOL              OnLootRemoved(CDataStore *msg);
-  BOOL              OnLootMoneyNotify(CDataStore *msg);
-  BOOL              OnLootClearMoney(CDataStore *msg);
-  BOOL              OnLootItemNotify(CDataStore *msg);
-  virtual void      LootAnimEndHandler();
-  BOOL              CanLoot(CGUnit_C *unitPtr);
-  virtual DWORDLONG GetUnitBeingLooted() const { return m_lootingUnit; }
-  const DWORDLONG  &GetUnitLootingSent() const;
+  static void     SetActive(const CGPlayer_C *playerPtr);
+  static void     TogglePlayerBounds();
+  static UINT     GetProficiency(BYTE type);
+  BOOL            SwapInventorySlots(int slotA, int slotB);
+  BOOL            ReportBagItemSubtypeMismatch(BYTE bagSlot) const;
+  BOOL            OnTerrainClick(const CTerrainClickEvent &);
+  void            OnUnitDeath(WOWGUID guid);
+  void            OnObjectDestruct(WOWGUID guid);
+  void            SaveDeathMessage(WOWGUID guid);
+  void            CheckKillerFeedback();
+  virtual void    OnAttackStart(WOWGUID victim);
+  virtual void    OnAttackStop(WOWGUID previousTarget, int nowDead);
+  BOOL            CanEngageTarget(const CGUnit_C *unitPtr);
+  virtual void    CombatLoggingFlagChanged();
+  void            PlayerFlagsChanged(BYTE oldFlags);
+  virtual void    SetEmoteState(UINT emoteID);
+  void            SendTextEmote(const EmotesTextRec *rec, const WOWGUID &target) const;
+  virtual void    SetTorsoAnimState(UINT newState);
+  virtual void    SetBaseAnimState(UINT newState);
+  virtual BOOL    ShouldRenderUnitName(UINT mode) const;
+  virtual void    CommitTexture(int force);
+  virtual UINT    UpdateUnitNameString(UINT localPlayerFlags, UINT otherUnitsFlags, char *buffer, UINT bufferSize) const;
+  virtual void    GetAFKText(char *buffer, int size) const;
+  virtual void    GetDNDText(char *buffer, int size) const;
+  virtual void    GetGMText(char *buffer, int size) const;
+  virtual void    OnBadAttackFacing(WOWGUID victim);
+  virtual void    OnBadAttackPosition(WOWGUID victim, float range);
+  virtual void    OnBadAttackTarget(WOWGUID victim);
+  virtual void    OnNotStanding(WOWGUID victim);
+  virtual void    OnDeath();
+  virtual void    OnDeathAnimate();
+  void            HandleRepopRequest();
+  void            MoveItem(WOWGUID item, WOWGUID itemContainer, UINT slot, WOWGUID newContainer, UINT newSlot);
+  void            SwapItems(WOWGUID cursorItem, WOWGUID cursorContainer, int cursorSlot, WOWGUID containerB, int slotB, int force);
+  void            SplitItem(WOWGUID cursorItem, WOWGUID cursorContainer, int cursorSlot, WOWGUID containerB, int slotB, int quantity);
+  void            DropItemInCursor(WOWGUID cursorItem, WOWGUID cursorItemPack, UINT cursorSlot);
+  void            AutoStoreItemInBag(WOWGUID cursorItem, WOWGUID cursorContainer, int cursorSlot, WOWGUID containerB, int ignoreOwnershipRules);
+  void            AutoEquipCursorItem(int force);
+  void            AutoEquipItem(WOWGUID container, UINT slot, int force);
+  void            AutoStoreLootItem(BYTE slot);
+  void            PutLootInSlot(WOWGUID container, BYTE containerSlot, BYTE lootSlot);
+  void            PutLootInBag(WOWGUID container, BYTE lootSlot);
+  BYTE            FindSlotIndex(WOWGUID obj);
+  void            ClearPendingEquip(UINT index, int equip);
+  BOOL            HasEquipped(int classID, int subclassID);
+  BOOL            LootUnit(CGUnit_C *unit);
+  BOOL            OnLootResponse(UINT eventTime, CDataStore *msg);
+  BOOL            OnLootReleaseResponse(CDataStore *msg);
+  BOOL            OnLootRemoved(CDataStore *msg);
+  BOOL            OnLootMoneyNotify(CDataStore *msg);
+  BOOL            OnLootClearMoney(CDataStore *msg);
+  BOOL            OnLootItemNotify(CDataStore *msg);
+  virtual void    LootAnimEndHandler();
+  BOOL            CanLoot(CGUnit_C *unitPtr);
+  virtual WOWGUID GetUnitBeingLooted() const { return m_lootingUnit; }
+  const WOWGUID  &GetUnitLootingSent() const;
   UINT              GetPlayerAnimState();
   void              SheatheWeapon(bool sheathe);
   void              TrySheathingWeapon();
-  void              AttachObjComponent(DWORDLONG item, UINT slot, bool defer, bool sheathe, int sheatheAttachmentSlot);
+  void              AttachObjComponent(WOWGUID item, UINT slot, bool defer, bool sheathe, int sheatheAttachmentSlot);
   void              AddComponent(int displayID, UINT inventoryType, int slot, int commit);
   void              RemoveComponent(int slot, bool commitItemGeosets, bool defer, bool removeRecord);
   void              LootMoney();
   BOOL              CanUseItem(const ItemStats *stats, GAME_ERROR_TYPE &reason);
-  BOOL              InviteToGroup(DWORDLONG target);
+  BOOL              InviteToGroup(WOWGUID target);
   void              InviteToGroup(LPCSTR target);
-  BOOL              Uninvite(DWORDLONG target);
+  BOOL              Uninvite(WOWGUID target);
   void              Uninvite(LPCSTR target);
-  BOOL              SetNewLeader(DWORDLONG target);
+  BOOL              SetNewLeader(WOWGUID target);
   void              SetNewLeader(LPCSTR target);
   void              AcceptGroup();
   void              DeclineGroup();
   void              LeaveGroup();
-  void              SetLootMethod(LOOT_METHOD method, DWORDLONG master);
+  void              SetLootMethod(LOOT_METHOD method, WOWGUID master);
   void              AcceptGuild();
   void              DeclineGuild();
   BOOL              SetBlock(UINT index, DWORD data);
@@ -294,9 +294,9 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
   virtual LPCSTR    GetModelFileName() const;
   static void       Initialize();
   static void       Shutdown();
-  static void       XBuyItem(DWORDLONG merchant, UINT itemID, BYTE quantity, bool autoEquip);
-  static void       XBuyItemInSlot(DWORDLONG merchant, UINT itemID, BYTE quantity, DWORDLONG container, BYTE slot);
-  static void       XBuyItemInBag(DWORDLONG merchant, UINT itemID, BYTE quantity, DWORDLONG container);
+  static void       XBuyItem(WOWGUID merchant, UINT itemID, BYTE quantity, bool autoEquip);
+  static void       XBuyItemInSlot(WOWGUID merchant, UINT itemID, BYTE quantity, WOWGUID container, BYTE slot);
+  static void       XBuyItemInBag(WOWGUID merchant, UINT itemID, BYTE quantity, WOWGUID container);
   BOOL              OnVendorInventory(CDataStore *msg);
   BOOL              OnQuestGiverListQuests(CDataStore *msg);
   BOOL              OnQuestGiverInvalidQuest(CDataStore *msg);
@@ -310,25 +310,25 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
   BOOL              OnBuyFailed(CDataStore *msg);
   BOOL              OnBuySucceeded(CDataStore *msg);
   BOOL              OnSellResponse(CDataStore *msg);
-  void              QueryQuest(const DWORDLONG &questGiver, int questID);
-  void              AcceptQuest(const DWORDLONG &questGiver, int questID);
-  void              CompleteQuest(const DWORDLONG &questGiver, int questID);
-  void              GiveQuestItems(const DWORDLONG &questGiver, int questID);
-  void              GetQuestReward(const DWORDLONG &questGiver, int questID, int itemChoice);
-  void              CancelQuest(const DWORDLONG &questGiver);
+  void              QueryQuest(const WOWGUID &questGiver, int questID);
+  void              AcceptQuest(const WOWGUID &questGiver, int questID);
+  void              CompleteQuest(const WOWGUID &questGiver, int questID);
+  void              GiveQuestItems(const WOWGUID &questGiver, int questID);
+  void              GetQuestReward(const WOWGUID &questGiver, int questID, int itemChoice);
+  void              CancelQuest(const WOWGUID &questGiver);
   void              QuestLogRemoveQuest(int entry);
   void              QuestLogSwapQuest(int entry1, int entry2);
-  void              UpdateQuestStatus(const DWORDLONG &guid);
+  void              UpdateQuestStatus(const WOWGUID &guid);
   void              UpdateQuestStatus(CGUnit_C *unit);
   static void       UpdateQuestStatusAll();
   void              UpdateTaxiStatus(CGUnit_C *unit);
   static void       UpdateTaxiStatusAll();
   void              UpdateBindStatus(CGUnit_C *unit);
   static void       UpdateBindStatusAll();
-  void              TrainerBuySpell(const DWORDLONG &trainer, int spellID);
+  void              TrainerBuySpell(const WOWGUID &trainer, int spellID);
   void              OnSpellFailed(const SpellRec *spellRec, UINT reason);
-  void              RequestPetitionSignatures(DWORDLONG item);
-  void              BuyPetition(const DWORDLONG &petitionUnit, CGPetition *petition);
+  void              RequestPetitionSignatures(WOWGUID item);
+  void              BuyPetition(const WOWGUID &petitionUnit, CGPetition *petition);
   void              TurnInGuildCharter();
   BOOL              OnPetitionShowSignatures(CDataStore *msg);
   BOOL              OnPetitionShowList(CDataStore *msg);
@@ -349,7 +349,7 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
   UINT                        GetFramesSinceUpdate();
   void                        SkipUpdate();
   void                        UpdateText();
-  void                        InspectPlayer(const DWORDLONG &guid);
+  void                        InspectPlayer(const WOWGUID &guid);
   void                        ReceiveResurrectRequest(LPCSTR name);
   void                        AcceptResurrectRequest(int accept);
   virtual int                 GetSpellCastingTime(int spellID) const;
@@ -365,9 +365,9 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
   virtual bool                GetDefenseSkillRank(int &base, int &modifier) const;
   virtual bool                GetAttackSkillRank(int hand, int &base, int &modifier) const;
   static UINT                 GetNewContinentID();
-  int                         ValidateSlot(UINT slotID, DWORDLONG cursorItem);
-  static ITEMEXPIRATION      *GetPendingItemExpirationNode(const DWORDLONG &itemGUID);
-  static void                 UpdatePendingItemExpiration(const DWORDLONG &itemGUID);
+  int                         ValidateSlot(UINT slotID, WOWGUID cursorItem);
+  static ITEMEXPIRATION      *GetPendingItemExpirationNode(const WOWGUID &itemGUID);
+  static void                 UpdatePendingItemExpiration(const WOWGUID &itemGUID);
   virtual void                UpdateObjComponentVisuals(const CGItem_C *item, const ItemEnchantment *enchantments, int num);
   virtual void                ClearItemVisuals(ACTIVEATTACHMENTINFO *info);
   virtual void                SetItemVisuals(ACTIVEATTACHMENTINFO *info, const ItemVisualsRec *rec, bool force);
@@ -378,20 +378,20 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
   BOOL IsInCombatMode() const {
     return (m_flags & 0x400) != 0;
   }
-  virtual void      OnAttackerStateChange(const ATTACKROUNDINFO &roundInfo);
-  virtual void      HandleMirrorTimerDamage(const MIRRORTIMERDAMAGE &log);
-  void              KillExitCombatModeSheatheTimer();
-  virtual DWORDLONG GetLocalTarget() const;
-  virtual void      UnitHit(VICTIMSTATES state, DWORDLONG attacker);
-  void              ResetCombatModeTimer(int newCombat);
+  virtual void    OnAttackerStateChange(const ATTACKROUNDINFO &roundInfo);
+  virtual void    HandleMirrorTimerDamage(const MIRRORTIMERDAMAGE &log);
+  void            KillExitCombatModeSheatheTimer();
+  virtual WOWGUID GetLocalTarget() const;
+  virtual void    UnitHit(VICTIMSTATES state, WOWGUID attacker);
+  void            ResetCombatModeTimer(int newCombat);
 
  private:
   void KillCombatModeTimer();
   UINT GetCombatModeTimerInterval() const;
 
  public:
-  static void  OnItemDelete(DWORDLONG item, DWORDLONG listener);
-  void         OnItemDelete(DWORDLONG item);
+  static void  OnItemDelete(WOWGUID item, WOWGUID listener);
+  void         OnItemDelete(WOWGUID item);
   void         SetLootCloseSentFlag();
   void         ToggleSheathe(bool ignoreAnim);
   void         StartSheatheAnim(INVENTORY_SLOTS slot, int hip, int both);
@@ -411,8 +411,8 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
   virtual UINT DetermineWoundSequence() const;
 
  private:
-  void        SetInventoryMirrorHandler(UINT slot, int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID));
-  void        UnsetInventoryMirrorHandler(UINT slot, int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID));
+  void        SetInventoryMirrorHandler(UINT slot, int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID));
+  void        UnsetInventoryMirrorHandler(UINT slot, int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID));
   void        SetPlayerMirrorHandlers();
   void        UnsetPlayerMirrorHandlers();
   void        UnsetActiveMirrorHandlers();
@@ -422,20 +422,20 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
 
  public:
   BOOL IsQuestUnit(CGUnit_C *unit);
-  void ShopFromMerchant(const DWORDLONG &merchant);
-  void TalkToQuestUnit(const DWORDLONG &unit);
-  void TalkToTrainer(const DWORDLONG &trainerUnit);
-  void TalkToBinder(const DWORDLONG &binder);
-  void TalkToBanker(const DWORDLONG &banker);
-  void TalkToTabardVendor(const DWORDLONG &tabardUnit);
-  void TalkToNpcPetition(const DWORDLONG &vendor);
+  void ShopFromMerchant(const WOWGUID &merchant);
+  void TalkToQuestUnit(const WOWGUID &unit);
+  void TalkToTrainer(const WOWGUID &trainerUnit);
+  void TalkToBinder(const WOWGUID &binder);
+  void TalkToBanker(const WOWGUID &banker);
+  void TalkToTabardVendor(const WOWGUID &tabardUnit);
+  void TalkToNpcPetition(const WOWGUID &vendor);
 
  protected:
-  DWORDLONG m_lootingUnit;
-  DWORDLONG m_lootingUnitSent;
+  WOWGUID m_lootingUnit;
+  WOWGUID m_lootingUnitSent;
 
  public:
-  void SaveTabard(int eStyle, int eColor, int bStyle, int bColor, int bg, DWORDLONG vendor) const;
+  void SaveTabard(int eStyle, int eColor, int bStyle, int bColor, int bg, WOWGUID vendor) const;
   bool OnGuildChanged();
   void GuildInfoLoaded(const TSGrowableArray<UINT> &guildList);
 
@@ -462,7 +462,7 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
   virtual int                    GetVirtualItemDisplayID(UINT slot) const;
   virtual const VirtualItemInfo *GetDefendingItem() const;
   void                           ReadItem(BYTE packSlot, BYTE slot);
-  void                           ReadItem(DWORDLONG containerGUID, BYTE slot);
+  void                           ReadItem(WOWGUID containerGUID, BYTE slot);
   void                           ReadItemResult(NETMESSAGE msgID, CDataStore *msg);
   virtual void                   OnMount();
   virtual void                   OnDismount();
@@ -476,8 +476,8 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
   virtual void                   PreAnimate(CGWorldFrame *worldFrame);
   void                           OnTaxiNodeStatus(CDataStore *msg);
   void                           ShowTaxiNodes(CDataStore *msg);
-  BOOL                           QueryTaxiNodes(const DWORDLONG &unit);
-  void                           StartTaxi(DWORDLONG vendor, UINT startNode, UINT destNode);
+  BOOL                           QueryTaxiNodes(const WOWGUID &unit);
+  void                           StartTaxi(WOWGUID vendor, UINT startNode, UINT destNode);
   void                           HandleActivateTaxiReply(UINT code);
   bool                           CanTrack(const CGUnit_C *unit);
   bool                           CanTrack(const CGGameObject_C *object);
@@ -499,13 +499,13 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
   UINT GetDisplaySex() const {
     return m_unit->sex;
   }
-  void                    OnLootGameObject(const DWORDLONG &gameObject, bool lootAnim);
+  void                    OnLootGameObject(const WOWGUID &gameObject, bool lootAnim);
   void                    ClearLootingUnitSent();
   CGItem_C               *GetSoulstone() const;
   void                    UseSoulstone() const;
   void                    FixComponenting(CGItem_C *item);
   virtual void            ItemReceived(const ItemStats *stats) const;
-  virtual UNITAFFILIATION GetGUIDAffiliation(DWORDLONG unit) const;
+  virtual UNITAFFILIATION GetGUIDAffiliation(WOWGUID unit) const;
   virtual void            OnLevelChange();
   void                    CheckWeaponDefenseRankChange(COMBATHAND hand) const;
   void                    CheckWeaponDefenseRankChange() const;
@@ -525,7 +525,7 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
 
   int GetWeaponSpell(COMBATHAND hand) const;
 
-  DWORDLONG m_lastKillerGUID;
+  WOWGUID m_lastKillerGUID;
 
   void SetBankMirrorHandlers();
   void UnsetBankMirrorHandlers();
@@ -537,7 +537,7 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
   static void StartGiftWrap(CGItem_C *wrapper);
   static void CancelGiftWrap();
   static bool IsGiftWrapping();
-  BYTE        FindItemSlot(DWORDLONG containerGUID, CGItem_C *item);
+  BYTE        FindItemSlot(WOWGUID containerGUID, CGItem_C *item);
   void        GiftWrap(CGItem_C *item);
   void        BotMove(DWORD now, NTempest::C3Vector *points, int count, DWORD duration, UINT flags);
   int         BotSpline();
@@ -547,22 +547,22 @@ class CGPlayer_C : public CGUnit_C, public CGPlayer {
   BOOL             IsInFarSight() {
     return (m_flags & 0x800) != 0;
   }
-  CGUnit_C        *GetPossessedUnit();
-  static void      InstallGMHandlers();
-  static void      UninstallGMHandlers();
-  static void      StartGhosting(LPCSTR name);
-  static void      StartGhosting(DWORDLONG guid);
-  static void      StopGhosting();
-  static void      GMIdle();
-  static void      SetRealActivePlayer(DWORDLONG guid);
-  static DWORDLONG GetRealActivePlayer();
+  CGUnit_C      *GetPossessedUnit();
+  static void    InstallGMHandlers();
+  static void    UninstallGMHandlers();
+  static void    StartGhosting(LPCSTR name);
+  static void    StartGhosting(WOWGUID guid);
+  static void    StopGhosting();
+  static void    GMIdle();
+  static void    SetRealActivePlayer(WOWGUID guid);
+  static WOWGUID GetRealActivePlayer();
 
  protected:
   int m_pendingItemStats;
 
  public:
-  static void AddDeferredDamage(int normal, UINT flags, UINT damage, DWORDLONG victim);
-  static void AddDeferredSpellMiss(DWORDLONG victim, MISS_REASON reason, int spellID);
+  static void AddDeferredDamage(int normal, UINT flags, UINT damage, WOWGUID victim);
+  static void AddDeferredSpellMiss(WOWGUID victim, MISS_REASON reason, int spellID);
   static void ProcessDeferredDamage();
   static void ProcessDeferredSpellMiss();
 };

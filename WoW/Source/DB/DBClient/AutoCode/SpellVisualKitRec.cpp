@@ -25,9 +25,9 @@ bool SpellVisualKitRec::Read(SFile *f, LPCSTR stringBuffer) {
   error |= (SFileReadTyped(f, &m_leftHandEffect) == 0);
   error |= (SFileReadTyped(f, &m_rightHandEffect) == 0);
   error |= (SFileReadTyped(f, &m_breathEffect) == 0);
-  error |= (SFileReadTyped(f, &m_specialEffect) == 0);
+  error |= (SFileReadTyped(f, m_specialEffect, sizeof(m_specialEffect)) == 0);
   error |= (SFileReadTyped(f, &m_characterProcedure) == 0);
-  error |= (SFileReadTyped(f, &m_characterParam) == 0);
+  error |= (SFileReadTyped(f, m_characterParam, sizeof(m_characterParam)) == 0);
   error |= (SFileReadTyped(f, &m_soundID) == 0);
   error |= (SFileReadTyped(f, &m_shakeID) == 0);
 

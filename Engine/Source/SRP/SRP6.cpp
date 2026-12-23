@@ -5,6 +5,8 @@
 #include <string.h>
 #include <time.h>
 
+typedef void *BigInteger;
+
 SRP6_Random::SRP6_Random(unsigned int seed) {
   struct {
     time_t       ltime;

@@ -87,9 +87,7 @@ class CClippedTriangle {
   UINT               numVerts;
 };
 
-enum {
-  NUM_HITTYPES = 3
-};
+#define NUM_HITTYPES 3
 
 static CWFacetData                       s_facetData;
 
@@ -115,11 +113,11 @@ static float s_gravityRate = 19.291105f;
 static float s_terminalVelocity = 60.148003f;
 
 static void LogHitInfoFlags(UINT flags);
-static int GetSlidingDirection(DWORDLONG guid, const C3Vector *normalList, UINT numNormals, C3Vector *direction);
+static int GetSlidingDirection(WOWGUID guid, const C3Vector *normalList, UINT numNormals, C3Vector *direction);
 static C3Vector ComputeFlyRedirection(const C3Vector *normals, UINT numNormals, const C3Vector &unitMoveWanted);
 static void InsertSurface(const CWalkableSurface &toBeInserted, UINT startIndex, TSGrowableArray<CWalkableSurface> *surfacePool);
 static void SplitFacetWithFacet(CWalkableSurface *beingSplit, CWalkableSurface *splitBy, CWalkableSurface *newSurface);
-static void LogSurface(DWORDLONG guid, const CWalkableSurface &surface);
+static void LogSurface(WOWGUID guid, const CWalkableSurface &surface);
 static void EnqueueFacets(
     const C4Plane                 &slopeTestPlane,
     const C2Vector                &position,
@@ -135,6 +133,38 @@ static void DetermineBoxParallelHitType(const C4Plane *boxSides, const CClippedT
 static float FindClosestVertDist(const C4Plane &front, const C4Plane *sides, const CClippedTriangle &poly);
 static float DistFromPlaneAlongVector(const C3Vector &point, const C4Plane &plane, const C3Vector &unitVector);
 static float GetDist2d(const C3Vector &unitMove, float closestDist3D);
+
+static inline BOOL IsSlopeSteep(const C3Vector &n) {
+  return n.z <= 0.64278764f;
+}
+
+static inline BOOL IsTooSteep(UINT facetId) {
+  return IsSlopeSteep(s_facetData.facets[facetId].plane.n);
+}
+
+static inline BOOL IsWalkableHit(const CRedirect &hitInfo) {
+  return hitInfo.flags && ((hitInfo.flags & 0x40) || !IsSlopeSteep(hitInfo.surfaceNorm[0]) || ((hitInfo.flags & 0x80) && !IsSlopeSteep(hitInfo.surfaceNorm[1])));
+}
+
+static inline BOOL IntersectLinePlane(const C3Vector &start, const C3Vector &end, const C4Plane &plane, C3Vector *intersection) {
+  C3Vector direction = end - start;
+  float    length = direction.Mag();
+  if (CMath::fequal4_(length, 0.0f)) {
+    return FALSE;
+  }
+  direction /= length;
+  float cosTheta = C3Vector::Dot(plane.n, -direction);
+  if (CMath::fequal4_(cosTheta, 0.0f)) {
+    return FALSE;
+  }
+  float distance = plane.DistSigned(start) / cosTheta;
+  if (distance < -0.00000095367432f || distance > length + 0.00000095367432f) {
+    return FALSE;
+  }
+  *intersection = start + direction * distance;
+  return TRUE;
+}
+
 
 static float ClipPolygonToPlane(const C4Plane &plane, CClippedTriangle *poly) {
   FATALASSERT(poly);
@@ -176,21 +206,9 @@ static float ClipPolygonToPlane(const C4Plane &plane, CClippedTriangle *poly) {
       }
     } else {
       C3Vector intersection;
-      C3Vector direction = old[next[i]] - old[i];
-      float    length = CMath::sqrt_(direction.SquaredMag());
-      if (CMath::fequal4_(length, 0.0f)) {
+      if (!IntersectLinePlane(old[i], old[next[i]], plane, &intersection)) {
         continue;
       }
-      direction /= length;
-      float cosTheta = C3Vector::Dot(plane.n, -direction);
-      if (CMath::fequal4_(cosTheta, 0.0f)) {
-        continue;
-      }
-      float distance = (C3Vector::Dot(plane.n, old[i]) + plane.d) / cosTheta;
-      if (distance < -0.00000095367432f || length + 0.00000095367432f < distance) {
-        continue;
-      }
-      intersection = old[i] + direction * distance;
 
       if (dist1 <= 0.0f && dist2 > 0.0f) {
         if (!poly->Count() || poly->Last() != old[i]) {
@@ -346,6 +364,8 @@ void CMovement::Redirect(
 
 void CMovement::AttemptRedirect(DWORD timeStamp, const C3Vector &unitMove, const C3Vector &newDirection) {
   C2Vector newDirection2d = newDirection;
+  float cosTheta1;
+  float cosTheta2;
   newDirection2d.SafeNormalize();
 
   if (!IsRedirected()) {
@@ -361,8 +381,8 @@ void CMovement::AttemptRedirect(DWORD timeStamp, const C3Vector &unitMove, const
     FallLogWrite("0x%016" FMT_I64 "X: redirected direction unchanged\n", m_guid);
   } else {
     float newCross = newDirection2d.x * unitMove.y - newDirection2d.y * unitMove.x;
-    float cosTheta1 = C2Vector::Dot(m_reDirection, unitMove);
-    float cosTheta2 = C2Vector::Dot(newDirection2d, unitMove);
+    cosTheta1 = C2Vector::Dot(m_reDirection, unitMove);
+    cosTheta2 = C2Vector::Dot(newDirection2d, unitMove);
     if (((m_reDirection.x * unitMove.y - m_reDirection.y * unitMove.x < 0.0f) ^ (newCross >= 0.0f)) && cosTheta2 - cosTheta1 < 0.00000095367432f) {
       m_reDirection = newDirection2d;
       CMath::clamp_x(cosTheta1, -1.0f, 1.0f);
@@ -398,8 +418,7 @@ void CMovement::Obstruct(DWORD timeStamp, const C3Vector &unitMove, const C3Vect
     return;
   }
 
-  if (!IsMovingOrStrafing()) {
-    this ? SErrDisplayErrorFmt(
+  ((IsMovingOrStrafing()) ? 0 : (this ? SErrDisplayErrorFmt(
                STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
                "\"%s\", guid (0x%016I64X) loc (%g, %g, %g) facing (%g degrees)\n"
                "(0x%08X, 0x%08X, 0x%08X) (0x%08X)",
@@ -407,8 +426,7 @@ void CMovement::Obstruct(DWORD timeStamp, const C3Vector &unitMove, const C3Vect
                (int)GetPosition().x, (int)GetPosition().y, (int)GetPosition().z,
                (int)GetFacing()
            )
-         : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "IsMovingOrStrafing()", FALSE, 1);
-  }
+         : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "IsMovingOrStrafing()", FALSE, 1), 0));
 
   C3Vector planeIntersect = C3Vector::Cross(platformNorm, facetNormHit);
   planeIntersect.SafeNormalize();
@@ -477,8 +495,7 @@ float CMovement::RelDistanceFallen(DWORD currentTime, float updateFallTimeSecs) 
   float fallStartElevation;
   if (IsFalling() && currentTime != m_fallStartTime) {
     lastFallTime = (int)(currentTime - m_fallStartTime) * 0.001f;
-    if (!(lastFallTime >= 0.0f)) {
-      this ? SErrDisplayErrorFmt(
+    ((lastFallTime >= 0.0f) ? 0 : (this ? SErrDisplayErrorFmt(
                  STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
                  "\"%s\", guid (0x%016I64X) loc (%g, %g, %g) facing (%g degrees)\n"
                  "(0x%08X, 0x%08X, 0x%08X) (0x%08X)",
@@ -486,8 +503,7 @@ float CMovement::RelDistanceFallen(DWORD currentTime, float updateFallTimeSecs) 
                  (int)GetPosition().x, (int)GetPosition().y, (int)GetPosition().z,
                  (int)GetFacing()
              )
-           : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "lastFallTime >= 0.0f", FALSE, 1);
-    }
+           : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "lastFallTime >= 0.0f", FALSE, 1), 0));
     fallStartElevation = m_fallStartElevation;
   } else {
     fallStartElevation = m_position.z;
@@ -698,7 +714,7 @@ static inline BOOL AddNormal(const C3Vector &normal, UINT maxNormals, C3Vector *
   return TRUE;
 }
 
-static inline void UpdateFallHit(DWORDLONG guid, const CRedirect &hitInfo, float distanceFallen, float *shortestDist, C3Vector *surfNormals, UINT *numHits, int *foundWalkable) {
+static inline void UpdateFallHit(WOWGUID guid, const CRedirect &hitInfo, float distanceFallen, float *shortestDist, C3Vector *surfNormals, UINT *numHits, int *foundWalkable) {
   if (CMath::fequalz_(*shortestDist, distanceFallen, 0.013888889f)) {
     if (!AddNormal(hitInfo.surfaceNorm[0], 4, surfNormals, numHits)) {
       CMovement::FallLogWrite("0x%016" FMT_I64 "X: failed to add normal to slide set, too many normals\n", guid);
@@ -721,7 +737,7 @@ static inline void UpdateFallHit(DWORDLONG guid, const CRedirect &hitInfo, float
   }
 }
 
-float CMovement::FindGroundDistanceBelow(float distanceToFall, DWORDLONG *gameObjHit) {
+float CMovement::FindGroundDistanceBelow(float distanceToFall, WOWGUID *gameObjHit) {
   float     distanceFallen = distanceToFall;
   CRedirect hitInfo;
   UINT      numHits = 0;
@@ -788,8 +804,7 @@ float CMovement::FindGroundDistanceBelow(float distanceToFall, DWORDLONG *gameOb
   FallLogWrite("\n");
 
   if (!foundWalkable && !CMath::fequalz_(distanceToFall, shortestDist, 0.0013888889f)) {
-    if (!(numHits > 0)) {
-      this ? SErrDisplayErrorFmt(
+    ((numHits > 0) ? 0 : (this ? SErrDisplayErrorFmt(
                  STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
                  "\"%s\", guid (0x%016I64X) loc (%g, %g, %g) facing (%g degrees)\n"
                  "(0x%08X, 0x%08X, 0x%08X) (0x%08X)",
@@ -797,8 +812,7 @@ float CMovement::FindGroundDistanceBelow(float distanceToFall, DWORDLONG *gameOb
                  (int)GetPosition().x, (int)GetPosition().y, (int)GetPosition().z,
                  (int)GetFacing()
              )
-           : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "numHits > 0", FALSE, 1);
-    }
+           : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "numHits > 0", FALSE, 1), 0));
     if (GetSlidingDirection(GetGUID(), surfNormals, numHits, &m_reDirection)) {
       m_moveFlags |= MOVEFLAG_SLIDING;
     } else {
@@ -808,7 +822,7 @@ float CMovement::FindGroundDistanceBelow(float distanceToFall, DWORDLONG *gameOb
   return shortestDist > 0.0f ? shortestDist : 0.0f;
 }
 
-static int GetSlidingDirection(DWORDLONG guid, const C3Vector *normalList, UINT numNormals, C3Vector *direction) {
+static int GetSlidingDirection(WOWGUID guid, const C3Vector *normalList, UINT numNormals, C3Vector *direction) {
   CMovement::FallLogWrite("0x%016" FMT_I64 "X: Getting slide direction from %u normals\n", guid, numNormals);
 
   C3Vector intermed1;
@@ -860,7 +874,7 @@ static int GetSlidingDirection(DWORDLONG guid, const C3Vector *normalList, UINT 
     }
   }
 
-  if (CMath::fabs_(direction->z) <= 0.76604444f) {
+  if (!(CMath::fabs_(direction->z) > 0.76604444f)) {
     C3Vector minIncline(0.0f, 1.0f, 0.0f);
     for (UINT i = 0; i < numNormals; ++i) {
       if (normalList[i].z > minIncline.z) {
@@ -960,7 +974,7 @@ float CMovement::ExtrudeFlyBoxUp(const C3Vector &unitMove, const C3Vector &unitM
   return distance > 0.0f ? distance : 0.0f;
 }
 
-float CMovement::ExtrudeProjectileBoxUpHill(const C3Vector &unitMove, float distanceWanted, DWORDLONG *gameObjHit) {
+float CMovement::ExtrudeProjectileBoxUpHill(const C3Vector &unitMove, float distanceWanted, WOWGUID *gameObjHit) {
   CRedirect hitInfo;
   C3Vector  moveVector = unitMove * distanceWanted;
   C4Plane   boxPlanes[5][6];
@@ -1109,7 +1123,7 @@ static C3Vector ComputeFlyRedirection(const C3Vector *normals, UINT numNormals, 
     C3Vector orthogonal = C3Vector::Cross(unitMoveWanted, normals[i]);
     if (!CMath::fequal4_(orthogonal.x, 0.0f) || !CMath::fequal4_(orthogonal.y, 0.0f) || !CMath::fequal4_(orthogonal.z, 0.0f)) {
       orthogonal.Normalize();
-      C3Vector newDirection = C3Vector::Cross(normals[i], orthogonal);
+      C3Vector newDirection = C3Vector::Cross(orthogonal, normals[i]);
       if (C3Vector::Dot(newDirection, unitMoveWanted) < 0.0f) {
         newDirection = -newDirection;
       }
@@ -1206,7 +1220,7 @@ float CMovement::ExtrudeProjectileBoxDownHill(
     const C3Vector &unitMove,
     float                     distanceWanted,
     const C2Vector &unitMoveWanted,
-    DWORDLONG                *gameObjHit
+    WOWGUID                *gameObjHit
 ) {
   CRedirect hitInfoX, hitInfoY;
   C4Plane   boxPlanes[4][6];
@@ -1261,11 +1275,7 @@ float CMovement::ExtrudeProjectileBoxDownHill(
   }
 
   if (distance < distanceWanted) {
-    if ((hitInfoX.flags &&
-         ((hitInfoX.flags & 0x40) || !(hitInfoX.surfaceNorm[0].z <= 0.64278764f) || (hitInfoX.flags & 0x80) && !(hitInfoX.surfaceNorm[1].z <= 0.64278764f))) ||
-        (hitInfoY.flags &&
-         ((hitInfoY.flags & 0x40) || !(hitInfoY.surfaceNorm[0].z <= 0.64278764f) || (hitInfoY.flags & 0x80) && !(hitInfoY.surfaceNorm[1].z <= 0.64278764f))))
-    {
+    if (IsWalkableHit(hitInfoX) || IsWalkableHit(hitInfoY)) {
       StopFalling();
     } else if (hitInfoX.flags || hitInfoY.flags) {
       C3Vector platformNorm = C3Vector::Cross(C2Vector(unitMove.y, -unitMove.x), unitMove);
@@ -1350,7 +1360,7 @@ UINT CMovement::Fall(UINT fallenSoFar, UINT timeIncrement) {
       CheckFallenFar(fallEndTime + m_fallStartTime);
     }
   } else {
-    DWORDLONG gameObjHit;
+    WOWGUID gameObjHit;
     distFallen = FindGroundDistanceBelow(distToFall, &gameObjHit);
     m_position.z -= distFallen;
     if (CMath::fnotequal4_(distToFall, distFallen)) {
@@ -1392,7 +1402,7 @@ void CMovement::GetMoveFacets(float distance, UINT timeToFall, const C3Vector &u
     position *= transportToWorld;
   }
 
-  CAaBox start(position, position);
+  CAaBox start(position);
   start.b.x -= m_collisionBoxHalfDepth;
   start.b.y -= m_collisionBoxHalfDepth;
   start.t.x += m_collisionBoxHalfDepth;
@@ -1400,17 +1410,14 @@ void CMovement::GetMoveFacets(float distance, UINT timeToFall, const C3Vector &u
   start.t.z += m_collisionBoxHeight;
   CAaBox end = start;
   end.Offset(moveVector);
-  CAaBox axisAlign(C3Vector::Min(start.b, end.b), C3Vector::Max(start.t, end.t));
+  CAaBox axisAlign = CAaBox::Union(start, end);
 
   if (!IsSwimming()) {
     axisAlign.t.z += m_stepUpHeight;
     axisAlign.b.z -= RelDistanceFallen(timeToFall);
   }
 
-  UINT queryFlags = 0x2111;
-  if (!(GetGUID() & 0xF000000000000000ui64)) {
-    queryFlags = 0x111;
-  }
+  UINT queryFlags = GetGUID() & 0xF000000000000000ui64 ? 0x2111 : 0x111;
   CWorld::GetFacets(axisAlign, &s_facetData, queryFlags);
   CollisionInfoSetFaces(m_guid, s_facetData.facets);
 
@@ -1473,23 +1480,22 @@ BOOL CMovement::CollideRequestMove(DWORD lastUpdateTime, UINT timeElapsed, const
     moveDirWanted = moveVector / distance;
   }
 
+  int        moveModified = 0;
   UINT       oldMoveFlags = m_moveFlags;
   UINT       timeUsed = 0;
-  int        moveModified = 0;
   UINT       zeroMoves = 0;
   CMoveState state;
 
   while (timeUsed < timeElapsed) {
-    UINT  timeLeft = timeElapsed - timeUsed;
-    float distanceLeft = timeLeft * 0.001f * currSpeed;
+    float timeLeftSecs = (timeElapsed - timeUsed) * 0.001f;
+    distance = timeLeftSecs * currSpeed;
     UINT  fallenSoFar = 0;
     if (IsFalling()) {
       fallenSoFar = lastUpdateTime + timeUsed - m_fallStartTime;
     }
 
     C3Vector &unitMove = IsSliding() ? m_reDirection : moveDirWanted;
-    UINT      moveEndFallTime = fallenSoFar + timeElapsed;
-    GetMoveFacets(distanceLeft, moveEndFallTime, unitMove);
+    GetMoveFacets(distance, fallenSoFar + timeElapsed, unitMove);
     SaveMoveState(&state);
 
     int wasRedirected = m_moveFlags & MOVEFLAG_REDIRECTED;
@@ -1497,26 +1503,26 @@ BOOL CMovement::CollideRequestMove(DWORD lastUpdateTime, UINT timeElapsed, const
 
     UINT timeJustUsed;
     if (IsSwimming()) {
-      timeJustUsed = Swim(lastUpdateTime + timeUsed, timeLeft, moveDirWanted * distanceLeft, moveDirWanted);
+      timeJustUsed = Swim(lastUpdateTime + timeUsed, timeElapsed - timeUsed, moveDirWanted * distance, moveDirWanted);
     } else if (!IsFalling()) {
-      timeJustUsed = TraceSurface(lastUpdateTime + timeUsed, timeLeft, distanceLeft, moveDirWanted, moveDirWanted);
+      timeJustUsed = TraceSurface(lastUpdateTime + timeUsed, timeElapsed - timeUsed, distance, moveDirWanted, moveDirWanted);
     } else if (IsSliding()) {
-      timeJustUsed = Slide(fallenSoFar, timeLeft);
+      timeJustUsed = Slide(fallenSoFar, timeElapsed - timeUsed);
     } else if (IsMovingOrStrafing()) {
-      timeJustUsed = ProjectileFall(lastUpdateTime + timeUsed, timeLeft, moveDirWanted * distanceLeft, moveDirWanted);
+      timeJustUsed = ProjectileFall(lastUpdateTime + timeUsed, timeElapsed - timeUsed, moveDirWanted * distance, moveDirWanted);
     } else {
-      timeJustUsed = Fall(fallenSoFar, timeLeft);
+      timeJustUsed = Fall(fallenSoFar, timeElapsed - timeUsed);
     }
 
     FallLogWrite("0x%016" FMT_I64 "X: move consumed (%d) ms\n", GetGUID(), timeJustUsed);
-    if (timeJustUsed + 1 >= timeLeft) {
+    if (timeJustUsed + 1 >= timeElapsed - timeUsed) {
       if (wasRedirected) {
         m_moveFlags &= ~MOVEFLAG_REDIRECTED;
         moveModified = 1;
         UpdateAnchors(lastUpdateTime + timeUsed);
       }
       FallLogWrite(
-          "0x%016" FMT_I64 "X: unit moved full distance: wanted (%g) moved (%g)\n", GetGUID(), distanceLeft, (timeUsed + timeJustUsed) * 0.001f * currSpeed
+          "0x%016" FMT_I64 "X: unit moved full distance: wanted (%g) moved (%g)\n", GetGUID(), distance, currSpeed * ((timeUsed + timeJustUsed) * 0.001f)
       );
       break;
     }
@@ -1537,12 +1543,12 @@ BOOL CMovement::CollideRequestMove(DWORD lastUpdateTime, UINT timeElapsed, const
       }
       if (!IsMovingStrafingOrFalling() || IsHalted()) {
         FallLogWrite(
-            "0x%016" FMT_I64 "X: unit blocked, moved (%g) instead of (%g)\n", GetGUID(), (timeUsed + timeJustUsed) * 0.001f * currSpeed, distanceLeft
+            "0x%016" FMT_I64 "X: unit blocked, moved (%g) instead of (%g)\n", GetGUID(), currSpeed * ((timeUsed + timeJustUsed) * 0.001f), distance
         );
         break;
       }
       timeUsed += timeJustUsed;
-      FallLogWrite("0x%016" FMT_I64 "X: unit redirected, moved (%g) instead of (%g)\n", GetGUID(), timeUsed * 0.001f * currSpeed, distanceLeft);
+      FallLogWrite("0x%016" FMT_I64 "X: unit redirected, moved (%g) instead of (%g)\n", GetGUID(), currSpeed * (timeUsed * 0.001f), distance);
       if (timeUsed > timeElapsed) {
         timeUsed = timeElapsed;
       }
@@ -1553,19 +1559,19 @@ BOOL CMovement::CollideRequestMove(DWORD lastUpdateTime, UINT timeElapsed, const
     }
 
     FallLogWrite("0x%016" FMT_I64 "X: attempting to redirect\n", GetGUID());
-    timeLeft = timeElapsed - timeUsed;
+    timeLeftSecs = (timeElapsed - timeUsed) * 0.001f;
     float speedFactor = C3Vector::Dot(moveDirWanted, m_reDirection);
     CMath::clamp_x(speedFactor, 0.0f, 1.0f);
-    distanceLeft = speedFactor * (timeLeft * 0.001f) * currSpeed;
-    GetMoveFacets(distanceLeft, moveEndFallTime, m_reDirection);
+    distance = speedFactor * timeLeftSecs * currSpeed;
+    GetMoveFacets(distance, fallenSoFar + timeElapsed, m_reDirection);
 
     FallLogWrite("0x%016" FMT_I64 "X: (redir) lastUpdateTime (0x%08X), timeUsed (%d)\n", GetGUID(), lastUpdateTime, timeUsed);
     if (IsSwimming()) {
-      timeJustUsed = Swim(lastUpdateTime + timeUsed, timeLeft, m_reDirection * distanceLeft, moveDirWanted);
+      timeJustUsed = Swim(lastUpdateTime + timeUsed, timeElapsed - timeUsed, m_reDirection * distance, moveDirWanted);
     } else if (!IsFalling()) {
-      timeJustUsed = TraceSurface(lastUpdateTime + timeUsed, timeLeft, distanceLeft, m_reDirection, moveDirWanted);
+      timeJustUsed = TraceSurface(lastUpdateTime + timeUsed, timeElapsed - timeUsed, distance, m_reDirection, moveDirWanted);
     } else if (IsMovingOrStrafing()) {
-      timeJustUsed = ProjectileFall(lastUpdateTime + timeUsed, timeLeft, m_reDirection * distanceLeft, moveDirWanted);
+      timeJustUsed = ProjectileFall(lastUpdateTime + timeUsed, timeElapsed - timeUsed, m_reDirection * distance, moveDirWanted);
       if (IsFalling() && !timeJustUsed) {
         Halt(lastUpdateTime + timeUsed);
         continue;
@@ -1573,7 +1579,7 @@ BOOL CMovement::CollideRequestMove(DWORD lastUpdateTime, UINT timeElapsed, const
     }
 
     FallLogWrite("0x%016" FMT_I64 "X: redir move consumed (%d) ms\n", GetGUID(), timeJustUsed);
-    if (timeJustUsed < timeLeft) {
+    if (timeJustUsed < timeElapsed - timeUsed) {
       moveModified = 1;
     }
     if (!timeJustUsed) {
@@ -1587,7 +1593,7 @@ BOOL CMovement::CollideRequestMove(DWORD lastUpdateTime, UINT timeElapsed, const
     if (!IsMovingStrafingOrFalling() || IsHalted()) {
       FallLogWrite(
           "0x%016" FMT_I64 "X: unit blocked on redirect, moved (%g) instead of (%g)\n", GetGUID(),
-          (timeUsed + timeJustUsed) * 0.001f * speedFactor * currSpeed, distanceLeft
+          currSpeed * (speedFactor * ((timeUsed + timeJustUsed) * 0.001f)), distance
       );
       break;
     }
@@ -1612,31 +1618,32 @@ float CMovement::CalcFallSurfaceProjection(
     const C3Vector &moveNormal,
     C4Plane        *platform
 ) {
-  if (CMath::fnotequalz_(distanceAway, 0.0f, 0.0013888889f) && timeLeft) {
-    float distToFall = RelDistanceFallen(moveStartTime, timeLeft * 0.001f);
-    hitPoint.z -= distToFall;
-    C3Vector fallVector = hitPoint - position;
-    fallVector.Normalize();
-    C3Vector platformNorm = C3Vector::Cross(fallVector, moveNormal);
-    if (platformNorm.z < 0.0f) {
-      platformNorm = -platformNorm;
-    }
-    platform->Set(platformNorm, position);
-    BothLogWrite(
-        "0x%016" FMT_I64 "X: moveNormal(%g,%g,%g) fallVector(%g,%g,%g) hitPoint(%g,%g,%g)\n", GetGUID(), moveNormal.x, moveNormal.y, moveNormal.z, fallVector.x,
-        fallVector.y, fallVector.z, hitPoint.x, hitPoint.y, hitPoint.z
-    );
-    float cosTheta = platform->n.z;
-    CMath::clamp_x(cosTheta, -1.0f, 1.0f);
-    FallLogWrite(
-        "0x%016" FMT_I64 "X: unit position(%g,%g,%g), platform (%g,%g,%g,%g) (%g deg slope), fall (%g)\n", GetGUID(), position.x, position.y, position.z,
-        platform->n.x, platform->n.y, platform->n.z, platform->d, CMath::acos_(cosTheta) * 57.29578f, distToFall
-    );
-    return distToFall;
+  if (CMath::fequalz_(distanceAway, 0.0f, 0.0013888889f) || !timeLeft) {
+    platform->Set(0.0f, 0.0f, 1.0f, -position.z);
+    BothLogWrite("0x%016" FMT_I64 "X: unit position(%g,%g,%g), flat platform\n", GetGUID(), position.x, position.y, position.z);
+    return 0.0f;
   }
-  platform->Set(0.0f, 0.0f, 1.0f, -position.z);
-  BothLogWrite("0x%016" FMT_I64 "X: unit position(%g,%g,%g), flat platform\n", GetGUID(), position.x, position.y, position.z);
-  return 0.0f;
+
+  float distToFall = RelDistanceFallen(moveStartTime, timeLeft * 0.001f);
+  hitPoint.z = position.z - distToFall;
+  C3Vector fallVector = hitPoint - position;
+  fallVector.Normalize();
+  C3Vector platformNorm = C3Vector::Cross(moveNormal, fallVector);
+  if (platformNorm.z < 0.0f) {
+    platformNorm = -platformNorm;
+  }
+  platform->Set(platformNorm, position);
+  BothLogWrite(
+      "0x%016" FMT_I64 "X: moveNormal(%g,%g,%g) fallVector(%g,%g,%g) hitPoint(%g,%g,%g)\n", GetGUID(), moveNormal.x, moveNormal.y, moveNormal.z, fallVector.x,
+      fallVector.y, fallVector.z, hitPoint.x, hitPoint.y, hitPoint.z
+  );
+  float cosTheta = platform->n.z;
+  CMath::clamp_x(cosTheta, -1.0f, 1.0f);
+  FallLogWrite(
+      "0x%016" FMT_I64 "X: unit position(%g,%g,%g), platform (%g,%g,%g,%g) (%g deg slope), fall (%g)\n", GetGUID(), position.x, position.y, position.z,
+      platform->n.x, platform->n.y, platform->n.z, platform->d, CMath::acos_(cosTheta) * 57.29578f, distToFall
+  );
+  return distToFall;
 }
 
 float CMovement::AttemptMove(
@@ -1696,8 +1703,7 @@ BOOL CMovement::IsTooLow(
     float                     distanceMoved,
     float                     currSpeedInv
 ) {
-  if (!(distanceMoved < surface->farDist)) {
-    this ? SErrDisplayErrorFmt(
+  ((distanceMoved < surface->farDist) ? 0 : (this ? SErrDisplayErrorFmt(
                STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
                "\"%s\", guid (0x%016I64X) loc (%g, %g, %g) facing (%g degrees)\n"
                "(0x%08X, 0x%08X, 0x%08X) (0x%08X)",
@@ -1705,8 +1711,7 @@ BOOL CMovement::IsTooLow(
                (int)GetPosition().x, (int)GetPosition().y, (int)GetPosition().z,
                (int)GetFacing()
            )
-         : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "distanceMoved < surface->farDist", FALSE, 1);
-  }
+         : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "distanceMoved < surface->farDist", FALSE, 1), 0));
 
   float minElevation = position.z - (surface->farDist - distanceMoved) * 1.1917536f;
   FallLogWrite(
@@ -1721,46 +1726,37 @@ BOOL CMovement::IsTooLow(
   }
 
   if (surface->closeDist - 0.00000095367432f <= distanceMoved) {
-    minElevation = position.z;
-  } else {
-    int timeToFall = CMath::fint_n((surface->closeDist - distanceMoved) * currSpeedInv * 1000.0f);
-    if (IsFalling()) {
-      timeToFall = timeToFall - m_fallStartTime + moveStartTime;
-    }
-    if (!(timeToFall >= 0)) {
-      this ? SErrDisplayErrorFmt(
-                 STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
-                 "\"%s\", guid (0x%016I64X) loc (%g, %g, %g) facing (%g degrees)\n"
-                 "(0x%08X, 0x%08X, 0x%08X) (0x%08X)",
-                 "timeToFall >= 0", GetGUID(), GetPosition().x, GetPosition().y, GetPosition().z, GetFacing(),
-                 (int)GetPosition().x, (int)GetPosition().y, (int)GetPosition().z,
-                 (int)GetFacing()
-             )
-           : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "timeToFall >= 0", FALSE, 1);
-    }
-    minElevation = position.z - RelDistanceFallen(timeToFall);
-    FallLogWrite(
-        "0x%016" FMT_I64 "X: Checking if face is below: FPOC(%g), minElevation(%g), unit(%g)\n", GetGUID(), surface->firstPtOfContact.z, minElevation, position.z
-    );
+    return position.z - 0.0013888889f > surface->firstPtOfContact.z;
   }
+
+  UINT timeToImpact = CMath::fint_n((surface->closeDist - distanceMoved) * currSpeedInv * 1000.0f);
+  int  timeToFall = IsFalling() ? timeToImpact - m_fallStartTime + moveStartTime : timeToImpact;
+  ((timeToFall >= 0) ? 0 : (this ? SErrDisplayErrorFmt(
+               STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
+               "\"%s\", guid (0x%016I64X) loc (%g, %g, %g) facing (%g degrees)\n"
+               "(0x%08X, 0x%08X, 0x%08X) (0x%08X)",
+               "timeToFall >= 0", GetGUID(), GetPosition().x, GetPosition().y, GetPosition().z, GetFacing(),
+               (int)GetPosition().x, (int)GetPosition().y, (int)GetPosition().z,
+               (int)GetFacing()
+           )
+         : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "timeToFall >= 0", FALSE, 1), 0));
+  float distToFall = RelDistanceFallen(timeToFall);
+  minElevation = position.z - distToFall;
+  FallLogWrite(
+      "0x%016" FMT_I64 "X: Checking if face is below: FPOC(%g), minElevation(%g), unit(%g)\n", GetGUID(), surface->firstPtOfContact.z, minElevation, position.z
+  );
   return minElevation - 0.0013888889f > surface->firstPtOfContact.z;
 }
 
 void CMovement::ClipFacetsWithOneAnother(const C4Plane &startPlane, TSGrowableArray<CWalkableSurface> *surfacePool) {
-  CWalkableSurface   newSurface2;
-  CWalkableSurface   newSurface1;
-  C3Vector projected;
-  C3Vector intersection;
-  float              firstElev;
-  C4Plane *surfPlane;
-  UINT               numSurfaces = surfacePool->Count();
+  UINT numSurfaces = surfacePool->Count();
   if (numSurfaces < 2) {
     return;
   }
+  CWalkableSurface newSurface1, newSurface2;
   for (UINT surfaceId = 0; surfaceId < numSurfaces - 1; ++surfaceId) {
     for (UINT nextSurfaceId = surfaceId + 1; nextSurfaceId < numSurfaces; ++nextSurfaceId) {
-      if (!(numSurfaces < 10000)) {
-        this ? SErrDisplayErrorFmt(
+      ((numSurfaces < 10000) ? 0 : (this ? SErrDisplayErrorFmt(
                    STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
                    "\"%s\", guid (0x%016I64X) loc (%g, %g, %g) facing (%g degrees)\n"
                    "(0x%08X, 0x%08X, 0x%08X) (0x%08X)",
@@ -1768,8 +1764,7 @@ void CMovement::ClipFacetsWithOneAnother(const C4Plane &startPlane, TSGrowableAr
                    (int)GetPosition().x, (int)GetPosition().y, (int)GetPosition().z,
                    (int)GetFacing()
                )
-             : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "numSurfaces < 10000", FALSE, 1);
-      }
+             : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "numSurfaces < 10000", FALSE, 1), 0));
       CWalkableSurface &surface = (*surfacePool)[surfaceId];
       CWalkableSurface &nextSurface = (*surfacePool)[nextSurfaceId];
       if (surface.farDist - 0.0013888889f < nextSurface.closeDist) {
@@ -1779,16 +1774,18 @@ void CMovement::ClipFacetsWithOneAnother(const C4Plane &startPlane, TSGrowableAr
         continue;
       }
 
-      surfPlane = &s_facetData.facets[surface.facetId].plane;
-      firstElev = surfPlane->DistSigned(nextSurface.firstPtOfContact);
-      if (nextSurface.farDist <= surface.farDist) {
-        projected = nextSurface.lastPtOfContact;
-      } else {
-        projected = surface.lastPtOfContact;
+      C4Plane *surfPlane = &s_facetData.facets[surface.facetId].plane;
+      float    firstElev = surfPlane->DistSigned(nextSurface.firstPtOfContact);
+      float    lastElev;
+      if (nextSurface.farDist > surface.farDist) {
+        C3Vector projected = surface.lastPtOfContact;
         projected.z = s_facetData.facets[nextSurface.facetId].plane.SolveForZ(projected.x, projected.y);
+        lastElev = surfPlane->DistSigned(projected);
+      } else {
+        lastElev = surfPlane->DistSigned(nextSurface.lastPtOfContact);
       }
 
-      if (firstElev < 0.0013888889f && surfPlane->DistSigned(projected) < 0.0013888889f) {
+      if (firstElev < 0.0013888889f && lastElev < 0.0013888889f) {
         if (nextSurface.farDist - 0.0013888889f < surface.farDist) {
           continue;
         }
@@ -1797,7 +1794,7 @@ void CMovement::ClipFacetsWithOneAnother(const C4Plane &startPlane, TSGrowableAr
         ++numSurfaces;
         continue;
       }
-      if (firstElev > -0.0013888889f && surfPlane->DistSigned(projected) > -0.0013888889f) {
+      if (firstElev > -0.0013888889f && lastElev > -0.0013888889f) {
         if (surface.farDist - 0.0013888889f < nextSurface.farDist) {
           continue;
         }
@@ -1810,40 +1807,29 @@ void CMovement::ClipFacetsWithOneAnother(const C4Plane &startPlane, TSGrowableAr
         continue;
       }
 
-      C3Vector direction = nextSurface.lastPtOfContact - nextSurface.firstPtOfContact;
-      intersection.Set(0.0f, 0.0f, 0.0f);
-      float length = direction.Mag();
-      if (CMath::fabs_(length) >= 0.00000095367432f) {
-        direction *= 1.0f / length;
-        C3Vector reverse = -direction;
-        float              denominator = C3Vector::Dot(reverse, surfPlane->n);
-        if (CMath::fabs_(denominator) >= 0.00000095367432f) {
-          float distance = surfPlane->DistSigned(nextSurface.firstPtOfContact) / denominator;
-          if (distance >= -0.00000095367432f && distance <= length + 0.00000095367432f) {
-            intersection = nextSurface.firstPtOfContact + direction * distance;
-          }
-        }
-      }
-      firstElev = startPlane.DistSigned(intersection);
+      C3Vector intersection;
+      IntersectLinePlane(nextSurface.firstPtOfContact, nextSurface.lastPtOfContact, *surfPlane, &intersection);
+      float dist = startPlane.DistSigned(intersection);
 
-      newSurface1.closeDist = firstElev;
-      newSurface1.farDist = nextSurface.farDist;
-      newSurface1.firstPtOfContact = intersection;
-      newSurface1.lastPtOfContact = nextSurface.lastPtOfContact;
       newSurface1.facetId = nextSurface.facetId;
+      newSurface1.closeDist = dist;
+      newSurface1.firstPtOfContact = intersection;
+      newSurface1.farDist = nextSurface.farDist;
+      newSurface1.lastPtOfContact = nextSurface.lastPtOfContact;
       newSurface1.highestElevation = nextSurface.highestElevation;
 
-      newSurface2.closeDist = firstElev;
-      newSurface2.farDist = surface.farDist;
-      newSurface2.firstPtOfContact = intersection;
-      newSurface2.lastPtOfContact = surface.lastPtOfContact;
       newSurface2.facetId = surface.facetId;
+      newSurface2.closeDist = dist;
+      newSurface2.firstPtOfContact = intersection;
+      newSurface2.farDist = surface.farDist;
+      newSurface2.lastPtOfContact = surface.lastPtOfContact;
       newSurface2.highestElevation = surface.highestElevation;
 
-      surface.farDist = firstElev;
+      surface.farDist = dist;
+      nextSurface.farDist = dist;
       surface.lastPtOfContact = intersection;
-      nextSurface.farDist = firstElev;
       nextSurface.lastPtOfContact = intersection;
+
       InsertSurface(newSurface1, nextSurfaceId, surfacePool);
       InsertSurface(newSurface2, nextSurfaceId, surfacePool);
       numSurfaces += 2;
@@ -1887,8 +1873,7 @@ int CMovement::NextSurfaceIsWalkable(
     float                              currSpeedInv,
     TSGrowableArray<CWalkableSurface> *surfacePool
 ) {
-  if (!(surface)) {
-    this ? SErrDisplayErrorFmt(
+  ((surface) ? 0 : (this ? SErrDisplayErrorFmt(
                STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
                "\"%s\", guid (0x%016I64X) loc (%g, %g, %g) facing (%g degrees)\n"
                "(0x%08X, 0x%08X, 0x%08X) (0x%08X)",
@@ -1896,49 +1881,45 @@ int CMovement::NextSurfaceIsWalkable(
                (int)GetPosition().x, (int)GetPosition().y, (int)GetPosition().z,
                (int)GetFacing()
            )
-         : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "surface", FALSE, 1);
-  }
+         : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "surface", FALSE, 1), 0));
   FallLogWrite("0x%016" FMT_I64 "X: ------>Checking next walkable surface\n", GetGUID());
   C3Vector position = surface->lastPtOfContact;
-  C3Vector above = position;
+  C3Vector above = surface->lastPtOfContact;
   above.z += m_collisionBoxHeight;
-  C4Plane &plane = s_facetData.facets[surface->facetId].plane;
-  C4Plane  currentCeiling(-plane.n.x, -plane.n.y, -plane.n.z, C3Vector::Dot(plane.n, above));
-  UINT               numSurfaces = surfacePool->Count();
+  C4Plane currentCeiling(-s_facetData.facets[surface->facetId].plane.n, above);
+  UINT    numSurfaces = surfacePool->Count();
+  int     walkable = -1;
   for (UINT surfaceId = 0; surfaceId < numSurfaces; ++surfaceId) {
     CWalkableSurface *next = GetNextSurface(position, surfaceId, eventTime, distanceMoved, currSpeedInv, currentCeiling, surfacePool);
     if (!next) {
       continue;
     }
-    float              stepHeight = next->firstPtOfContact.z - m_position.z;
-    C4Plane &nextPlane = s_facetData.facets[next->facetId].plane;
-    float              cosTheta = nextPlane.n.z;
-    if (cosTheta < -1.0f) {
-      cosTheta = -1.0f;
-    } else if (cosTheta > 1.0f) {
-      cosTheta = 1.0f;
-    }
+    float stepHeight = next->firstPtOfContact.z - m_position.z;
+    float cosTheta = s_facetData.facets[next->facetId].plane.n.z;
+    CMath::clamp_x(cosTheta, -1.0f, 1.0f);
     FallLogWrite("0x%016" FMT_I64 "X: Next surface: step hgt(%g), incline(%g degrees)", GetGUID(), stepHeight, CMath::acos_(cosTheta) * 57.29578f);
-    int walkable = -1;
     if (stepHeight > m_stepUpHeight) {
       FallLogWrite(" -- surface was too high\n");
-      walkable = 0;
-    } else if (nextPlane.n.z > 0.64278764f) {
-      FallLogWrite(" -- surface is walkable\n");
-      walkable = 1;
+      walkable = FALSE;
+      break;
     }
-    if (walkable >= 0) {
-      FallLogWrite("0x%016" FMT_I64 "X: ------>Done checking next walkable surface\n", GetGUID());
-      return walkable;
+    if (!IsTooSteep(next->facetId)) {
+      FallLogWrite(" -- surface is walkable\n");
+      walkable = TRUE;
+      break;
     }
     FallLogWrite("\n");
     position = next->lastPtOfContact;
-    above = position;
+    above = next->lastPtOfContact;
     above.z += m_collisionBoxHeight;
-    currentCeiling.Set(-nextPlane.n.x, -nextPlane.n.y, -nextPlane.n.z, C3Vector::Dot(nextPlane.n, above));
+    currentCeiling.Set(-s_facetData.facets[next->facetId].plane.n, above);
   }
-  FallLogWrite("0x%016" FMT_I64 "X: Ran out of facets, failing\n", GetGUID());
-  return 0;
+  if (walkable < 0) {
+    FallLogWrite("0x%016" FMT_I64 "X: Ran out of facets, failing\n", GetGUID());
+    return 0;
+  }
+  FallLogWrite("0x%016" FMT_I64 "X: ------>Done checking next walkable surface\n", GetGUID());
+  return walkable;
 }
 
 CWalkableSurface *CMovement::GetNextSurface(
@@ -1976,7 +1957,7 @@ CWalkableSurface *CMovement::GetNextSurface(
   return surface;
 }
 
-static void LogSurface(DWORDLONG guid, const CWalkableSurface &surface) {
+static void LogSurface(WOWGUID guid, const CWalkableSurface &surface) {
   float cosTheta = s_facetData.facets[surface.facetId].plane.n.z;
   if (cosTheta < -1.0f) {
     cosTheta = -1.0f;
@@ -2059,37 +2040,36 @@ void CMovement::CheckSurfaceObstacles(
     return;
   }
 
-  if (s_facetData.facets[surface->facetId].plane.n.z > 0.64278764f) {
-    return;
-  }
-  if (surface->lastPtOfContact.z - surface->firstPtOfContact.z < -0.0013888889f) {
-    float cosTheta = s_facetData.facets[surface->facetId].plane.n.z;
-    CMath::clamp_x(cosTheta, -1.0f, 1.0f);
-    FallLogWrite("0x%016" FMT_I64 "X: Facet too steep (%g degree slope), but moving down-hill\n", GetGUID(), CMath::acos_(cosTheta) * 57.29578f);
-    m_moveFlags |= MOVEFLAG_PENDING_FALL;
-    return;
-  }
+  if (IsTooSteep(surface->facetId)) {
+    if (surface->lastPtOfContact.z - surface->firstPtOfContact.z < -0.0013888889f) {
+      float cosTheta = s_facetData.facets[surface->facetId].plane.n.z;
+      CMath::clamp_x(cosTheta, -1.0f, 1.0f);
+      FallLogWrite("0x%016" FMT_I64 "X: Facet too steep (%g degree slope), but moving down-hill\n", GetGUID(), CMath::acos_(cosTheta) * 57.29578f);
+      m_moveFlags |= MOVEFLAG_PENDING_FALL;
+      return;
+    }
 
-  if (surface->highestElevation - m_position.z <= m_stepUpHeight &&
-      NextSurfaceIsWalkable(surface, eventTime, distanceMoved, currSpeedInv, surfacePool))
-  {
+    if (surface->highestElevation - m_position.z > m_stepUpHeight ||
+        !NextSurfaceIsWalkable(surface, eventTime, distanceMoved, currSpeedInv, surfacePool))
+    {
+      float cosTheta = s_facetData.facets[surface->facetId].plane.n.z;
+      CMath::clamp_x(cosTheta, -1.0f, 1.0f);
+      FallLogWrite(
+          "0x%016" FMT_I64 "X: Facet too steep (%g degree slope), highest elev (%g), unit Z(%g) obstructing\n", GetGUID(), CMath::acos_(cosTheta) * 57.29578f,
+          surface->highestElevation, m_position.z
+      );
+      CollisionInfoColorFace(surface->facetId, FACET_BLOCKING);
+      *distanceLeft = surface->closeDist - distanceMoved > 0.0f ? surface->closeDist - distanceMoved : 0.0f;
+      hitInfo->hitPoint = surface->firstPtOfContact;
+      hitInfo->surfaceNorm[0] = s_facetData.facets[surface->facetId].plane.n;
+      hitInfo->flags = 4;
+      return;
+    }
+
     float cosTheta = s_facetData.facets[surface->facetId].plane.n.z;
     CMath::clamp_x(cosTheta, -1.0f, 1.0f);
     FallLogWrite("0x%016" FMT_I64 "X: Facet too steep (%g degree slope), but low enough to step over\n", GetGUID(), CMath::acos_(cosTheta) * 57.29578f);
-    return;
   }
-
-  float cosTheta = s_facetData.facets[surface->facetId].plane.n.z;
-  CMath::clamp_x(cosTheta, -1.0f, 1.0f);
-  FallLogWrite(
-      "0x%016" FMT_I64 "X: Facet too steep (%g degree slope), highest elev (%g), unit Z(%g) obstructing\n", GetGUID(), CMath::acos_(cosTheta) * 57.29578f,
-      surface->highestElevation, m_position.z
-  );
-  CollisionInfoColorFace(surface->facetId, FACET_BLOCKING);
-  *distanceLeft = surface->closeDist - distanceMoved > 0.0f ? surface->closeDist - distanceMoved : 0.0f;
-  hitInfo->hitPoint = surface->firstPtOfContact;
-  hitInfo->surfaceNorm[0] = s_facetData.facets[surface->facetId].plane.n;
-  hitInfo->flags = 4;
 }
 
 UINT CMovement::Swim(DWORD eventTime, UINT timeToMove, const C3Vector &moveWanted, const C3Vector &unitMoveWanted) {
@@ -2159,8 +2139,9 @@ UINT CMovement::ProjectileFall(DWORD eventTime, UINT timeToMove, const C3Vector 
   unitMove /= distance;
   FallLogWrite("0x%016" FMT_I64 "X: ====| Wanted to projectile fall (%g) (%g,%g,%g)\n", GetGUID(), distance, move.x, move.y, move.z);
 
-  DWORDLONG gameObjHit = 0;
-  float     distanceMoved;
+  WOWGUID gameObjHit = 0;
+  float   distanceMoved;
+  UINT    timeUsed;
   if (!s_facetData.facets.Count()) {
     distanceMoved = FLT_MAX;
   } else if (distToFall < 0.0f) {
@@ -2180,17 +2161,18 @@ UINT CMovement::ProjectileFall(DWORD eventTime, UINT timeToMove, const C3Vector 
       }
       HandlePendingActions(eventTime + timeToMove);
     }
+    timeUsed = timeToMove;
   } else {
     move = unitMove * distanceMoved;
     m_position += move;
-    timeToMove = CMath::fint_n(CMath::fabs_(distanceMoved) / distance * (timeToMove * 0.001f) * 1000.0f);
+    timeUsed = CMath::fint_n(CMath::fabs_(distanceMoved) / distance * (timeToMove * 0.001f) * 1000.0f);
     if (!IsFalling()) {
       if (gameObjHit) {
         SetTransport(gameObjHit);
       }
-      HandlePendingActions(eventTime + timeToMove);
+      HandlePendingActions(eventTime + timeUsed);
     } else if (distToFall < 0.0f) {
-      ProcessFallReset(eventTime + timeToMove);
+      ProcessFallReset(eventTime + timeUsed);
     }
   }
 
@@ -2199,7 +2181,15 @@ UINT CMovement::ProjectileFall(DWORD eventTime, UINT timeToMove, const C3Vector 
       m_position.z
   );
   m_groundNormal.Set(0.0f, 0.0f, 1.0f);
-  return timeToMove;
+  return timeUsed;
+}
+
+static inline float ClampElevationChange(float elevationChange, float distance) {
+  if (!(elevationChange >= 0.0f)) {
+    float maxDrop = -(distance * 1.1917536f + 0.0013888889f);
+    return maxDrop > elevationChange ? maxDrop : elevationChange;
+  }
+  return elevationChange;
 }
 
 UINT CMovement::TraceSurface(
@@ -2227,128 +2217,118 @@ UINT CMovement::TraceSurface(
       eventTime, timeToMove, distance
   );
 
-  C4Plane slopeTestPlane(C3Vector(unitMove.y, -unitMove.x, 0.0f), m_position);
+  C3Vector normal(unitMove.y, -unitMove.x, 0.0f);
+  C4Plane  slopeTestPlane(normal, m_position);
   surfacePool.SetCount(0);
   EnqueueFacets(slopeTestPlane, m_position, unitMove, s_facetData.facets, &surfacePool);
-  {
-    C4Plane startPlane(unitMove, m_position);
-    ClipFacetsWithOneAnother(startPlane, &surfacePool);
-  }
+  C4Plane startPlane(unitMove, m_position);
+  ClipFacetsWithOneAnother(startPlane, &surfacePool);
 
   C4Plane  currentPlatform;
   C3Vector above = m_position;
   above.z += m_collisionBoxHeight;
   CalcFallSurfaceProjection(
-      m_position, eventTime, timeToMove, C3Vector(m_position.x + moveVector.x, m_position.y + moveVector.y, m_position.z), distance, slopeTestPlane.n,
+      m_position, eventTime, timeToMove, m_position + C3Vector(moveVector), distance, normal,
       &currentPlatform
   );
-  C3Vector normal = -currentPlatform.n;
-  C4Plane  currentCeiling(normal, above);
+  C4Plane currentCeiling(-currentPlatform.n, above);
 
   C3Vector fullMoveVector;
   float    distanceMoved = 0.0f;
   float    absDistMoved = 0.0f;
   UINT     timeUsed = 0;
   UINT     numSurfaces = surfacePool.Count();
-  for (UINT surfaceId = 0; surfaceId < numSurfaces; ++surfaceId) {
-    if ((int)(timeToMove - timeUsed) <= 0) {
-      return min(timeUsed, timeToMove);
-    }
-
-    DWORD             currEventTime = eventTime + timeUsed;
-    CWalkableSurface *surface = GetNextSurface(m_position, surfaceId, currEventTime, distanceMoved, currentSpeedInv, currentCeiling, &surfacePool);
-    if (!surface) {
-      continue;
-    }
-    if (!(surface->closeDist - distanceMoved < m_collisionBoxHalfDepth)) {
-      ProcessFalling(currEventTime);
-      return min(timeUsed, timeToMove);
-    }
-
-    fullMoveVector = unitMove;
-    CRedirect hitInfo;
-    float     adjustedDist = distance;
-    CheckSurfaceObstacles(surface, currEventTime, &adjustedDist, distanceMoved, currentSpeedInv, &surfacePool, &hitInfo);
-    CollisionInfoColorFace(surface->facetId, FACET_TESTED_TOUCHED);
-    if (IsFalling()) {
-      this ? SErrDisplayErrorFmt(
-                 STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
-                 "\"%s\", guid (0x%016I64X) loc (%g, %g, %g) facing (%g degrees)\n"
-                 "(0x%08X, 0x%08X, 0x%08X) (0x%08X)",
-                 "!IsFalling()", GetGUID(), GetPosition().x, GetPosition().y, GetPosition().z, GetFacing(),
-                 (int)GetPosition().x, (int)GetPosition().y, (int)GetPosition().z,
-                 (int)GetFacing()
-             )
-           : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "!IsFalling()", FALSE, 1);
-    }
-    if (SetTransport(s_facetData.gameObjects[surface->facetId]) || HandlePendingActions(currEventTime)) {
-      return min(timeUsed, timeToMove);
-    }
-
-    float segmentDist = surface->farDist - distanceMoved;
-    if (CMath::fequalz_(surface->closeDist - distanceMoved, adjustedDist, 0.0013888889f) && hitInfo.flags) {
-      fullMoveVector *= adjustedDist;
-      fullMoveVector.z = currentPlatform.SolveForZ(m_position.x + fullMoveVector.x, m_position.y + fullMoveVector.y) - m_position.z;
-      if (fullMoveVector.z < 0.0f && fullMoveVector.z < -(adjustedDist * 1.1917536f + 0.0013888889f)) {
-        fullMoveVector.z = -(adjustedDist * 1.1917536f + 0.0013888889f);
+  {
+    for (UINT surfaceId = 0; surfaceId < numSurfaces; ++surfaceId) {
+      if ((int)(timeToMove - timeUsed) <= 0) {
+        return min(timeUsed, timeToMove);
       }
-      FallLogWrite(
-          "0x%016" FMT_I64 "X: Completing move at start of facet, attempting to move (%g,%g,%g)\n", GetGUID(), fullMoveVector.x, fullMoveVector.y,
-          fullMoveVector.z
-      );
-      segmentDist = adjustedDist;
-    } else if (segmentDist > adjustedDist) {
-      fullMoveVector *= adjustedDist;
-      fullMoveVector.z =
-          s_facetData.facets[surface->facetId].plane.SolveForZ(m_position.x + fullMoveVector.x, m_position.y + fullMoveVector.y) - m_position.z;
-      if (fullMoveVector.z < 0.0f && fullMoveVector.z < -(adjustedDist * 1.1917536f + 0.0013888889f)) {
-        fullMoveVector.z = -(adjustedDist * 1.1917536f + 0.0013888889f);
+
+      DWORD             currEventTime = eventTime + timeUsed;
+      CWalkableSurface *surface = GetNextSurface(m_position, surfaceId, currEventTime, distanceMoved, currentSpeedInv, currentCeiling, &surfacePool);
+      if (!surface) {
+        continue;
       }
-      FallLogWrite(
-          "0x%016" FMT_I64 "X: Completing move on facet, attempting to move (%g,%g,%g)\n", GetGUID(), fullMoveVector.x, fullMoveVector.y, fullMoveVector.z
-      );
-      segmentDist = adjustedDist;
-    } else {
-      fullMoveVector *= segmentDist;
-      fullMoveVector.z = surface->lastPtOfContact.z - m_position.z;
-      if (fullMoveVector.z < 0.0f && fullMoveVector.z < -(segmentDist * 1.1917536f + 0.0013888889f)) {
-        fullMoveVector.z = -(segmentDist * 1.1917536f + 0.0013888889f);
+      if (surface->closeDist - distanceMoved >= m_collisionBoxHalfDepth) {
+        ProcessFalling(currEventTime);
+        return min(timeUsed, timeToMove);
       }
+
+      fullMoveVector = unitMove;
+      CRedirect hitInfo;
+      float     adjustedDist = distance;
+      CheckSurfaceObstacles(surface, currEventTime, &adjustedDist, distanceMoved, currentSpeedInv, &surfacePool, &hitInfo);
+      CollisionInfoColorFace(surface->facetId, FACET_TESTED_TOUCHED);
+      ((!IsFalling()) ? 0 : (this ? SErrDisplayErrorFmt(
+                   STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
+                   "\"%s\", guid (0x%016I64X) loc (%g, %g, %g) facing (%g degrees)\n"
+                   "(0x%08X, 0x%08X, 0x%08X) (0x%08X)",
+                   "!IsFalling()", GetGUID(), GetPosition().x, GetPosition().y, GetPosition().z, GetFacing(),
+                   (int)GetPosition().x, (int)GetPosition().y, (int)GetPosition().z,
+                   (int)GetFacing()
+               )
+             : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "!IsFalling()", FALSE, 1), 0));
+      if (SetTransport(s_facetData.gameObjects[surface->facetId]) || HandlePendingActions(currEventTime)) {
+        return min(timeUsed, timeToMove);
+      }
+
+      float segmentDist = surface->farDist - distanceMoved;
+      if (CMath::fequalz_(surface->closeDist - distanceMoved, adjustedDist, 0.0013888889f) && hitInfo.flags) {
+        fullMoveVector *= adjustedDist;
+        float elevation = currentPlatform.SolveForZ(m_position.x + fullMoveVector.x, m_position.y + fullMoveVector.y);
+        fullMoveVector.z = ClampElevationChange(elevation - m_position.z, adjustedDist);
+        FallLogWrite(
+            "0x%016" FMT_I64 "X: Completing move at start of facet, attempting to move (%g,%g,%g)\n", GetGUID(), fullMoveVector.x, fullMoveVector.y,
+            fullMoveVector.z
+        );
+        segmentDist = adjustedDist;
+      } else if (segmentDist > adjustedDist) {
+        fullMoveVector *= adjustedDist;
+        float elevation =
+            s_facetData.facets[surface->facetId].plane.SolveForZ(m_position.x + fullMoveVector.x, m_position.y + fullMoveVector.y);
+        fullMoveVector.z = ClampElevationChange(elevation - m_position.z, adjustedDist);
+        FallLogWrite(
+            "0x%016" FMT_I64 "X: Completing move on facet, attempting to move (%g,%g,%g)\n", GetGUID(), fullMoveVector.x, fullMoveVector.y, fullMoveVector.z
+        );
+        segmentDist = adjustedDist;
+      } else {
+        fullMoveVector *= segmentDist;
+        fullMoveVector.z = ClampElevationChange(surface->lastPtOfContact.z - m_position.z, segmentDist);
+        FallLogWrite(
+            "0x%016" FMT_I64 "X: moving to end of facet, attempting to move (%g,%g,%g)\n", GetGUID(), fullMoveVector.x, fullMoveVector.y, fullMoveVector.z
+        );
+      }
+
+      float distMoved = AttemptMove(currEventTime, fullMoveVector, segmentDist, unitMove, unitMoveWanted, s_facetData.facets[surface->facetId].plane);
+      distanceMoved += distMoved;
+      absDistMoved += CMath::fabs_(distMoved);
+      distance -= CMath::fabs_(segmentDist);
+      int   wasRedirected = IsRedirected();
+      if (!wasRedirected && IsMovingOrStrafing() && hitInfo.flags) {
+        Redirect(currEventTime, C3Vector(unitMoveWanted), currentPlatform.n, hitInfo);
+      }
+
+      timeUsed = CMath::fint_n(absDistMoved * currentSpeedInv * 1000.0f);
+      if ((!wasRedirected && IsRedirected()) || CMath::fnotequal4_(distMoved, segmentDist) || distance < 0.00000095367432f ||
+          IsHalted())
+      {
+        return min(timeUsed, timeToMove);
+      }
+
+      currentPlatform = s_facetData.facets[surface->facetId].plane;
+      float cosTheta = currentPlatform.n.z;
+      CMath::clamp_x(cosTheta, -1.0f, 1.0f);
       FallLogWrite(
-          "0x%016" FMT_I64 "X: moving to end of facet, attempting to move (%g,%g,%g)\n", GetGUID(), fullMoveVector.x, fullMoveVector.y, fullMoveVector.z
+          "0x%016" FMT_I64 "X: setting platform (%g,%g,%g,%g) (%g deg slope)\n", GetGUID(), currentPlatform.n.x, currentPlatform.n.y, currentPlatform.n.z,
+          currentPlatform.d, CMath::acos_(cosTheta) * 57.29578f
       );
+      above = m_position;
+      above.z += m_collisionBoxHeight;
+      currentCeiling.Set(-currentPlatform.n, above);
     }
-
-    float distMoved = AttemptMove(currEventTime, fullMoveVector, segmentDist, unitMove, unitMoveWanted, s_facetData.facets[surface->facetId].plane);
-    int   wasRedirected = m_moveFlags & MOVEFLAG_REDIRECTED;
-    distanceMoved += distMoved;
-    absDistMoved += CMath::fabs_(distMoved);
-    distance -= CMath::fabs_(segmentDist);
-    if (!wasRedirected && IsMovingOrStrafing() && hitInfo.flags) {
-      Redirect(currEventTime, C3Vector(unitMoveWanted.x, unitMoveWanted.y, 0.0f), currentPlatform.n, hitInfo);
-    }
-
-    timeUsed = CMath::fint_n(absDistMoved * currentSpeedInv * 1000.0f);
-    if ((!wasRedirected && IsRedirected()) || CMath::fnotequal4_(distMoved, segmentDist) || distance < 0.00000095367432f ||
-        IsHalted())
-    {
-      return min(timeUsed, timeToMove);
-    }
-
-    currentPlatform = s_facetData.facets[surface->facetId].plane;
-    float cosTheta = currentPlatform.n.z;
-    CMath::clamp_x(cosTheta, -1.0f, 1.0f);
-    FallLogWrite(
-        "0x%016" FMT_I64 "X: setting platform (%g,%g,%g,%g) (%g deg slope)\n", GetGUID(), currentPlatform.n.x, currentPlatform.n.y, currentPlatform.n.z,
-        currentPlatform.d, CMath::acos_(cosTheta) * 57.29578f
-    );
-    above = m_position;
-    above.z += m_collisionBoxHeight;
-    normal = -currentPlatform.n;
-    currentCeiling.Set(normal, above);
   }
 
-  if (distance > 0.00000095367432f || timeUsed != timeToMove) {
+  if (distance > 0.00000095367432f || timeToMove - timeUsed > 0) {
     FallLogWrite("0x%016" FMT_I64 "X: no more facets, falling\n", GetGUID());
     ProcessFalling(eventTime + timeUsed);
   }
@@ -2363,15 +2343,14 @@ static void EnqueueFacets(
     TSGrowableArray<CWalkableSurface>       *surfacePool
 ) {
   C4Plane startPlane(unitMove, position);
+  C3Vector intersection;
   UINT    count = facets.Count();
   surfacePool->ReserveSpace(count);
   CClippedTriangle poly;
-  UINT             next;
   for (UINT i = 0; i < count; ++i) {
     CollisionInfoColorFace(i, FACET_UNTESTED);
-    if (facets[i].plane.n.z < 0.00000095367432f) {
+    if (facets[i].plane.n.z < 0.00000095367432f)
       continue;
-    }
 
     int      hitTri = 0;
     float    closestDist = FLT_MAX;
@@ -2381,8 +2360,7 @@ static void EnqueueFacets(
     poly.Init(facets[i].vertices);
     ClipPolygonToPlane(-startPlane, &poly);
     UINT numClippedVerts = poly.Count();
-    if (!(numClippedVerts == 0 || numClippedVerts > 2)) {
-      SErrDisplayErrorFmt(
+    ((numClippedVerts == 0 || numClippedVerts > 2) ? 0 : (SErrDisplayErrorFmt(
           STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
           isprint((numClippedVerts >> 24) & 0xFF) && isprint((numClippedVerts >> 16) & 0xFF) && isprint((numClippedVerts >> 8) & 0xFF) &&
                   isprint(numClippedVerts & 0xFF)
@@ -2390,26 +2368,13 @@ static void EnqueueFacets(
               : "\"%s\", %s = %ld (0x%08X)",
           "numClippedVerts == 0 || numClippedVerts > 2", "numClippedVerts", numClippedVerts, numClippedVerts, (numClippedVerts >> 24) & 0xFF,
           (numClippedVerts >> 16) & 0xFF, (numClippedVerts >> 8) & 0xFF, numClippedVerts & 0xFF
-      );
-    }
+      ), 0));
 
-    C3Vector intersection;
-    for (next = 0; next < numClippedVerts; ++next) {
-      C3Vector direction = poly[(next + 1) % numClippedVerts] - poly[next];
-      float    length = direction.Mag();
-      if (CMath::fabs_(length) < 0.00000095367432f) {
+    UINT vert;
+    for (vert = 0; vert < numClippedVerts; ++vert) {
+      UINT next = (vert + 1) % numClippedVerts;
+      if (!IntersectLinePlane(poly[vert], poly[next], slopeTestPlane, &intersection))
         continue;
-      }
-      direction /= length;
-      float denominator = C3Vector::Dot(slopeTestPlane.n, -direction);
-      if (CMath::fabs_(denominator) < 0.00000095367432f) {
-        continue;
-      }
-      float distance = slopeTestPlane.DistSigned(poly[next]) / denominator;
-      if (distance < -0.00000095367432f || distance > length + 0.00000095367432f) {
-        continue;
-      }
-      intersection = poly[next] + direction * distance;
       intersection.z = facets[i].plane.SolveForZ(intersection.x, intersection.y);
       hitTri = 1;
       float dist = startPlane.DistSigned(intersection);
@@ -2423,30 +2388,15 @@ static void EnqueueFacets(
       }
     }
 
-    if (!hitTri || CMath::fequal4_(closestDist, farthestDist) || farthestDist < 0.00000095367432f) {
+    if (!hitTri || CMath::fequal4_(closestDist, farthestDist) || farthestDist < 0.00000095367432f)
       continue;
-    }
 
     float highestZ = -FLT_MAX;
-    for (next = 0; next < 3; ++next) {
-      C3Vector direction = facets[i].vertices[(next + 1) % 3] - facets[i].vertices[next];
-      float    length = direction.Mag();
-      if (CMath::fabs_(length) < 0.00000095367432f) {
+    for (vert = 0; vert < 3; ++vert) {
+      if (!IntersectLinePlane(facets[i].vertices[vert], facets[i].vertices[(vert + 1) % 3], slopeTestPlane, &intersection))
         continue;
-      }
-      direction /= length;
-      float denominator = C3Vector::Dot(slopeTestPlane.n, -direction);
-      if (CMath::fabs_(denominator) < 0.00000095367432f) {
-        continue;
-      }
-      float distance = slopeTestPlane.DistSigned(facets[i].vertices[next]) / denominator;
-      if (distance < -0.00000095367432f || distance > length + 0.00000095367432f) {
-        continue;
-      }
-      intersection = facets[i].vertices[next] + direction * distance;
-      if (intersection.z > highestZ) {
+      if (intersection.z > highestZ)
         highestZ = intersection.z;
-      }
     }
 
     CWalkableSurface *surface = surfacePool->New();
@@ -2465,7 +2415,7 @@ static int __cdecl FacetCompare(LPCVOID elem1, LPCVOID elem2) {
 }
 
 int CMovement::DetermineHitType(int hitType, const C3Vector &unitMove, float distance, UINT facetId, CRedirect *hitInfo) {
-  FATALASSERT(hitType < NUM_HITTYPES);
+  ASSERT(hitType < NUM_HITTYPES);
   switch (hitType) {
     case 0:
       return DetermineBoxHitType(unitMove, distance, facetId, m_collisionBoxHalfDepth * 1.849399f, hitInfo);
@@ -2481,26 +2431,26 @@ int CMovement::DetermineHitType(int hitType, const C3Vector &unitMove, float dis
 
 void CMovement::DeterminePyramidHitType(const C3Vector &unitMove, float distance, UINT facetId, CRedirect *hitInfo) {
   C3Vector newPosition = m_position + unitMove * distance;
-  int                hitPyrTrailingX = unitMove.x >= 0.0f;
-  int                hitPyrTrailingY = unitMove.y >= 0.0f;
 
   C3Vector pyrNormX(0.87964189f, 0.0f, -0.4756366f);
   C3Vector pyrNormY(0.0f, 0.87964189f, -0.4756366f);
+  int      posX = unitMove.x >= 0.0f;
+  int      posY = unitMove.y >= 0.0f;
+
   C4Plane  pyrSides[4];
-  pyrSides[!hitPyrTrailingX].Set(pyrNormX, newPosition);
+  pyrSides[!posX].Set(pyrNormX, newPosition);
   pyrNormX.x = -pyrNormX.x;
-  pyrSides[hitPyrTrailingX].Set(pyrNormX, newPosition);
-  pyrSides[2 + !hitPyrTrailingY].Set(pyrNormY, newPosition);
+  pyrSides[posX].Set(pyrNormX, newPosition);
+  pyrSides[2 + !posY].Set(pyrNormY, newPosition);
   pyrNormY.y = -pyrNormY.y;
-  pyrSides[2 + hitPyrTrailingY].Set(pyrNormY, newPosition);
+  pyrSides[2 + posY].Set(pyrNormY, newPosition);
 
   C4Plane topBottom[2];
   topBottom[0].Set(0.0f, 0.0f, 1.0f, -newPosition.z - m_collisionBoxHalfDepth * 1.849399f);
   topBottom[1].Set(0.0f, 0.0f, -1.0f, newPosition.z);
 
-  CFacet &facet = s_facetData.facets[facetId];
-  CClippedTriangle  clippedPoly;
-  clippedPoly.Init(facet.vertices);
+  CClippedTriangle clippedPoly;
+  clippedPoly.Init(s_facetData.facets[facetId].vertices);
   float unused;
   if (!ClipPolygonToPolyhedron(topBottom, 2, &clippedPoly, &unused)) {
     hitInfo->flags |= 0x40;
@@ -2509,27 +2459,27 @@ void CMovement::DeterminePyramidHitType(const C3Vector &unitMove, float distance
 
   CClippedTriangle testPoly = clippedPoly;
   ClipPolygonToPolyhedron(&pyrSides[2], 2, &testPoly, &unused);
-  int hitTrailingX = PolygonIntersectsPlane(pyrSides[0], testPoly);
-  int hitLeadingX = PolygonIntersectsPlane(pyrSides[1], testPoly);
+  int hitPyrLeadingX = PolygonIntersectsPlane(pyrSides[0], testPoly);
+  int hitPyrTrailingX = PolygonIntersectsPlane(pyrSides[1], testPoly);
 
   testPoly = clippedPoly;
   ClipPolygonToPolyhedron(pyrSides, 2, &testPoly, &unused);
-  int hitTrailingY = PolygonIntersectsPlane(pyrSides[2], testPoly);
-  int hitLeadingY = PolygonIntersectsPlane(pyrSides[3], testPoly);
+  int hitPyrLeadingY = PolygonIntersectsPlane(pyrSides[2], testPoly);
+  int hitPyrTrailingY = PolygonIntersectsPlane(pyrSides[3], testPoly);
 
-  if (hitTrailingX && hitTrailingY) {
-    if (!hitLeadingX || !hitLeadingY) {
+  if (hitPyrLeadingX && hitPyrLeadingY) {
+    if (!hitPyrTrailingX || !hitPyrTrailingY) {
       hitInfo->flags |= 4;
     } else {
       hitInfo->flags |= 0x40;
     }
-  } else if (hitTrailingX && hitLeadingY) {
+  } else if (hitPyrLeadingX && hitPyrTrailingY) {
     hitInfo->flags |= 8;
-  } else if (hitLeadingX && hitTrailingY) {
+  } else if (hitPyrTrailingX && hitPyrLeadingY) {
     hitInfo->flags |= 16;
-  } else if (hitTrailingX) {
+  } else if (hitPyrLeadingX) {
     hitInfo->flags |= 1;
-  } else if (hitTrailingY) {
+  } else if (hitPyrLeadingY) {
     hitInfo->flags |= 2;
   } else {
     hitInfo->flags |= 0x40;
@@ -2566,22 +2516,21 @@ static BOOL ClipPolygonToPolyhedron(const C4Plane *boxSides, UINT numSides, CCli
 
 BOOL CMovement::DetermineBoxHitType(const C3Vector &unitMove, float distance, UINT facetId, float baseHeight, CRedirect *hitInfo) {
   C3Vector newPosition = m_position + unitMove * distance;
-  int                hitBoxTrailingX = unitMove.x >= 0.0f;
-  int                hitBoxTrailingY = unitMove.y >= 0.0f;
+  int      posX = unitMove.x >= 0.0f;
+  int      posY = unitMove.y >= 0.0f;
 
   C4Plane boxSides[4];
-  boxSides[!hitBoxTrailingX].Set(1.0f, 0.0f, 0.0f, -newPosition.x - m_collisionBoxHalfDepth);
-  boxSides[hitBoxTrailingX].Set(-1.0f, 0.0f, 0.0f, newPosition.x - m_collisionBoxHalfDepth);
-  boxSides[2 + !hitBoxTrailingY].Set(0.0f, 1.0f, 0.0f, -newPosition.y - m_collisionBoxHalfDepth);
-  boxSides[2 + hitBoxTrailingY].Set(0.0f, -1.0f, 0.0f, newPosition.y - m_collisionBoxHalfDepth);
+  boxSides[!posX].Set(1.0f, 0.0f, 0.0f, -newPosition.x - m_collisionBoxHalfDepth);
+  boxSides[posX].Set(-1.0f, 0.0f, 0.0f, newPosition.x - m_collisionBoxHalfDepth);
+  boxSides[2 + !posY].Set(0.0f, 1.0f, 0.0f, -newPosition.y - m_collisionBoxHalfDepth);
+  boxSides[2 + posY].Set(0.0f, -1.0f, 0.0f, newPosition.y - m_collisionBoxHalfDepth);
 
   C4Plane topBottom[2];
   topBottom[0].Set(0.0f, 0.0f, 1.0f, -newPosition.z - m_collisionBoxHeight);
   topBottom[1].Set(0.0f, 0.0f, -1.0f, newPosition.z + baseHeight);
 
-  CFacet &facet = s_facetData.facets[facetId];
-  CClippedTriangle  clippedPoly;
-  clippedPoly.Init(facet.vertices);
+  CClippedTriangle clippedPoly;
+  clippedPoly.Init(s_facetData.facets[facetId].vertices);
   float unused;
   if (!ClipPolygonToPolyhedron(topBottom, 2, &clippedPoly, &unused)) {
     return FALSE;
@@ -2589,23 +2538,23 @@ BOOL CMovement::DetermineBoxHitType(const C3Vector &unitMove, float distance, UI
 
   CClippedTriangle testPoly = clippedPoly;
   ClipPolygonToPolyhedron(&boxSides[2], 2, &testPoly, &unused);
-  int hitTrailingX = PolygonIntersectsPlane(boxSides[0], testPoly);
-  int hitLeadingX = PolygonIntersectsPlane(boxSides[1], testPoly);
+  int hitBoxLeadingX = PolygonIntersectsPlane(boxSides[0], testPoly);
+  int hitBoxTrailingX = PolygonIntersectsPlane(boxSides[1], testPoly);
 
   testPoly = clippedPoly;
   ClipPolygonToPolyhedron(boxSides, 2, &testPoly, &unused);
-  int hitTrailingY = PolygonIntersectsPlane(boxSides[2], testPoly);
-  int hitLeadingY = PolygonIntersectsPlane(boxSides[3], testPoly);
+  int hitBoxLeadingY = PolygonIntersectsPlane(boxSides[2], testPoly);
+  int hitBoxTrailingY = PolygonIntersectsPlane(boxSides[3], testPoly);
 
-  if (hitTrailingX && hitTrailingY) {
+  if (hitBoxLeadingX && hitBoxLeadingY) {
     hitInfo->flags |= 4;
-  } else if (hitTrailingX && hitLeadingY) {
+  } else if (hitBoxLeadingX && hitBoxTrailingY) {
     hitInfo->flags |= 8;
-  } else if (hitLeadingX && hitTrailingY) {
+  } else if (hitBoxTrailingX && hitBoxLeadingY) {
     hitInfo->flags |= 16;
-  } else if (hitTrailingX) {
+  } else if (hitBoxLeadingX) {
     hitInfo->flags |= 1;
-  } else if (hitTrailingY) {
+  } else if (hitBoxLeadingY) {
     hitInfo->flags |= 2;
   } else {
     DetermineBoxParallelHitType(boxSides, clippedPoly, hitInfo);
@@ -3009,11 +2958,13 @@ BOOL CMovement::TestStepUp(const C3Vector &destination) {
     return FALSE;
   }
 
-  C3Vector moveVector(destination.x - m_position.x, destination.y - m_position.y, 0.0f);
+  C3Vector moveVector = destination - m_position;
+  moveVector.z = 0.0f;
   C2Vector unitMove = moveVector;
   float    distWanted = unitMove.Mag();
   if (CMath::fnotequal_(distWanted, 0.0f)) {
-    unitMove /= distWanted;
+    unitMove.x /= distWanted;
+    unitMove.y /= distWanted;
   }
 
   C4Plane xBoxPlanes[6], yBoxPlanes[6];
@@ -3042,7 +2993,8 @@ void CMovement::ExtrudeBoxSideZ(const C3Vector &moveVector, float bottom, C4Plan
   int posZ = moveVector.z >= 0.0f;
 
   C4Plane basePlane;
-  if (posZ) basePlane.Set(0.0f, 0.0f, 1.0f, -(m_collisionBoxHeight + m_position.z));
+  if (posZ)
+    basePlane.Set(0.0f, 0.0f, 1.0f, -(m_collisionBoxHeight + m_position.z));
   else
     basePlane.Set(0.0f, 0.0f, -1.0f, m_stepUpHeight + m_position.z);
 
@@ -3058,12 +3010,12 @@ void CMovement::ExtrudeBoxSideZ(const C3Vector &moveVector, float bottom, C4Plan
   boxSides[1] = basePlane;
   boxSides[1].d -= max(moveDir[posZ].z, 0.027777778f);
 
-  rghtPoint.x = rghtPoint.x + m_collisionBoxHalfDepth;
-  rghtPoint.y = rghtPoint.y + m_collisionBoxHalfDepth;
-  rghtPoint.z = rghtPoint.z + height[posZ];
-  leftPoint.x = leftPoint.x - m_collisionBoxHalfDepth;
-  leftPoint.y = leftPoint.y - m_collisionBoxHalfDepth;
-  leftPoint.z = leftPoint.z + height[posZ];
+  rghtPoint.x += m_collisionBoxHalfDepth;
+  rghtPoint.y += m_collisionBoxHalfDepth;
+  rghtPoint.z += height[posZ];
+  leftPoint.x -= m_collisionBoxHalfDepth;
+  leftPoint.y -= m_collisionBoxHalfDepth;
+  leftPoint.z += height[posZ];
 
   posYNorm.Set(0.0f, moveDir[posZ].z, moveDir[!posZ].y);
   negYNorm.Set(0.0f, moveDir[!posZ].z, moveDir[posZ].y);
@@ -3082,7 +3034,8 @@ void CMovement::ExtrudeBoxSideY(const C3Vector &moveVector, float bottom, C4Plan
   int posY = moveVector.y >= 0.0f;
 
   C4Plane basePlane;
-  if (posY) basePlane.Set(0.0f, 1.0f, 0.0f, -m_position.y - m_collisionBoxHalfDepth);
+  if (posY)
+    basePlane.Set(0.0f, 1.0f, 0.0f, -m_position.y - m_collisionBoxHalfDepth);
   else
     basePlane.Set(0.0f, -1.0f, 0.0f, m_position.y - m_collisionBoxHalfDepth);
 
@@ -3098,12 +3051,12 @@ void CMovement::ExtrudeBoxSideY(const C3Vector &moveVector, float bottom, C4Plan
   boxSides[1] = basePlane;
   boxSides[1].d -= max(moveDir[posY].y, 0.027777778f);
 
-  topPoint.x = topPoint.x + m_collisionBoxHalfDepth;
-  topPoint.y = topPoint.y + depth[posY];
-  topPoint.z = topPoint.z + m_collisionBoxHeight;
-  botPoint.x = botPoint.x - m_collisionBoxHalfDepth;
-  botPoint.y = botPoint.y + depth[posY];
-  botPoint.z = botPoint.z + bottom;
+  topPoint.x += m_collisionBoxHalfDepth;
+  topPoint.y += depth[posY];
+  topPoint.z += m_collisionBoxHeight;
+  botPoint.x -= m_collisionBoxHalfDepth;
+  botPoint.y += depth[posY];
+  botPoint.z += bottom;
 
   posXNorm.Set(moveDir[posY].y, moveDir[!posY].x, 0.0f);
   negXNorm.Set(moveDir[!posY].y, moveDir[posY].x, 0.0f);
@@ -3123,7 +3076,8 @@ void CMovement::ExtrudeBoxSideX(const C3Vector &moveVector, float bottom, C4Plan
   int posX = moveVector.x >= 0.0f;
 
   C4Plane basePlane;
-  if (posX) basePlane.Set(1.0f, 0.0f, 0.0f, -m_position.x - m_collisionBoxHalfDepth);
+  if (posX)
+    basePlane.Set(1.0f, 0.0f, 0.0f, -m_position.x - m_collisionBoxHalfDepth);
   else
     basePlane.Set(-1.0f, 0.0f, 0.0f, m_position.x - m_collisionBoxHalfDepth);
 
@@ -3140,12 +3094,12 @@ void CMovement::ExtrudeBoxSideX(const C3Vector &moveVector, float bottom, C4Plan
   boxSides[1] = basePlane;
   boxSides[1].d -= max(moveDir[posX].x, 0.027777778f);
 
-  topPoint.x = topPoint.x + depth[posX];
-  topPoint.y = topPoint.y + m_collisionBoxHalfDepth;
-  topPoint.z = topPoint.z + m_collisionBoxHeight;
-  botPoint.x = botPoint.x + depth[posX];
-  botPoint.y = botPoint.y - m_collisionBoxHalfDepth;
-  botPoint.z = botPoint.z + bottom;
+  topPoint.x += depth[posX];
+  topPoint.y += m_collisionBoxHalfDepth;
+  topPoint.z += m_collisionBoxHeight;
+  botPoint.x += depth[posX];
+  botPoint.y -= m_collisionBoxHalfDepth;
+  botPoint.z += bottom;
 
   posYNorm.Set(moveDir[!posX].y, moveDir[posX].x, 0.0f);
   negYNorm.Set(moveDir[posX].y, moveDir[!posX].x, 0.0f);

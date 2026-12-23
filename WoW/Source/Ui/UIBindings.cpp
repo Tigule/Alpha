@@ -66,7 +66,7 @@ static BOOL Bind_CommandHandler(LPCSTR command, LPCSTR arguments) {
   return TRUE;
 }
 
-CGUIBindings *CGUIBindings::s_bindings;
+CGUIBindings *CGUIBindings::s_bindings = NULL;
 
 CGUIBindings *CGUIBindings::Initialize(LPCSTR commandsFile, CStatus *status) {
   FATALASSERT(!s_bindings);
@@ -486,10 +486,10 @@ static int Script_GetBinding(lua_State *L) {
   if (lua_isnumber(L, 1)) {
     CGUIBindings *bindings = CGUIBindings::GetActive();
     ASSERT(bindings);
-    int    index = lua_tonumber(L, 1);
-    LPCSTR command = "";
+    int    index = (int)lua_tonumber(L, 1) - 1;
     int    count = 0;
-    bindings->GetCommand(index - 1, command);
+    LPCSTR command = "";
+    bindings->GetCommand(index, command);
     lua_pushstring(L, command);
     for (LPCSTR key = bindings->GetCommandKey(command, count); key; key = bindings->GetCommandKey(command, count)) {
       ++count;

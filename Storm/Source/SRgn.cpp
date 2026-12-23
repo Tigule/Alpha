@@ -635,7 +635,6 @@ extern "C" void APIENTRY SRgnGetBoundingRecti(HSRGN handle, RECT *rect) {
 extern "C" void APIENTRY SRgnGetRectParamsf(HSRGN handle, const RECTF *rect, DWORD *numparams, LPVOID *buffer) {
   HLOCKEDRGN lockedhandle;
   RGN       *rgnptr;
-  DWORD      count;
   DWORD      loop;
 
   VALIDATEBEGIN;
@@ -662,17 +661,16 @@ extern "C" void APIENTRY SRgnGetRectParamsf(HSRGN handle, const RECTF *rect, DWO
 
   FindSourceParams(rgnptr, rect);
   if (buffer) {
-    count = *numparams;
-    if (count >= rgnptr->foundparams.NumElements()) {
-      count = rgnptr->foundparams.NumElements();
-    }
-    *numparams = count;
-    SRGNPARAMPTR params = rgnptr->foundparams.Ptr();
-    for (loop = 0; loop < count; ++loop) {
-      buffer[loop] = params[loop].param;
-    }
+    *numparams = min(*numparams, rgnptr->foundparams.NumElements());
   } else {
     *numparams = rgnptr->foundparams.NumElements();
+  }
+
+  if (buffer) {
+    SRGNPARAMPTR params = rgnptr->foundparams.Ptr();
+    for (loop = 0; loop < *numparams; ++loop) {
+      *buffer++ = (params++)->param;
+    }
   }
   s_rgntable.Unlock(lockedhandle);
 }

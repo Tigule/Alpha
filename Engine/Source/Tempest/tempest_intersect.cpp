@@ -522,47 +522,80 @@ namespace NTempest {
     return cone.height != 0.0f ? adotl <= cone.height && inside : inside;
   }
 
-  bool Intersect(const C3Ray &ray, const CCone &cone, float *t, C3Vector *p) {
-    float    localT;
-    C3Vector localP;
-    if (!t) {
-      t = &localT;
-    }
-    if (!p) {
-      p = &localP;
-    }
+  bool Intersect(const C3Ray &ray, const CCone &cone, float *p_t, C3Vector *p_p) {
+    float    lt;
+    C3Vector lp;
+    float    *t = p_t ? p_t : &lt;
+    C3Vector *p = p_p ? p_p : &lp;
 
-    float    directionProjection = C3Vector::Dot(ray.dir, cone.axis);
-    float    directionSquared = ray.dir.SquaredMag();
-    float    cosineSquared = cone.CosAngle() * cone.CosAngle();
-    C3Vector offset = ray.origin - cone.position;
-    float    offsetProjection = C3Vector::Dot(offset, cone.axis);
-    float    c2 = directionProjection * directionProjection - cosineSquared * directionSquared;
-    float    c1 = directionProjection * offsetProjection - cosineSquared * C3Vector::Dot(offset, ray.dir);
-    float    c0 = offsetProjection * offsetProjection - cosineSquared * offset.SquaredMag();
+    float    ddotd = C3Vector::Dot(cone.axis, ray.dir);
+    float    dirSqr = C3Vector::Dot(ray.dir, ray.dir);
+    float    cosSqr = cone.CosAngle() * cone.CosAngle();
+    C3Vector e = ray.origin - cone.position;
+    float    adotd = C3Vector::Dot(e, cone.axis);
+    float    c2 = ddotd * ddotd - cosSqr * dirSqr;
+    float    c1 = ddotd * adotd - cosSqr * C3Vector::Dot(e, ray.dir);
+    float    c0 = adotd * adotd - cosSqr * e.SquaredMag();
 
     if (CMath::fabs_(c2) >= 0.000001f) {
-      float discriminant = c1 * c1 - c0 * c2;
-      if (discriminant < 0.0f) {
+      float discr = c1 * c1 - c0 * c2;
+      if (discr < 0.0f) {
         return false;
       }
-      if (discriminant > 0.0f) {
-        float root = sqrt(discriminant);
+      if (discr > 0.0f) {
+        float root = sqrt(discr);
         float inverseC2 = 1.0f / c2;
         float t0 = (-c1 - root) * inverseC2;
         float t1 = (root - c2) * inverseC2;
-        *t = t0 < 0.0f ? 3.4028235e38f : t0;
+        if (t0 >= 0.0f) {
+          *t = t0;
+        } else {
+          *t = 3.4028235e38f;
+        }
         if (t1 >= 0.0f && t1 < *t) {
           *t = t1;
         }
-        *p = ray.origin + ray.dir * *t;
+        *p = ray.Point(*t);
+        e = *p - cone.position;
+        adotd = C3Vector::Dot(e, cone.axis);
+        if (adotd > 0.0f) {
+          if (cone.height != 0.0f) {
+            if (adotd < cone.height) {
+              return true;
+            }
+            return false;
+          }
+          return true;
+        }
       } else {
         *t = c1 / c2;
         *p = ray.origin - ray.dir * *t;
+        e = *p - cone.position;
+        adotd = C3Vector::Dot(e, cone.axis);
+        if (adotd > 0.0f) {
+          if (cone.height != 0.0f) {
+            if (adotd < cone.height) {
+              return true;
+            }
+            return false;
+          }
+          return true;
+        }
       }
     } else if (CMath::fabs_(c1) >= 0.000001f) {
       *t = c0 * (0.5f / c1);
       *p = ray.origin - ray.dir * *t;
+      e = *p - cone.position;
+      adotd = C3Vector::Dot(e, cone.axis);
+      if (adotd > 0.0f) {
+        if (cone.height != 0.0f) {
+          if (adotd < cone.height) {
+            return true;
+          }
+          return false;
+        }
+        return true;
+      }
     } else {
       if (CMath::fabs_(c0) >= 0.000001f) {
         return false;
@@ -571,12 +604,7 @@ namespace NTempest {
       *t = 0.0f;
       return true;
     }
-
-    float axialDistance = C3Vector::Dot(*p - cone.position, cone.axis);
-    if (axialDistance <= 0.0f) {
-      return false;
-    }
-    return cone.height == 0.0f || axialDistance < cone.height;
+    return false;
   }
 
   bool Intersect(const CObBox &a, const CObBox &b) {
@@ -733,9 +761,10 @@ static bool CoplanarTriIntersectTri(const NTempest::CFacet &facet0, const NTempe
 bool NTempest::Intersect(const CFacet &facet0, const CFacet &facet1) {
   float dists[3];
   int   sides[3];
-  int   counts[3] = {0, 0, 0};
+  int   counts[3];
+  UINT  i;
 
-  UINT i;
+  counts[0] = counts[1] = counts[2] = 0;
   for (i = 0; i < 3; ++i) {
     dists[i] = facet1.plane.DistSigned(facet0.vertices[i]);
     if (dists[i] > 0.01f) {
@@ -756,7 +785,10 @@ bool NTempest::Intersect(const CFacet &facet0, const CFacet &facet1) {
   UINT     n = 0;
   for (i = 0; i < 3; ++i) {
     if (sides[i] != sides[i + 1]) {
-      UINT  next = i == 2 ? 0 : i + 1;
+      UINT next = i + 1;
+      if (i == 2)
+        next = 0;
+
       float t = dists[i] / (dists[i] - dists[next]);
       edge[n].x = (facet0.vertices[next].x - facet0.vertices[i].x) * t + facet0.vertices[i].x;
       edge[n].y = (facet0.vertices[next].y - facet0.vertices[i].y) * t + facet0.vertices[i].y;
@@ -767,7 +799,10 @@ bool NTempest::Intersect(const CFacet &facet0, const CFacet &facet1) {
 
   int      i0;
   int      i1;
-  C3Vector axis(CMath::fabs_(facet0.plane.n.x), CMath::fabs_(facet0.plane.n.y), CMath::fabs_(facet0.plane.n.z));
+  C3Vector axis;
+  axis.x = CMath::fabs_(facet0.plane.n.x);
+  axis.y = CMath::fabs_(facet0.plane.n.y);
+  axis.z = CMath::fabs_(facet0.plane.n.z);
   if (axis.x > axis.y) {
     if (axis.x > axis.z) {
       i0 = 1;
@@ -794,7 +829,12 @@ bool NTempest::Intersect(const CFacet &facet0, const CFacet &facet1) {
   if (EdgeIntersectTriEdge(e0, e1, u0, u1, u2)) {
     return true;
   }
-  return PointInTri(e0, u0, u1, u2) != FALSE;
+
+  if (PointInTri(e0, u0, u1, u2)) {
+    return true;
+  }
+
+  return false;
 }
 
 static BOOL
@@ -842,7 +882,10 @@ static BOOL PointInTri(NTempest::C2Vector &p, NTempest::C2Vector &a0, NTempest::
 static bool CoplanarTriIntersectTri(const NTempest::CFacet &facet0, const NTempest::CFacet &facet1) {
   int                i0;
   int                i1;
-  NTempest::C3Vector axis(NTempest::CMath::fabs_(facet0.plane.n.x), NTempest::CMath::fabs_(facet0.plane.n.y), NTempest::CMath::fabs_(facet0.plane.n.z));
+  NTempest::C3Vector axis;
+  axis.x = NTempest::CMath::fabs_(facet0.plane.n.x);
+  axis.y = NTempest::CMath::fabs_(facet0.plane.n.y);
+  axis.z = NTempest::CMath::fabs_(facet0.plane.n.z);
   if (axis.x > axis.y) {
     if (axis.x > axis.z) {
       i0 = 1;
@@ -880,5 +923,9 @@ static bool CoplanarTriIntersectTri(const NTempest::CFacet &facet0, const NTempe
   if (PointInTri(v0, u0, u1, u2)) {
     return true;
   }
-  return PointInTri(u0, v0, v1, v2) != FALSE;
+  if (PointInTri(u0, v0, v1, v2)) {
+    return true;
+  }
+
+  return false;
 }

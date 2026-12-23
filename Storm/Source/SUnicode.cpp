@@ -479,24 +479,29 @@ extern "C" char *APIENTRY SUniSPutUTF8(DWORD c, char *strptr) {
   if (strptr) {
     if (c < 0x80) {
       *strptr++ = c;
+      *strptr = 0;
     } else if (c < 0x800) {
       *strptr++ = (c >> 6) | 0xC0;
       *strptr++ = (c & 0x3F) | 0x80;
+      *strptr = 0;
     } else if (c < 0x10000) {
       *strptr++ = (c >> 12) | 0xE0;
       *strptr++ = ((c >> 6) & 0x3F) | 0x80;
       *strptr++ = (c & 0x3F) | 0x80;
+      *strptr = 0;
     } else if (c < 0x200000) {
       *strptr++ = (c >> 18) | 0xF0;
       *strptr++ = ((c >> 12) & 0x3F) | 0x80;
       *strptr++ = ((c >> 6) & 0x3F) | 0x80;
       *strptr++ = (c & 0x3F) | 0x80;
+      *strptr = 0;
     } else if (c < 0x400000) {
       *strptr++ = (c >> 24) | 0xF8;
       *strptr++ = ((c >> 18) & 0x3F) | 0x80;
       *strptr++ = ((c >> 12) & 0x3F) | 0x80;
       *strptr++ = ((c >> 6) & 0x3F) | 0x80;
       *strptr++ = (c & 0x3F) | 0x80;
+      *strptr = 0;
     } else if (c < 0x80000000) {
       *strptr++ = (c >> 30) | 0xFC;
       *strptr++ = ((c >> 24) & 0x3F) | 0x80;
@@ -504,9 +509,10 @@ extern "C" char *APIENTRY SUniSPutUTF8(DWORD c, char *strptr) {
       *strptr++ = ((c >> 12) & 0x3F) | 0x80;
       *strptr++ = ((c >> 6) & 0x3F) | 0x80;
       *strptr++ = (c & 0x3F) | 0x80;
+      *strptr = 0;
+    } else {
+      *strptr = 0;
     }
-
-    *strptr = 0;
   }
   return strptr;
 }

@@ -1,6 +1,6 @@
 #include <Base/Base.h>
 
-#include "Anim/AnimInternal.h"
+#include "AnimInternal.h"
 
 #include <malloc.h>
 
@@ -14,60 +14,60 @@ BOOL CAnimData::Animates() {
   UINT index;
 
   CAnimGeoset *geoset = geo.Ptr();
-  for (index = geo.Count(); index--; ++geoset) {
-    if (geoset->visibility.TotalKeys() || geoset->color.TotalKeys()) {
+  for (index = geo.Count(); index--; ++geoset)
+    if (geoset->Animates())
       return TRUE;
-    }
-  }
+
   CAnimTransform *texAnim = tex.Ptr();
-  for (index = tex.Count(); index--; ++texAnim) {
-    if (texAnim->Animates()) {
+  for (index = tex.Count(); index--; ++texAnim)
+    if (texAnim->Animates())
       return TRUE;
-    }
-  }
+
   CAnimObj *object = baseObjs.Ptr();
-  for (index = baseObjs.Count(); index--; ++object) {
-    if (object->Animates()) {
+  for (index = baseObjs.Count(); index--; ++object)
+    if (object->Animates())
       return TRUE;
-    }
-  }
+
   CAnimBoneObj *bone = boneObjs.Ptr();
-  for (index = boneObjs.Count(); index--; ++bone) {
-    if (bone->Animates()) {
+  for (index = boneObjs.Count(); index--; ++bone)
+    if (bone->Animates())
       return TRUE;
-    }
-  }
-  if (lightObjs.Count()) {
-    return TRUE;
-  }
-  if (modelObjs.Count()) {
-    return TRUE;
-  }
-  if (emitter2Objs.Count()) {
-    return TRUE;
-  }
-  if (ribbonObjs.Count()) {
-    return TRUE;
-  }
+
+  CAnimLightObj *light = lightObjs.Ptr();
+  for (index = lightObjs.Count(); index--; ++light)
+    if (light->Animates())
+      return TRUE;
+
+  CAnimModelObj *model = modelObjs.Ptr();
+  for (index = modelObjs.Count(); index--; ++model)
+    if (model->Animates())
+      return TRUE;
+
+  CAnimEmitter2Obj *emitter2 = emitter2Objs.Ptr();
+  for (index = emitter2Objs.Count(); index--; ++emitter2)
+    if (emitter2->Animates())
+      return TRUE;
+
+  CAnimRibbonObj *ribbon = ribbonObjs.Ptr();
+  for (index = ribbonObjs.Count(); index--; ++ribbon)
+    if (ribbon->Animates())
+      return TRUE;
+
   CAnimCameraObj *camera = cameraObjs.Ptr();
-  for (index = cameraObjs.Count(); index--; ++camera) {
-    if (camera->visibility.TotalKeys() || camera->translation.TotalKeys() || camera->roll.TotalKeys() || camera->targetTranslation.TotalKeys()) {
+  for (index = cameraObjs.Count(); index--; ++camera)
+    if (camera->Animates())
       return TRUE;
-    }
-  }
+
   UINT numEventEmitters = eventObjs.Count();
-  for (index = 0; index < numEventEmitters; ++index) {
-    CAnimEventObj &eventObject = eventObjs[index];
-    if (eventObject.CAnimObj::Animates() || eventObject.events.TotalKeys()) {
+  for (index = 0; index < numEventEmitters; ++index)
+    if (eventObjs[index].Animates())
       return TRUE;
-    }
-  }
+
   CAnimMaterialLayer *layer = layers.Ptr();
-  for (index = layers.Count(); index--; ++layer) {
-    if (layer->visibility.TotalKeys() || layer->flip.TotalKeys()) {
+  for (index = layers.Count(); index--; ++layer)
+    if (layer->Animates())
       return TRUE;
-    }
-  }
+
   return FALSE;
 }
 
@@ -153,7 +153,7 @@ static void SetSeqFrequencies(const CArray<CVariations> &ordering, CArray<CAnimS
 
 static void SetSeqIndexOrdering(const CAnimNameHashTable &table, CArray<CVariations> *ordering, const CArray<CAnimSequence> &itemList) {
   UINT                                 numSeqTypes = ordering->Count();
-  TSStackArray<TSGrowableArray<BYTE> > variations(_alloca(numSeqTypes * sizeof(TSGrowableArray<BYTE>)), numSeqTypes, numSeqTypes);
+  TSStackArray<TSGrowableArray<BYTE> > variations(_alloca(numSeqTypes * sizeof(TSGrowableArray<BYTE>)), numSeqTypes, TRUE);
   const char                           whitespace[3] = "\t ";
   BYTE                                 numItems = itemList.Count();
 
@@ -177,8 +177,8 @@ static void SetSeqIndexOrdering(const CAnimNameHashTable &table, CArray<CVariati
     }
   }
 
-  numSeqTypes = ordering->Count();
-  for (UINT seqType = 0; seqType < numSeqTypes; ++seqType) {
+  UINT numOrders = ordering->Count();
+  for (UINT seqType = 0; seqType < numOrders; ++seqType) {
     (*ordering)[seqType].variation.Exchange(&variations[seqType]);
   }
 }
@@ -235,21 +235,22 @@ static BOOL RemoveObjectLookAtType(HANIM anim, UINT objectId, UINT lookAtTypeFla
 
   CAnimObjStatus *status = unique->status[objectId];
   if (status->base.flags & lookAtTypeFlag) {
-    UINT lookAtId = status->lookAtId;
     status->base.flags = (status->base.flags & ~lookAtTypeFlag) | 4;
 
-    if (lookAtId < unique->lookAtTarget.Count() - 1) {
-      memmove(
-          &unique->lookAtTarget[lookAtId], &unique->lookAtTarget[lookAtId + 1],
-          (unique->lookAtTarget.Count() - 1 - lookAtId) * sizeof(NTempest::C3Vector)
-      );
-      for (UINT i = 0; i < unique->status.Count(); ++i) {
-        if (unique->status[i]->lookAtId > lookAtId) {
+    UINT numTargets = unique->lookAtTarget.Count() - 1;
+    if (status->lookAtId < numTargets) {
+      NTempest::C3Vector *target = &unique->lookAtTarget[status->lookAtId];
+      memmove(target, target + 1, (numTargets - status->lookAtId) * sizeof(NTempest::C3Vector));
+
+      UINT numStatus = unique->status.Count();
+      for (UINT i = 0; i < numStatus; ++i) {
+        if (unique->status[i]->lookAtId > status->lookAtId) {
           --unique->status[i]->lookAtId;
         }
       }
     }
-    unique->lookAtTarget.SetCount(unique->lookAtTarget.Count() - 1);
+    unique->lookAtTarget.SetCount(numTargets);
+    unique->lookAtTarget.TrimUnusedSpace();
 
     if ((unique->flags & 0x10) && (lookAtTypeFlag & 2)) {
       unique->blendStatus[objectId].blendTimer = shared->seq[status->base.currSeq].blendTime;

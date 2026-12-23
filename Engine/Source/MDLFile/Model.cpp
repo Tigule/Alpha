@@ -10,7 +10,7 @@
 #include <stpl.h>
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadModelGlobals(Parser &, MDLDATA &, CMDLStatus *);
   BOOL         WriteModelGlobals(const MDLDATA &, TSGrowableArray<char> &, CMDLStatus *);
@@ -56,8 +56,8 @@ static void IReadGroundTrack(Parser &parse, MDLMODELSECTION *model, CMDLStatus *
   TSet errors;
   AddGroundTrackErrors(errors);
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT savedtoken = parse.Token(&tokentext, 0);
+  LPCSTR   tokentext;
+  MDLTOKEN savedtoken = parse.Token(&tokentext, 0);
   do {
     if (!errors.Check(savedtoken)) {
       parse.FatalDuplicate(tokentext);
@@ -83,8 +83,8 @@ static void IReadGroundTrack(Parser &parse, MDLMODELSECTION *model, CMDLStatus *
 
 static void IReadModelGlobals(Parser &parse, TSet *errors, MDLMODELSECTION *model, CMDLStatus *status) {
   parse.Expect('{');
-  LPCSTR tokenText;
-  UINT   token = parse.Token(&tokenText, 0);
+  LPCSTR   tokenText;
+  MDLTOKEN token = parse.Token(&tokenText, 0);
   while (token != '}' && token) {
     if (!errors->Check(token)) {
       parse.FatalDuplicate(tokenText);

@@ -9,14 +9,14 @@
 
 namespace MDL {
 
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
 
 }  // namespace MDL
 
 struct TOKENFLAG {
-  UINT mask;
-  UINT token;
+  UINT     mask;
+  MDLTOKEN token;
 };
 
 static TOKENFLAG s_textureFlags[2] = {
@@ -51,8 +51,8 @@ static void IReadBitmap(Parser &parse, MDLTEXTURESECTION *bitmap, CMDLStatus *st
   IAddBitmapErrors(errors);
   parse.Expect('{');
 
-  LPCSTR tokentext;
-  UINT   token;
+  LPCSTR   tokentext;
+  MDLTOKEN token;
   for (token = parse.Token(&tokentext, 0); token != '}'; token = parse.Token(&tokentext, 0)) {
     if (!token) {
       break;
@@ -99,10 +99,10 @@ static void IWriteTexture(const MDLTEXTURESECTION &texture, TSGrowableArray<char
 namespace MDL {
 
   BOOL ReadTextures(Parser &parse, MDLDATA &data, CMDLStatus *status) {
-    UINT   savedtoken;
-    LPCSTR tokentext;
-    long   count;
-    long   actual = 0;
+    MDLTOKEN savedtoken;
+    LPCSTR   tokentext;
+    long     count;
+    long     actual = 0;
 
     count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
     parse.Expect('{', savedtoken, tokentext);

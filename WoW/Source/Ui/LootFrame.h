@@ -17,12 +17,12 @@ struct CGLootSlot {
 
 class CGLootInfo {
  public:
-  static void             InitializeGame();
-  static void             ShutdownGame();
-  static void             EnterWorld();
-  static void             LeaveWorld();
-  static void             SetObject(CGObject_C *object, int coins, LOOT_ACQUIRE lootType);
-  static const DWORDLONG &GetObject() {
+  static void           InitializeGame();
+  static void           ShutdownGame();
+  static void           EnterWorld();
+  static void           LeaveWorld();
+  static void           SetObject(CGObject_C *object, int coins, LOOT_ACQUIRE lootType);
+  static const WOWGUID &GetObject() {
     return m_object;
   }
   static void         ClearSlot(BYTE _slot);
@@ -41,7 +41,7 @@ class CGLootInfo {
  protected:
   friend class CGGameUI;
 
-  static DWORDLONG    m_object;
+  static WOWGUID      m_object;
   static int          m_coins;
   static CGLootSlot   m_loot[16];
   static LOOT_ACQUIRE m_lootType;
@@ -49,7 +49,7 @@ class CGLootInfo {
 
   static BOOL HasLoot();
 
-  static void LootButtonItemStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
+  static void LootButtonItemStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
 };
 
 #endif

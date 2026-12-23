@@ -4,7 +4,7 @@
 #include "ConsoleClient.h"
 
 #include <Os/W32/OsFile.h>
-#include <new>
+#include <new.h>
 #include <storm.h>
 
 static char const whitespace[8] = " ,;\t\"\r\n";
@@ -12,7 +12,7 @@ static char const whitespace[8] = " ,;\t\"\r\n";
 typedef TSHashTable<CVar, HASHKEY_STRI> CVarHashTable;
 
 static CVarHashTable s_registeredCVars;
-static LPCSTR        s_filename;
+static LPCSTR        s_filename = NULL;
 static BOOL          s_CreatePathDirectories(LPCSTR szPath) {
   char   dwPartialPath[MAX_PATH];
   int    success = 1;
@@ -230,42 +230,38 @@ CVar *CVar::Register(LPCSTR name, LPCSTR help, UINT flags, LPCSTR value, CVar::C
   CVar *cvar = s_registeredCVars.Ptr(name);
   if (cvar) {
     ASSERT(!setCommand);
-
-    bool setReset = cvar->m_resetValue == NULL;
-    bool setDefault = cvar->m_defaultValue == NULL;
     cvar->m_flags |= flags;
     cvar->m_callback = fcn;
     cvar->m_arg = arg;
-    if (fcn) {
-      fcn(cvar, cvar->m_stringValue, cvar->m_stringValue, arg);
-    }
+    bool setReset = cvar->GetResetValue() == NULL;
+    bool setDefault = cvar->GetDefaultValue() == NULL;
+    if (fcn)
+      fcn(cvar, cvar->GetString(), cvar->GetString(), arg);
     cvar->Set(value, false, setReset, setDefault);
-    return cvar;
-  }
-
-  cvar = s_registeredCVars.New(name, 0, 0);
-
-  cvar->m_stringValue = NULL;
-  cvar->m_floatValue = 0.0f;
-  cvar->m_intValue = 0;
-  cvar->m_modified = 0;
-  SStrCopy(cvar->m_name, name, sizeof(cvar->m_name));
-  cvar->m_callback = fcn;
-  cvar->m_arg = arg;
-  cvar->m_category = category;
-  cvar->m_defaultValue = NULL;
-  cvar->m_resetValue = NULL;
-  cvar->m_latchedValue = NULL;
-  cvar->m_flags = 0;
-
-  if (setCommand) {
-    cvar->Set(value, true, true, false);
   } else {
-    cvar->Set(value, true, false, true);
-  }
+    cvar = s_registeredCVars.New(name, 0, 0);
 
-  cvar->m_flags = flags | 1;
-  ConsoleCommandRegister(cvar->m_name, CvarCommandHandler, (CATEGORY)category, help);
+    cvar->m_stringValue = NULL;
+    cvar->m_floatValue = 0.0f;
+    cvar->m_intValue = 0;
+    cvar->m_modified = 0;
+    SStrCopy(cvar->m_name, name, sizeof(cvar->m_name));
+    cvar->m_category = category;
+    cvar->m_defaultValue = NULL;
+    cvar->m_resetValue = NULL;
+    cvar->m_latchedValue = NULL;
+    cvar->m_callback = fcn;
+    cvar->m_flags = 0;
+    cvar->m_arg = arg;
+
+    if (setCommand)
+      cvar->Set(value, true, true, false);
+    else
+      cvar->Set(value, true, false, true);
+
+    cvar->m_flags = flags | 1;
+    ConsoleCommandRegister(cvar->m_name, CvarCommandHandler, (CATEGORY)category, help);
+  }
   return cvar;
 }
 

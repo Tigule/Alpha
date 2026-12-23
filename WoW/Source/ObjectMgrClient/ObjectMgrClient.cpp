@@ -2,15 +2,15 @@
 #include <Gx/Gx.h>
 #include <MapDefs.h>
 #include "WorldClient/World.h"
+#include "ObjectMgrClient.h"
 #include <WowConst.h>
 
-#include "ObjectMgrClient.h"
 
 #include <Base/Activity.h>
 #include <Base/CDataStore.h>
 #include <Services/SysMessage.h>
 #include <malloc.h>
-#include <new>
+#include <new.h>
 #include <string.h>
 #include <storm.h>
 
@@ -49,7 +49,7 @@ struct C_OBJECTHASH : public TSHashObject<C_OBJECTHASH, CHashKeyGUID> {
 
 NODEDECL(CMirrorHandler) {
   LINKDECLEX(CMirrorHandler, callLink);
-  BOOL (*handler)(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID data, LPVOID param);
+  BOOL (*handler)(WOWGUID guid, UINT offset, UINT bytes, LPCVOID data, LPVOID param);
   LPVOID                             param;
   UINT                               blocksLeft;
   UINT                               offset;
@@ -62,10 +62,10 @@ inline C_OBJECTHASH::C_OBJECTHASH() : memHandle(0) {
 }
 
 NODEDECL(OBJHANDLERREQUEST) {
-  DWORDLONG guid;
-  UINT      offset;
-  UINT      bytes;
-  BOOL (*handler)(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID data, LPVOID param);
+  WOWGUID guid;
+  UINT    offset;
+  UINT    bytes;
+  BOOL (*handler)(WOWGUID guid, UINT offset, UINT bytes, LPCVOID data, LPVOID param);
   LPVOID           param;
   HANDLER_PRIORITY priority;
   BYTE             set;
@@ -97,8 +97,8 @@ class ClntObjMgr {
   int                                     m_callingMirrorHandlers;
   LISTDECL(OBJHANDLERREQUEST, m_pendingObjHandlerRequests);
   int                                     m_allowGuidDeref;
-  DWORDLONG                               m_legalGuidDeref;
-  DWORDLONG                               m_activePlayer;
+  WOWGUID                               m_legalGuidDeref;
+  WOWGUID                               m_activePlayer;
   PLAYER_TYPE                             m_type;
   UINT                                    m_mapID;
   ClientConnection                       *m_net;
@@ -118,6 +118,7 @@ enum {
 
 static ClntObjMgr *s_curMgr;
 static UINT        s_hashMemBlock;
+int         s_localPlayerUpdates = 0;
 static const UINT  s_objTotalSize[8] = {
     sizeof(CGObject_C) + CGObject::TotalFields() * sizeof(DWORD),
     sizeof(CGItem_C) + CGItem::TotalFields() * sizeof(DWORD),
@@ -138,12 +139,11 @@ static const UINT s_objMirrorBlocks[8] = {
     CGObject::TotalFields(),        CGItem::TotalFields(),       CGContainer::TotalFields(),     CGUnit::TotalFields(),
     CGPlayer::TotalFields(),        CGGameObject::TotalFields(), CGDynamicObject::TotalFields(), CGCorpse::TotalFields(),
 };
-static BYTE s_heapsAllocated;
+static BYTE s_heapsAllocated = 0;
 static UINT s_objHeapId[7];
-int         s_localPlayerUpdates;
 static LISTDECL(CMirrorHandler, s_mirrorHandlers[8][634]);
 
-static BOOL          MirrorHandlerRemoveQueued(DWORDLONG guid, CMirrorHandler *mirror);
+static BOOL          MirrorHandlerRemoveQueued(WOWGUID guid, CMirrorHandler *mirror);
 static void          ProcessObjHandlersQueue();
 static C_OBJECTHASH *AllocNewObj();
 static void                 SkipCreateObject(CDataStore *msg);
@@ -181,7 +181,7 @@ static UINT GetDataBaseOffset(OBJECT_TYPE_ID section) {
   return 0;
 }
 
-static void CallBlockMirrorHandlersIfChanged(LISTPTREX(CMirrorHandler) handlerList, DWORDLONG guid, CGObject_C *obj, OBJECT_TYPE_ID objectTypeId) {
+static void CallBlockMirrorHandlersIfChanged(LISTPTREX(CMirrorHandler) handlerList, WOWGUID guid, CGObject_C *obj, OBJECT_TYPE_ID objectTypeId) {
   s_curMgr->m_callingMirrorHandlers = 1;
 
   ITERATELISTPTR(CMirrorHandler, handlerList, mirror) {
@@ -200,7 +200,7 @@ static void CallBlockMirrorHandlersIfChanged(LISTPTREX(CMirrorHandler) handlerLi
   ProcessObjHandlersQueue();
 }
 
-static void CallBlockMirrorHandlers(LISTPTREX(CMirrorHandler) handlerList, DWORDLONG guid, CGObject_C *obj, OBJECT_TYPE_ID objectTypeId) {
+static void CallBlockMirrorHandlers(LISTPTREX(CMirrorHandler) handlerList, WOWGUID guid, CGObject_C *obj, OBJECT_TYPE_ID objectTypeId) {
   s_curMgr->m_callingMirrorHandlers = 1;
 
   ITERATELISTPTR(CMirrorHandler, handlerList, mirror) {
@@ -229,7 +229,7 @@ static void SavePreviousValue(LISTPTR(CMirrorHandler) handlerList, CGObject_C *o
   }
 }
 
-static C_OBJECTHASH *FindActiveObj(DWORDLONG guid) {
+static C_OBJECTHASH *FindActiveObj(WOWGUID guid) {
   return s_curMgr->m_objects.Ptr(guid, CHashKeyGUID(guid));
 }
 
@@ -419,7 +419,7 @@ static void FillInPartialObjectData(C_OBJECTHASH *foundObj, CDataStore *msg, boo
   }
 }
 
-static void CallMirrorHandlers(CDataStore *msg, bool forFullUpdate, DWORDLONG guid) {
+static void CallMirrorHandlers(CDataStore *msg, bool forFullUpdate, WOWGUID guid) {
   UINT          changeMasks[20];
   DWORD         junk;
   UINT          numBlocks;
@@ -604,7 +604,7 @@ static void SkipCreateObject(CDataStore *msg) {
   SkipPartialObjectUpdate(msg);
 }
 
-static CGObject_C *GetObjectPtr(DWORDLONG guid) {
+static CGObject_C *GetObjectPtr(WOWGUID guid) {
   C_OBJECTHASH *foundObj;
 
   if (!guid) {
@@ -620,7 +620,7 @@ static CGObject_C *GetObjectPtr(DWORDLONG guid) {
 }
 
 static void PostInitObject(CDataStore *msg) {
-  DWORDLONG        guid;
+  WOWGUID        guid;
   OBJECT_TYPE_ID   type;
   BYTE             btype;
 
@@ -700,7 +700,7 @@ static void CreateMessage(OBJECT_TYPE_ID id) {
   }
 }
 
-static C_OBJECTHASH *GetUpdateObject(DWORDLONG guid) {
+static C_OBJECTHASH *GetUpdateObject(WOWGUID guid) {
   CHashKeyGUID  hashKey(guid);
   C_OBJECTHASH *foundObj = s_curMgr->m_objects.Ptr(guid, hashKey);
   if (foundObj) {
@@ -794,7 +794,7 @@ static C_OBJECTHASH *AllocNewObj() {
 }
 
 static BOOL CreateObject(DWORD eventTime, CDataStore *msg) {
-  DWORDLONG        guid;
+  WOWGUID        guid;
   UINT             memHandle;
   OBJECT_TYPE_ID   type;
   BYTE             btype;
@@ -848,7 +848,7 @@ static BOOL CreateObject(DWORD eventTime, CDataStore *msg) {
 }
 
 static BOOL UpdateObjectMovement(DWORD eventTime, CDataStore *msg) {
-  DWORDLONG guid;
+  WOWGUID guid;
 
   msg->Get(guid);
   s_curMgr->m_legalGuidDeref = guid;
@@ -870,7 +870,7 @@ static BOOL UpdateObjectMovement(DWORD eventTime, CDataStore *msg) {
 
 static BOOL UpdateObject(CDataStore *msg) {
   FATALASSERT(msg);
-  DWORDLONG guid;
+  WOWGUID guid;
   msg->Get(guid);
   if (guid == ClntObjMgrGetActivePlayer()) {
     ++s_localPlayerUpdates;
@@ -888,7 +888,7 @@ static BOOL UpdateObject(CDataStore *msg) {
 
 static void PostMovementUpdate(CDataStore *msg) {
   FATALASSERT(msg);
-  DWORDLONG guid;
+  WOWGUID guid;
   msg->Get(guid);
   CClientMoveUpdate update;
   *msg >> update;
@@ -925,7 +925,7 @@ static void PostMovementUpdate(CDataStore *msg) {
   }
 }
 
-static void OutOfRangeMessage(DWORDLONG guid) {
+static void OutOfRangeMessage(WOWGUID guid) {
   CGObject_C *object = GetObjectPtr(guid);
   if (object) {
     switch (object->GetType()) {
@@ -957,7 +957,7 @@ static void OutOfRangeMessage(DWORDLONG guid) {
   }
 }
 
-static void InRangeMessage(DWORDLONG guid) {
+static void InRangeMessage(WOWGUID guid) {
   CGObject_C *object = GetObjectPtr(guid);
   if (object) {
     switch (object->GetType()) {
@@ -989,7 +989,7 @@ static void InRangeMessage(DWORDLONG guid) {
   }
 }
 
-void ClntObjMgrObjectInRange(DWORDLONG guid) {
+void ClntObjMgrObjectInRange(WOWGUID guid) {
   C_OBJECTHASH *foundObj = GetUpdateObject(guid);
   if (foundObj) {
     CGObject_C *object = (CGObject_C *)ObjectPtr(foundObj->memHandle);
@@ -999,8 +999,8 @@ void ClntObjMgrObjectInRange(DWORDLONG guid) {
 }
 
 static void UpdateInRangeObjects(CDataStore *msg) {
-  DWORDLONG guid;
-  UINT      count;
+  WOWGUID guid;
+  UINT    count;
   msg->Get(count);
   FATALASSERT(count > 0);
   while (count) {
@@ -1013,8 +1013,8 @@ static void UpdateInRangeObjects(CDataStore *msg) {
 }
 
 static void UpdateOutOfRangeObjects(CDataStore *msg) {
-  DWORDLONG guid;
-  UINT      count;
+  WOWGUID guid;
+  UINT    count;
   msg->Get(count);
   FATALASSERT(count > 0);
   while (count) {
@@ -1033,7 +1033,7 @@ static void ClearObjectMirrorHandlers(C_OBJECTHASH *foundObj) {
   }
 }
 
-void ClntObjMgrObjectOutOfRange(DWORDLONG guid, int shutdown) {
+void ClntObjMgrObjectOutOfRange(WOWGUID guid, int shutdown) {
   C_OBJECTHASH *foundObj = FindActiveObj(guid);
   if (!foundObj) {
     return;
@@ -1058,14 +1058,14 @@ static void SkipSetOfObjects(CDataStore *msg) {
   LPVOID junkData;
   UINT   count;
   msg->Get(count);
-  msg->GetDataInSitu(junkData, count * sizeof(DWORDLONG));
+  msg->GetDataInSitu(junkData, count * sizeof(WOWGUID));
 }
 
 static BOOL ObjectUpdateHandler(LPVOID, NETMESSAGE, DWORD eventTime, CDataStore *msg) {
-  DWORDLONG oldActive;
-  int       success;
-  UINT      numObjUpdates;
-  BYTE      updateType;
+  WOWGUID oldActive;
+  int     success;
+  UINT    numObjUpdates;
+  BYTE    updateType;
 
   msg->Get(numObjUpdates);
   UINT marker1 = msg->Tell();
@@ -1175,7 +1175,7 @@ static void AssignMirrorHandler(
     LISTPTR(CMirrorHandler) handlerList,
     UINT offset,
     UINT bytes,
-    int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID),
+    int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID),
     LPVOID           param,
     HANDLER_PRIORITY priority
 ) {
@@ -1187,7 +1187,7 @@ static void AssignMirrorHandler(
   mirror->priority = priority;
 }
 
-static void UnassignMirrorHandler(LISTPTR(CMirrorHandler) handlerList, int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID), LPVOID param) {
+static void UnassignMirrorHandler(LISTPTR(CMirrorHandler) handlerList, int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID), LPVOID param) {
   ITERATELISTPTR(CMirrorHandler, handlerList, mirror) {
     if (mirror->handler == handler && mirror->param == param) {
       ITERATE_DELETEANDBREAK
@@ -1196,7 +1196,7 @@ static void UnassignMirrorHandler(LISTPTR(CMirrorHandler) handlerList, int (*han
 }
 
 static BOOL OnObjectDestroy(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  DWORDLONG guid;
+  WOWGUID guid;
   msg->Get(guid);
   ClntObjMgrFreeObject(guid);
   return TRUE;
@@ -1299,10 +1299,10 @@ void ClntObjMgrInitialize() {
 }
 
 void ClntObjMgrSetObjMirrorHandler(
-    DWORDLONG guid,
-    UINT      offset,
-    UINT      bytes,
-    int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID),
+    WOWGUID guid,
+    UINT    offset,
+    UINT    bytes,
+    int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID),
     LPVOID           param,
     HANDLER_PRIORITY priority
 ) {
@@ -1330,7 +1330,7 @@ void ClntObjMgrSetObjMirrorHandler(
   }
 }
 
-static BOOL MirrorHandlerRemoveQueued(DWORDLONG guid, CMirrorHandler *mirror) {
+static BOOL MirrorHandlerRemoveQueued(WOWGUID guid, CMirrorHandler *mirror) {
   ITERATELIST(OBJHANDLERREQUEST, s_curMgr->m_pendingObjHandlerRequests, request) {
     if (!request->set && request->handler == mirror->handler && request->guid == guid && request->offset == mirror->offset &&
         request->param == mirror->param)
@@ -1355,7 +1355,7 @@ static void ProcessObjHandlersQueue() {
   s_curMgr->m_pendingObjHandlerRequests.Clear();
 }
 
-void ClntObjMgrUnsetObjMirrorHandler(DWORDLONG guid, UINT offset, int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID), LPVOID param) {
+void ClntObjMgrUnsetObjMirrorHandler(WOWGUID guid, UINT offset, int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID), LPVOID param) {
   if (s_curMgr->m_callingMirrorHandlers) {
     OBJHANDLERREQUEST *request = s_curMgr->m_pendingObjHandlerRequests.NewNode(LIST_TAIL, 0, 0);
     request->set = 0;
@@ -1382,7 +1382,7 @@ void ClntObjMgrSetTypeMirrorHandler(
     OBJECT_TYPE hierType,
     UINT        offset,
     UINT        bytes,
-    int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID),
+    int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID),
     LPVOID           param,
     HANDLER_PRIORITY priority
 ) {
@@ -1393,7 +1393,7 @@ void ClntObjMgrSetTypeMirrorHandler(
   ActivityEnd(ACTIVITY_OBJMGR);
 }
 
-void ClntObjMgrUnsetTypeMirrorHandler(OBJECT_TYPE hierType, UINT offset, int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID)) {
+void ClntObjMgrUnsetTypeMirrorHandler(OBJECT_TYPE hierType, UINT offset, int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID)) {
   ActivityBegin(ACTIVITY_OBJMGR);
   OBJECT_TYPE_ID section = GetSectionId(hierType);
   FATALASSERT(section < NUM_CLIENT_OBJECT_TYPES);
@@ -1401,7 +1401,7 @@ void ClntObjMgrUnsetTypeMirrorHandler(OBJECT_TYPE hierType, UINT offset, int (*h
   ActivityEnd(ACTIVITY_OBJMGR);
 }
 
-void ClntObjMgrHideObject(DWORDLONG guid) {
+void ClntObjMgrHideObject(WOWGUID guid) {
   C_OBJECTHASH *foundObj = FindActiveObj(guid);
   if (foundObj) {
     ActivityBegin(ACTIVITY_OBJMGR);
@@ -1412,7 +1412,7 @@ void ClntObjMgrHideObject(DWORDLONG guid) {
   }
 }
 
-void ClntObjMgrShowObject(DWORDLONG guid) {
+void ClntObjMgrShowObject(WOWGUID guid) {
   C_OBJECTHASH *foundObj = FindActiveObj(guid);
   if (foundObj) {
     ActivityBegin(ACTIVITY_OBJMGR);
@@ -1423,7 +1423,7 @@ void ClntObjMgrShowObject(DWORDLONG guid) {
   }
 }
 
-BOOL ClntObjMgrEnumVisibleObjects(BOOL (*handler)(DWORDLONG, LPVOID), LPVOID param) {
+BOOL ClntObjMgrEnumVisibleObjects(BOOL (*handler)(WOWGUID, LPVOID), LPVOID param) {
   ActivityBegin(ACTIVITY_OBJMGR);
 
   int success = 1;
@@ -1439,7 +1439,7 @@ BOOL ClntObjMgrEnumVisibleObjects(BOOL (*handler)(DWORDLONG, LPVOID), LPVOID par
   return success;
 }
 
-void ClntObjMgrFreeObject(DWORDLONG guid) {
+void ClntObjMgrFreeObject(WOWGUID guid) {
   ActivityBegin(ACTIVITY_OBJMGR);
   ClntObjMgrObjectOutOfRange(guid, 0);
 
@@ -1454,7 +1454,7 @@ void ClntObjMgrFreeObject(DWORDLONG guid) {
   ActivityEnd(ACTIVITY_OBJMGR);
 }
 
-CGObject_C *ClntObjMgrObjectPtr(DWORDLONG guid, LPCSTR fileName, UINT lineNumber) {
+CGObject_C *ClntObjMgrObjectPtr(WOWGUID guid, LPCSTR fileName, UINT lineNumber) {
   CGObject_C *object;
 
   if (!s_curMgr) {
@@ -1508,7 +1508,7 @@ void ClntObjMgrDestroy() {
   s_curMgr->m_net->ClearMessageHandler(SMSG_DESTROY_OBJECT);
 }
 
-DWORDLONG ClntObjMgrGetActivePlayer() {
+WOWGUID ClntObjMgrGetActivePlayer() {
   if (!s_curMgr) {
     return 0;
   }
@@ -1516,7 +1516,7 @@ DWORDLONG ClntObjMgrGetActivePlayer() {
   return s_curMgr->m_activePlayer;
 }
 
-void ClntObjMgrSetActivePlayer(DWORDLONG guid) {
+void ClntObjMgrSetActivePlayer(WOWGUID guid) {
   if (s_curMgr) {
     s_curMgr->m_activePlayer = guid;
   }

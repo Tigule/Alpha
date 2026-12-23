@@ -58,28 +58,11 @@ namespace NTempest {
       return x == x && y == y && z == z && w == w;
     }
 
-    operator C33Matrix() const {
-      float x2 = x + x;
-      float y2 = y + y;
-      float z2 = z + z;
-      float wx = x2 * w;
-      float wy = y2 * w;
-      float wz = z2 * w;
-      float xx = x2 * x;
-      float xy = y2 * x;
-      float xz = z2 * x;
-      float yy = y2 * y;
-      float yz = z2 * y;
-      float zz = z2 * z;
-
-      return C33Matrix(1.0f - (yy + zz), xy + wz, xz - wy, xy - wz, 1.0f - (xx + zz), yz + wx, xz + wy, yz - wx, 1.0f - (xx + yy));
-    }
+    operator C33Matrix() const;
 
     C4Quaternion &operator*=(const C4Quaternion &a);
 
-    C3Vector operator*(const C3Vector &vector) const {
-      return (C33Matrix)*this * vector;
-    }
+    C3Vector operator*(const C3Vector &vector) const;
 
     C4Quaternion operator*(float a) const {
       return C4Quaternion(w * a, x * a, y * a, z * a);
@@ -134,11 +117,32 @@ namespace NTempest {
     Squad(float t, const C4Quaternion &p, const C4Quaternion &a, const C4Quaternion &b, const C4Quaternion &q);
   };
 
+  inline C4Quaternion::operator C33Matrix() const {
+    float x2 = x + x;
+    float y2 = y + y;
+    float z2 = z + z;
+    float wx = x2 * w;
+    float wy = y2 * w;
+    float wz = z2 * w;
+    float xx = x2 * x;
+    float xy = y2 * x;
+    float xz = z2 * x;
+    float yy = y2 * y;
+    float yz = z2 * y;
+    float zz = z2 * z;
+
+    return C33Matrix(1.0f - (yy + zz), xy + wz, xz - wy, xy - wz, 1.0f - (xx + zz), yz + wx, xz + wy, yz - wx, 1.0f - (xx + yy));
+  }
+
   inline C4Quaternion operator*(const C4Quaternion &l, const C4Quaternion &r) {
     return C4Quaternion(
         l.w * r.w - l.x * r.x - l.y * r.y - l.z * r.z, l.w * r.x + l.x * r.w + l.y * r.z - l.z * r.y, l.w * r.y + l.y * r.w + l.z * r.x - l.x * r.z,
         l.w * r.z + l.z * r.w + l.x * r.y - l.y * r.x
     );
+  }
+
+  inline C3Vector C4Quaternion::operator*(const C3Vector &vector) const {
+    return (C33Matrix)*this * vector;
   }
 
   inline C4Quaternion &C4Quaternion::operator*=(const C4Quaternion &a) {

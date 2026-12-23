@@ -44,10 +44,7 @@ void   SetPortraitTexture(CSimpleTexture *texture, const CGUnit_C *unit);
 void   CurrencyBreakdown(int money, int coins[]);
 LPCSTR CurrencyAbbreviation(int coinType);
 
-static char buffer[MAX_PATH];
-static char moneyBuf[128];
-
-DWORDLONG    CGLootInfo::m_object;
+WOWGUID      CGLootInfo::m_object;
 int          CGLootInfo::m_coins;
 CGLootSlot   CGLootInfo::m_loot[16];
 LOOT_ACQUIRE CGLootInfo::m_lootType;
@@ -127,10 +124,7 @@ void CGLootInfo::ClearSlot(BYTE _slot) {
     }
 
     memset(&m_loot[index], 0, sizeof(m_loot[index]));
-    if (m_coins) {
-      ++index;
-    }
-    FrameScript_SignalEvent(251, "%d", index + 1);
+    FrameScript_SignalEvent(251, "%d", (m_coins ? index + 1 : index) + 1);
     if (!HasLoot()) {
       CGGameUI::CloseLoot(1, 0);
     }
@@ -209,7 +203,8 @@ LPCSTR CGLootInfo::GetLootSlotTexture(UINT slot) {
     return NULL;
   }
 
-  LPCSTR path = ClientDBStringLookup(SLOOKUP_INVENTORYICONPATH);
+  static char buffer[MAX_PATH];
+  LPCSTR      path = ClientDBStringLookup(SLOOKUP_INVENTORYICONPATH);
   SStrPrintf(buffer, sizeof(buffer), "%s%s", path, *path ? "\\" : "");
 
   if (m_coins) {
@@ -248,6 +243,7 @@ LPCSTR CGLootInfo::GetLootSlotText(UINT slot) {
       if (m_coins < 0) {
         return NULL;
       }
+      static char moneyBuf[128];
       char buf[64];
       char coinName[32];
       int  coins[3];
@@ -373,7 +369,7 @@ BOOL CGLootInfo::HasLoot() {
   return FALSE;
 }
 
-void CGLootInfo::LootButtonItemStatsCallback(int id, const DWORDLONG &guid, LPVOID, bool) {
+void CGLootInfo::LootButtonItemStatsCallback(int id, const WOWGUID &guid, LPVOID, bool) {
   for (UINT index = 0; index < (sizeof(m_loot) / sizeof(m_loot[0])); ++index) {
     if (m_loot[index].pending && m_loot[index].itemID == id) {
       m_loot[index].pending = 0;

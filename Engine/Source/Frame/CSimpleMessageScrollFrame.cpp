@@ -1,6 +1,6 @@
 #include <Base/Base.h>
 
-#include "Frame/CSimpleMessageScrollFrame.h"
+#include "CSimpleMessageScrollFrame.h"
 
 #include "FrameXML/LoadXML.h"
 #include "FrameXML/XMLTree.h"
@@ -387,12 +387,11 @@ void CSimpleMessageScrollFrame::ScrollMessages(int start) {
   sizeAvailable = (m_messageFrameArea.b - m_messageFrameArea.t) / GetLayoutScale();
   maxMessages = m_numMessages;
   if (start != m_currentLine) {
-    i = start;
-    if (i >= m_currentLine) {
-      i -= m_maxMessages;
+    if (start < m_currentLine) {
+      maxMessages += start - m_currentLine;
+    } else {
+      maxMessages += start - m_maxMessages - m_currentLine;
     }
-
-    maxMessages += i - m_currentLine;
   }
 
   current = start;

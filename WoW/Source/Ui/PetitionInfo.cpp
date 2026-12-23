@@ -31,19 +31,19 @@
 #include <stpl.h>
 
 struct PetitionSignerInfo {
-  DWORDLONG guid;
-  int       choice;
+  WOWGUID guid;
+  int     choice;
 };
 
 class CGPetitionInfo {
  public:
   static void EnterWorld();
   static void LeaveWorld();
-  static void SetPetition(DWORDLONG petition, int petitionID);
-  static DWORDLONG GetPetition() {
+  static void SetPetition(WOWGUID petition, int petitionID);
+  static WOWGUID GetPetition() {
     return m_petitionGUID;
   }
-  static void SetSignatures(BYTE count, DWORDLONG *signers, int *choices);
+  static void SetSignatures(BYTE count, WOWGUID *signers, int *choices);
   static UINT GetNumSignatures() {
     return m_numSignatures;
   }
@@ -60,7 +60,7 @@ class CGPetitionInfo {
   static void ClearSignatures();
 
  protected:
-  static DWORDLONG                           m_petitionGUID;
+  static WOWGUID                             m_petitionGUID;
   static int                                 m_petitionID;
   static TSGrowableArray<PetitionSignerInfo> m_signatures;
   static UINT                                m_numSignatures;
@@ -68,20 +68,20 @@ class CGPetitionInfo {
   static const CGPetition                   *m_petition;
 };
 
-DWORDLONG                           CGPetitionInfo::m_petitionGUID;
-int                                 CGPetitionInfo::m_petitionID;
+WOWGUID                             CGPetitionInfo::m_petitionGUID = 0;
+int                                 CGPetitionInfo::m_petitionID = 0;
 TSGrowableArray<PetitionSignerInfo> CGPetitionInfo::m_signatures;
-UINT                                CGPetitionInfo::m_numSignatures;
-UINT                                CGPetitionInfo::m_pendingNames;
-const CGPetition                   *CGPetitionInfo::m_petition;
+UINT                                CGPetitionInfo::m_numSignatures = 0;
+UINT                                CGPetitionInfo::m_pendingNames = 0;
+const CGPetition                   *CGPetitionInfo::m_petition = NULL;
 
-DWORDLONG Script_GetGUIDFromName(LPCSTR name);
+WOWGUID Script_GetGUIDFromName(LPCSTR name);
 
-static void SignatureNameQueryCallback(int, const DWORDLONG &, LPVOID, bool) {
+static void SignatureNameQueryCallback(int, const WOWGUID &, LPVOID, bool) {
   CGPetitionInfo::DecrementPendingName();
 }
 
-static void PetitionQueryCallback(int id, const DWORDLONG &, LPVOID, bool granted) {
+static void PetitionQueryCallback(int id, const WOWGUID &, LPVOID, bool granted) {
   if (granted) {
     CGPetitionInfo::SetPetitionStats(id);
   }
@@ -110,7 +110,7 @@ void CGPetitionInfo::ClearSignatures() {
   m_pendingNames = 0;
 }
 
-void CGPetitionInfo::SetPetition(DWORDLONG petition, int petitionID) {
+void CGPetitionInfo::SetPetition(WOWGUID petition, int petitionID) {
   if (m_petitionGUID) {
     ClearSignatures();
     FrameScript_SignalEvent(374);
@@ -124,7 +124,7 @@ void CGPetitionInfo::SetPetition(DWORDLONG petition, int petitionID) {
   }
 }
 
-void CGPetitionInfo::SetSignatures(BYTE count, DWORDLONG *signers, int *choices) {
+void CGPetitionInfo::SetSignatures(BYTE count, WOWGUID *signers, int *choices) {
   ClearSignatures();
   if (count > m_signatures.Count()) {
     m_signatures.SetCount(count);
@@ -257,7 +257,7 @@ static int Script_SignPetition(lua_State *L) {
   if (lua_isnumber(L, 1)) {
     choice = lua_tonumber(L, 1);
   }
-  DWORDLONG petitionGUID = CGPetitionInfo::GetPetition();
+  WOWGUID petitionGUID = CGPetitionInfo::GetPetition();
   if (petitionGUID) {
     CDataStore msg;
     msg.Put(CMSG_PETITION_SIGN);
@@ -270,8 +270,8 @@ static int Script_SignPetition(lua_State *L) {
 }
 
 static int Script_OfferPetition(lua_State *) {
-  DWORDLONG petition = CGPetitionInfo::GetPetition();
-  DWORDLONG target = CGGameUI::GetLockedTarget();
+  WOWGUID petition = CGPetitionInfo::GetPetition();
+  WOWGUID target = CGGameUI::GetLockedTarget();
   if (petition && target) {
     CDataStore msg;
     msg.Put(CMSG_OFFER_PETITION);

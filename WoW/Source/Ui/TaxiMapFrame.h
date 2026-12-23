@@ -19,9 +19,9 @@ class CGTaxiMap {
   static void ShutdownGame();
   static void EnterWorld();
   static void LeaveWorld();
-  static void SetupMap(const DWORDLONG &unit, UINT node, LONGLONG destNodes, LONGLONG knownNodes, const NTempest::CRect &visibleArea);
+  static void SetupMap(const WOWGUID &unit, UINT node, LONGLONG destNodes, LONGLONG knownNodes, const NTempest::CRect &visibleArea);
   static void CloseMap();
-  static DWORDLONG GetTaxiVendor() {
+  static WOWGUID GetTaxiVendor() {
     return m_unit;
   }
 
@@ -38,7 +38,7 @@ class CGTaxiMap {
   static void   UnregisterScriptFunctions();
 
  protected:
-  static DWORDLONG              m_unit;
+  static WOWGUID                m_unit;
   static UINT                   m_startNode;
   static TSCArray<TaxiNode, 64> m_nodes;
 };

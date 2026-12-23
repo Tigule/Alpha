@@ -5,7 +5,7 @@
 
 #include "Camera.h"
 #include "Camera_const.h"
-#include "Services/DataMgrInt.h"
+#include "DataMgrInt.h"
 
 #include <Tempest/c2vector.h>
 #include <Tempest/c3vector.h>
@@ -151,11 +151,14 @@ void CameraGetLineSegment(float x, float y, NTempest::C3Vector *a, NTempest::C3V
   GxuXformCalcFrustumCorners(view, proj, corners);
 
   NTempest::C3Vector lefty;
+  NTempest::C3Vector righty;
   lefty = (corners[1] - corners[0]) * y + corners[0];
-  *a = (corners[3] + (corners[2] - corners[3]) * y - lefty) * x + lefty;
+  righty = corners[3] + (corners[2] - corners[3]) * y;
+  *a = (righty - lefty) * x + lefty;
 
   lefty = corners[4] + (corners[5] - corners[4]) * y;
-  *b = lefty + (corners[7] + (corners[6] - corners[7]) * y - lefty) * x;
+  righty = corners[7] + (corners[6] - corners[7]) * y;
+  *b = lefty + (righty - lefty) * x;
 }
 
 void CameraSetupScreenProjection(const NTempest::CRect &projectionRect, const NTempest::C2Vector &screenPoint, float depth) {

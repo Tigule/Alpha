@@ -31,28 +31,20 @@ namespace NTempest {
       Set(0, (BYTE)((a * dr) >> 8), (BYTE)((a * dg) >> 8), (BYTE)((a * db) >> 8));
     }
     void        ScaleRGB_(DWORD scale);
-    static BYTE ScaleC255(DWORD value, DWORD scale);
+    static BYTE ScaleC255(DWORD value, DWORD scale) {
+      return (BYTE)((scale * value + 255) >> 8);
+    }
 
     void Scale255_(DWORD a) {
-      DWORD dr;
-      DWORD dg;
-      DWORD db;
-      Get(dr, dg, db);
-      Set(0, (BYTE)((a * dr + 255) >> 8), (BYTE)((a * dg + 255) >> 8), (BYTE)((a * db + 255) >> 8));
+      Set(0, ScaleC255(R_(*this), a), ScaleC255(G_(*this), a), ScaleC255(B_(*this), a));
     }
 
     void        Scale255RGB_(DWORD scale);
     void        Multiply_(const CImVector *source);
 
     void MultiplyRGB_(const CImVector *s) {
-      CImVector sa(*s);
-      CImVector d(*this);
-
-      *IV_() = MakeRGB(
-                   (BYTE)((R_(*d.IV_()) * R_(*sa.IV_()) + 255) >> 8), (BYTE)((G_(*d.IV_()) * G_(*sa.IV_()) + 255) >> 8),
-                   (BYTE)((B_(*d.IV_()) * B_(*sa.IV_()) + 255) >> 8)
-               ) |
-               (*d.IV_() & eAlphaMask);
+      *IV_() = MakeRGB(ScaleC255(R_(*s), R_(*this)), ScaleC255(G_(*s), G_(*this)), ScaleC255(B_(*s), B_(*this))) |
+               (*this & eAlphaMask);
     }
 
     static BYTE BlendC(DWORD alpha, DWORD source, DWORD destination) {
@@ -62,10 +54,16 @@ namespace NTempest {
     void        Blend_(DWORD alpha, const CImVector *source);
 
     void BlendRGB_(DWORD alpha, const CImVector *source) {
-      CImVector destination(*this);
-      Set(destination.a, (BYTE)(destination.r + ((alpha * (source->r - destination.r)) >> 8)),
-          (BYTE)(destination.g + ((alpha * (source->g - destination.g)) >> 8)),
-          (BYTE)(destination.b + ((alpha * (source->b - destination.b)) >> 8)));
+      DWORD dr;
+      DWORD dg;
+      DWORD db;
+      DWORD d = *IV_();
+      Get_(d, dr, dg, db);
+      DWORD sr;
+      DWORD sg;
+      DWORD sb;
+      Get_(*source->IV_(), sr, sg, sb);
+      *IV_() = MakeRGB(BlendC(alpha, sr, dr), BlendC(alpha, sg, dg), BlendC(alpha, sb, db)) | (d & eAlphaMask);
     }
 
     void        BlendARGB_(DWORD alpha, const CImVector *source);
@@ -93,15 +91,14 @@ namespace NTempest {
         return;
       }
 
-      DWORD dr;
-      DWORD dg;
-      DWORD db;
       DWORD d = *IV_();
-      Get_(d, dr, dg, db);
-      DWORD sr;
-      DWORD sg;
-      DWORD sb;
-      Get_(*source->IV_(), sr, sg, sb);
+      DWORD dr = R_(d);
+      DWORD dg = G_(d);
+      DWORD db = B_(d);
+      DWORD s = *source->IV_();
+      DWORD sr = R_(s);
+      DWORD sg = G_(s);
+      DWORD sb = B_(s);
       *IV_() = MakeRGB(BlendC(alpha, sr, dr), BlendC(alpha, sg, dg), BlendC(alpha, sb, db)) | (d & eAlphaMask);
     }
 
@@ -128,7 +125,9 @@ namespace NTempest {
       eBlueS = 0
     };
 
-    CImVector(DWORD n = 0);
+    CImVector(DWORD n = 0) {
+      *(DWORD *)this = n;
+    }
 
     CImVector(BYTE alpha, BYTE red, BYTE green, BYTE blue) {
       Set(alpha, red, green, blue);
@@ -202,8 +201,14 @@ namespace NTempest {
     void         NegG();
     static DWORD NegB(DWORD value);
     void         NegB();
-    static BYTE  Gray(DWORD value);
-    BYTE         Gray() const;
+    static BYTE Gray(DWORD value) {
+      return (BYTE)((151 * G_(value) + 77 * R_(value) + 28 * B_(value)) >> 8);
+    }
+
+    BYTE Gray() const {
+      return Gray(*IV_());
+    }
+
     DWORD *IV_() const {
       return (DWORD *)((CImVector *)this);
     }
@@ -258,7 +263,10 @@ namespace NTempest {
     }
     void  SetRGB(DWORD value);
 
-    void  From565(BYTE r5, BYTE g6, BYTE b5);
+    void From565(BYTE r5, BYTE g6, BYTE b5) {
+      *IV_() = (255 << eAlphaS) | (r5 << (eRedS + 3)) | (g6 << (eGreenS + 2)) | (b5 << (eBlueS + 3));
+    }
+
     void  From1555(BYTE alpha, BYTE red, BYTE green, BYTE blue);
     void  From4444(BYTE alpha, BYTE red, BYTE green, BYTE blue);
     void  FromARGB(BYTE alpha, const CImVector &rgb);
@@ -275,7 +283,15 @@ namespace NTempest {
     void Scale255(DWORD scale) {
       Scale255_(scale);
     }
-    void Scale255RGB(DWORD scale);
+    void Scale255RGB(DWORD scale) {
+      DWORD d = *IV_();
+      DWORD dr;
+      DWORD dg;
+      DWORD db;
+      Get_(d, dr, dg, db);
+      *IV_() = MakeRGB((scale * dr + 255) >> 8, (scale * dg + 255) >> 8, (scale * db + 255) >> 8) |
+               (d & eAlphaMask);
+    }
     void ScaleA(DWORD scale);
     void ScaleA255(DWORD scale);
     void Multiply(const CImVector *source);
@@ -313,8 +329,9 @@ namespace NTempest {
     }
 
     void Blend255RGB(DWORD alpha, DWORD source) {
-      CImVector s(source);
-      Blend255RGB(alpha, &s);
+      if (alpha) {
+        BlendRGB255_(alpha, (const CImVector *)&source);
+      }
     }
 
     CImVector &operator=(const CImVector &c) {
@@ -343,10 +360,6 @@ namespace NTempest {
     }
   };
 
-  inline CImVector::CImVector(DWORD n) {
-    *(DWORD *)this = n;
-  }
-
   inline void CImVector::BlendRGB(DWORD alpha, DWORD source) {
     CImVector src(source);
     BlendRGB_(alpha, &src);
@@ -354,7 +367,9 @@ namespace NTempest {
 
   class CRgb565 {
    private:
-    static BYTE BlendC(DWORD alpha, DWORD source, DWORD destination);
+    static BYTE BlendC(DWORD alpha, DWORD source, DWORD destination) {
+      return (BYTE)(destination + ((alpha * (source - destination)) >> 8));
+    }
 
    public:
     WORD b : 5;
@@ -379,7 +394,7 @@ namespace NTempest {
     }
 
     CRgb565(BYTE r5, BYTE g6, BYTE b5) {
-      From565(r5, g6, b5);
+      *(WORD *)this = (((r5 << 6) | g6) << 5) | b5;
     }
 
     CRgb565(WORD value) {
@@ -387,8 +402,7 @@ namespace NTempest {
     }
 
     CImVector MakeArgb() const {
-      DWORD value = *this;
-      return CImVector(((value << 3) & 0xF8) | ((value << 5) & 0xFC00) | ((value << 8) & 0xF80000) | 0xFF000000);
+      return CImVector(0xFF, r << 3, g << 2, b << 3);
     }
     void From565(BYTE r5, BYTE g6, BYTE b5) {
       *this = (r5 << eRedS) | (g6 << eGreenS) | (b5 << eBlueS);
@@ -421,7 +435,12 @@ namespace NTempest {
     CRgb565 &operator=(const CArgb1555 &value);
     CRgb565 &operator=(const CArgb4444 &value);
 
-    static CRgb565 Blend(DWORD alpha, const CRgb565 &source, const CRgb565 &destination);
+    static CRgb565 Blend(DWORD alpha, const CRgb565 &source, const CRgb565 &destination) {
+      BYTE r = BlendC(alpha, source.r, destination.r);
+      BYTE g = BlendC(alpha, source.g, destination.g);
+      BYTE b = BlendC(alpha, source.b, destination.b);
+      return CRgb565(r, g, b);
+    }
   };
 
   class CArgb1555 {
@@ -483,11 +502,7 @@ namespace NTempest {
       return *this = (WORD)value;
     }
 
-    CArgb1555 &operator=(const CRgb565 &c) {
-      From565(c.r, c.g, c.b);
-      return *this;
-    }
-
+    CArgb1555 &operator=(const CRgb565 &c);
     CArgb1555 &operator=(const CArgb4444 &value);
 
     CArgb1555 &operator=(const CImVector &c) {
@@ -577,11 +592,12 @@ namespace NTempest {
     }
   };
 
-  inline void CImVector::From565(BYTE r5, BYTE g6, BYTE b5) {
-    *IV_() = (255 << eAlphaS) | (r5 << (eRedS + 3)) | (g6 << (eGreenS + 2)) | (b5 << (eBlueS + 3));
+  inline CImVector &CImVector::operator=(const CRgb565 &c) {
+    From565(c.r, c.g, c.b);
+    return *this;
   }
 
-  inline CImVector &CImVector::operator=(const CRgb565 &c) {
+  inline CArgb1555 &CArgb1555::operator=(const CRgb565 &c) {
     From565(c.r, c.g, c.b);
     return *this;
   }

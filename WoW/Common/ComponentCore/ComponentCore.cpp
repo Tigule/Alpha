@@ -303,8 +303,9 @@ class CTexComponent : public CTexturePiece {
   int m_background;
 };
 
-static HTEXTURECACHE         s_textureCacheHandle;
-static UINT                  s_numSectionsMask;
+static HTEXTURECACHE         s_textureCacheHandle = NULL;
+MipBits                     *CTexturePiece::m_destImage = NULL;
+static UINT                  s_numSectionsMask = 0;
 static LPCSTR                s_boneNames[3] = {"$WTB", "$WTT", "$CCH"};
 static LPCSTR     s_tabardSectionSuffix[NUM_TEXCOMPONENT_SECTIONS] = {0, 0, 0, 0, 0, "_TU", "_TL", 0, 0, 0};
 static LPCSTR const                ITEMSDIRECTORY = "Item\\ObjectComponents";
@@ -347,7 +348,6 @@ static const int             s_underwearHideSections[INDEX_NUMSLOTS][NUM_UNDERWE
     {0, 0}
 };
 
-MipBits    *CTexturePiece::m_destImage;
 TEXTUREINFO CTexturePiece::m_destTextureInfo;
 
 HMODEL ObjComponentBuildSubComponent(SUBCOMPONENTDESC *subComponent, const ItemDisplayInfoRec *displayInfoRec) {
@@ -372,7 +372,7 @@ HMODEL ObjComponentBuildSubComponent(SUBCOMPONENTDESC *subComponent, const ItemD
   if (subComponent->textureName && *subComponent->textureName) {
     HTEXTURE texture = TextureCreate(subComponent->textureName, CGxTexFlags(GxTex_LinearMipNearest, 0, 0, 0, 0, 0, 1), &s_nullStatus, 0);
     if (!texture) {
-      SysMsgPrintf(SYSMSG_ERROR, 2, "TEXCOMPONENTNOTEXTURE|%d:%s!", displayInfoRec->m_ID, subComponent->textureName);
+      SysMsgPrintf(SYSMSG_ERROR, 2, "TEXCOMPONENTNOTEXTURE|%d:%s!", displayInfoRec->GetID(), subComponent->textureName);
       return subCompModel;
     }
 
@@ -380,7 +380,7 @@ HMODEL ObjComponentBuildSubComponent(SUBCOMPONENTDESC *subComponent, const ItemD
     HandleClose(texture);
     if (!replaced) {
       SysMsgPrintf(
-          SYSMSG_ERROR, 2, "TEXCOMPONENTNOREPLACEABLEID|%d|Cannot replace texture ID %d on model %s, displayID %d!", displayInfoRec->m_ID, 2,
+          SYSMSG_ERROR, 2, "TEXCOMPONENTNOREPLACEABLEID|%d|Cannot replace texture ID %d on model %s, displayID %d!", displayInfoRec->GetID(), 2,
           subComponent->pathName
       );
       return subCompModel;

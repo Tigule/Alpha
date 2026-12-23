@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -30,8 +30,8 @@ static BOOL IsBinaryModelFile(char *path);
 
 char detailDoodadPath[] = "World\\NoDXT\\Detail\\";
 
-static UINT g_gxBufCreateCount;
-static UINT g_gxBufDestroyCount;
+static UINT g_gxBufCreateCount = 0;
+static UINT g_gxBufDestroyCount = 0;
 
 LISTDECLEX(CDetailDoodadGeom, lameAssLink, CDetailDoodad::geomList);
 LISTDECLEX(CDetailDoodadInst, lameAssLink, CDetailDoodad::instList);
@@ -40,10 +40,11 @@ TSGrowableArray<CGxBuf *>            CDetailDoodad::gxBufFreeList;
 CGxTex *CDetailDoodad::alphaRampTexture;
 
 void CDetailDoodad::Initialize() {
-  UINT nEntries = g_groundEffectDoodadDB.GetNumRecords();
   UINT i;
 
   gxBufFreeList.SetCount(0);
+
+  UINT nEntries = g_groundEffectDoodadDB.GetNumRecords();
   doodadList.SetCount(nEntries);
 
   for (i = 0; i < nEntries; ++i) {
@@ -54,7 +55,8 @@ void CDetailDoodad::Initialize() {
     const GroundEffectDoodadRec *doodadInfo = g_groundEffectDoodadDB.GetRecordByIndex(i);
 
     ASSERT(doodadInfo);
-    doodadList[doodadInfo->m_doodadIdTag] = NEW(CDetailDoodadData)(doodadInfo->m_doodadpath);
+    LPCSTR path = doodadInfo->m_doodadpath;
+    doodadList[doodadInfo->m_doodadIdTag] = NEW(CDetailDoodadData)(path);
     ASSERT(doodadList[doodadInfo->m_doodadIdTag]);
   }
 
@@ -483,10 +485,10 @@ void CDetailDoodadInst::AddDoodad(UINT doodadId, NTempest::C3Vector &pos, DWORD 
   }
 
   if (geomIndex == -1) {
+    if (geom[0] && geom[1]) {
+      return;
+    }
     if (geom[0]) {
-      if (geom[1]) {
-        return;
-      }
       geomIndex = 1;
     } else {
       geomIndex = 0;
@@ -502,9 +504,10 @@ void CDetailDoodadInst::AddDoodad(UINT doodadId, NTempest::C3Vector &pos, DWORD 
   }
 
   CDetailDoodadGeom *geomData = detailData->geom;
-  UINT               xOffs = geom[geomIndex]->vertexList.Count();
-  UINT               iIdx = geom[geomIndex]->indexList.Count();
+  UINT               vIdx = geom[geomIndex]->vertexList.Count();
+  UINT               xOffs = vIdx;
   UINT               nVerts = geomData->vertexList.Count() + xOffs;
+  UINT               iIdx = geom[geomIndex]->indexList.Count();
 
   geom[geomIndex]->vertexList.SetCount(nVerts);
   geom[geomIndex]->normalList.SetCount(nVerts);
@@ -514,20 +517,18 @@ void CDetailDoodadInst::AddDoodad(UINT doodadId, NTempest::C3Vector &pos, DWORD 
 
   NTempest::CImVector argb(1, 1, 1, 1);
   if (flags & Flag_Shadowed) {
-    argb.b = 0xA0;
-    argb.g = 0xA0;
-    argb.r = 0xA0;
+    argb.r = argb.g = argb.b = 0xA0;
   }
 
-  for (idx = 0; idx < geomData->vertexList.Count(); ++idx) {
-    geom[geomIndex]->vertexList[xOffs + idx] = geomData->vertexList[idx] + pos;
-    geom[geomIndex]->normalList[xOffs + idx] = geomData->normalList[idx];
-    geom[geomIndex]->tVertexList[xOffs + idx] = geomData->tVertexList[idx];
-    geom[geomIndex]->cVertexList[xOffs + idx] = argb;
+  for (idx = 0; idx < geomData->vertexList.Count(); ++idx, ++vIdx) {
+    geom[geomIndex]->vertexList[vIdx] = geomData->vertexList[idx] + pos;
+    geom[geomIndex]->normalList[vIdx] = geomData->normalList[idx];
+    geom[geomIndex]->tVertexList[vIdx] = geomData->tVertexList[idx];
+    geom[geomIndex]->cVertexList[vIdx] = argb;
   }
 
-  for (idx = 0; idx < geomData->indexList.Count(); ++idx) {
-    geom[geomIndex]->indexList[iIdx++] = geomData->indexList[idx] + xOffs;
+  for (idx = 0; idx < geomData->indexList.Count(); ++idx, ++iIdx) {
+    geom[geomIndex]->indexList[iIdx] = geomData->indexList[idx] + xOffs;
   }
 }
 
@@ -554,10 +555,10 @@ void CDetailDoodadInst::AddDoodad(UINT doodadId, NTempest::C3Vector &pos, DWORD 
   }
 
   if (geomIndex == -1) {
+    if (geom[0] && geom[1]) {
+      return;
+    }
     if (geom[0]) {
-      if (geom[1]) {
-        return;
-      }
       geomIndex = 1;
     } else {
       geomIndex = 0;
@@ -573,9 +574,10 @@ void CDetailDoodadInst::AddDoodad(UINT doodadId, NTempest::C3Vector &pos, DWORD 
   }
 
   CDetailDoodadGeom *geomData = detailData->geom;
-  UINT               xOffs = geom[geomIndex]->vertexList.Count();
-  UINT               iIdx = geom[geomIndex]->indexList.Count();
+  UINT               vIdx = geom[geomIndex]->vertexList.Count();
+  UINT               xOffs = vIdx;
   UINT               nVerts = geomData->vertexList.Count() + xOffs;
+  UINT               iIdx = geom[geomIndex]->indexList.Count();
 
   geom[geomIndex]->vertexList.SetCount(nVerts);
   geom[geomIndex]->normalList.SetCount(nVerts);
@@ -589,19 +591,17 @@ void CDetailDoodadInst::AddDoodad(UINT doodadId, NTempest::C3Vector &pos, DWORD 
     argb.g = 0xC0;
     argb.b = 0xC0;
   }
-  if (GxCaps().m_colorFormat == GxCF_rgba) {
-    argb = NTempest::CImVector(argb.a, argb.b, argb.g, argb.r);
+  GxFormatColor(argb);
+
+  for (idx = 0; idx < geomData->vertexList.Count(); ++idx, ++vIdx) {
+    geom[geomIndex]->vertexList[vIdx] = geomData->vertexList[idx] + pos;
+    geom[geomIndex]->normalList[vIdx] = plane.n;
+    geom[geomIndex]->tVertexList[vIdx] = geomData->tVertexList[idx];
+    geom[geomIndex]->cVertexList[vIdx] = argb;
   }
 
-  for (idx = 0; idx < geomData->vertexList.Count(); ++idx) {
-    geom[geomIndex]->vertexList[xOffs + idx] = geomData->vertexList[idx] + pos;
-    geom[geomIndex]->normalList[xOffs + idx] = plane.n;
-    geom[geomIndex]->tVertexList[xOffs + idx] = geomData->tVertexList[idx];
-    geom[geomIndex]->cVertexList[xOffs + idx] = argb;
-  }
-
-  for (idx = 0; idx < geomData->indexList.Count(); ++idx) {
-    geom[geomIndex]->indexList[iIdx++] = geomData->indexList[idx] + xOffs;
+  for (idx = 0; idx < geomData->indexList.Count(); ++idx, ++iIdx) {
+    geom[geomIndex]->indexList[iIdx] = geomData->indexList[idx] + xOffs;
   }
 }
 

@@ -74,10 +74,10 @@ static const float FADEOUTTIME = 5.0f;
 static const float PANNING_DIST = 100.0f;
 static const float PANNING_DIST_SQUARED = PANNING_DIST * PANNING_DIST;
 static LIQUIDINFO s_liquidInfo[4];
-static int        s_flags;
+static int        s_flags = 0;
 static float      s_volume;
 static int        s_paused = -1;
-static int        s_elapsed;
+static int        s_elapsed = 0;
 static CVar      *s_cvar;
 
 void LIQUIDINFO::StopSound(int immediate) {

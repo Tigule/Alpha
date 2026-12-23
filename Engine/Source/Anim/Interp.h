@@ -108,7 +108,7 @@ class CArray {
   CArray() : m_data(NULL), m_count(0) {
   }
 
-  CArray(const CArray<T> &source) : m_data(NULL), m_count(0) {
+  CArray(const CArray<T> &source) : m_data(NULL) {
     Set(source.m_count, source.m_data);
   }
 
@@ -132,21 +132,22 @@ class CArray {
   }
 
   void Exchange(TSGrowableArray<T> *source) {
+    T   *data;
+    UINT count;
     UINT alloc;
 
-    source->Detach(&m_data, &m_count, &alloc);
+    source->Detach(&data, &count, &alloc);
+    m_data = data;
+    m_count = count;
   }
 
   void ReserveSpace(UINT elements) {
-    if (m_data) {
+    if (m_data)
       delete[] m_data;
-    }
-    if (!elements) {
+    if (!elements)
       m_data = NULL;
-      return;
-    }
-
-    m_data = new (__FILE__, __LINE__) T[elements];
+    else
+      m_data = new (__FILE__, __LINE__) T[elements];
   }
 
   void Zero() {
@@ -797,7 +798,9 @@ struct CAnimCameraObj : public CAnimVisibleObj {
   }
   CAnimCameraObj(const CAnimCameraObj &);
 
-  int  Animates();
+  int Animates() {
+    return CAnimVisibleObj::Animates() || translation.TotalKeys() || roll.TotalKeys() || targetTranslation.TotalKeys();
+  }
   UINT Bytes() const;
 
   char                                                   name[80];
@@ -813,7 +816,9 @@ struct CAnimGeoset : public CAnimVisibleObj {
   }
   CAnimGeoset(const CAnimGeoset &);
 
-  int  Animates();
+  int Animates() {
+    return CAnimVisibleObj::Animates() || color.TotalKeys();
+  }
   UINT Bytes() const;
 
   CKeyFrameTrack<C3Color, C3Color> color;
@@ -824,7 +829,9 @@ struct CAnimModelObj : public CAnimObj, public CAnimVisibleObj {
   CAnimModelObj() : CAnimObj(OBJ_TYPE_MODEL), geosetId(0xFF) {
   }
 
-  int  Animates();
+  int Animates() {
+    return TRUE;
+  }
   UINT Bytes() const;
 
   BYTE geosetId;
@@ -835,7 +842,7 @@ struct CAnimEventObj : public CAnimObj {
   }
 
   int Animates() {
-    return CAnimTransform::Animates();
+    return CAnimObj::Animates() || events.TotalKeys();
   }
 
   CKeyFrameTrackBase events;
@@ -845,7 +852,9 @@ struct CAnimRibbonObj : public CAnimObj, public CAnimVisibleObj {
   CAnimRibbonObj() : CAnimObj(OBJ_TYPE_RIBBON) {
   }
 
-  int  Animates();
+  int Animates() {
+    return TRUE;
+  }
   UINT Bytes() const;
 
   CKeyFrameTrack<float, float>     heightAbove;
@@ -859,7 +868,9 @@ struct CAnimMaterialLayer : public CAnimVisibleObj {
   CAnimMaterialLayer() : layerId(0) {
   }
 
-  int  Animates();
+  int Animates() {
+    return CAnimVisibleObj::Animates() || flip.TotalKeys();
+  }
   UINT Bytes() const;
 
   CKeyFrameTrack<UINT, UINT> flip;
@@ -870,7 +881,9 @@ struct CAnimEmitter2Obj : public CAnimObj, public CAnimVisibleObj {
   CAnimEmitter2Obj() : CAnimObj(OBJ_TYPE_EMITTER2), squirts(0) {
   }
 
-  int  Animates();
+  int Animates() {
+    return TRUE;
+  }
   UINT Bytes() const;
 
   CKeyFrameTrack<float, float> particleSpeed;
@@ -890,7 +903,9 @@ struct CAnimLightObj : public CAnimObj, public CAnimVisibleObj {
   CAnimLightObj() : CAnimObj(OBJ_TYPE_LIGHT) {
   }
 
-  int  Animates();
+  int Animates() {
+    return TRUE;
+  }
   UINT Bytes() const;
 
   CKeyFrameTrack<float, float>     attenstart;

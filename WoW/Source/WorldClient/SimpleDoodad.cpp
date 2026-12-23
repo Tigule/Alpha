@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -95,33 +95,35 @@ void CSimpleDoodad::RenderScene() {
 
   SAFEITERATELIST(CSimpleDoodad, simpleDoodadScene, simpleDoodad) {
     for (UINT n = 0; n < simpleDoodad->nGeosets; ++n) {
-      CSimpleDoodadGeoset *geoset = &simpleDoodad->geosets[n];
-      CSimpleDoodadMat    *material = &simpleDoodad->materials[geoset->material];
-      CGxTex              *gxTex = TextureGetGxTex(simpleDoodad->textures[material->texture[0]], 0, 0);
-      if (gxTex) {
-        GxRsSet(GxRs_TexBlend0, GxTexBlend_Mod);
-        GxRsSet(GxRs_Texture0, gxTex);
-        if (material->props & CSimpleDoodadMat::PROP_TWOSIDED) {
-          GxRsSet(GxRs_Culling, 0);
-        } else {
-          GxRsSet(GxRs_Culling, 1);
-        }
-        if (material->props & CSimpleDoodadMat::PROP_TRANSPARENT) {
-          GxRsSet(GxRs_Blend, GxBlend_AlphaKey);
-        } else {
-          GxRsSet(GxRs_Blend, GxBlend_Opaque);
-        }
+      UINT    material = simpleDoodad->geosets[n].material;
+      UINT    texture = simpleDoodad->materials[material].texture[0];
+      CGxTex *gxTex = TextureGetGxTex(simpleDoodad->textures[texture], 0, 0);
+      if (!gxTex)
+        continue;
 
-        gxBufDyn->UserArgSet(geoset);
-        GxBufLock(gxBufDyn);
-        CGxBatch gxBatch(GxPrim_Triangles, geoset->indexList.Count(), 0, geoset->vertexList.Count(), -1);
-        for (UINT index = 0; index < simpleDoodad->matrixList.Count(); ++index) {
-          CMap::SelectLight(simpleDoodad->doodadDefList[index]);
-          GxXformSet(GxXform_World, simpleDoodad->matrixList[index]);
-          GxBufRender(gxBatch);
-        }
-        GxBufUnlock();
+      GxRsSet(GxRs_TexBlend0, GxTexBlend_Mod);
+      GxRsSet(GxRs_Texture0, gxTex);
+      if (simpleDoodad->materials[material].props & CSimpleDoodadMat::PROP_TWOSIDED)
+        GxRsSet(GxRs_Culling, 0);
+      else
+        GxRsSet(GxRs_Culling, 1);
+      if (simpleDoodad->materials[material].props & CSimpleDoodadMat::PROP_TRANSPARENT)
+        GxRsSet(GxRs_Blend, GxBlend_AlphaKey);
+      else
+        GxRsSet(GxRs_Blend, GxBlend_Opaque);
+
+      gxBufDyn->UserArgSet(&simpleDoodad->geosets[n]);
+      GxBufLock(gxBufDyn);
+
+      UINT     nPrims = simpleDoodad->geosets[n].indexList.Count();
+      UINT     nVertices = simpleDoodad->geosets[n].vertexList.Count();
+      CGxBatch gxBatch(GxPrim_Triangles, nPrims, 0, nVertices, -1);
+      for (UINT index = 0; index < simpleDoodad->matrixList.Count(); ++index) {
+        CMap::SelectLight(simpleDoodad->doodadDefList[index]);
+        GxXformSet(GxXform_World, simpleDoodad->matrixList[index]);
+        GxBufRender(gxBatch);
       }
+      GxBufUnlock();
     }
 
     simpleDoodad->sceneLink.Unlink();

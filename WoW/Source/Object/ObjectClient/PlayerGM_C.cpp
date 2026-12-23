@@ -33,21 +33,21 @@
 #include <Os/OsTime.h>
 #include <storm.h>
 
-static DWORDLONG s_ghostTarget;
-static UINT      s_lastGhostUpdate;
-static BYTE      s_ghostRequestPending;
-static DWORDLONG s_ghostTargetRequested;
-static char      s_ghostNameRequested[256];
-static DWORDLONG s_realActivePlayer;
+static WOWGUID s_ghostTarget = 0;
+static UINT    s_lastGhostUpdate = 0;
+static BYTE    s_ghostRequestPending = 0;
+static WOWGUID s_ghostTargetRequested = 0;
+static char    s_ghostNameRequested[256] = "";
+static WOWGUID s_realActivePlayer = 0;
 
 static void MaybeSendGhostRequest();
 static BOOL        OnGMEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg);
 
-void CGPlayer_C::SetRealActivePlayer(DWORDLONG guid) {
+void CGPlayer_C::SetRealActivePlayer(WOWGUID guid) {
   s_realActivePlayer = guid;
 }
 
-DWORDLONG CGPlayer_C::GetRealActivePlayer() {
+WOWGUID CGPlayer_C::GetRealActivePlayer() {
   FATALASSERT(!GetActive() || s_realActivePlayer);
   return s_realActivePlayer;
 }
@@ -149,7 +149,7 @@ void CGPlayer_C::StartGhosting(LPCSTR name) {
   s_ghostRequestPending = 1;
 }
 
-void CGPlayer_C::StartGhosting(DWORDLONG guid) {
+void CGPlayer_C::StartGhosting(WOWGUID guid) {
   WDataStore msg;
   msg.Put(CMSG_GHOST);
   msg.Put((BYTE)0);
@@ -167,7 +167,7 @@ void CGPlayer_C::StopGhosting() {
   WDataStore msg;
   msg.Put(CMSG_GHOST);
   msg.Put((BYTE)0);
-  msg.Put((DWORDLONG)0);
+  msg.Put((WOWGUID)0);
   msg.Finalize();
   ClientServices_Send(&msg);
 

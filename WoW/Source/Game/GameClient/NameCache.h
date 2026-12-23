@@ -2,6 +2,7 @@
 #define WOW_SOURCE_GAME_GAMECLIENT_NAMECACHE_H
 
 #include <storm.h>
+#include <WowConst.h>
 
 class CDataStore;
 
@@ -11,12 +12,12 @@ class NameCache {
     m_name[0] = 0;
   }
 
-  char      m_name[0x30];
-  DWORDLONG m_guid;
-  UINT      m_race;
-  UINT      m_sex;
-  BYTE      m_temp;
-  UINT      m_class;
+  char    m_name[0x30];
+  WOWGUID m_guid;
+  UINT    m_race;
+  UINT    m_sex;
+  BYTE    m_temp;
+  UINT    m_class;
 
   static int Version() {
     return 4;

@@ -12,17 +12,10 @@
 
 typedef WORD uint16;
 
-CGxDevice *g_theGxDevicePtr;
-
-static EGxTexFormat gxTexTable[BlitFormats_Last] = {GxTex_Unknown, GxTex_Argb8888, GxTex_Argb4444, GxTex_Argb1555,
-                                                    GxTex_Rgb565,  GxTex_Dxt1,     GxTex_Dxt3,     GxTex_Dxt5};
-static BlitFormat   blitTable[GxTexFormats_Last] = {BlitFormat_Unknown, BlitFormat_Argb8888, BlitFormat_Argb4444, BlitFormat_Argb1555,
-                                                    BlitFormat_Rgb565,  BlitFormat_Dxt1,     BlitFormat_Dxt3,     BlitFormat_Dxt5};
+CGxDevice *g_theGxDevicePtr = NULL;
 
 static const float Gx_MinTexAspect = 0.125f;
 static const float Gx_MaxTexAspect = 8.0f;
-
-const UINT CGxShaderParam::TypeCountTable[3] = {1, 3, 4};
 
 CGxFormat::CGxFormat() {
 }
@@ -1002,6 +995,8 @@ void GxPixelShaderDestroy(CGxPixelShader *&ps) {
   g_theGxDevicePtr->PixelShaderDestroy(ps);
 }
 
+const UINT CGxShaderParam::TypeCountTable[3] = {1, 3, 4};
+
 void CGxShaderParam::Set(const NTempest::C4Vector &v) {
   ASSERT(type == Type_Vector4);
   dirty = 1;
@@ -1100,11 +1095,15 @@ void GxFreePixelMem() {
 }
 
 EGxTexFormat GxGetGxTexFormat(BlitFormat blitFormat) {
+  static EGxTexFormat gxTexTable[BlitFormats_Last] = {GxTex_Unknown, GxTex_Argb8888, GxTex_Argb4444, GxTex_Argb1555,
+                                                      GxTex_Rgb565,  GxTex_Dxt1,     GxTex_Dxt3,     GxTex_Dxt5};
   ASSERT(blitFormat < BlitFormats_Last);
   return gxTexTable[blitFormat];
 }
 
 BlitFormat GxGetBlitFormat(EGxTexFormat texFormat) {
+  static BlitFormat blitTable[GxTexFormats_Last] = {BlitFormat_Unknown, BlitFormat_Argb8888, BlitFormat_Argb4444, BlitFormat_Argb1555,
+                                                      BlitFormat_Rgb565,  BlitFormat_Dxt1,     BlitFormat_Dxt3,     BlitFormat_Dxt5};
   ASSERT(texFormat < GxTexFormats_Last);
   return blitTable[texFormat];
 }

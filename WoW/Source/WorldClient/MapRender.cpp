@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -118,12 +118,11 @@ void CMap::CreateAreaLowDetailVertices(CMapAreaLow *areaLow, const CGxBufCommand
     float *h = heights;
     heights += 17;
 
-    for (column = 0; column < 17; ++column) {
+    for (column = 0; column < 17; ++column, ++vtxBase, ++h) {
       vtxBase->p.x = x;
       vtxBase->p.y = y;
-      vtxBase->p.z = *h++;
+      vtxBase->p.z = *h;
       vtxBase->c = dnInfo->fogInfo.color;
-      ++vtxBase;
       y -= 33.333332f;
     }
 
@@ -137,12 +136,11 @@ void CMap::CreateAreaLowDetailVertices(CMapAreaLow *areaLow, const CGxBufCommand
     float *h = heights;
     heights += 16;
 
-    for (column = 0; column < 16; ++column) {
+    for (column = 0; column < 16; ++column, ++vtxBase, ++h) {
       vtxBase->p.x = x;
       vtxBase->p.y = y;
-      vtxBase->p.z = *h++;
+      vtxBase->p.z = *h;
       vtxBase->c = dnInfo->fogInfo.color;
-      ++vtxBase;
       y -= 33.333332f;
     }
 
@@ -367,7 +365,7 @@ void DNSky::Render() {
 
 void DNStars::Render() {
   if (m_color.a > 1) {
-    ModelAnimate(m_hModel, NTempest::C34Matrix(), 1.0f, NTempest::C3Vector(), NTempest::C3Vector());
+    ModelAnimate(m_hModel, NTempest::C44Matrix(), 1.0f, NTempest::C3Vector(), NTempest::C3Vector());
     ModelSetVertexAlpha(m_hModel, m_color.a, 0);
     ModelRender(m_hModel, 0, 0);
   }

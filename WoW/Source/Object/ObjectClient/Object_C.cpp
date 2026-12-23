@@ -4,7 +4,7 @@
 #include <WorldClient/World.h>
 #include "Net/NetClient/NetClient.h"
 #include <Frame/CSimpleTop.h>
-#include "Object/ObjectClient/Unit_C.h"
+#include "Unit_C.h"
 #include "ObjectMgrClient/ObjectMgrClient.h"
 #include "SoundInterface/SoundInterface.h"
 #include "UIUtil/InputControl.h"
@@ -589,10 +589,6 @@ BOOL CGObject_C::ShouldRender(DWORD worldStatus) {
   return TRUE;
 }
 
-void CGObject_C::ObjectSetNotRendering() {
-  m_flags &= ~0x10U;
-}
-
 void CGObject_C::SetObjectModel(HMODEL model) {
   RemoveWorldObject();
   m_model = model;
@@ -646,7 +642,7 @@ void CGObject_C::Shutdown() {
 }
 
 void CGObject_C::PreAnimate(CGWorldFrame *worldFrame) {
-  DWORDLONG lockedGUID = CGGameUI::GetLockedTarget();
+  WOWGUID lockedGUID = CGGameUI::GetLockedTarget();
   if (lockedGUID == GetGUID() && ClntObjMgrGetActivePlayer() != GetGUID() && s_objectSelectionCircle->GetInt()) {
     RenderTargetSelection();
   }
@@ -941,6 +937,10 @@ BOOL CGObject_C::IsInReenable() const {
   return m_flags & 4;
 }
 
+void CGObject_C::ObjectSetNotRendering() {
+  m_flags &= ~0x10U;
+}
+
 void CGObject_C::DoFade(BYTE alpha, UINT fadeTimeMs) {
   if (alpha != m_endAlpha) {
     m_endAlpha = alpha;
@@ -962,7 +962,7 @@ bool Object_C_AnimHasHitEvent(int anim) {
   FATALASSERT(anim < NUM_OBJECTANIMATIONS);
   return g_seqInformation[anim].flags & 1;
 }
-static BOOL UpdateAllWorldObjectsCallback(DWORDLONG obj, LPVOID) {
+static BOOL UpdateAllWorldObjectsCallback(WOWGUID obj, LPVOID) {
   CGObject_C *object = ClntObjMgrObjectPtr(obj, __FILE__, __LINE__);
   if (object) {
     object->UpdateWorldObject();

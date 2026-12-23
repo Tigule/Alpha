@@ -1,12 +1,12 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
-#include "WorldClient/Map.h"
+#include "World.h"
+#include "Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
 #include "WorldClient/CSimpleDoodad.h"
@@ -505,7 +505,8 @@ void CMapEntity::QueryLightmap(CMapObjDef *mapObjDef, CMapObjGroup *mapObjGroup)
 }
 
 void CMapEntity::Tick() {
-  int amount = ambLightScaleRate * CWorld::GetTickTimeSec() * 255.0f;
+  float ambAmount = ambLightScaleRate * CWorld::GetTickTimeSec();
+  int   amount = ambAmount * 255.0f;
   if (amount < 1) {
     amount = 1;
   }

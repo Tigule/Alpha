@@ -23,7 +23,7 @@ bool GroundEffectTextureRec::Read(SFile *f, LPCSTR stringBuffer) {
   error |= (SFileReadTyped(f, &m_zoneId) == 0);
   error |= (SFileReadTyped(f, &m_textureId) == 0);
   error |= (SFileReadTyped(f, &temptextureNameIndices[0]) == 0);
-  error |= (SFileReadTyped(f, &m_doodadId) == 0);
+  error |= (SFileReadTyped(f, m_doodadId, sizeof(m_doodadId)) == 0);
   error |= (SFileReadTyped(f, &m_density) == 0);
   error |= (SFileReadTyped(f, &m_sound) == 0);
 

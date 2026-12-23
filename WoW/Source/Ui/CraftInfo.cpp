@@ -112,11 +112,11 @@ class CGCraftInfo {
   static TSGrowableArray<CraftSkillLineInfo *> m_skillLines;
 };
 
-SPELL_CAST_UI_TYPE                    CGCraftInfo::m_craftType;
-int                                   CGCraftInfo::m_currentSelection;
-UINT                                  CGCraftInfo::m_numSkills;
-UINT                                  CGCraftInfo::m_numSkillLines;
-UINT                                  CGCraftInfo::m_filteredSkills;
+SPELL_CAST_UI_TYPE                    CGCraftInfo::m_craftType = SPELL_CAST_UI_NONE;
+int                                   CGCraftInfo::m_currentSelection = 0;
+UINT                                  CGCraftInfo::m_numSkills = 0;
+UINT                                  CGCraftInfo::m_numSkillLines = 0;
+UINT                                  CGCraftInfo::m_filteredSkills = 0;
 int                                   CGCraftInfo::m_collapseFilter = -1;
 TSGrowableArray<CraftInfo *>          CGCraftInfo::m_skills;
 TSGrowableArray<CraftSkillLineInfo *> CGCraftInfo::m_skillLines;
@@ -124,7 +124,7 @@ TSGrowableArray<CraftSkillLineInfo *> CGCraftInfo::m_skillLines;
 static LPCSTR     s_craftButtonTokens[4] = {"USE", "TRAIN", "DISGUISE", "ENSCRIBE"};
 static const char s_skillCategoryStrings[5][32] = {"none", "optimal", "medium", "easy", "trivial"};
 
-static void CraftReagentItemCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void CraftReagentItemCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted) {
     CGCraftInfo::RefreshList();
   }
@@ -309,38 +309,29 @@ void CGCraftInfo::RefreshList() {
         for (i = 0; i < m_numSkills; ++i) {
           int                        spellID = (*spells)[i];
           const SkillLineAbilityRec *ability = player->LookupAbility(spellID);
-          int                        skillLine;
-          if (ability) {
-            skillLine = ability->m_skillLine;
-          } else {
-            skillLine = 0;
-          }
+          int                        skillLine = ability ? ability->m_skillLine : 0;
           m_skills[i]->spellID = spellID;
           m_skills[i]->skillLine = skillLine;
           m_skills[i]->category = CRAFT_NONE;
           if (ability && ability->m_trivialSkillLineRankHigh) {
             int trivialMax = ability->m_trivialSkillLineRankHigh;
             int trivialMin = ability->m_trivialSkillLineRankLow;
-            if (!trivialMin) {
+            if (!trivialMin)
               trivialMin = max(trivialMax - 25u, 0);
-            }
             int midpoint = (trivialMax + trivialMin) / 2;
             int rank = player->GetSkillRank(ability->m_skillLine);
-            if (rank < trivialMin) {
+            if (rank < trivialMin)
               m_skills[i]->category = CRAFT_OPTIMAL;
-            } else if (rank < midpoint) {
+            else if (rank < midpoint)
               m_skills[i]->category = CRAFT_MEDIUM;
-            } else if (rank < trivialMax) {
+            else if (rank < trivialMax)
               m_skills[i]->category = CRAFT_EASY;
-            } else {
+            else
               m_skills[i]->category = CRAFT_TRIVIAL;
-            }
           }
-          for (j = 0; j < m_numSkillLines; ++j) {
-            if (m_skillLines[j]->skillLine == skillLine) {
+          for (j = 0; j < m_numSkillLines; ++j)
+            if (m_skillLines[j]->skillLine == skillLine)
               break;
-            }
-          }
           if (j == m_numSkillLines) {
             if (m_numSkillLines >= m_skillLines.Count()) {
               CraftSkillLineInfo *info = NEW(CraftSkillLineInfo);
@@ -358,9 +349,8 @@ void CGCraftInfo::RefreshList() {
           m_skills[m_numSkills + i]->spellID = -1;
           m_skills[m_numSkills + i]->skillLine = m_skillLines[i]->skillLine;
         }
-        if (m_numSkillLines == 1) {
+        if (m_numSkillLines == 1)
           m_numSkillLines = 0;
-        }
         m_numSkills += m_numSkillLines;
         FilterAndSortSkills();
         FrameScript_SignalEvent(344);
@@ -589,7 +579,7 @@ static int Script_GetCraftReagentInfo(lua_State *L) {
             if (count == reagentIndex) {
               int                itemID = spell->m_reagent[i];
               const ItemStats_C *stats =
-                  g_itemDBCache.GetRecord(itemID, (DWORDLONG)info->spellID | 0xB000000000000000ui64, CraftReagentItemCallback, 0);
+                  g_itemDBCache.GetRecord(itemID, (WOWGUID)info->spellID | 0xB000000000000000ui64, CraftReagentItemCallback, 0);
               if (stats) {
                 lua_pushstring(L, stats->m_displayName[0]);
                 char   buffer[MAX_PATH];
@@ -643,7 +633,7 @@ static int Script_GetCraftSpellFocus(lua_State *L) {
     for (UINT i = 0; i < 2; ++i) {
       if (spell->m_totem[i]) {
         const ItemStats_C *stats =
-            g_itemDBCache.GetRecord(spell->m_totem[i], (DWORDLONG)spell->m_ID | 0xB000000000000000ui64, CraftReagentItemCallback, 0);
+            g_itemDBCache.GetRecord(spell->m_totem[i], (WOWGUID)spell->m_ID | 0xB000000000000000ui64, CraftReagentItemCallback, 0);
         if (stats) {
           lua_pushstring(L, stats->m_displayName[0]);
           ++count;

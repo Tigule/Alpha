@@ -9,7 +9,7 @@
 #include <stpl.h>
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
 }  // namespace MDL
 
@@ -29,7 +29,7 @@ static void IAddParticleErrors(TSet &errors) {
   errors.Add(MDLTOK_PATH, 1, 0);
 }
 
-static void IReadParticleKeyFrames(Parser &parse, UINT savedtoken, LPCSTR tokenText, MDLPARTICLE *options) {
+static void IReadParticleKeyFrames(Parser &parse, MDLTOKEN savedtoken, LPCSTR tokenText, MDLPARTICLE *options) {
   switch (savedtoken) {
     case MDLTOK_LIFESPAN:
       ReadObjectFloatKeyframes(parse, &options->life);
@@ -48,7 +48,7 @@ static void IReadParticleKeyFrames(Parser &parse, UINT savedtoken, LPCSTR tokenT
   }
 }
 
-static void IReadParticleStaticData(Parser &parse, UINT savedtoken, LPCSTR tokenText, MDLPARTICLE *options) {
+static void IReadParticleStaticData(Parser &parse, MDLTOKEN savedtoken, LPCSTR tokenText, MDLPARTICLE *options) {
   switch (savedtoken) {
     case MDLTOK_LIFESPAN:
       ReadFloatKeyData(parse, &options->staticLife, 1);
@@ -67,8 +67,8 @@ static void IReadParticleOptions(Parser &parse, MDLPARTICLE *options) {
   TSet errors;
   IAddParticleErrors(errors);
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT   savedtoken = parse.Token(&tokentext, 0);
+  LPCSTR   tokentext;
+  MDLTOKEN savedtoken = parse.Token(&tokentext, 0);
   while (savedtoken != '}' && savedtoken) {
     int expectAnimation = IExpectAnimation(parse, &savedtoken, &tokentext);
     if (!errors.Check(savedtoken)) {
@@ -84,7 +84,7 @@ static void IReadParticleOptions(Parser &parse, MDLPARTICLE *options) {
   parse.Expect('}', savedtoken, tokentext);
 }
 
-static void IReadParticleEmitterKeyFrames(Parser &parse, UINT savedtoken, LPCSTR tokenText, MDLPARTICLEEMITTER *emitter) {
+static void IReadParticleEmitterKeyFrames(Parser &parse, MDLTOKEN savedtoken, LPCSTR tokentext, MDLPARTICLEEMITTER *emitter) {
   switch (savedtoken) {
     case MDLTOK_EMISSION_RATE:
       ReadObjectFloatKeyframes(parse, &emitter->emissionRate);
@@ -105,12 +105,12 @@ static void IReadParticleEmitterKeyFrames(Parser &parse, UINT savedtoken, LPCSTR
       IReadParticleOptions(parse, &emitter->particle);
       break;
     default:
-      parse.FatalUnexpected(tokenText);
+      parse.FatalUnexpected(tokentext);
       break;
   }
 }
 
-static void IReadParticleEmitterStaticData(Parser &parse, UINT savedtoken, LPCSTR tokenText, MDLPARTICLEEMITTER *emitter) {
+static void IReadParticleEmitterStaticData(Parser &parse, MDLTOKEN savedtoken, LPCSTR tokenText, MDLPARTICLEEMITTER *emitter) {
   switch (savedtoken) {
     case MDLTOK_EMISSION_RATE:
       ReadFloatKeyData(parse, &emitter->staticEmissionRate, 1);
@@ -131,7 +131,7 @@ static void IReadParticleEmitterStaticData(Parser &parse, UINT savedtoken, LPCST
   parse.Expect(',');
 }
 
-static BOOL IReadParticleEmitterFlags(Parser &parse, UINT savedtoken, MDLPARTICLEEMITTER *emitter) {
+static BOOL IReadParticleEmitterFlags(Parser &parse, MDLTOKEN savedtoken, MDLPARTICLEEMITTER *emitter) {
   switch (savedtoken) {
     case MDLTOK_EMITTER_USES_MDL:
       emitter->flags |= 0x8000;
@@ -148,8 +148,8 @@ static BOOL IReadParticleEmitterFlags(Parser &parse, UINT savedtoken, MDLPARTICL
 
 static void IReadParticleEmitter(Parser &parse, TSet &errors, MDLPARTICLEEMITTER *emitter, CMDLStatus *status) {
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT   savedtoken = parse.Token(&tokentext, 0);
+  LPCSTR   tokentext;
+  MDLTOKEN savedtoken = parse.Token(&tokentext, 0);
   while (savedtoken != '}' && savedtoken) {
     int expectAnimation = IExpectAnimation(parse, &savedtoken, &tokentext);
     if (!errors.Check(savedtoken)) {

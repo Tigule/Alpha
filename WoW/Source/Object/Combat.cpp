@@ -8,6 +8,11 @@
 #include "Object/Object.h"
 #include <stdio.h>
 
+void CCombat::SetAttacking(WOWGUID victim) {
+  FATALASSERT(victim);
+  m_victim = victim;
+}
+
 void CCombat::GetClientInitData(CClientObjCreate *init) const {
   init->victim = m_victim;
 }
@@ -16,16 +21,11 @@ void CCombat::SetClientInitData(const CClientObjCreate &init) {
   m_victim = init.victim;
 }
 
-DWORDLONG CCombat::IsAttacking() const {
+WOWGUID CCombat::IsAttacking() const {
   return m_victim;
 }
 
-void CCombat::SetAttacking(DWORDLONG victim) {
-  FATALASSERT(victim);
-  m_victim = victim;
-}
-
-void CCombatClient::SetAttackSent(DWORDLONG victim) {
+void CCombatClient::SetAttackSent(WOWGUID victim) {
   m_victim = victim;
   m_attackSent = 1;
 }

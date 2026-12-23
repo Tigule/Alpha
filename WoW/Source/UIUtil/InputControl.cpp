@@ -3,8 +3,9 @@
 #include <Frame/CSimpleModel.h>
 #include <WowConst.h>
 #include "UIUtil/Camera.h"
-#include "UIUtil/InputControl.h"
+#include "InputControl.h"
 #include "UIUtil/Tooltip.h"
+#include "Object/Object.h"
 #include <MapDefs.h>
 #include <WorldClient/World.h>
 #include "Ui/GameUI.h"
@@ -33,13 +34,11 @@
 #include <lua.h>
 
 static int         s_joystickID = -1;
-static float       s_rate;
 static const float MOUSE_DRAG_THRESHOLD = 8.0f;
 static const float DELTAX_PER_SECOND = 512.0f;
 static const float DELTAY_PER_SECOND = 192.0f;
-static int         AXIS_THRESHOLD = 0x1FFF;
 
-CGInputControl *CGInputControl::s_inputControl;
+CGInputControl *CGInputControl::s_inputControl = NULL;
 
 static bool JoystickCallback(CVar *cvar, LPCSTR oldValue, LPCSTR newValue, LPVOID userArg) {
   if (*newValue == '1') {
@@ -237,6 +236,7 @@ static FrameScript_Method s_ScriptFunctions[21] = {
     {"CameraOrSelectOrMoveStart", Script_CameraOrSelectOrMoveStart},
     { "CameraOrSelectOrMoveStop",  Script_CameraOrSelectOrMoveStop}
 };
+static int         AXIS_THRESHOLD = 0x1FFF;
 
 static CGCamera *Camera() {
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
@@ -281,9 +281,7 @@ CGInputControl *CGInputControl::GetActive() {
 }
 
 void CGInputControl::OnUpdate(float elapsedSec) {
-  static UINT s_buttonState;
-  static float s_speed;
-  static float s_delta[2];
+  static UINT s_buttonState = 0;
 
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   if (!player || s_joystickID == -1) {
@@ -324,7 +322,7 @@ void CGInputControl::OnUpdate(float elapsedSec) {
         {0x6FFF, {DELTAX_PER_SECOND * (11.0f / 12.0f), DELTAY_PER_SECOND * (11.0f / 12.0f)}},
         {0x77FF, {DELTAX_PER_SECOND * (12.0f / 12.0f), DELTAY_PER_SECOND * (12.0f / 12.0f)}}
     };
-
+    static float s_delta[2] = {0.0f};
     for (int axis = 0; axis < 2; ++axis) {
       float delta = 0.0f;
       value = OsGetAxisState(s_joystickID, axis);
@@ -348,6 +346,7 @@ void CGInputControl::OnUpdate(float elapsedSec) {
     float deltaY = -s_delta[1];
     Camera()->UpdateFreeLookFacing(s_delta[0], deltaY);
   } else {
+    static float s_rate = 0.0f;
     value = OsGetAxisState(s_joystickID, 0);
     if (abs(value) > AXIS_THRESHOLD) {
       float rate = (float)(abs(value) - AXIS_THRESHOLD) / (float)(0x7FFF - AXIS_THRESHOLD) * PI;
@@ -374,6 +373,7 @@ void CGInputControl::OnUpdate(float elapsedSec) {
     }
   }
 
+  static float s_speed = 0.0f;
   value = OsGetAxisState(s_joystickID, 2);
   value = -value;
   if (value > 0) {

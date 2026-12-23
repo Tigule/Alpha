@@ -85,7 +85,9 @@ namespace NTempest {
     }
 
     static float real_(CRndSeed &seed) {
-      return CMath::int32asreal_((uint32_(seed) & rmant) | rexp) - 1.0f;
+      DWORD value = uint32_(seed);
+      DWORD bits = (value & rmant) | rexp;
+      return CMath::int32asreal_(bits) - 1.0f;
     }
 
     static double lreal_(CRndSeed &seed) {
@@ -112,10 +114,12 @@ namespace NTempest {
 
     static float reals_(CRndSeed &seed) {
       DWORD value = uint32_(seed);
-      DWORD bits = (value & 0x007FFFFF) | 0x3F800000;
+      DWORD bits = value;
+      bits &= rmant;
+      bits |= rexp;
       float real = *(float *)&bits;
-
-      return (LONG)value < 0 ? 2.0f - real : real - 2.0f;
+      LONG sign = (LONG)value;
+      return sign < 0 ? 2.0f - real : real - 2.0f;
     }
 
     static double lreals_(CRndSeed &seed) {
@@ -142,7 +146,8 @@ namespace NTempest {
 
     static DWORD dice_(DWORD sides, CRndSeed &seed) {
       ASSERT(sides > 0);
-      return CMath::mulhwu_(sides, uint32_(seed));
+      DWORD r = uint32_(seed);
+      return CMath::mulhwu_(sides, r);
     }
     static DWORD dice_(DWORD low, DWORD high, CRndSeed &seed) {
       DWORD sides = high - low + 1;

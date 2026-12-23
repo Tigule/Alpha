@@ -12,6 +12,7 @@
 #include "Console/ConsoleCommand.h"
 #include "Gx/Gx.h"
 #include "Model/Model.h"
+#include "Object/Object.h"
 #include "Services/Texture.h"
 #include "Ui/WorldFrame.h"
 
@@ -23,22 +24,22 @@
 
 static float FeetToWorld(float ft);
 
+static const float SHADOW_POLY_OFFSET = 0.0625f;
 static const float EXTENT_SCALE = 1.0f;
 static const float SHADOW_ALPHA_SCALE = 1.5f;
 static const float BLOB_BELOW = FeetToWorld(5.0f), BLOB_ABOVE = FeetToWorld(3.0f);
-static const float SHADOW_POLY_OFFSET = 0.0625f;
 
 static float FeetToWorld(float ft) {
   return ft * 0.33333334f;
 }
 
-static CGxTex                            *s_fadeTex;
-static HTEXTURE                           s_hTexture;
 static TSCArray<NTempest::CImVector, 512> s_texels;
+static HTEXTURE                           s_hTexture;
+static CGxTex                            *s_fadeTex;
 static CWFacetData                        s_facetData;
-static const CWTriData::Batch            *s_batch;
 static NTempest::C3Vector                 s_zup(0.0f, 0.0f, 1.0f);
 static NTempest::CImVector                s_color;
+static const CWTriData::Batch            *s_batch;
 static int                                s_shadowLOD = 1;
 
 static BOOL ConsoleCommand_ShadowLOD(LPCSTR, LPCSTR args);
@@ -191,9 +192,7 @@ void ProjectTex2d(const NTempest::CAaBox &box, NTempest::CImVector color, const 
     gxBuf->UserCallbackSet(ProjectTexRenderPN);
   } else {
     s_color = color;
-    if (GxCaps().m_colorFormat == GxCF_rgba) {
-      s_color = NTempest::CImVector(s_color.a, s_color.b, s_color.g, s_color.r);
-    }
+    GxFormatColor(s_color);
     gxBuf = GxBufGetDynamic(GxVBF_PC);
     gxBuf->UserCallbackSet(ProjectTexRenderPC);
   }
@@ -229,26 +228,24 @@ static void ShadowRender_LOD1(HMODEL hModel, const NTempest::C44Matrix &basis, L
   CGWorldFrame::GetCameraPosition(&cameraPos);
 
   NTempest::CAaBox extents;
-  if (!ModelGetSeqExtents(hModel, 0, &extents)) {
+  if (!ModelGetSeqExtents(hModel, 0, &extents))
     return;
-  }
 
   NTempest::C3Vector scaleVect(basis.a0, basis.a1, basis.a2);
   float              matScale = scaleVect.Mag();
-  extents.b *= EXTENT_SCALE * matScale;
-  extents.t *= EXTENT_SCALE * matScale;
+  extents *= EXTENT_SCALE * matScale;
   float height = (extents.t.z - extents.b.z) / FeetToWorld(6.0f);
 
-  NTempest::C33Matrix normBasis(basis.a0, basis.a1, basis.a2, basis.b0, basis.b1, basis.b2, basis.c0, basis.c1, basis.c2);
-  if (NTempest::CMath::fnotequal_(matScale, 1.0f)) {
+  NTempest::C33Matrix normBasis = basis;
+  if (NTempest::CMath::fnotequal_(matScale, 1.0f))
     normBasis.Scale(NTempest::C3Vector(1.0f / matScale));
-  }
 
-  NTempest::C3Vector basedExtents[4];
-  basedExtents[0] = NTempest::C3Vector(extents.t.x, extents.t.y, 0.0f) * normBasis;
-  basedExtents[1] = NTempest::C3Vector(extents.t.x, extents.b.y, 0.0f) * normBasis;
-  basedExtents[2] = NTempest::C3Vector(extents.b.x, extents.b.y, 0.0f) * normBasis;
-  basedExtents[3] = NTempest::C3Vector(extents.b.x, extents.t.y, 0.0f) * normBasis;
+  NTempest::C3Vector basedExtents[4] = {
+      NTempest::C3Vector(extents.t.x, extents.t.y, 0.0f) * normBasis,
+      NTempest::C3Vector(extents.t.x, extents.b.y, 0.0f) * normBasis,
+      NTempest::C3Vector(extents.b.x, extents.b.y, 0.0f) * normBasis,
+      NTempest::C3Vector(extents.b.x, extents.t.y, 0.0f) * normBasis
+  };
 
   NTempest::CAaBox srWorldBox = NTempest::CAaBox::Bounding(basedExtents, 4);
   srWorldBox.b += cameraPos + *basis.Row3AsVec3();
@@ -260,13 +257,18 @@ static void ShadowRender_LOD1(HMODEL hModel, const NTempest::C44Matrix &basis, L
   undoScaleMat.Scale(NTempest::C3Vector(srWorldBox.t.y - srWorldBox.b.y, srWorldBox.t.x - srWorldBox.b.x, 1.0f));
 
   NTempest::C33Matrix shadowScaleMat;
-  shadowScaleMat.Scale(1.0f / fabs(extents.t.y - extents.b.y), 1.0f / fabs(extents.t.x - extents.b.x), 1.0f);
+  shadowScaleMat.Scale(1.0f / NTempest::CMath::fabs_(extents.t.y - extents.b.y), 1.0f / NTempest::CMath::fabs_(extents.t.x - extents.b.x), 1.0f);
 
-  NTempest::C33Matrix basisRotMat = normBasis.Transpose();
+  NTempest::C33Matrix basisRotMat(normBasis.a0, normBasis.b0, normBasis.c0,
+                                  normBasis.a1, normBasis.b1, normBasis.c1,
+                                  normBasis.a2, normBasis.b2, normBasis.c2);
   NTempest::C44Matrix sunTexMat(undoScaleMat * basisRotMat * shadowScaleMat);
 
   NTempest::CImVector shadowColor = DayNightGetInfo()->shadowClr;
-  shadowColor.a = shadowColor.a * SHADOW_ALPHA_SCALE > 255.0f ? 255.0f : shadowColor.a * SHADOW_ALPHA_SCALE;
+  float alpha = shadowColor.a * SHADOW_ALPHA_SCALE;
+  if (alpha > 255.0f)
+    alpha = 255.0f;
+  shadowColor.a = alpha;
   shadowColor.r = shadowColor.r * 0.65f;
   shadowColor.g = shadowColor.g * 0.65f;
   shadowColor.b = shadowColor.b * 0.65f;

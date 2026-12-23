@@ -64,27 +64,25 @@ void         SndInterfaceZoneIntroDestroy();
 void         SndInterfaceZoneIntroIdler();
 void         SndInterfaceMIDIAmbienceChanged();
 
-enum {
-  ITEM_WEAPON = 2
-};
+#define ITEM_WEAPON 2
 
-bool g_underWater;
+bool g_underWater = false;
 
 static int s_elapsed;
 AMBIENCE   g_currentAmbience;
 
-static int                      MIXRATE = 22050;
+static VOCALUISOUNDS                               s_lastPlayedVocalUISound = VUI_NONE;
 static FrameScript_Method s_ScriptFunctions[2] = {
     {"PlaySound", Script_PlaySound},
     {"PlayMusic", Script_PlayMusic}
 };
+static int                      MIXRATE = 22050;
 static HASHKEY_NONE                                s_nullHashKey;
-static TSHashTable<FOOTSTEPSNDCACHE, HASHKEY_NONE> s_footstepHash;
 static UINT                                        s_footstepRequest;
 static UINT                                        s_footstepAccept;
-static VOCALUISOUNDS                               s_lastPlayedVocalUISound = VUI_NONE;
 static VOCALUISOUNDTYPE                            s_currentVocalUISoundType;
 static UINT                                        s_vocalUISoundPlayCount;
+static TSHashTable<FOOTSTEPSNDCACHE, HASHKEY_NONE> s_footstepHash;
 
 IMPACTSOUNDDESC::~IMPACTSOUNDDESC() {
   for (UINT i = 0; i < 2; ++i) {
@@ -132,7 +130,7 @@ static void DetermineWeaponTypeAndMaterial(const VirtualItemInfo *item, UINT *we
     *material = PARRYMATERIAL_WOOD;
     *weaponType = ClientDBGetUnarmedWeapon();
   } else {
-    FATALASSERT(item->m_classID == ITEM_WEAPON);
+    ASSERT(item->m_classID == ITEM_WEAPON);
     *weaponType = item->m_subclassID;
     *material = (PARRYMATERIALS)(CGItem_C::IsMetal(item->m_material) != FALSE);
   }

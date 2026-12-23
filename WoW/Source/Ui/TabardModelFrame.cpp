@@ -51,7 +51,7 @@ static void EmblemTextureUpdate(EGxTexCommand cmd, UINT w, UINT h, UINT d, UINT 
 
 static const int s_maxVariations[TABARDVARS_NUMVARS] = {42, 4, 2, 4, 19};
 
-void GuildCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+void GuildCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted) {
     FrameScript_SignalEvent(359);
   }
@@ -90,21 +90,20 @@ void CGTabardModelFrame::InitializeModel(HMODEL model) {
 
 void CGTabardModelFrame::InitializeTabardColors(const CGPlayer_C *playerPtr) {
   const GuildStats_C *guild = g_guildInfoCache.GetRecord(playerPtr->GetGuildID(), 0, 0, 0);
-  if (guild && guild->m_emblemStyle != -1 && guild->m_emblemColor != -1 && guild->m_borderStyle != -1 && guild->m_borderColor != -1 &&
-      guild->m_backgroundColor != -1)
+  if (!guild || guild->m_emblemStyle == -1 || guild->m_emblemColor == -1 || guild->m_borderStyle == -1 || guild->m_borderColor == -1 ||
+      guild->m_backgroundColor == -1)
   {
+    NTempest::CRndSeed seed;
+    seed.SetSeed(OsGetAsyncTimeMs());
+    for (int i = 0; i < TABARDVARS_NUMVARS; ++i) {
+      m_variations[i] = NTempest::CRandom::dice_(0, s_maxVariations[i] - 1, seed);
+    }
+  } else {
     m_variations[0] = guild->m_emblemStyle;
     m_variations[1] = guild->m_emblemColor;
     m_variations[2] = guild->m_borderStyle;
     m_variations[3] = guild->m_borderColor;
     m_variations[4] = guild->m_backgroundColor;
-    return;
-  }
-
-  NTempest::CRndSeed seed;
-  seed.SetSeed(OsGetAsyncTimeMs());
-  for (int i = 0; i < TABARDVARS_NUMVARS; ++i) {
-    m_variations[i] = NTempest::CRandom::dice_(0, s_maxVariations[i] - 1, seed);
   }
 }
 
@@ -139,7 +138,7 @@ BOOL CGTabardModelFrame::CanSaveTabard() {
 }
 
 void CGTabardModelFrame::CycleVariation(UINT index, int delta) {
-  FATALASSERT(index < TABARDVARS_NUMVARS);
+  ASSERT(index < TABARDVARS_NUMVARS);
   if (abs(delta) < s_maxVariations[index]) {
     m_variations[index] += delta + s_maxVariations[index];
     m_variations[index] %= s_maxVariations[index];
@@ -233,8 +232,8 @@ static int CGTabardModelFrame_GetUpperEmblemTexture(lua_State *L) {
 
   CBLPFile image;
   if (image.Open(file)) {
-    FATALASSERT(image.Width() == UPPER_EMBLEM_TEXTURE_WIDTH);
-    FATALASSERT(image.Height() == UPPER_EMBLEM_TEXTURE_HEIGHT);
+    ASSERT(image.Width() == UPPER_EMBLEM_TEXTURE_WIDTH);
+    ASSERT(image.Height() == UPPER_EMBLEM_TEXTURE_HEIGHT);
     BYTE *imageData;
     UINT  stride;
     if (image.Lock(PIXEL_ARGB8888, 0, imageData, stride)) {
@@ -284,8 +283,8 @@ static int CGTabardModelFrame_GetLowerEmblemTexture(lua_State *L) {
 
   CBLPFile image;
   if (image.Open(file)) {
-    FATALASSERT(image.Width() == LOWER_EMBLEM_TEXTURE_WIDTH);
-    FATALASSERT(image.Height() == LOWER_EMBLEM_TEXTURE_HEIGHT);
+    ASSERT(image.Width() == LOWER_EMBLEM_TEXTURE_WIDTH);
+    ASSERT(image.Height() == LOWER_EMBLEM_TEXTURE_HEIGHT);
     BYTE *imageData;
     UINT  stride;
     if (image.Lock(PIXEL_ARGB8888, 0, imageData, stride)) {

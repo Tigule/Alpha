@@ -1,6 +1,6 @@
 #include <Base/Base.h>
 
-#include "Anim/AnimInternal.h"
+#include "AnimInternal.h"
 
 #include "Anim/WorldMatrix.h"
 #include "Base/Activity.h"
@@ -17,7 +17,7 @@
 typedef BYTE uint8;
 
 static float s_timeScale = 1.0f;
-static UINT  s_animFlags;
+static UINT  s_animFlags = 0;
 static UINT  s_lastFrame;
 static DWORD s_currTime;
 static UINT  s_elapsedTime;

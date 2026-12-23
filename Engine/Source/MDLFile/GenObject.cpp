@@ -9,7 +9,7 @@
 #include <storm.h>
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
 }  // namespace MDL
 
@@ -129,8 +129,8 @@ static void IReadDontInherit(Parser &parse, MDLGENOBJECT *obj, CMDLStatus *statu
   TSet errors;
   AddDontIneritErrors(errors);
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT   savedtoken = parse.Token(&tokentext, 0);
+  LPCSTR   tokentext;
+  MDLTOKEN savedtoken = parse.Token(&tokentext, 0);
   do {
     if (!errors.Check(savedtoken)) {
       parse.FatalDuplicate(tokentext);
@@ -163,7 +163,7 @@ static void INormalizeQuats(TSGrowableArray<MDLKEYFRAME<NTempest::C4Quaternion> 
   }
 }
 
-BOOL ReadObjectBody(Parser &parse, UINT savedtoken, NTempest::C3Vector *pivot, MDLGENOBJECT *obj, CMDLStatus *status) {
+BOOL ReadObjectBody(Parser &parse, MDLTOKEN savedtoken, NTempest::C3Vector *pivot, MDLGENOBJECT *obj, CMDLStatus *status) {
   switch (savedtoken) {
     case MDLTOK_OBJECTID:
       obj->objectId = parse.ExpectInt();
@@ -228,7 +228,7 @@ void ReadBinObjectEnd(MDLDATA &data, MDLGENOBJECT *obj, DWORD listIndex, DWORD l
   data.objects[obj->objectId] = (MDLGENOBJECT *)(listMask | listIndex);
 }
 
-BOOL IExpectAnimation(Parser &parse, UINT *savedtoken, LPCSTR *tokenText) {
+BOOL IExpectAnimation(Parser &parse, MDLTOKEN *savedtoken, LPCSTR *tokenText) {
   BOOL result = TRUE;
   if (*savedtoken == MDLTOK_STATIC) {
     result = FALSE;
@@ -245,8 +245,8 @@ void WriteObjectTrailer(const MDLGENOBJECT &obj, TSGrowableArray<char> &buffer) 
 }
 
 static struct {
-  UINT mask;
-  UINT token;
+  UINT     mask;
+  MDLTOKEN token;
 } s_objectFlags[] = {
     {8,      MDLTOK_BILLBOARD},
     {0x10,   MDLTOK_BILLBOARD_LOCK_X},

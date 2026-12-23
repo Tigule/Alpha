@@ -3,7 +3,7 @@
 #include <storm.h>
 #include <SAPIEXTEND.H>
 #include <ctype.h>
-#include <imagehlp.h>
+#include <dbghelp.h>
 #include <stdio.h>
 #include <time.h>
 
@@ -94,7 +94,7 @@ class CDbgHelpDll {
 static CRITICAL_SECTION s_CrawlCritsect;
 
 static CDbgHelpDll sgDbgHelpDll;
-static LONG        sgRecursionLevel;
+static LONG        sgRecursionLevel = 0;
 static char        sgMonthString[12][4] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
 extern BOOL g_memFullError;
@@ -1014,14 +1014,15 @@ cleanup:
   InterlockedDecrement(&sgRecursionLevel);
 }
 static DWORD WINAPI MiniDumpThreadProc(LPVOID param) {
-  MINIDUMP_USER_STREAM             miniDumpUserStreamArray[16];
-  MINIDUMP_EXCEPTION_INFORMATION   miniDumpExceptionInfo;
-  MINIDUMP_USER_STREAM_INFORMATION miniDumpUserStreamInfo;
-  int                              result = FALSE;
-  UINT                             userStreamCount = 0;
+  MINIDUMP_USER_STREAM           miniDumpUserStreamArray[16];
+  MINIDUMP_EXCEPTION_INFORMATION miniDumpExceptionInfo;
+  int                            result = FALSE;
 
   if (sgDbgHelpDll.Load()) {
     if (sgDbgHelpDll.MiniDumpWriteDump) {
+      MINIDUMP_USER_STREAM_INFORMATION miniDumpUserStreamInfo;
+      UINT                             userStreamCount = 0;
+
       miniDumpExceptionInfo.ThreadId = ((MiniDumpParam *)param)->threadId;
       miniDumpExceptionInfo.ExceptionPointers = ((MiniDumpParam *)param)->exceptionPointers;
       miniDumpExceptionInfo.ClientPointers = FALSE;
@@ -1041,7 +1042,7 @@ static DWORD WINAPI MiniDumpThreadProc(LPVOID param) {
 
       result = sgDbgHelpDll.MiniDumpWriteDump(
           GetCurrentProcess(), GetCurrentProcessId(), ((MiniDumpParam *)param)->logfile, (MINIDUMP_TYPE)0x40,
-          miniDumpExceptionInfo.ExceptionPointers ? &miniDumpExceptionInfo : NULL, &miniDumpUserStreamInfo, NULL
+          ((MiniDumpParam *)param)->exceptionPointers ? &miniDumpExceptionInfo : NULL, &miniDumpUserStreamInfo, NULL
       );
     }
 

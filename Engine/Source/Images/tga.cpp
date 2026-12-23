@@ -76,16 +76,15 @@ BOOL CTgaFile::ValidateColorDepth() {
 void CTgaFile::ConvertColorMapped(UINT flags) {
   UINT  newPixelDepth = m_header.Desc.bAlphaChannelBits + 24;
   UINT  addAlpha = flags & 1;
-  UINT  pixelCount = m_header.wWidth * m_header.wHeight;
   BYTE *oldImage = m_image;
 
-  m_image = (BYTE *)ALLOC(pixelCount * (addAlpha + (newPixelDepth >> 3)));
+  m_image = (BYTE *)ALLOC((addAlpha + (newPixelDepth >> 3)) * Width() * Height());
 
-  BYTE *dstPix = m_image + addAlpha * pixelCount;
+  BYTE *dstPix = m_image + addAlpha * Size();
   BYTE *srcPix = oldImage;
-  UINT  pixel;
-  for (pixel = 0; pixel < pixelCount; ++pixel) {
-    memcpy(dstPix, &m_colorMap[ColorMapEntryBytes() * (*srcPix - m_header.wColorMapStartIndex)], ColorMapEntryBytes());
+  for (UINT pixel = Size(); pixel; --pixel) {
+    int index = (*srcPix - m_header.wColorMapStartIndex) * ColorMapEntryBytes();
+    memcpy(dstPix, m_colorMap + index, ColorMapEntryBytes());
     dstPix += ColorMapEntryBytes();
     ++srcPix;
   }
@@ -98,10 +97,10 @@ void CTgaFile::ConvertColorMapped(UINT flags) {
   m_header.wColorMapEntries = 0;
   m_header.bColorMapType = 0;
   m_header.bImageType = 2;
-  m_imageBytes = m_header.wWidth * m_header.wHeight * ((m_header.bPixelDepth + 7) / 8);
+  m_imageBytes = Bytes();
 
   if (addAlpha) {
-    AddAlphaChannel(m_image, m_image + pixelCount, 0);
+    AddAlphaChannel(m_image, m_image + Size(), 0);
   }
 }
 
@@ -418,16 +417,16 @@ BOOL CTgaFile::RemoveAlphaChannels() {
     return FALSE;
   }
 
-  UINT pixelCount = Size();
-  m_header.bPixelDepth -= 8;
+  m_header.bPixelDepth -= m_header.Desc.bAlphaChannelBits;
+  UINT  pixelCount = Size();
   m_header.Desc.bAlphaChannelBits = 0;
-
   BYTE *dst = m_image;
   BYTE *src = m_image;
-  for (; pixelCount; --pixelCount) {
+  while (pixelCount--) {
     memmove(dst, src, BytesPerPixel());
+    src += BytesPerPixel();
     dst += BytesPerPixel();
-    src += BytesPerPixel() + 1;
+    ++src;
   }
 
   return TRUE;

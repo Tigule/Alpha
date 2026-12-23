@@ -1,6 +1,6 @@
 #pragma once
 
-#include <new>
+#include <new.h>
 #include <storm.h>
 
 #include <stddef.h>

@@ -45,7 +45,7 @@ struct SMOPoly;
 
 struct CWFacetData {
   TSGrowableArray<NTempest::CFacet> facets;
-  TSGrowableArray<DWORDLONG>        gameObjects;
+  TSGrowableArray<uint64>           gameObjects;
 };
 
 struct WorldObjCollisionHandlerData {
@@ -277,6 +277,14 @@ class CWFrustum {
   void            Render() const;
 };
 
+typedef DWORD_PTR HWORLDOBJECT;
+
+enum {
+  ENV_EFFECT_SKY = 0x1,
+  ENV_EFFECT_TERRAIN = 0x2,
+  ENV_EFFECT_UNITS = 0x4
+};
+
 class CWorld {
  public:
   enum ObjStatus {
@@ -358,16 +366,16 @@ class CWorld {
   static const NTempest::C3Vector &GetCamTarget();
   static UINT                      QueryAreaId(float x, float y);
   static BOOL                      QueryShadow(const NTempest::C3Vector &pos, NTempest::CImVector &argb);
-  static int                       QueryObjectInside(DWORD_PTR hWorldObject);
-  static int                       QueryObjectVisible(DWORD_PTR hWorldObject);
-  static int                       QueryMapObjZoneName(DWORD_PTR hWorldObject, LPCSTR &zoneName);
-  static int                       QueryMapObjSubzoneName(DWORD_PTR hWorldObject, LPCSTR &subzoneName, UINT &subzoneId);
-  static int                       QueryMapObjFileName(DWORD_PTR hWorldObject, LPCSTR &fileName);
-  static bool                      QueryMapObjIDs(DWORD_PTR hWorldObject, UINT &wmoID, UINT &instanceID, UINT &groupID);
-  static int                       QueryMapObjFog(DWORD_PTR hWorldObject, SMOFog::Fogs &oFogs, float &oPct);
-  static BOOL                      QueryGroundType(DWORD_PTR hWorldObject, UINT &groundType);
-  static bool                      QueryMountAllowed(DWORD_PTR hWorldObject, bool &allowed);
-  static bool QueryMapObjAreaTable(DWORD_PTR hWorldObject, const WMOAreaTableRec *&subzoneRec, const WMOAreaTableRec *&globalRec);
+  static int                       QueryObjectInside(HWORLDOBJECT hWorldObject);
+  static int                       QueryObjectVisible(HWORLDOBJECT hWorldObject);
+  static int                       QueryMapObjZoneName(HWORLDOBJECT hWorldObject, LPCSTR &zoneName);
+  static int                       QueryMapObjSubzoneName(HWORLDOBJECT hWorldObject, LPCSTR &subzoneName, UINT &subzoneId);
+  static int                       QueryMapObjFileName(HWORLDOBJECT hWorldObject, LPCSTR &fileName);
+  static bool                      QueryMapObjIDs(HWORLDOBJECT hWorldObject, UINT &wmoID, UINT &instanceID, UINT &groupID);
+  static int                       QueryMapObjFog(HWORLDOBJECT hWorldObject, SMOFog::Fogs &oFogs, float &oPct);
+  static BOOL                      QueryGroundType(HWORLDOBJECT hWorldObject, UINT &groundType);
+  static bool                      QueryMountAllowed(HWORLDOBJECT hWorldObject, bool &allowed);
+  static bool QueryMapObjAreaTable(HWORLDOBJECT hWorldObject, const WMOAreaTableRec *&subzoneRec, const WMOAreaTableRec *&globalRec);
 
   struct MinimapQuad {
     UINT                groupNum;
@@ -375,34 +383,34 @@ class CWorld {
     NTempest::CAaBox    aaBox;
   };
 
-  static bool QueryMapObjMinimap(DWORD_PTR hWorldObject, const NTempest::CAaBox &aaBox, TSStackArray<MinimapQuad> &quads);
-  static bool QueryMapObjMatrix(DWORD_PTR hWorldObject, NTempest::C44Matrix *mtx, NTempest::C44Matrix *invMtx);
-  static BOOL QueryObjectLiquid(DWORD_PTR hWorldObject, UINT &liquid, float &surface, NTempest::C3Vector &flowDir, int &deep);
+  static bool QueryMapObjMinimap(HWORLDOBJECT hWorldObject, const NTempest::CAaBox &aaBox, TSStackArray<MinimapQuad> &quads);
+  static bool QueryMapObjMatrix(HWORLDOBJECT hWorldObject, NTempest::C44Matrix *mtx, NTempest::C44Matrix *invMtx);
+  static BOOL QueryObjectLiquid(HWORLDOBJECT hWorldObject, UINT &liquid, float &surface, NTempest::C3Vector &flowDir, int &deep);
   static int  QueryLiquidStatus(const NTempest::C3Vector &point, UINT &liquid, float &surface, NTempest::C3Vector &waterDir);
   static int  QueryLiquidFishable(const NTempest::C3Vector &point, int &fishable);
 
   static const UINT MAX_SOUND_EXT_LEVEL;
   static const UINT MIN_SOUND_EXT_LEVEL;
 
-  static BOOL   QueryLiquidSounds(DWORD_PTR hWorldObject, float radius, int *lbool, NTempest::C3Vector *ldelta);
+  static BOOL   QueryLiquidSounds(HWORLDOBJECT hWorldObject, float radius, int *lbool, NTempest::C3Vector *ldelta);
   static UINT   SceneCamLiquidStatus();
-  static UINT_PTR ObjectCreate(LPCSTR name, NTempest::C3Vector &pos, float angle, BOOL bWait, BOOL bSnap, DWORDLONG param64);
+  static UINT_PTR ObjectCreate(LPCSTR name, NTempest::C3Vector &pos, float angle, BOOL bWait, BOOL bSnap, uint64 param64);
   static void   ObjectUpdate(UINT_PTR id, NTempest::C3Vector &pos, float angle, BOOL bSnap);
   static void   ObjectGetExtents(UINT_PTR id, NTempest::CAaBox &extents);
   static void   ObjectEnableCollision(UINT_PTR id, int enable);
   static bool   ObjectTestConvexVolume(UINT_PTR id, const NTempest::C3Vector &pos);
   static void   ObjectDelete(UINT_PTR id);
-  static void   SetObjectHandler(int (*handler)(LPVOID, DWORD, DWORDLONG, DWORD), LPVOID handlerParam);
-  static void   SetObjectCollisionHandler(int (*handler)(DWORDLONG, DWORD, WorldObjCollisionHandlerData *));
-  static DWORD_PTR AddObject(DWORDLONG param64, DWORD param32, HMODEL hModel, UINT objFlags);
-  static DWORD_PTR AddDoodad(LPCSTR fileName, HMODEL hModel, const NTempest::C44Matrix &mat, UINT objFlags);
-  static HMODEL GetModel(DWORD_PTR doodad);
-  static void   UpdateObject(DWORD_PTR hWorldObject, const NTempest::C44Matrix &mat, const NTempest::CAaBox &aaBox);
-  static void   RemoveObject(DWORD_PTR hWorldObject);
-  static void   SetHidden(DWORD_PTR hWorldObject, int hidden);
-  static void   TickObject(DWORD_PTR hWorldObject);
-  static void   SetObjectRenderCallback(DWORD_PTR hWorldObject, void (*cb)(LPVOID, const NTempest::C44Matrix &), LPVOID param);
-  static void   SetCameraTarget(DWORD_PTR hWorldObject);
+  static void   SetObjectHandler(int (*handler)(LPVOID, DWORD, uint64, DWORD), LPVOID handlerParam);
+  static void   SetObjectCollisionHandler(int (*handler)(uint64, DWORD, WorldObjCollisionHandlerData *));
+  static HWORLDOBJECT AddObject(uint64 param64, DWORD param32, HMODEL hModel, UINT objFlags);
+  static HWORLDOBJECT AddDoodad(LPCSTR fileName, HMODEL hModel, const NTempest::C44Matrix &mat, UINT objFlags);
+  static HMODEL GetModel(HWORLDOBJECT doodad);
+  static void   UpdateObject(HWORLDOBJECT hWorldObject, const NTempest::C44Matrix &mat, const NTempest::CAaBox &aaBox);
+  static void   RemoveObject(HWORLDOBJECT hWorldObject);
+  static void   SetHidden(HWORLDOBJECT hWorldObject, int hidden);
+  static void   TickObject(HWORLDOBJECT hWorldObject);
+  static void   SetObjectRenderCallback(HWORLDOBJECT hWorldObject, void (*cb)(LPVOID, const NTempest::C44Matrix &), LPVOID param);
+  static void   SetCameraTarget(HWORLDOBJECT hWorldObject);
   static void   SetUpdateTime(float elapsedSec, DWORD pCurTimeMs);
   static void   SelectLight(LPVOID parm, NTempest::C3Vector worldPos, const NTempest::C3Vector &cameraWorldPos, UINT maxLightsToUse);
   static float  CalcAltitude(float x, float y, float radius);
@@ -412,7 +420,7 @@ class CWorld {
   static bool GetFacet(const NTempest::C3Segment &seg, float &t, NTempest::C4Plane &facet, UINT queryFlags);
   static bool GetTris(const NTempest::CAaBox &aaBox, CWTriData &triData, UINT queryFlags);
   static bool GetTris(const NTempest::C3Segment &seg, float &t, CWTriData &triData, UINT queryFlags);
-  static void TriDataToFacetData(const CWTriData &triData, CWFacetData &facetData, DWORDLONG param64);
+  static void TriDataToFacetData(const CWTriData &triData, CWFacetData &facetData, uint64 param64);
   static void DBGShowQuery(bool show);
   static void SetSoundEmitterHandlers(void (*create)(CWSoundEmitter &), void (*destroy)(DWORD));
   static void WaterRipple(const NTempest::C3Vector &pos, float len, float time, float amp, float vel, float freq);

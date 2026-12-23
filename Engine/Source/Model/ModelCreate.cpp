@@ -5,7 +5,7 @@
 #include "MDLFile/MDLTypes.h"
 #include "Services/AsyncFileRead.h"
 #include "Services/Camera.h"
-#include "Services/IParticleMisc.h"
+#include "Services/GfxSingletonManager.h"
 #include "Services/ParticleSystem2.h"
 #include "Services/Texture.h"
 #include "Os/W32/Debugging.h"
@@ -20,15 +20,6 @@ namespace NTempest {
   inline void CAaBox::Set(const C3Vector &value) {
     b = value;
     t = value;
-  }
-
-  inline CAaBox CAaBox::Union(const CAaBox &a, const CAaBox &b) {
-    return CAaBox(C3Vector::Min(a.b, b.b), C3Vector::Max(a.t, b.t));
-  }
-
-  inline CAaBox CAaBox::Unite(const CAaBox &value) {
-    *this = Union(*this, value);
-    return *this;
   }
 
 }
@@ -593,7 +584,7 @@ static BOOL MdlReadLoadPositions(const MDLDATA &data, UINT flags, CModelShared *
     return TRUE;
   }
 
-  TSStackArray<UINT> idConversion(_alloca(numPivots * sizeof(UINT)), numPivots, numPivots);
+  TSStackArray<UINT> idConversion(_alloca(numPivots * sizeof(UINT)), numPivots, TRUE);
   shared->positions.SetCount(numPivots - AnimBuildObjectIdTranslation(data, ConvertAnimCreateFlags(flags), &idConversion));
   UINT i;
   for (i = 0; i < numPivots; ++i) {
@@ -627,7 +618,7 @@ static void MdxReadPositions(BYTE *fileData, UINT fileBytes, UINT flags, CModelS
     return;
   }
 
-  TSStackArray<UINT> idConversion(_alloca(numPivots * sizeof(UINT)), numPivots, numPivots);
+  TSStackArray<UINT> idConversion(_alloca(numPivots * sizeof(UINT)), numPivots, TRUE);
   UINT               numEmitters = AnimBuildObjectIdTranslation(fileData, fileBytes, ConvertAnimCreateFlags(flags), idConversion.Ptr(), numPivots);
   if (!numEmitters) {
     shared->positions.SetCount(numPivots);
@@ -1007,8 +998,8 @@ static HMODEL IModelCreateBlocking(LPCSTR fileName, char *actualPath, CModelCrea
 
 static TSCArray<BYTE, 0x400000> s_asyncLoadBuffer;
 static LISTDECLEX(CAsyncObject, link, s_asyncLoadList);
-static UINT s_asyncLoadBufferUsed;
-static int  s_asyncPending;
+static UINT s_asyncLoadBufferUsed = 0;
+static int  s_asyncPending = 0;
 
 void CModel::DeleteAsyncObj() {
   if (asyncObject->buffer) {
@@ -1185,9 +1176,8 @@ HMODEL ModelCreate(LPCSTR sourcefile, CModelCreate *data, CStatus *status) {
 }
 
 HMODEL ModelCreate(const MDLDATA &source, CModelCreate *data, CStatus *status) {
-  VALIDATEBEGIN;
-  VALIDATE(status);
-  VALIDATEEND;
+  VALIDATE2(status);
+
   ASSERT(source.header.sourceFilename[0]);
 
   OsOutputDebugString("Model: (INFO) : Loading \"%s\"\n", (LPCSTR)source.header.sourceFilename);
@@ -1195,18 +1185,15 @@ HMODEL ModelCreate(const MDLDATA &source, CModelCreate *data, CStatus *status) {
   UINT createFlags = data ? data->flags : 0;
   if (MdlReadValidate(source, status)) {
     CModelBase *modelptr;
-    if (IsSimpleModel(source)) {
+    if (IsSimpleModel(source))
       modelptr = NEW(CModelSimple);
-    } else {
+    else
       modelptr = NEW(CModelComplex);
-    }
     ASSERT(modelptr);
-
     CModelShared *shared = CreateSharedModelData(source.header.sourceFilename);
     if (BuildModelFromMdlData(source, modelptr, shared, createFlags, status)) {
-      if (modelptr->m_anim) {
+      if (modelptr->m_anim)
         ProcessAnimReorders(modelptr, data);
-      }
 
       CModel *model = NEWHANDLE(HMODEL, CModel)(CMODEL_UNINITIALIZED);
       ASSERT(model);
@@ -1225,9 +1212,8 @@ HMODEL ModelCreate(const MDLDATA &source, CModelCreate *data, CStatus *status) {
     DEL(shared);
   }
 
-  if (createFlags & 0x2000) {
+  if (createFlags & 0x2000)
     return CreateDefaultModel(source.header.sourceFilename, createFlags, status);
-  }
   return NULL;
 }
 

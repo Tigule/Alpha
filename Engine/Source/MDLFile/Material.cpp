@@ -6,7 +6,7 @@
 
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadMaterials(Parser &, MDLDATA &, CMDLStatus *);
   BOOL         WriteMaterials(const MDLDATA &, TSGrowableArray<char> &, CMDLStatus *);
@@ -15,8 +15,8 @@ namespace MDL {
 }  // namespace MDL
 
 struct TOKENFLAG {
-  UINT mask;
-  UINT token;
+  UINT     mask;
+  MDLTOKEN token;
 };
 
 static TOKENFLAG s_textureFlags[6] = {
@@ -90,7 +90,7 @@ static BOOL IReadFlipbook(Parser &parse, int expectanimation, MDLTEXLAYER *layer
   return TRUE;
 }
 
-static BOOL IllegalStaticToken(UINT token) {
+static BOOL IllegalStaticToken(MDLTOKEN token) {
   return token != MDLTOK_ALPHA && token != MDLTOK_TEXTURE_ID;
 }
 
@@ -98,8 +98,8 @@ static void IReadTexLayer(Parser &parse, MDLTEXLAYER *layer, CMDLStatus *status,
   TSet errors;
   ITextureAddErrors(errors);
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT   savedtoken;
+  LPCSTR   tokentext;
+  MDLTOKEN savedtoken;
   for (savedtoken = parse.Token(&tokentext, 0); savedtoken != '}' && savedtoken; savedtoken = parse.Token(&tokentext, 0)) {
     int expectanimation = IExpectAnimation(parse, &savedtoken, &tokentext);
     if (!expectanimation && IllegalStaticToken(savedtoken)) {
@@ -169,8 +169,8 @@ static void IReadMaterial(Parser &parse, MDLMATERIALSECTION *material, CMDLStatu
   TSet errors;
   IMaterialAddErrors(errors);
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT   token;
+  LPCSTR   tokentext;
+  MDLTOKEN token;
   for (token = parse.Token(&tokentext, 0); token != '}' && token; token = parse.Token(&tokentext, 0)) {
     if (!errors.Check(token)) {
       parse.FatalDuplicate(tokentext);
@@ -199,7 +199,7 @@ static void IReadMaterial(Parser &parse, MDLMATERIALSECTION *material, CMDLStatu
   errors.Complete(status);
 }
 
-static UINT IGetFilterModeToken(MDLTEXOP mode) {
+static MDLTOKEN IGetFilterModeToken(MDLTEXOP mode) {
   switch (mode) {
     case TEXOP_LOAD:
       return MDLTOK_CAPNONE;
@@ -355,10 +355,10 @@ static void AddLayers(CMsgBuffer &buf, const MDLMATERIALSECTION &material) {
 }
 
 BOOL MDL::ReadMaterials(Parser &parse, MDLDATA &data, CMDLStatus *status) {
-  UINT   savedtoken;
-  LPCSTR tokentext;
-  long   actual = 0;
-  long   count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
+  MDLTOKEN savedtoken;
+  LPCSTR   tokentext;
+  long     actual = 0;
+  long     count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
   if (count > 0) {
     data.materials.ReserveSpace(count);
   }

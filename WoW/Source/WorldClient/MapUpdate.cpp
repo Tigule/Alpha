@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -19,7 +19,6 @@
 #include <Model/Model.h>
 #include <Tempest/cmath.h>
 
-static float       lastUpdateTime;
 static const float OO_COORD_TO_SUBCHUNK = 1.0f / (150.0f / 36.0f);
 static const float Gx_MinTexAspect = 0.125f;
 
@@ -51,6 +50,8 @@ void CMap::SnapBaseObjToSubChunk(CMapBaseObj *baseObj, NTempest::C3Vector &pos, 
 }
 
 void CMap::Update() {
+  static float lastUpdateTime;
+
   NTempest::CiRect areaRect = CWorld::areaRect;
 
   for (long y = areaRect.miny; y <= areaRect.maxy; ++y) {

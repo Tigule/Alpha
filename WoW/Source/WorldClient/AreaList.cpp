@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -32,6 +32,7 @@ static UINT                                     s_currentSubZoneID = -1;
 static UINT                                     s_currentContinent = -1;
 static int                                      s_indoors = -1;
 static UINT                                     s_currentChunkID = -1;
+static int                                      s_elapsed = 0;
 
 static AREAHASHOBJECT *GetZone(UINT cont, UINT zName, UINT subZone) {
   AREAHASHKEY key(cont, zName, subZone);
@@ -199,7 +200,7 @@ static void SendZoneUpdate(AREAHASHOBJECT *hash) {
   }
 }
 
-static bool HandleIndoorZoneChange(DWORD_PTR worldObject, LPCSTR &zoneName, LPCSTR &subZoneName, bool &clearMusic) {
+static bool HandleIndoorZoneChange(HWORLDOBJECT worldObject, LPCSTR &zoneName, LPCSTR &subZoneName, bool &clearMusic) {
   const WMOAreaTableRec *globalRec;
   const WMOAreaTableRec *rec;
   LPCSTR                 szName = NULL;
@@ -268,7 +269,7 @@ static bool HandleOutdoorZoneChange(UINT zoneID, UINT subZoneID, UINT continent,
   return true;
 }
 
-void AreaListRegisterLocation(const NTempest::C3Vector &location, UINT continent, DWORD_PTR worldObject) {
+void AreaListRegisterLocation(const NTempest::C3Vector &location, UINT continent, HWORLDOBJECT worldObject) {
   FATALASSERT(worldObject);
 
   int    indoors = CWorld::QueryObjectInside(worldObject) != 0;
@@ -323,7 +324,7 @@ void AreaListRegisterLocation(const NTempest::C3Vector &location, UINT continent
   s_indoors = indoors;
 }
 
-int AreaListZoneHasBreathParticles(DWORD_PTR worldObject, UINT continentID, const NTempest::C3Vector &position) {
+int AreaListZoneHasBreathParticles(HWORLDOBJECT worldObject, UINT continentID, const NTempest::C3Vector &position) {
   const WMOAreaTableRec *globalRec;
 
   if (CWorld::QueryObjectInside(worldObject)) {

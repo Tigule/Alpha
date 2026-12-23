@@ -7,7 +7,7 @@
 typedef BOOL(WINAPI *TRYENTERCRITSECT)(LPCRITICAL_SECTION);
 
 static TRYENTERCRITSECT s_tryEnterPtr;
-static HMODULE          s_kernel32lib;
+static HMODULE          s_kernel32lib = NULL;
 
 void SServerInitialize() {
   if (!s_tryEnterPtr) {

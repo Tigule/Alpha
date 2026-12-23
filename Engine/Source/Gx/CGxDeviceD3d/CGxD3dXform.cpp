@@ -37,7 +37,8 @@ void CGxDeviceD3d::XformSetProjection(const NTempest::C44Matrix &matrix) {
       }
     }
 #else
-    matProj *= 1.0f / matProj._34;
+    float scale = 1.0f / matProj._34;
+    matProj *= scale;
 #endif
   }
 
@@ -67,8 +68,13 @@ void CGxDeviceD3d::XformSetProjection(const NTempest::C44Matrix &matrix) {
 
     for (UINT row = 0; row < 4; ++row) {
       for (UINT column = 0; column < 4; ++column) {
+#ifdef _WIN32_WINNT_WIN8
         matProj.m[row][column] = tmp.m[row][0] * shrink.m[0][column] + tmp.m[row][1] * shrink.m[1][column] +
                                  tmp.m[row][2] * shrink.m[2][column] + tmp.m[row][3] * shrink.m[3][column];
+#else
+        matProj(row, column) = tmp(row, 0) * shrink(0, column) + tmp(row, 1) * shrink(1, column) +
+                               tmp(row, 2) * shrink(2, column) + tmp(row, 3) * shrink(3, column);
+#endif
       }
     }
   }

@@ -26,38 +26,36 @@ CPlaneParticleEmitter::~CPlaneParticleEmitter() {
 }
 
 void CPlaneParticleEmitter::CreateParticle(CParticle2 &p, float elapsedTime, const NTempest::C34Matrix &basis) {
-  p.m_age = NTempest::CRandom::real_(m_randSeed) * elapsedTime;
+  float age = NTempest::CRandom::real_(m_randSeed);
   p.m_keyFrame = 0;
+  p.m_age = age * elapsedTime;
   p.m_position =
       NTempest::C3Vector(NTempest::CRandom::reals_(m_randSeed) * m_width * 0.5f, NTempest::CRandom::reals_(m_randSeed) * m_height * 0.5f, 0.0f);
 
   NTempest::C4Vector vel(0.0f, 0.0f, CalcVelocity(), 0.0f);
   if (*(DWORD *)&m_particleZsource) {
-    NTempest::C3Vector zsvel(p.m_position.x, p.m_position.y, p.m_position.z - m_particleZsource);
-    zsvel *= vel.z / NTempest::CMath::sqrt_(zsvel.SquaredMag());
+    NTempest::C3Vector zsvel = p.m_position - NTempest::C3Vector(0.0f, 0.0f, m_particleZsource);
+    zsvel *= vel.z / zsvel.Mag();
     vel = NTempest::C4Vector(zsvel.x, zsvel.y, zsvel.z, 0.0f);
   } else {
     float rotY = NTempest::CRandom::reals_(m_randSeed) * m_latitude;
     float rotZ = NTempest::CRandom::reals_(m_randSeed) * m_longitude;
-    float radial = sin(rotY) * vel.z;
-    vel.z = cos(rotY) * vel.z;
-    vel.y = sin(rotZ) * radial;
-    vel.x = cos(rotZ) * radial;
+    float radial = NTempest::CMath::sin_(rotY) * vel.z;
+    vel.z = NTempest::CMath::cos_(rotY) * vel.z;
+    vel.y = NTempest::CMath::sin_(rotZ) * radial;
+    vel.x = NTempest::CMath::cos_(rotZ) * radial;
   }
 
   if (m_useModelSpace) {
-    p.m_velocity = NTempest::C3Vector(vel.x, vel.y, vel.z);
+    p.m_velocity = vel;
   } else {
     p.m_velocity = vel * basis;
     p.m_position = p.m_position * basis;
-    if (m_project) {
+    if (m_project)
       ProjectParticle(p);
-    }
   }
-  if (m_instantVelLin) {
-    float scale = NTempest::CRandom::reals_(m_randSeed) * m_particleVelocityVariation + 1.0f;
-    p.m_velocity += m_frameInstantVelLin * scale;
-  }
+  if (m_instantVelLin)
+    p.m_velocity += m_frameInstantVelLin * (NTempest::CRandom::reals_(m_randSeed) * m_particleVelocityVariation + 1.0f);
 }
 
 float CPlaneParticleEmitter::Width() {
@@ -103,37 +101,35 @@ CSphereParticleEmitter::~CSphereParticleEmitter() {
 }
 
 void CSphereParticleEmitter::CreateParticle(CParticle2 &p, float elapsedTime, const NTempest::C34Matrix &basis) {
+  float age = NTempest::CRandom::real_(m_randSeed);
   p.m_keyFrame = 0;
-  p.m_age = NTempest::CRandom::real_(m_randSeed) * elapsedTime;
+  p.m_age = age * elapsedTime;
   float              rho = NTempest::CRandom::real_(m_randSeed) * m_radiusRange + m_innerRadius;
   float              theta = NTempest::CRandom::reals_(m_randSeed) * m_latitude;
   float              phi = NTempest::CRandom::reals_(m_randSeed) * m_longitude;
-  NTempest::C3Vector cart(cos(phi) * cos(theta), sin(phi) * cos(theta), sin(theta));
+  NTempest::C3Vector cart(NTempest::CMath::cos_(phi) * NTempest::CMath::cos_(theta), NTempest::CMath::sin_(phi) * NTempest::CMath::cos_(theta), NTempest::CMath::sin_(theta));
   p.m_position = cart * rho;
 
-  NTempest::C4Vector vel(cart.x, cart.y, cart.z, 0.0f);
+  NTempest::C4Vector vel;
   if (*(DWORD *)&m_particleZsource) {
-    NTempest::C3Vector zsvel(p.m_position.x, p.m_position.y, p.m_position.z - m_particleZsource);
-    zsvel *= 1.0f / NTempest::CMath::sqrt_(zsvel.SquaredMag());
+    NTempest::C3Vector zsvel = p.m_position - NTempest::C3Vector(0.0f, 0.0f, m_particleZsource);
+    zsvel.Normalize();
     vel = NTempest::C4Vector(zsvel.x, zsvel.y, zsvel.z, 0.0f);
-  } else if (m_zvelOnly) {
+  } else if (m_zvelOnly)
     vel = NTempest::C4Vector(0.0f, 0.0f, 1.0f, 0.0f);
-  }
-
+  else
+    vel = NTempest::C4Vector(cart.x, cart.y, cart.z, 0.0f);
   vel *= CalcVelocity();
   if (m_useModelSpace) {
-    p.m_velocity = NTempest::C3Vector(vel.x, vel.y, vel.z);
+    p.m_velocity = vel;
   } else {
     p.m_velocity = vel * basis;
     p.m_position = p.m_position * basis;
-    if (m_project) {
+    if (m_project)
       ProjectParticle(p);
-    }
   }
-  if (m_instantVelLin) {
-    float scale = NTempest::CRandom::reals_(m_randSeed) * m_particleVelocityVariation + 1.0f;
-    p.m_velocity += m_frameInstantVelLin * scale;
-  }
+  if (m_instantVelLin)
+    p.m_velocity += m_frameInstantVelLin * (NTempest::CRandom::reals_(m_randSeed) * m_particleVelocityVariation + 1.0f);
 }
 
 float CSphereParticleEmitter::InnerRadius() {
@@ -174,61 +170,57 @@ CSplineParticleEmitter::CSplineParticleEmitter() {
 }
 
 CSplineParticleEmitter::CSplineParticleEmitter(const CSplineParticleEmitter &rhs, int deep)
-    : CParticleEmitter2(rhs, deep),
-      m_requestedEmissionRate(rhs.m_requestedEmissionRate),
-      m_start(rhs.m_start),
-      m_end(rhs.m_end),
-      m_latitude(rhs.m_latitude),
-      m_radius(rhs.m_radius),
-      m_emitAtEnd(rhs.m_emitAtEnd),
-      m_spline(rhs.m_spline) {
+    : CParticleEmitter2(rhs, deep) {
+  m_start = rhs.m_start;
+  m_end = rhs.m_end;
+  m_latitude = rhs.m_latitude;
+  m_radius = rhs.m_radius;
+  m_requestedEmissionRate = rhs.m_requestedEmissionRate;
+  m_emitAtEnd = rhs.m_emitAtEnd;
+  m_spline = rhs.m_spline;
 }
 
 CSplineParticleEmitter::~CSplineParticleEmitter() {
 }
 
 void CSplineParticleEmitter::CreateParticle(CParticle2 &p, float elapsedTime, const NTempest::C34Matrix &basis) {
-  p.m_age = NTempest::CRandom::real_(m_randSeed) * elapsedTime;
+  float age = NTempest::CRandom::real_(m_randSeed);
   p.m_keyFrame = 0;
+  p.m_age = age * elapsedTime;
   float t;
   if (m_emitAtEnd) {
     t = m_end;
     m_emitAtEnd = FALSE;
-  } else {
+  } else
     t = m_start + (m_end - m_start) * NTempest::CRandom::real_(m_randSeed);
-  }
   m_spline.Pos(t, p.m_position, NTempest::C3Spline::EVAL_ARCLENGTH);
 
   NTempest::C4Vector vel(0.0f, 0.0f, CalcVelocity(), 0.0f);
   if (*(DWORD *)&m_particleZsource) {
-    NTempest::C3Vector zsvel(p.m_position.x, p.m_position.y, p.m_position.z - m_particleZsource);
-    zsvel *= vel.z / NTempest::CMath::sqrt_(zsvel.SquaredMag());
+    NTempest::C3Vector zsvel = p.m_position - NTempest::C3Vector(0.0f, 0.0f, m_particleZsource);
+    zsvel *= vel.z / zsvel.Mag();
     vel = NTempest::C4Vector(zsvel.x, zsvel.y, zsvel.z, 0.0f);
   } else if (*(DWORD *)&m_latitude) {
     NTempest::C3Vector tangent;
     m_spline.Vel(t, tangent, NTempest::C3Spline::EVAL_ARCLENGTH);
     tangent.Normalize();
     float              angle = NTempest::CRandom::reals_(m_randSeed) * m_latitude;
-    NTempest::C3Vector posVector = NTempest::C33Matrix::Rotation(angle, tangent, true).Row2();
+    NTempest::C3Vector posVector = NTempest::C3Vector(0.0f, 0.0f, 1.0f) * NTempest::C33Matrix::Rotation(angle, tangent, true);
+    if (*(DWORD *)&m_radius)
+      p.m_position += posVector * m_radius * NTempest::CRandom::real_(m_randSeed);
     vel = NTempest::C4Vector(posVector.x * vel.z, posVector.y * vel.z, posVector.z * vel.z, 0.0f);
-    if (*(DWORD *)&m_radius) {
-      p.m_position += posVector * (NTempest::CRandom::real_(m_randSeed) * m_radius);
-    }
   }
 
   if (m_useModelSpace) {
-    p.m_velocity = NTempest::C3Vector(vel.x, vel.y, vel.z);
+    p.m_velocity = vel;
   } else {
     p.m_velocity = vel * basis;
     p.m_position = p.m_position * basis;
-    if (m_project) {
+    if (m_project)
       ProjectParticle(p);
-    }
   }
-  if (m_instantVelLin) {
-    float scale = NTempest::CRandom::reals_(m_randSeed) * m_particleVelocityVariation + 1.0f;
-    p.m_velocity += m_frameInstantVelLin * scale;
-  }
+  if (m_instantVelLin)
+    p.m_velocity += m_frameInstantVelLin * (NTempest::CRandom::reals_(m_randSeed) * m_particleVelocityVariation + 1.0f);
 }
 
 float CSplineParticleEmitter::Start() {

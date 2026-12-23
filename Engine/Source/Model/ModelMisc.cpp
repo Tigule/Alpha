@@ -5,7 +5,7 @@
 #include "Anim/AnimTypes.h"
 #include "Gxu/IGxuLight.h"
 #include "Gx/CGxDevice.h"
-#include "Services/Camera.h"
+#include "Services/GfxSingletonManager.h"
 #include "Services/ParticleSystem2.h"
 #include "Services/RibbonEmitter.h"
 #include "Tempest/cmath.h"
@@ -138,10 +138,10 @@ void CModelComplex::CopyAttachments(const CModelComplex &source) {
   m_attachmentFlags.SetCount(source.m_attachmentFlags.Count());
   m_attachmentFlags.Zero();
 
-  LIST(LINKUNIQUE) *src = (LIST(LINKUNIQUE) *)source.m_attached.Ptr();
-  LIST(LINKUNIQUE) *dest = m_attached.Ptr();
+  const LIST(LINKUNIQUE) *src = source.m_attached.Ptr();
+  LIST(LINKUNIQUE)       *dest = m_attached.Ptr();
   for (UINT i = m_attached.Count(); i; --i, ++src, ++dest) {
-    ITERATELISTPTR(LINKUNIQUE, src, link) {
+    CONSTITERATELIST(LINKUNIQUE, *src, link) {
       LINKUNIQUE *copy = dest->NewNode(LIST_TAIL, 0, 0);
       copy->child = ModelDuplicate(link->child, 0);
     }
@@ -1018,10 +1018,9 @@ static void AddMatrixGroupRangeToSet(
 }
 
 static void AddGeosetMatrixGroups(CMatrixGroupTree *matrixGroupSets, CGeosetShared *srcGeoset, CGeosetShared *dstGeoset, UINT vertsAdded) {
-  UINT               numIndices = srcGeoset->primitiveVertices.Count();
-  TSStackArray<BYTE> groupIdConvert(_alloca(numIndices), numIndices, numIndices);
+  TSStackArray<BYTE> groupIdConvert(_alloca(srcGeoset->primitiveVertices.Count()), srcGeoset->primitiveVertices.Count(), TRUE);
   UINT               numGroups = srcGeoset->groupMatrixCounts.Count();
-  UINT              *matrixOffsets = (UINT *)_alloca(numGroups * sizeof(UINT));
+  TSStackArray<UINT> matrixOffsets(_alloca(numGroups * sizeof(UINT)), numGroups, TRUE);
   UINT               total = 0;
   UINT               index;
 
@@ -1029,12 +1028,11 @@ static void AddGeosetMatrixGroups(CMatrixGroupTree *matrixGroupSets, CGeosetShar
     matrixOffsets[index] = total;
     total += srcGeoset->groupMatrixCounts[index];
   }
-  AddMatrixGroupRangeToSet(matrixGroupSets, srcGeoset, matrixOffsets, 0, numGroups, dstGeoset, groupIdConvert.Ptr());
+  AddMatrixGroupRangeToSet(matrixGroupSets, srcGeoset, matrixOffsets.Ptr(), 0, matrixOffsets.Count(), dstGeoset, groupIdConvert.Ptr());
 
   UINT numBoneWeights = srcGeoset->boneWeights.Count();
   for (index = 0; index < numBoneWeights; ++index) {
-    UINT groupId = srcGeoset->boneWeights[index];
-    dstGeoset->boneWeights[vertsAdded + index] = groupIdConvert[groupId];
+    dstGeoset->boneWeights[vertsAdded + index] = groupIdConvert[srcGeoset->boneWeights[index]];
   }
 }
 
@@ -1067,8 +1065,9 @@ static void BuildCompositeGeoset(CGeosetShared *newGeoset, UINT geosetId, CGeose
   newGeoset->boneWeights.SetCount(numVertices);
   newGeoset->normal.SetCount(numVertices);
   newGeoset->texCoord.SetCount(numTexChannels);
-  for (i = 0; i < numTexChannels; ++i) {
-    newGeoset->texCoord[i].SetCount(numVertices);
+  TSFixedArray<NTempest::C2Vector> *dstTexLayer = newGeoset->texCoord.Ptr();
+  for (i = numTexChannels; i; --i, ++dstTexLayer) {
+    dstTexLayer->SetCount(numVertices);
   }
   newGeoset->primitive.SetCount(1);
   newGeoset->primitiveVertices.SetCount(numIndices);
@@ -1076,25 +1075,21 @@ static void BuildCompositeGeoset(CGeosetShared *newGeoset, UINT geosetId, CGeose
   newGeoset->matrices.SetCount(numMatrices);
 
   CMatrixGroupTree matrixGroupSets;
-  newGeoset->centroid.x = 0.0f;
-  newGeoset->centroid.y = 0.0f;
-  newGeoset->centroid.z = 0.0f;
-  numIndices = 0;
-  numVertices = 0;
-  for (i = 0; i < numGeosets; ++i) {
+  newGeoset->centroid.Set(0.0f, 0.0f, 0.0f);
+  for (numIndices = 0, numVertices = 0, i = 0; i < numGeosets; ++i) {
     memcpy(
         &newGeoset->position[numVertices], geosets[geosetIds[i]].position.Ptr(),
-        geosets[geosetIds[i]].position.Count() * sizeof(C3Vector)
+        geosets[geosetIds[i]].position.Bytes()
     );
     memcpy(
         &newGeoset->normal[numVertices], geosets[geosetIds[i]].normal.Ptr(),
-        geosets[geosetIds[i]].normal.Count() * sizeof(C3Vector)
+        geosets[geosetIds[i]].normal.Bytes()
     );
 
     CModelTexCoordArray              *src = geosets[geosetIds[i]].texCoord.Ptr();
-    TSFixedArray<NTempest::C2Vector> *dstTexLayer = newGeoset->texCoord.Ptr();
+    dstTexLayer = newGeoset->texCoord.Ptr();
     for (UINT texChannel = numTexChannels; texChannel; --texChannel, ++src, ++dstTexLayer) {
-      memcpy(&(*dstTexLayer)[numVertices], src->Ptr(), src->Count() * sizeof(C2Vector));
+      memcpy(&(*dstTexLayer)[numVertices], src->Ptr(), src->Bytes());
     }
 
     ASSERT(geosets[geosetIds[i]].primitive.Count() == 1);
@@ -1104,8 +1099,8 @@ static void BuildCompositeGeoset(CGeosetShared *newGeoset, UINT geosetId, CGeose
 
     WORD *srcIndex = geosets[geosetIds[i]].primitiveVertices.Ptr();
     WORD *dest = &newGeoset->primitiveVertices[numIndices];
-    for (UINT primitiveIndex = geosets[geosetIds[i]].primitiveVertices.Count(); primitiveIndex; --primitiveIndex) {
-      *dest++ = *srcIndex++ + numVertices;
+    for (UINT primitiveIndex = geosets[geosetIds[i]].primitiveVertices.Count(); primitiveIndex; --primitiveIndex, ++srcIndex, ++dest) {
+      *dest = *srcIndex + numVertices;
     }
 
     AddGeosetMatrixGroups(&matrixGroupSets, &geosets[geosetIds[i]], newGeoset, numVertices);
@@ -1126,7 +1121,7 @@ static void IModelOptimizeVisibleGeosets(CModelComplex *unique, CModelShared *sh
   unique->m_addlGeosets.SetCount(0);
 
   TSStackArray<TSGrowableArray<UINT> > geosetIDsPerMaterial(
-      _alloca(unique->m_materials.Count() * sizeof(TSGrowableArray<UINT>)), unique->m_materials.Count(), unique->m_materials.Count()
+      _alloca(unique->m_materials.Count() * sizeof(TSGrowableArray<UINT>)), unique->m_materials.Count(), TRUE
   );
 
   UINT i;

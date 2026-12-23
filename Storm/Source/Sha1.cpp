@@ -71,13 +71,14 @@ void Sha1::Pump(DWORD hash[], const BYTE data[]) {
   DWORD e;
   DWORD d;
 
-  for (i = 0; i < 16; i++) {
-    Private::Load(w[i], data + i * 4);
+  for (i = 0; i < 16; i++, data += 4) {
+    Private::Load(w[i], data);
   }
 
-  for (; i < 80; i++) {
+  do {
     w[i] = Private::S(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
-  }
+    i++;
+  } while (i < 80);
 
   a = hash[0];
   b = hash[1];
@@ -85,34 +86,39 @@ void Sha1::Pump(DWORD hash[], const BYTE data[]) {
   d = hash[3];
   e = hash[4];
 
-  for (i = 0; i < 20; i += 5) {
+  i = 0;
+  do {
     Private::R1(a, b, c, d, e, w[i]);
     Private::R1(e, a, b, c, d, w[i + 1]);
     Private::R1(d, e, a, b, c, w[i + 2]);
     Private::R1(c, d, e, a, b, w[i + 3]);
     Private::R1(b, c, d, e, a, w[i + 4]);
-  }
-  for (; i < 40; i += 5) {
+    i += 5;
+  } while (i < 20);
+  do {
     Private::R2(a, b, c, d, e, w[i]);
     Private::R2(e, a, b, c, d, w[i + 1]);
     Private::R2(d, e, a, b, c, w[i + 2]);
     Private::R2(c, d, e, a, b, w[i + 3]);
     Private::R2(b, c, d, e, a, w[i + 4]);
-  }
-  for (; i < 60; i += 5) {
+    i += 5;
+  } while (i < 40);
+  do {
     Private::R3(a, b, c, d, e, w[i]);
     Private::R3(e, a, b, c, d, w[i + 1]);
     Private::R3(d, e, a, b, c, w[i + 2]);
     Private::R3(c, d, e, a, b, w[i + 3]);
     Private::R3(b, c, d, e, a, w[i + 4]);
-  }
-  for (; i < 80; i += 5) {
+    i += 5;
+  } while (i < 60);
+  do {
     Private::R4(a, b, c, d, e, w[i]);
     Private::R4(e, a, b, c, d, w[i + 1]);
     Private::R4(d, e, a, b, c, w[i + 2]);
     Private::R4(c, d, e, a, b, w[i + 3]);
     Private::R4(b, c, d, e, a, w[i + 4]);
-  }
+    i += 5;
+  } while (i < 80);
 
   hash[0] += a;
   hash[1] += b;

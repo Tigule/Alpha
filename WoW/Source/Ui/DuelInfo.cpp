@@ -32,9 +32,9 @@
 #include <lua.h>
 
 class CGItem_C;
-DWORDLONG Script_GetGUIDFromName(LPCSTR name);
-bool      Spell_C_CastSpell(int spellID, const CGItem_C *item);
-bool      Spell_C_HandleSpriteClick(CGObject_C *object);
+WOWGUID Script_GetGUIDFromName(LPCSTR name);
+bool    Spell_C_CastSpell(int spellID, const CGItem_C *item);
+bool    Spell_C_HandleSpriteClick(CGObject_C *object);
 
 class CGDuelInfo {
  public:
@@ -52,10 +52,10 @@ class CGDuelInfo {
   static BOOL OnDuelWinner(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg);
 
  protected:
-  static DWORDLONG m_arbiter;
+  static WOWGUID m_arbiter;
 };
 
-DWORDLONG CGDuelInfo::m_arbiter;
+WOWGUID CGDuelInfo::m_arbiter = 0;
 
 void CGDuelInfo::InitializeGame() {
   ClientServices_SetMessageHandler(SMSG_DUEL_REQUESTED, OnDuelRequested, 0);
@@ -94,7 +94,7 @@ void CGDuelInfo::CancelDuel() {
 }
 
 BOOL CGDuelInfo::OnDuelRequested(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  DWORDLONG requestedBy;
+  WOWGUID requestedBy;
   msg->Get(m_arbiter);
   msg->Get(requestedBy);
 
@@ -156,7 +156,7 @@ BOOL CGDuelInfo::OnDuelWinner(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataSt
 static int Script_StartDuel(lua_State *L) {
   CGDuelInfo::StartDuel();
   if (lua_isstring(L, 1)) {
-    DWORDLONG   guid = CGGameUI::ClosestObjectMatch(lua_tostring(L, 1), TYPE_UNIT);
+    WOWGUID     guid = CGGameUI::ClosestObjectMatch(lua_tostring(L, 1), TYPE_UNIT);
     CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
     if (object) {
       Spell_C_HandleSpriteClick(object);
@@ -168,7 +168,7 @@ static int Script_StartDuel(lua_State *L) {
 static int Script_StartDuelUnit(lua_State *L) {
   if (lua_isstring(L, 1)) {
     CGDuelInfo::StartDuel();
-    DWORDLONG   guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+    WOWGUID     guid = Script_GetGUIDFromName(lua_tostring(L, 1));
     CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
     if (object) {
       Spell_C_HandleSpriteClick(object);

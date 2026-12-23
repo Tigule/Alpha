@@ -3,14 +3,19 @@
 #include <storm.h>
 #include <stpl.h>
 #include <ctype.h>
-#include <new>
+#include <new.h>
 #include <stdio.h>
 #include <time.h>
 
+#undef small
+
+typedef UINT      small;
+typedef DWORDLONG large;
+
 class BigBuffer {
  private:
-  mutable TSGrowableArray<UINT> m_data;
-  UINT                          m_offset;
+  mutable TSGrowableArray<small> m_data;
+  UINT                           m_offset;
 
   void GrowToFit(UINT index) {
     m_data.GrowToFit(m_offset + index, 1);
@@ -19,11 +24,11 @@ class BigBuffer {
  public:
   BigBuffer() : m_offset(0) {
   }
-  UINT &operator[](UINT index) {
+  small &operator[](UINT index) {
     GrowToFit(index);
     return m_data[m_offset + index];
   }
-  UINT operator[](UINT index) const {
+  small operator[](UINT index) const {
     return IsUsed(index) ? m_data[m_offset + index] : 0;
   }
   void Clear() {
@@ -127,7 +132,7 @@ static const UINT FERMAT_WITNESS[1] = {2};
 static const BYTE initSeed[8] = {0xB5, 0x3B, 0x12, 0x1F, 0xE5, 0x55, 0x9A, 0x15};
 static const BYTE initMul[8] = {0x50, 0x46, 0x00, 0x00, 0x69, 0x90, 0x00, 0x00};
 
-#define SMALL_BOUND ((DWORDLONG)1 << 32)
+#define SMALL_BOUND ((large)1 << 32)
 
 inline void TSSwap(BYTE &a, BYTE &b) {
   BYTE temp = a;
@@ -135,74 +140,74 @@ inline void TSSwap(BYTE &a, BYTE &b) {
   b = temp;
 }
 
-static UINT      ExtractLowPart(DWORDLONG *b);
-static UINT      ExtractLowPartLargeSum(DWORDLONG *carry, DWORDLONG add);
-static UINT      ExtractLowPartSx(DWORDLONG *b);
-static void      InsertLowPart(DWORDLONG *b, UINT c);
-static DWORDLONG MakeLarge(UINT low, UINT high);
-static void      Add(BigBuffer &a, const BigBuffer &b, UINT c);
-static void      Add(BigBuffer &a, const BigBuffer &b, const BigBuffer &c);
-static void      And(BigBuffer &a, const BigBuffer &b, const BigBuffer &c);
-static int       Compare(const BigBuffer &a, UINT b);
-static int       Compare(const BigBuffer &a, const BigBuffer &b);
-static void      Div(BigBuffer &a, UINT *b, const BigBuffer &c, DWORDLONG d);
-static void      Div(BigBuffer &a, BigBuffer &b, const BigBuffer &c, const BigBuffer &d, BigStack &stack);
-static void      FindPrime(BigBuffer &a, UINT b, const BigBuffer &c, const BigBuffer &d, BigStack &stack);
-static void      Gcd(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, BigStack &stack);
-static UINT      HighBitPos(const BigBuffer &a);
-static void      InvMod(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, BigStack &stack);
-static BOOL      IsEven(const BigBuffer &a);
-static BOOL      IsOdd(const BigBuffer &a);
-static BOOL      IsOne(const BigBuffer &a);
-static BOOL      IsPrime(const BigBuffer &a, BigStack &stack);
-static BOOL      IsZero(const BigBuffer &a);
-static UINT      LowBitPos(const BigBuffer &a);
-static void      Mul(BigBuffer &a, const BigBuffer &b, DWORDLONG c);
-static void      Mul(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, BigStack &stack);
-static void      MulMod(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, const BigBuffer &d, BigStack &stack);
-static void      Not(BigBuffer &a, const BigBuffer &b);
-static void      Or(BigBuffer &a, const BigBuffer &b, const BigBuffer &c);
-static void      Pow(BigBuffer &a, const BigBuffer &b, UINT c, BigStack &stack);
-static void      PowMod(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, const BigBuffer &d, BigStack &stack);
-static void      Rand(BigBuffer &a, const BigBuffer &b, BigBuffer &seed, BigStack &stack);
-static void      Set2Exp(BigBuffer &a, UINT b);
-static void      SetOne(BigBuffer &a);
-static void      SetZero(BigBuffer &a);
-static void      Shl(BigBuffer &a, const BigBuffer &b, UINT c);
-static void      Shr(BigBuffer &a, const BigBuffer &b, UINT c);
-static void      Square(BigBuffer &a, const BigBuffer &b, BigStack &stack);
-static void      Sub(BigBuffer &a, const BigBuffer &b, UINT c);
-static void      Sub(BigBuffer &a, const BigBuffer &b, const BigBuffer &c);
-static void      Xor(BigBuffer &a, const BigBuffer &b, const BigBuffer &c);
-static void      DecodeDataBytes(LPCVOID data, UINT maxBytes, UINT *offset, UINT *dataBytes);
-static void      EncodeDataBytes(SBigOutputArray &output, UINT dataBytes);
-static void      FromBinary(BigBuffer &a, LPCVOID data, UINT bytes);
-static void      FromStr(BigBuffer &a, LPCSTR str);
-static void      FromStream(BigBuffer &a, LPCVOID data, UINT maxBytes, UINT *bytes);
-static void      FromUnsigned(BigBuffer &a, UINT val);
-static void      ToBinary(SBigOutputArray &output, const BigBuffer &a);
-static void      ToBinaryAppend(SBigOutputArray &output, const BigBuffer &a);
-static void      ToStr(SBigOutputArray &output, const BigBuffer &a, BigStack &stack);
-static void      ToStream(SBigOutputArray &output, const BigBuffer &a);
-static void      ToUnsigned(UINT *val, const BigBuffer &a);
+static small ExtractLowPart(large *b);
+static small ExtractLowPartLargeSum(large *carry, large add);
+static small ExtractLowPartSx(large *b);
+static void  InsertLowPart(large *b, small c);
+static large MakeLarge(small low, small high);
+static void  Add(BigBuffer &a, const BigBuffer &b, small c);
+static void  Add(BigBuffer &a, const BigBuffer &b, const BigBuffer &c);
+static void  And(BigBuffer &a, const BigBuffer &b, const BigBuffer &c);
+static int   Compare(const BigBuffer &a, small b);
+static int   Compare(const BigBuffer &a, const BigBuffer &b);
+static void  Div(BigBuffer &a, small *b, const BigBuffer &c, large d);
+static void  Div(BigBuffer &a, BigBuffer &b, const BigBuffer &c, const BigBuffer &d, BigStack &stack);
+static void  FindPrime(BigBuffer &a, UINT b, const BigBuffer &c, const BigBuffer &d, BigStack &stack);
+static void  Gcd(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, BigStack &stack);
+static UINT  HighBitPos(const BigBuffer &a);
+static void  InvMod(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, BigStack &stack);
+static BOOL  IsEven(const BigBuffer &a);
+static BOOL  IsOdd(const BigBuffer &a);
+static BOOL  IsOne(const BigBuffer &a);
+static BOOL  IsPrime(const BigBuffer &a, BigStack &stack);
+static BOOL  IsZero(const BigBuffer &a);
+static UINT  LowBitPos(const BigBuffer &a);
+static void  Mul(BigBuffer &a, const BigBuffer &b, large c);
+static void  Mul(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, BigStack &stack);
+static void  MulMod(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, const BigBuffer &d, BigStack &stack);
+static void  Not(BigBuffer &a, const BigBuffer &b);
+static void  Or(BigBuffer &a, const BigBuffer &b, const BigBuffer &c);
+static void  Pow(BigBuffer &a, const BigBuffer &b, UINT c, BigStack &stack);
+static void  PowMod(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, const BigBuffer &d, BigStack &stack);
+static void  Rand(BigBuffer &a, const BigBuffer &b, BigBuffer &seed, BigStack &stack);
+static void  Set2Exp(BigBuffer &a, UINT b);
+static void  SetOne(BigBuffer &a);
+static void  SetZero(BigBuffer &a);
+static void  Shl(BigBuffer &a, const BigBuffer &b, UINT c);
+static void  Shr(BigBuffer &a, const BigBuffer &b, UINT c);
+static void  Square(BigBuffer &a, const BigBuffer &b, BigStack &stack);
+static void  Sub(BigBuffer &a, const BigBuffer &b, small c);
+static void  Sub(BigBuffer &a, const BigBuffer &b, const BigBuffer &c);
+static void  Xor(BigBuffer &a, const BigBuffer &b, const BigBuffer &c);
+static void  DecodeDataBytes(LPCVOID data, UINT maxBytes, UINT *offset, UINT *dataBytes);
+static void  EncodeDataBytes(SBigOutputArray &output, UINT dataBytes);
+static void  FromBinary(BigBuffer &a, LPCVOID data, UINT bytes);
+static void  FromStr(BigBuffer &a, LPCSTR str);
+static void  FromStream(BigBuffer &a, LPCVOID data, UINT maxBytes, UINT *bytes);
+static void  FromUnsigned(BigBuffer &a, UINT val);
+static void  ToBinary(SBigOutputArray &output, const BigBuffer &a);
+static void  ToBinaryAppend(SBigOutputArray &output, const BigBuffer &a);
+static void  ToStr(SBigOutputArray &output, const BigBuffer &a, BigStack &stack);
+static void  ToStream(SBigOutputArray &output, const BigBuffer &a);
+static void  ToUnsigned(UINT *val, const BigBuffer &a);
 
-static UINT ExtractLowPart(DWORDLONG *b) {
-  UINT result;
+static small ExtractLowPart(large *b) {
+  small result;
   result = *b;
   *b >>= 32;
   return result;
 }
 
-static UINT ExtractLowPartLargeSum(DWORDLONG *carry, DWORDLONG add) {
+static small ExtractLowPartLargeSum(large *carry, large add) {
   *carry += add;
-  add = (*carry < add) ? (DWORDLONG)1 : (DWORDLONG)0;
-  UINT result = ExtractLowPart(carry);
+  add = (*carry < add) ? (large)1 : (large)0;
+  small result = ExtractLowPart(carry);
   *carry += add * SMALL_BOUND;
   return result;
 }
 
-static UINT ExtractLowPartSx(DWORDLONG *b) {
-  UINT result;
+static small ExtractLowPartSx(large *b) {
+  small result;
   result = *b;
   *b >>= 32;
   if (*b >= 0x80000000) {
@@ -211,17 +216,17 @@ static UINT ExtractLowPartSx(DWORDLONG *b) {
   return result;
 }
 
-static void InsertLowPart(DWORDLONG *b, UINT c) {
+static void InsertLowPart(large *b, small c) {
   *b = *b * SMALL_BOUND + c;
 }
 
-static DWORDLONG MakeLarge(UINT low, UINT high) {
-  return ((DWORDLONG)high << 32) + low;
+static large MakeLarge(small low, small high) {
+  return ((large)high << 32) + low;
 }
 
-static void Add(BigBuffer &a, const BigBuffer &b, UINT c) {
-  DWORDLONG carry = c;
-  UINT      index;
+static void Add(BigBuffer &a, const BigBuffer &b, small c) {
+  large carry = c;
+  UINT  index;
   for (index = 0; carry || b.IsUsed(index); ++index) {
     carry += b[index];
     a[index] = ExtractLowPart(&carry);
@@ -230,10 +235,10 @@ static void Add(BigBuffer &a, const BigBuffer &b, UINT c) {
 }
 
 static void Add(BigBuffer &a, const BigBuffer &b, const BigBuffer &c) {
-  DWORDLONG carry = 0;
-  UINT      index;
+  large carry = 0;
+  UINT  index;
   for (index = 0; carry || b.IsUsed(index) || c.IsUsed(index); ++index) {
-    carry += (DWORDLONG)b[index] + (DWORDLONG)c[index];
+    carry += (large)b[index] + (large)c[index];
     a[index] = ExtractLowPart(&carry);
   }
   a.SetCount(index);
@@ -247,7 +252,7 @@ static void And(BigBuffer &a, const BigBuffer &b, const BigBuffer &c) {
   a.SetCount(index);
 }
 
-static int Compare(const BigBuffer &a, UINT b) {
+static int Compare(const BigBuffer &a, small b) {
   a.Trim();
   if (a.Count() > 1) {
     return 1;
@@ -268,11 +273,11 @@ static int Compare(const BigBuffer &a, const BigBuffer &b) {
   return result;
 }
 
-static void Div(BigBuffer &a, UINT *b, const BigBuffer &c, DWORDLONG d) {
+static void Div(BigBuffer &a, small *b, const BigBuffer &c, large d) {
   ASSERT(d <= SMALL_BOUND);
   a.SetCount(c.Count());
-  DWORDLONG data = 0;
-  UINT      index = c.Count();
+  large data = 0;
+  UINT  index = c.Count();
   while (index--) {
     InsertLowPart(&data, c[index]);
     a[index] = data / d;
@@ -305,8 +310,8 @@ static void Div(BigBuffer &a, BigBuffer &b, const BigBuffer &c, const BigBuffer 
   UINT       shift = 31 - (HighBitPos(d) & 31);
   Shl(cc, c, shift);
   Shl(dd, d, shift);
-  UINT t = dd[dCount - 1] + 1;
-  UINT index = cCount - dCount + 1;
+  small t = dd[dCount - 1] + 1;
+  UINT  index = cCount - dCount + 1;
   a.SetCount(index);
   while (index--) {
     a.SetOffset(index);
@@ -462,8 +467,8 @@ static BOOL IsPrime(const BigBuffer &a, BigStack &stack) {
     result = FALSE;
   }
   for (index = 0; result && index < 171; ++index) {
-    if ((DWORDLONG)SMALL_PRIMES[index] < SMALL_BOUND) {
-      UINT remainder;
+    if ((large)SMALL_PRIMES[index] < SMALL_BOUND) {
+      small remainder;
       Div(z, &remainder, a, SMALL_PRIMES[index]);
       if (!remainder && !IsOne(z)) {
         result = FALSE;
@@ -535,10 +540,10 @@ static UINT LowBitPos(const BigBuffer &a) {
   return 0;
 }
 
-static void Mul(BigBuffer &a, const BigBuffer &b, DWORDLONG c) {
+static void Mul(BigBuffer &a, const BigBuffer &b, large c) {
   ASSERT(c <= SMALL_BOUND);
-  DWORDLONG carry = 0;
-  UINT      index;
+  large carry = 0;
+  UINT  index;
   for (index = 0; carry || b.IsUsed(index); ++index) {
     carry += b[index] * c;
     a[index] = ExtractLowPart(&carry);
@@ -550,10 +555,10 @@ static void Mul(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, BigStack &
   BigBuffer &aa = stack.MakeDistinct(a, &a == &b || &a == &c);
   aa.Clear();
   for (UINT bIndex = 0; b.IsUsed(bIndex); ++bIndex) {
-    DWORDLONG carry = 0;
+    large carry = 0;
     UINT cIndex;
     for (cIndex = 0; c.IsUsed(cIndex); ++cIndex) {
-      carry += aa[cIndex + bIndex] + (DWORDLONG)c[cIndex] * b[bIndex];
+      carry += aa[cIndex + bIndex] + (large)c[cIndex] * b[bIndex];
       aa[cIndex + bIndex] = ExtractLowPart(&carry);
     }
     aa[cIndex + bIndex] = ExtractLowPart(&carry);
@@ -621,8 +626,8 @@ static void PowMod(BigBuffer &a, const BigBuffer &b, const BigBuffer &c, const B
   SetOne(aa);
   UINT index = c.Count();
   while (index--) {
-    UINT ci = c[index];
-    UINT ciBits = 32;
+    small ci = c[index];
+    UINT  ciBits = 32;
     if (index + 1 == c.Count()) {
       while (!(ci & 0xC0000000)) {
         ci <<= 2;
@@ -709,7 +714,7 @@ static void Shl(BigBuffer &a, const BigBuffer &b, UINT c) {
   UINT aCount = b.Count() + cOffset + 1;
   UINT index = aCount;
   while (index--) {
-    UINT data = 0;
+    small data = 0;
     if (index >= cOffset) {
       data = b[index - cOffset] << cBits;
     }
@@ -727,7 +732,7 @@ static void Shr(BigBuffer &a, const BigBuffer &b, UINT c) {
   UINT cBits = c % 32;
   UINT index;
   for (index = 0; b.IsUsed(index + cOffset); ++index) {
-    UINT data = b[index + cOffset] >> cBits;
+    small data = b[index + cOffset] >> cBits;
     if (cBits) {
       data += b[index + cOffset + 1] << (32 - cBits);
     }
@@ -737,9 +742,9 @@ static void Shr(BigBuffer &a, const BigBuffer &b, UINT c) {
 }
 
 static void Square(BigBuffer &a, const BigBuffer &b, BigStack &stack) {
-  DWORDLONG  add;
-  DWORDLONG  mul;
-  DWORDLONG  carry;
+  large      add;
+  large      mul;
+  large      carry;
   BigBuffer &aa = stack.MakeDistinct(a, &a == &b);
 
   aa.Clear();
@@ -747,8 +752,8 @@ static void Square(BigBuffer &a, const BigBuffer &b, BigStack &stack) {
     carry = 0;
     UINT cIndex;
     for (cIndex = 0; cIndex <= bIndex; ++cIndex) {
-      mul = (DWORDLONG)b[cIndex] * b[bIndex];
-      add = (DWORDLONG)aa[bIndex + cIndex] + mul;
+      mul = (large)b[cIndex] * b[bIndex];
+      add = (large)aa[bIndex + cIndex] + mul;
       if (cIndex < bIndex) {
         carry += mul;
       }
@@ -759,9 +764,9 @@ static void Square(BigBuffer &a, const BigBuffer &b, BigStack &stack) {
   stack.UnmakeDistinct(a, aa);
 }
 
-static void Sub(BigBuffer &a, const BigBuffer &b, UINT c) {
-  DWORDLONG borrow = ~(DWORDLONG)c + 1;
-  UINT      index;
+static void Sub(BigBuffer &a, const BigBuffer &b, small c) {
+  large borrow = ~(large)c + 1;
+  UINT  index;
   for (index = 0; b.IsUsed(index); ++index) {
     borrow += b[index];
     a[index] = ExtractLowPartSx(&borrow);
@@ -771,10 +776,10 @@ static void Sub(BigBuffer &a, const BigBuffer &b, UINT c) {
 }
 
 static void Sub(BigBuffer &a, const BigBuffer &b, const BigBuffer &c) {
-  DWORDLONG borrow = 0;
-  UINT      index;
+  large borrow = 0;
+  UINT  index;
   for (index = 0; b.IsUsed(index) || c.IsUsed(index); ++index) {
-    borrow += (DWORDLONG)b[index] - (DWORDLONG)c[index];
+    borrow += (large)b[index] - (large)c[index];
     a[index] = ExtractLowPartSx(&borrow);
   }
   a.SetCount(index);
@@ -861,7 +866,7 @@ static void ToBinaryAppend(SBigOutputArray &output, const BigBuffer &a) {
 
 static void ToStr(SBigOutputArray &output, const BigBuffer &a, BigStack &stack) {
   UINT       count;
-  UINT       remainder;
+  small      remainder;
   UINT       allocCount = 0;
   UINT       ch;
   BigBuffer &work = stack.Alloc(&allocCount);
@@ -908,9 +913,9 @@ extern "C" void APIENTRY SBigAnd(BigData *a, const BigData &b, const BigData &c)
 extern "C" void APIENTRY SBigBitLen(BigData *a, UINT *bits) {
   BigBuffer &aa = a->Primary();
   aa.Trim();
-  UINT index = aa.Count() - 1;
-  UINT data = aa[index];
-  UINT bit;
+  UINT  index = aa.Count() - 1;
+  small data = aa[index];
+  UINT  bit;
   for (bit = 31; bit; --bit) {
     if ((1 << bit) & data) {
       break;

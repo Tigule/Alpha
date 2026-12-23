@@ -2041,7 +2041,7 @@ namespace OsNet {
     }
 
     TCPLISTENLIST::Iterator listenIt(m_listenList);
-    DWORD                   acceptCount = 0;
+    DWORD                   acceptCount;
     TCPLISTEN              *listen = listenIt.CycleInit();
 
     while (listen) {
@@ -2061,6 +2061,7 @@ namespace OsNet {
       return FALSE;
     }
 
+    acceptCount = 0;
     if (!m_listenThread && m_port) {
       if (!CreateIoCompletionPort((HANDLE)sock, m_port, 0, 0)) {
         LogWrite("%s 1", OSNETERR_PORTFAILED);
@@ -2175,10 +2176,9 @@ namespace OsNet {
 
     for (;;) {
       long connectCount = 0;
-      int  list;
-
-      for (list = 0; list < CONNECTLISTS; ++list) {
-        connectCount += net->m_connectList[list].Count();
+      {
+        for (int list = 0; list < CONNECTLISTS; ++list)
+          connectCount += net->m_connectList[list].Count();
       }
 
       if (!connectCount && !s_baseShutdown) {
@@ -2216,45 +2216,39 @@ namespace OsNet {
           }
         }
 
-        {
-          LISTDECL(TCPHOSTADDRINFO, hostAddrInfoFailList);
-          TCPHOSTADDRINFO *info;
+        LISTDECL(TCPHOSTADDRINFO, hostAddrInfoFailList);
 
-          net->m_hostAddrInfoLock.Enter();
-          while ((info = net->m_hostAddrInfoList.Head()) != NULL) {
-            if (s_preTerminateHostAddr) {
-              TerminateThread(info->m_thread, 0);
-            }
-            info->m_infoId = 0;
-            hostAddrInfoFailList.LinkNode(info, LIST_TAIL, 0);
-            net->m_hostAddrInfoCount.Dec();
+        net->m_hostAddrInfoLock.Enter();
+        while (TCPHOSTADDRINFO *info = net->m_hostAddrInfoList.Head()) {
+          if (s_preTerminateHostAddr) {
+            TerminateThread(info->m_thread, 0);
           }
-          net->m_hostAddrInfoLock.Leave();
-
-          TCPHOSTADDRINFO *next;
-
-          for (info = hostAddrInfoFailList.Head(); (INT_PTR)info > 0 ? (next = hostAddrInfoFailList.RawNext(info), 1) : 0; info = next) {
-            info->Fail();
-            if (s_preTerminateHostAddr) {
-              DEL(info);
-              net->DecRef();
-            }
-          }
-
-          if (!s_preTerminateHostAddr) {
-            s_pnet->m_hostAddrInfoLock.Enter();
-            s_pnet->m_hostAddrInfoList.Combine(&hostAddrInfoFailList, LIST_TAIL, 0);
-            s_pnet->m_hostAddrInfoLock.Leave();
-          }
-
-          SetEvent(net->m_baseTcpShutdownEvent);
+          info->m_infoId = 0;
+          hostAddrInfoFailList.LinkNode(info, LIST_TAIL, 0);
+          net->m_hostAddrInfoCount.Dec();
         }
+        net->m_hostAddrInfoLock.Leave();
+
+        SAFEITERATELIST(TCPHOSTADDRINFO, hostAddrInfoFailList, info) {
+          info->Fail();
+          if (s_preTerminateHostAddr) {
+            DEL(info);
+            net->DecRef();
+          }
+        }
+
+        if (!s_preTerminateHostAddr) {
+          s_pnet->m_hostAddrInfoLock.Enter();
+          s_pnet->m_hostAddrInfoList.Combine(&hostAddrInfoFailList, LIST_TAIL, 0);
+          s_pnet->m_hostAddrInfoLock.Leave();
+        }
+
+        SetEvent(net->m_baseTcpShutdownEvent);
       }
 
       {
         LISTDECLEX(LOOPCONN::INPUT, m_linkNet, loopInputList);
         LISTLOOPCONN loopDisconnectList;
-        LOOPCONN    *conn;
 
         net->LoopLock();
         loopInputList.Combine(&net->m_loopInputList, LIST_TAIL, 0);
@@ -2279,7 +2273,7 @@ namespace OsNet {
         }
         net->LoopUnlock();
 
-        while ((conn = loopDisconnectList.Head()) != 0) {
+        while (LOOPCONN *conn = loopDisconnectList.Head()) {
           loopDisconnectList.UnlinkNode(conn);
           conn->Disconnect(1);
         }
@@ -2328,10 +2322,9 @@ namespace OsNet {
 
       if (net->m_hostAddrInfoCount > 0) {
         LISTDECL(TCPHOSTADDRINFO, hostAddrInfoReadyList);
-        TCPHOSTADDRINFO *info;
 
         net->m_hostAddrInfoLock.Enter();
-        while ((info = net->m_hostAddrInfoList.Head()) != NULL) {
+        while (TCPHOSTADDRINFO *info = net->m_hostAddrInfoList.Head()) {
           if (info->m_ready) {
             hostAddrInfoReadyList.LinkNode(info, LIST_TAIL, 0);
             net->m_hostAddrInfoCount.Dec();
@@ -2339,7 +2332,7 @@ namespace OsNet {
         }
         net->m_hostAddrInfoLock.Leave();
 
-        while ((info = hostAddrInfoReadyList.Head()) != NULL) {
+        while (TCPHOSTADDRINFO *info = hostAddrInfoReadyList.Head()) {
           info->Complete();
           DEL(info);
           net->DecRef();
@@ -2573,10 +2566,11 @@ namespace OsNet {
 
       NETCONNADDR connAddr;
       memset(&connAddr, 0, sizeof(connAddr));
-      for (; portMin <= portMax; ++portMin) {
+      WORD port;
+      for (port = portMin; port <= portMax; ++port) {
         memset(&connAddr.selfAddr, 0, sizeof(connAddr.selfAddr));
         ((sockaddr_in *)&connAddr.selfAddr)->sin_family = AF_INET;
-        ((sockaddr_in *)&connAddr.selfAddr)->sin_port = htons(portMin);
+        ((sockaddr_in *)&connAddr.selfAddr)->sin_port = htons(port);
         if (addr) {
           ((sockaddr_in *)&connAddr.selfAddr)->sin_addr.s_addr = ((const sockaddr_in *)addr)->sin_addr.s_addr;
         } else {
@@ -2587,13 +2581,13 @@ namespace OsNet {
         }
       }
 
-      if (portMin <= portMax) {
+      if (port > portMax) {
+        LogWrite("%s 2", OSNETERR_BINDFAILED);
+      } else {
         UdpMakeConn(sock, eventProc, user, &connAddr);
         SetEvent(m_udpPumpEvent);
         return;
       }
-
-      LogWrite("%s 2", OSNETERR_BINDFAILED);
     }
 
     if (eventProc) {
@@ -3341,7 +3335,7 @@ namespace OsNet {
 
       if (sent != SOCKET_ERROR) {
         *bytesSent += sent;
-        if (sent >= bytes) {
+        if (sent >= (int)bytes) {
           m_lock.Leave();
           return OS_SEND_OK;
         }
@@ -3554,21 +3548,22 @@ namespace OsNet {
 
       if (sent != SOCKET_ERROR && sent >= (int)poutput->m_bytes) {
         CompleteWrite(&poutput->m_overlap, poutput->m_bytes);
-      } else {
-        if (sent != INVALID_SOCKET) {
-          memmove(poutput->m_data, &poutput->m_data[sent], poutput->m_bytes - sent);
-          poutput->m_bytes -= sent;
-        } else {
-          int error = WSAGetLastError();
-          if (error != WSAEWOULDBLOCK) {
-            if (error != WSAECONNABORTED && error != WSAECONNRESET) {
-              TCPNET::LogWrite("%s 2", OSNETERR_SENDFAILED);
-            }
-            Close();
-          }
-        }
-        break;
+        continue;
       }
+
+      if (sent != INVALID_SOCKET) {
+        memmove(poutput->m_data, &poutput->m_data[sent], poutput->m_bytes - sent);
+        poutput->m_bytes -= sent;
+      } else {
+        int error = WSAGetLastError();
+        if (error != WSAEWOULDBLOCK) {
+          if (error != WSAECONNABORTED && error != WSAECONNRESET) {
+            TCPNET::LogWrite("%s 2", OSNETERR_SENDFAILED);
+          }
+          Close();
+        }
+      }
+      break;
     }
 
     m_lock.Leave();

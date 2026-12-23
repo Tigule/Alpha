@@ -5,12 +5,12 @@
 
 class CGPetInfo {
  public:
-  static void      InitializeGame();
-  static void      EnterWorld();
-  static void      LeaveWorld();
-  static void      ShutdownGame();
-  static void      SetPet(DWORDLONG pet, DWORD expirationTime);
-  static DWORDLONG GetPet() {
+  static void    InitializeGame();
+  static void    EnterWorld();
+  static void    LeaveWorld();
+  static void    ShutdownGame();
+  static void    SetPet(WOWGUID pet, DWORD expirationTime);
+  static WOWGUID GetPet() {
     return m_pet;
   }
   static DWORD GetExpirationTime() {
@@ -46,19 +46,19 @@ class CGPetInfo {
   static void   ShowGrid();
   static void      HideGrid();
   static void             UpdateCooldowns();
-  static void   SendPetAction(const PetAction &action, const DWORDLONG &target);
+  static void   SendPetAction(const PetAction &action, const WOWGUID &target);
   static void   PetPassiveMode();
   static void   PetDefensiveMode();
   static void   PetAggressiveMode();
   static void   PetWait();
   static void   PetFollow();
-  static void   PetAttackTarget(const DWORDLONG &targetGUID);
+  static void   PetAttackTarget(const WOWGUID &targetGUID);
   static void   PetDismiss();
   static void   PetAbandon();
   static void   PetRename(LPCSTR newName);
 
  protected:
-  static DWORDLONG m_pet;
+  static WOWGUID   m_pet;
   static UINT      m_petMode;
   static PetAction m_actions[10];
   static DWORD     m_expirationTime;

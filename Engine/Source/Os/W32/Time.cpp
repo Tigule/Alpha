@@ -19,7 +19,7 @@ static int      s_qpcExists;
 static int      s_qpcExistsTested;
 static float    s_qpcScaleToMs;
 static LONGLONG s_cpuTicksPerSecond;
-static float    s_cpuTicksDivisor;
+static float    s_cpuTicksDivisor = 0.0f;
 static LONGLONG s_lastTimeAndTickCount;
 
 class OsTimeManager {

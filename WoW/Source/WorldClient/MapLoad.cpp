@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -17,6 +17,7 @@
 
 #include <Model/Model.h>
 #include <Model/CollisionData.h>
+#include "Object/Object.h"
 #include <Base/Status.h>
 #include <Base/SFileExtras.h>
 #include <Services/AsyncFileRead.h>
@@ -109,56 +110,56 @@ void CMap::LoadWdl() {
   }
 
   SIffChunk iffChunk;
-  SFile::Read(wdlFile, &iffChunk, sizeof(iffChunk), 0, 0, 0);
+  SFileReadTyped(wdlFile, &iffChunk);
   FATALASSERT(iffChunk.token == 'MVER');
   SFile::Read(wdlFile, &version, sizeof(version), 0, 0, 0);
   FATALASSERT(version == 0x0012);
-  SFile::Read(wdlFile, &iffChunk, sizeof(iffChunk), 0, 0, 0);
+  SFileReadTyped(wdlFile, &iffChunk);
   FATALASSERT(iffChunk.token=='MAOF');
   SFile::Read(wdlFile, areaLowOffsets, sizeof(areaLowOffsets), 0, 0, 0);
 
   index = 0;
   for (UINT y = 0; y < 64 * 16; y += 16) {
-    for (UINT x = 0; x < 64 * 16; x += 16) {
-      if (areaLowOffsets[index]) {
-        SFile::SetFilePointer(wdlFile, areaLowOffsets[index], 0, FILE_BEGIN);
-        SFile::Read(wdlFile, &iffChunk, sizeof(iffChunk), 0, 0, 0);
-        FATALASSERT(iffChunk.token == 'MARE');
-
-        CMapAreaLow *mapAreaLow = NEW(CMapAreaLow);
-        FATALASSERT(mapAreaLow);
-        areaLowTable[index] = mapAreaLow;
-        SFile::Read(wdlFile, heights, sizeof(heights), 0, 0, 0);
-
-        min = FLT_MAX;
-        float max = -FLT_MAX;
-        for (UINT h = 0; h < 545; ++h) {
-          temp = heights[h];
-          mapAreaLow->heights[h] = temp;
-          if (temp < min) {
-            min = temp;
-          }
-          if (temp > max) {
-            max = temp;
-          }
-        }
-
-        mapAreaLow->corner.y = (float)y * 33.333332f;
-        mapAreaLow->corner.x = (float)x * 33.333332f;
-        temp = (-mapAreaLow->corner.x) + 17066.666f;
-        mapAreaLow->corner.x = (-mapAreaLow->corner.y) + 17066.666f;
-        mapAreaLow->corner.y = temp;
-        mapAreaLow->aaBox.t.y = mapAreaLow->corner.y;
-        mapAreaLow->aaBox.t.x = mapAreaLow->corner.x;
-        mapAreaLow->aaBox.t.z = max;
-        mapAreaLow->aaBox.b.x = mapAreaLow->corner.x - 533.33331f;
-        mapAreaLow->aaBox.b.y = mapAreaLow->corner.y - 533.33331f;
-        mapAreaLow->aaBox.b.z = min;
-        mapAreaLow->aaSphere.c = (mapAreaLow->aaBox.b + mapAreaLow->aaBox.t) * 0.5f;
-        mapAreaLow->aaSphere.r = (mapAreaLow->aaBox.t - mapAreaLow->aaSphere.c).Mag();
+    for (UINT x = 0; x < 64 * 16; x += 16, ++index) {
+      if (!areaLowOffsets[index]) {
+        continue;
       }
 
-      ++index;
+      SFile::SetFilePointer(wdlFile, areaLowOffsets[index], 0, FILE_BEGIN);
+      SFileReadTyped(wdlFile, &iffChunk);
+      FATALASSERT(iffChunk.token == 'MARE');
+
+      CMapAreaLow *mapAreaLow = NEW(CMapAreaLow);
+      FATALASSERT(mapAreaLow);
+      areaLowTable[index] = mapAreaLow;
+      SFile::Read(wdlFile, heights, sizeof(heights), 0, 0, 0);
+
+      min = FLT_MAX;
+      float max = -FLT_MAX;
+      for (UINT h = 0; h < 545; ++h) {
+        temp = heights[h];
+        mapAreaLow->heights[h] = temp;
+        if (temp < min) {
+          min = temp;
+        }
+        if (temp > max) {
+          max = temp;
+        }
+      }
+
+      mapAreaLow->corner.y = (float)y * 33.333332f;
+      mapAreaLow->corner.x = (float)x * 33.333332f;
+      temp = (-mapAreaLow->corner.x) + 17066.666f;
+      mapAreaLow->corner.x = (-mapAreaLow->corner.y) + 17066.666f;
+      mapAreaLow->corner.y = temp;
+      mapAreaLow->aaBox.t.y = mapAreaLow->corner.y;
+      mapAreaLow->aaBox.t.x = mapAreaLow->corner.x;
+      mapAreaLow->aaBox.t.z = max;
+      mapAreaLow->aaBox.b.x = mapAreaLow->corner.x - 533.33331f;
+      mapAreaLow->aaBox.b.y = mapAreaLow->corner.y - 533.33331f;
+      mapAreaLow->aaBox.b.z = min;
+      mapAreaLow->aaSphere.c = (mapAreaLow->aaBox.b + mapAreaLow->aaBox.t) * 0.5f;
+      mapAreaLow->aaSphere.r = (mapAreaLow->aaBox.t - mapAreaLow->aaSphere.c).Mag();
     }
   }
 
@@ -168,26 +169,27 @@ void CMap::LoadWdl() {
 void CMap::LoadWdt() {
   SIffChunk iffChunk;
 
-  SFile::Read(wdtFile, &iffChunk, sizeof(iffChunk), 0, 0, 0);
+  SFileReadTyped(wdtFile, &iffChunk);
   FATALASSERT(iffChunk.token=='MVER');
-  SFile::Read(wdtFile, &version, sizeof(version), 0, 0, 0);
+  SFileReadTyped(wdtFile, &version);
 
-  SFile::Read(wdtFile, &iffChunk, sizeof(iffChunk), 0, 0, 0);
+  SFileReadTyped(wdtFile, &iffChunk);
   FATALASSERT(iffChunk.token=='MPHD');
-  SFile::Read(wdtFile, &header, sizeof(header), 0, 0, 0);
+  SFileReadTyped(wdtFile, &header);
 
-  SFile::Read(wdtFile, &iffChunk, sizeof(iffChunk), 0, 0, 0);
+  SFileReadTyped(wdtFile, &iffChunk);
   FATALASSERT(iffChunk.token=='MAIN');
-  SFile::Read(wdtFile, areaInfo, sizeof(areaInfo), 0, 0, 0);
+  SFileReadTyped(wdtFile, &areaInfo);
 
   LoadDoodadNames();
   LoadMapObjNames();
 
-  SFile::Read(wdtFile, &iffChunk, sizeof(iffChunk), 0, 0, 0);
+  SFileReadTyped(wdtFile, &iffChunk);
   if (iffChunk.token == 'MODF') {
     SMMapObjDef smMapObjDef;
-    SFile::Read(wdtFile, &smMapObjDef, sizeof(smMapObjDef), 0, 0, 0);
-    smMapObjDef.uniqueId = uniqueId--;
+    SFileReadTyped(wdtFile, &smMapObjDef);
+    UINT id = GetUniqueId();
+    smMapObjDef.uniqueId = id;
 
     NTempest::C3Vector pos(0.0f, 0.0f, 0.0f);
     CMapObjDef        *mapObjDef = CreateMapObjDef(smMapObjDef, pos);
@@ -267,7 +269,7 @@ void CMap::LoadMapObjNames() {
 CMapDoodadDef *CMap::CreateDoodadDef(LPCSTR fileName, NTempest::C3Vector &pos, float angle, BOOL bWait) {
   FATALASSERT(fileName);
 
-  UINT           id = uniqueId--;
+  UINT           id = GetUniqueId();
   CMapDoodadDef *doodadDef = doodadDefHash.Ptr(id, HASHKEY_DWORD(0));
   FATALASSERT(doodadDef == 0);
 
@@ -453,7 +455,7 @@ void CMap::EnableDoodadFullAlpha(int enable) {
 CMapObjDef *CMap::CreateMapObjDef(LPCSTR fileName, NTempest::C3Vector &pos, float angle, BOOL bWait) {
   FATALASSERT(fileName);
 
-  UINT        id = uniqueId--;
+  UINT        id = GetUniqueId();
   CMapObjDef *mapObjDef = mapObjDefHash.Ptr(id, nullHashKey);
   FATALASSERT(mapObjDef == 0);
 
@@ -611,16 +613,15 @@ void CMap::CreateMapObjDefLights(CMapObj *mapObj, CMapObjGroup *mapObjGroup, CMa
       light = mapObjDef->lightList[idx] = CreateLight(false);
       NTempest::C3Vector lightPos = sLight->position;
       lightPos *= mapObjDef->mat;
-      light->attenStart = sLight->attenStart;
-      light->attenEnd = sLight->attenEnd;
-      light->attenDenom = 1.0f / (sLight->attenEnd - sLight->attenStart);
-      light->gxLight.m_enabled = 1;
-      light->gxLight.m_isOmni = 1;
-      light->gxLight.m_dir = lightPos;
-      light->gxLight.m_dirColor = sLight->color;
-      light->gxLight.m_dirIntensity = sLight->intensity;
-      light->gxLight.m_constantAttenuation = 0.0f;
-      light->gxLight.m_linearAttenuation = 0.7f;
+      light->SetAtten(sLight->attenStart, sLight->attenEnd);
+      CGxLight &gxLight = light->gxLight;
+      gxLight.m_enabled = 1;
+      gxLight.m_isOmni = 1;
+      gxLight.m_dir = lightPos;
+      gxLight.m_dirColor = NTempest::CImVector(sLight->color);
+      gxLight.m_dirIntensity = sLight->intensity;
+      gxLight.m_constantAttenuation = 0.0f;
+      gxLight.m_linearAttenuation = 0.7f;
     }
 
     if (mapObjDefGroup->flags & CMapBaseObj::Flag_InteriorLit) {

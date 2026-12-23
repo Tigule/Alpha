@@ -11,10 +11,10 @@ struct PetitionVendorItem {
 
 class CGGuildRegistrar {
  public:
-  static void      EnterWorld();
-  static void      LeaveWorld();
-  static void      SetRegistrar(DWORDLONG registrar, const PetitionVendorItem *petition);
-  static DWORDLONG GetRegistrar() {
+  static void    EnterWorld();
+  static void    LeaveWorld();
+  static void    SetRegistrar(WOWGUID registrar, const PetitionVendorItem *petition);
+  static WOWGUID GetRegistrar() {
     return m_registrar;
   }
   static void      CloseRegistrar();
@@ -22,7 +22,7 @@ class CGGuildRegistrar {
   static void BuyGuildCharter(LPCSTR guildName);
 
  protected:
-  static DWORDLONG          m_registrar;
+  static WOWGUID            m_registrar;
   static PetitionVendorItem m_petition;
 };
 

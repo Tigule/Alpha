@@ -6,7 +6,7 @@
 #include "FrameXML/XMLTree.h"
 #include "Gxu/GxuFont.h"
 
-#include <new>
+#include <new.h>
 
 CSimpleHyperlinkButton::CSimpleHyperlinkButton(CSimpleHyperlinkedFrame *parent) : CSimpleButton(parent) {
   m_hyperlink = NULL;

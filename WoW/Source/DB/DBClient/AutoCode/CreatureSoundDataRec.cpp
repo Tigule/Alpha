@@ -30,8 +30,8 @@ bool CreatureSoundDataRec::Read(SFile *f, LPCSTR stringBuffer) {
   error |= (SFileReadTyped(f, &m_soundWingFlapID) == 0);
   error |= (SFileReadTyped(f, &m_soundWingGlideID) == 0);
   error |= (SFileReadTyped(f, &m_soundAlertID) == 0);
-  error |= (SFileReadTyped(f, &m_soundFidget) == 0);
-  error |= (SFileReadTyped(f, &m_customAttack) == 0);
+  error |= (SFileReadTyped(f, m_soundFidget, sizeof(m_soundFidget)) == 0);
+  error |= (SFileReadTyped(f, m_customAttack, sizeof(m_customAttack)) == 0);
   error |= (SFileReadTyped(f, &m_NPCSoundID) == 0);
   error |= (SFileReadTyped(f, &m_loopSoundID) == 0);
   error |= (SFileReadTyped(f, &m_creatureImpactType) == 0);

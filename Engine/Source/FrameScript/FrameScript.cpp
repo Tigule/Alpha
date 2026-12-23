@@ -14,21 +14,27 @@ NODEDECL(EVENTLISTENERNODE) {
 
 class FrameScript_EventObject {
  public:
-  FrameScript_EventObject();
-  FrameScript_EventObject(const FrameScript_EventObject &eventObject);
-  ~FrameScript_EventObject();
+  FrameScript_EventObject() : name(NULL) {
+  }
+
+  FrameScript_EventObject(const FrameScript_EventObject &eventObject) : name(eventObject.name), list(eventObject.list) {
+  }
+
+  ~FrameScript_EventObject() {
+    FREEIFUSED(name);
+    ASSERT(list.IsEmpty());
+  }
 
   char *name;
   LISTDECL(EVENTLISTENERNODE, list);
 };
 
+static TSFixedArray<FrameScript_EventObject> s_scriptEvents;
 static TSFixedArray<FrameScript_Object *>    s_objectStack;
 static UINT                                  s_objectCount;
 static char                                  s_debugIndent[128];
-static TSFixedArray<FrameScript_EventObject> s_scriptEvents;
 static lua_State                            *s_context;
 static int                                   s_errorFunction;
-static char                                  s_argName[] = "arg0";
 
 static int  getglobal(lua_State *state);
 static int  next(lua_State *state);
@@ -53,21 +59,6 @@ FrameScript_Object::~FrameScript_Object() {
   ASSERT(!lua_registered);
   SetOnEventScript(0);
   UnregisterAllScriptEvents();
-}
-
-LPCSTR FrameScript_Object::GetName() const {
-  return NULL;
-}
-
-FrameScript_EventObject::FrameScript_EventObject() : name(NULL) {
-}
-
-FrameScript_EventObject::FrameScript_EventObject(const FrameScript_EventObject &eventObject) : name(eventObject.name), list(eventObject.list) {
-}
-
-FrameScript_EventObject::~FrameScript_EventObject() {
-  FREEIFUSED(name);
-  ASSERT(list.IsEmpty());
 }
 
 void FrameScript_Object::RegisterScriptObject(LPCSTR name) {
@@ -145,12 +136,12 @@ void FrameScript_Object::EmptyScriptMethodTable(TSHashTable<FrameScriptObject_Va
 BOOL FrameScript_Object::LookupScriptMethod(lua_State *state, LPCSTR name, TSHashTable<FrameScriptObject_Variable, HASHKEY_STR> &methodTable) {
   FrameScriptObject_Variable *entry = methodTable.Ptr(name);
 
-  if (!entry) {
-    return FALSE;
+  if (entry) {
+    lua_rawgeti(state, LUA_REGISTRYINDEX, entry->reference);
+    return TRUE;
   }
 
-  lua_rawgeti(state, LUA_REGISTRYINDEX, entry->reference);
-  return TRUE;
+  return FALSE;
 }
 
 int FrameScript_Object::LookupScriptMethod(lua_State *state) {
@@ -311,7 +302,7 @@ static int next(lua_State *state) {
 static int debuginfo(lua_State *state) {
   lua_Debug debugInfo;
   int       present;
-  char      arg;
+  int       arg;
   int       index;
   LPCSTR    name;
   int       count;
@@ -321,7 +312,7 @@ static int debuginfo(lua_State *state) {
 
   if (lua_getstack(state, 1, &debugInfo)) {
     lua_getinfo(state, "S", &debugInfo);
-    SOutputDebugString("// DEBUGINFO - %s:%d\n", debugInfo.source, debugInfo.currentline);
+    SOutputDebugString("// DEBUGINFO - %s:%d\n", debugInfo.source, debugInfo.linedefined);
   }
 
   lua_getglobal(state, "this");
@@ -336,15 +327,16 @@ static int debuginfo(lua_State *state) {
   }
   lua_pop(state, 1);
 
+  static char argName[] = "arg0";
   present = 1;
   arg = 1;
   do {
-    s_argName[3] = arg + '0';
-    lua_getglobal(state, s_argName);
-    if (lua_type(state, -1)) {
-      print_variable(state, s_argName, 0);
-    } else {
+    argName[3] = arg + '0';
+    lua_getglobal(state, argName);
+    if (lua_type(state, -1) == LUA_TNIL) {
       present = 0;
+    } else {
+      print_variable(state, argName, 0);
     }
     lua_pop(state, 1);
     ++arg;
@@ -375,7 +367,6 @@ static void print_variable(lua_State *state, LPCSTR name, int depth) {
   LPCSTR              tableName;
   lua_Debug           debugInfo;
   char                keyBuffer[32];
-  LPCSTR              keyName;
   int                 type;
 
   if ((UINT)depth < sizeof(s_debugIndent)) {
@@ -387,13 +378,13 @@ static void print_variable(lua_State *state, LPCSTR name, int depth) {
 
   type = lua_type(state, -1);
   switch (type) {
-    case LUA_TNIL:
-      SOutputDebugString("%s%s = <nil>\n", s_debugIndent, name);
-      break;
-
     case LUA_TLIGHTUSERDATA:
     case LUA_TUSERDATA:
       SOutputDebugString("%s%s = <userdata>\n", s_debugIndent, name);
+      break;
+
+    case LUA_TNIL:
+      SOutputDebugString("%s%s = <nil>\n", s_debugIndent, name);
       break;
 
     case LUA_TNUMBER:
@@ -425,12 +416,10 @@ static void print_variable(lua_State *state, LPCSTR name, int depth) {
       while (lua_next(state, -2)) {
         if (lua_isnumber(state, -2)) {
           SStrPrintf(keyBuffer, sizeof(keyBuffer), "%d", (int)lua_tonumber(state, -2));
-          keyName = keyBuffer;
+          print_variable(state, keyBuffer, depth + 1);
         } else {
-          keyName = lua_tostring(state, -2);
+          print_variable(state, lua_tostring(state, -2), depth + 1);
         }
-
-        print_variable(state, keyName, depth + 1);
         lua_pop(state, 1);
       }
 
@@ -550,16 +539,16 @@ LPCSTR FrameScript_GetText(LPCSTR text, int unk, FRAMESCRIPT_GENDER gender) {
   lua_getglobal(state, "GetText");
   lua_pushstring(state, text);
 
-  if (gender != GENDER_NOT_APPLICABLE) {
-    lua_pushnumber(state, (int)gender);
-  } else {
+  if (gender == GENDER_NOT_APPLICABLE) {
     lua_pushnil(state);
+  } else {
+    lua_pushnumber(state, (int)gender);
   }
 
-  if (unk >= 0) {
-    lua_pushnumber(state, unk);
-  } else {
+  if (unk < 0) {
     lua_pushnil(state);
+  } else {
+    lua_pushnumber(state, unk);
   }
 
   lua_pcall(state, 3, 1, errorIndex);
@@ -775,11 +764,11 @@ BOOL FrameScript_ExecuteBuffer(LPVOID buffer, DWORD bytes, LPCSTR filename) {
 BOOL FrameScript_CompileFunction(LPCSTR source, LPCSTR description) {
   lua_State *state = FrameScript_GetContext();
 
-  if (luaL_loadbuffer(state, source, SStrLen(source), description)) {
-    return LUA_REFNIL;
+  if (!luaL_loadbuffer(state, source, SStrLen(source), description)) {
+    return luaL_ref(state, LUA_REGISTRYINDEX);
   }
 
-  return luaL_ref(state, LUA_REGISTRYINDEX);
+  return LUA_REFNIL;
 }
 
 void FrameScript_ReleaseFunction(int function) {
@@ -853,10 +842,10 @@ void __cdecl FrameScript_Execute(int function, FrameScript_Object *objectTHIS, L
 }
 
 void __cdecl FrameScript_ExecuteV(int function, FrameScript_Object *objectTHIS, LPCSTR args_fmt, va_list arguments) {
-  lua_State *state;
-  int        argCount;
-  char       current;
-  int        index;
+  static char argName[] = "arg0";
+  lua_State  *state;
+  int         argCount;
+  int         index;
 
   VALIDATEBEGIN;
   VALIDATE(function);
@@ -865,11 +854,9 @@ void __cdecl FrameScript_ExecuteV(int function, FrameScript_Object *objectTHIS, 
 
   state = FrameScript_GetContext();
   argCount = 0;
-  current = *args_fmt;
 
-  while (current && argCount < 9) {
-    ++args_fmt;
-    if (current == '%') {
+  while (*args_fmt && argCount < 9) {
+    if (*args_fmt++ == '%') {
       switch (*args_fmt) {
         case 'd':
           lua_pushnumber(state, va_arg(arguments, int));
@@ -888,16 +875,13 @@ void __cdecl FrameScript_ExecuteV(int function, FrameScript_Object *objectTHIS, 
           break;
 
         default:
-          current = *args_fmt;
           continue;
       }
 
       ++argCount;
-      s_argName[3] = argCount + '0';
-      lua_setglobal(state, s_argName);
+      argName[3] = argCount + '0';
+      lua_setglobal(state, argName);
     }
-
-    current = *args_fmt;
   }
 
   if (objectTHIS) {
@@ -917,7 +901,7 @@ void __cdecl FrameScript_ExecuteV(int function, FrameScript_Object *objectTHIS, 
 
   for (index = 1; index <= argCount; ++index) {
     lua_pushnil(state);
-    s_argName[3] = index + '0';
-    lua_setglobal(state, s_argName);
+    argName[3] = index + '0';
+    lua_setglobal(state, argName);
   }
 }

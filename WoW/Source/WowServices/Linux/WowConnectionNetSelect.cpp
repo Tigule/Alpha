@@ -3,6 +3,7 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <winsock2.h>
+typedef int socklen_t;
 #else
 #include <errno.h>
 #include <fcntl.h>
@@ -17,7 +18,8 @@
 #include "WowServices/WowConnectionNet.h"
 
 static int     s_workerPipe[2] = {-1, -1};
-static BYTE    s_usingEngine;
+static int     s_pid = 0;
+static BYTE    s_usingEngine = 0;
 #ifdef _WIN32
 static WSADATA s_wsaData;
 
@@ -80,7 +82,7 @@ void WowConnectionNet::PlatformWorkerReady() {
 static void MakeSocketPipe(int pipes[2]) {
   sockaddr_in addr;
   sockaddr_in incoming;
-  int         len;
+  socklen_t   len;
   int         listener = socket(AF_INET, SOCK_STREAM, 0);
 
   if (listener < 0) {

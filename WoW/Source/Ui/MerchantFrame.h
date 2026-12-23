@@ -15,14 +15,14 @@ struct VendorItem {
 
 class CGMerchantInfo {
  public:
-  static void      EnterWorld();
-  static void      LeaveWorld();
-  static void      SetMerchant(DWORDLONG merchantGUID, VendorItem *items, int count);
-  static DWORDLONG GetMerchant() {
+  static void    EnterWorld();
+  static void    LeaveWorld();
+  static void    SetMerchant(WOWGUID merchantGUID, VendorItem *items, int count);
+  static WOWGUID GetMerchant() {
     return m_merchant;
   }
   static void CloseMerchant();
-  static void UpdateItemQuantity(DWORDLONG vendor, DWORD muid, int newQuantity);
+  static void UpdateItemQuantity(WOWGUID vendor, DWORD muid, int newQuantity);
   static int  GetNumItems() {
     return m_itemCount;
   }
@@ -33,7 +33,7 @@ class CGMerchantInfo {
   static void             DecrementCallbackCount();
 
  protected:
-  static DWORDLONG  m_merchant;
+  static WOWGUID    m_merchant;
   static VendorItem m_items[128];
   static int        m_itemCount;
   static UINT       m_callbackCount;

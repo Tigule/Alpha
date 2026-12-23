@@ -1,4 +1,4 @@
-#include "Frame/CLayoutFrame.h"
+#include "CLayoutFrame.h"
 
 #include "Base/Status.h"
 #include "Event/EvtApi.h"
@@ -495,30 +495,33 @@ void CLayoutFrame::Resize(int force) {
     return;
   }
 
-  if (!s_resizePendingList.IsLinked(this)) {
-    CLayoutFrame *pDependentNode = NULL;
+  if (s_resizePendingList.IsLinked(this)) {
+    m_resizeCounter = 6;
+    return;
+  }
 
-    ITERATELIST(CLayoutFrame, s_resizePendingList, frame) {
-      UINT whichPoint;
-
-      for (whichPoint = 0; whichPoint < FRAMEPOINT_NUMPOINTS; ++whichPoint) {
-        CFramePoint *point = frame->GetPoint((FRAMEPOINT)whichPoint);
-
-        if (point && point->GetRelative() == this) {
-          pDependentNode = frame;
-        }
+  CLayoutFrame *pDependentNode = NULL;
+  ITERATELIST(CLayoutFrame, s_resizePendingList, frame) {
+    for (UINT whichPoint = 0; whichPoint < FRAMEPOINT_NUMPOINTS; ++whichPoint) {
+      CFramePoint *point = frame->GetPoint((FRAMEPOINT)whichPoint);
+      if (!point) {
+        continue;
       }
-
-      if (pDependentNode) {
-        break;
+      CLayoutFrame *relative = point->GetRelative();
+      if (relative == this) {
+        pDependentNode = frame;
       }
     }
 
     if (pDependentNode) {
-      s_resizePendingList.LinkNode(this, LIST_LINK_BEFORE, pDependentNode);
-    } else {
-      s_resizePendingList.LinkNode(this, LIST_TAIL, 0);
+      break;
     }
+  }
+
+  if (pDependentNode) {
+    s_resizePendingList.LinkNode(this, LIST_LINK_BEFORE, pDependentNode);
+  } else {
+    s_resizePendingList.LinkNode(this, LIST_TAIL, 0);
   }
 
   m_resizeCounter = 6;

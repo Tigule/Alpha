@@ -4,7 +4,7 @@
 #include <WorldClient/World.h>
 #include "Net/NetClient/NetClient.h"
 #include <Frame/CSimpleTop.h>
-#include "Object/ObjectClient/Unit_C.h"
+#include "Unit_C.h"
 #include "ObjectMgrClient/ObjectMgrClient.h"
 #include "SoundInterface/SoundInterface.h"
 #include "UIUtil/InputControl.h"
@@ -151,8 +151,8 @@ static LPCSTR s_statusString[NUM_GAMEOBJ_ANIMSTATES] = {"Closed", "Opening", "Op
 
 static CGGameObject_C_Type_Null s_nullBaseObj;
 
-void ClntObjMgrHideObject(DWORDLONG guid);
-void ClntObjMgrShowObject(DWORDLONG guid);
+void ClntObjMgrHideObject(WOWGUID guid);
+void ClntObjMgrShowObject(WOWGUID guid);
 void MovementAddTransport(CGGameObject_C *transport);
 void MovementRemoveTransport(CGGameObject_C *transport);
 void Spell_C_GetMinMaxPoints(const SpellRec *spell, int effectIndex, int *min, int *max, UINT level, BOOL isPet);
@@ -164,7 +164,7 @@ void SpellSoundEffectCallback(LPCSTR eventName, const NTempest::C3Vector &positi
 
 static BOOL PageTextHandler(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
   FATALASSERT(msg);
-  DWORDLONG gameObject;
+  WOWGUID gameObject;
   msg->Get(gameObject);
   CGObject_C *object = ClntObjMgrObjectPtr(gameObject, __FILE__, __LINE__);
   if (object) {
@@ -175,8 +175,8 @@ static BOOL PageTextHandler(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDa
 
 static BOOL CustomAnimHandler(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
   FATALASSERT(msg);
-  DWORDLONG gameObject;
-  UINT      customAnim;
+  WOWGUID gameObject;
+  UINT    customAnim;
   msg->Get(gameObject);
   msg->Get(customAnim);
   CGGameObject_C *object = static_cast<CGGameObject_C *>(ClntObjMgrObjectPtr(gameObject, __FILE__, __LINE__));
@@ -197,14 +197,14 @@ void CGGameObject_C_TypeBase::PostInit() {
 }
 
 bool CGGameObject_C_TypeBase::CanUse() const {
-  DWORDLONG activePlayer = ClntObjMgrGetActivePlayer();
+  WOWGUID   activePlayer = ClntObjMgrGetActivePlayer();
   CGUnit_C *player = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(activePlayer, __FILE__, __LINE__));
   return player && (m_owner->GetType() == 6 || m_owner->ObjectReaction(player) != UNIT_REACTION_HOSTILE) && !m_owner->GetDisabled() &&
          (!m_owner->GetQuestOnly() || m_owner->IsQuestObjectForMe());
 }
 
 bool CGGameObject_C_TypeBase::CanUseNow(GAME_ERROR_TYPE *reason) const {
-  DWORDLONG   activePlayer = ClntObjMgrGetActivePlayer();
+  WOWGUID     activePlayer = ClntObjMgrGetActivePlayer();
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(activePlayer, __FILE__, __LINE__));
   if (!player || player->GetHealth() <= 0) {
     if (reason) {
@@ -243,7 +243,7 @@ bool CGGameObject_C_TypeBase::CanUseNow(GAME_ERROR_TYPE *reason) const {
   return true;
 }
 
-bool CGGameObject_C_TypeBase::Use(const DWORDLONG &) {
+bool CGGameObject_C_TypeBase::Use(const WOWGUID &) {
   FATALASSERT(CanUseNow());
 
   int       spellID = 0;
@@ -713,7 +713,7 @@ bool CGGameObject_C_Type_Chair::CanUseNow(GAME_ERROR_TYPE *reason) const {
 void CGGameObject_C_Type_Chair::PostInit() {
   CGGameObject_C_TypeBase::PostInit();
   FATALASSERT(GetNumSlots());
-  FATALASSERT(GetNumSlots() <= MAX_CHAIR_SLOTS);
+  ASSERT(GetNumSlots() <= MAX_CHAIR_SLOTS);
 
   GenerateChairPoints(NTempest::C44Matrix(m_owner->GetMatrix()), GetNumSlots(), m_slotPositions);
 }
@@ -725,13 +725,13 @@ CGGameObject_C_Type_Text::CGGameObject_C_Type_Text(CGGameObject_C *owner) : CGGa
   m_interactDistance = MAX_SHOP_DISTANCE;
 }
 
-bool CGGameObject_C_Type_Text::Use(const DWORDLONG &activator) {
+bool CGGameObject_C_Type_Text::Use(const WOWGUID &activator) {
   FATALASSERT(m_owner);
   CGItemText::SetItem(m_owner->GetGUID(), 0);
   return true;
 }
 
-int CGGameObject_C::GetPageTextID(void (*)(int, const DWORDLONG &, LPVOID, bool)) const {
+int CGGameObject_C::GetPageTextID(void (*)(int, const WOWGUID &, LPVOID, bool)) const {
   return GetPropertyValue(CGameObjectDef::GetPropNum(GetType(), 15));
 }
 
@@ -904,7 +904,7 @@ CGGameObject_C_Type_FishingNode::CGGameObject_C_Type_FishingNode(CGGameObject_C 
 }
 
 bool CGGameObject_C_Type_FishingNode::CanUse() const {
-  DWORDLONG activePlayer = ClntObjMgrGetActivePlayer();
+  WOWGUID   activePlayer = ClntObjMgrGetActivePlayer();
   CGUnit_C *player = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(activePlayer, __FILE__, __LINE__));
   if (!player || player->GetChannelObject() != m_owner->GetGUID()) {
     return false;
@@ -919,7 +919,7 @@ bool CGGameObject_C_Type_Ritual::CanUseNow(GAME_ERROR_TYPE *reason) const {
   return true;
 }
 
-static void GameObjectStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void GameObjectStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   CGGameObject_C *object = static_cast<CGGameObject_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (object) {
     const GameObjectStats_C *stats = g_gameObjectDBCache.GetRecord(id, 0, 0, 0);
@@ -944,7 +944,7 @@ static BOOL AnimFinishedCallback(LPVOID param) {
   return TRUE;
 }
 
-static BOOL OnUpdateState(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL OnUpdateState(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGGameObject_C *gameObj = static_cast<CGGameObject_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   FATALASSERT(gameObj);
   FATALASSERT(gameObj->m_baseObj);
@@ -1160,7 +1160,7 @@ UNIT_REACTION CGGameObject_C::ObjectReaction(const CGUnit_C *unit) const {
   return UNIT_REACTION_NEUTRAL;
 }
 
-UINT_PTR CGGameObject_C::CreateWorldObject(DWORDLONG guid) {
+UINT_PTR CGGameObject_C::CreateWorldObject(WOWGUID guid) {
   NTempest::C3Vector position = m_gameObj->m_position;
   return CWorld::ObjectCreate(GetModelFileNameInternal(), position, GetFacing(), 0, 0, guid);
 }
@@ -1242,7 +1242,7 @@ bool CGGameObject_C::IsValidOpenAction(int action) const {
   return true;
 }
 
-bool CGGameObject_C::IsValidTargetForSpell(const DWORDLONG &caster, int spellID) const {
+bool CGGameObject_C::IsValidTargetForSpell(const WOWGUID &caster, int spellID) const {
   const LockRec *lock = GetLockRec();
   if (!lock) {
     return false;

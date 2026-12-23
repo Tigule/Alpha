@@ -14,13 +14,13 @@ typedef struct HTEXCOMPONENT__ *HTEXCOMPONENT;
 class CGObject_C;
 class CGUnit_C;
 class CGGameObject_C;
-BOOL UnitUpdateProc(DWORDLONG guid, LPVOID param);
+BOOL UnitUpdateProc(WOWGUID guid, LPVOID param);
 
 NODEDECL(CModelRecord) {
-  HMODEL    model;
-  float     distance;
-  float     scale;
-  DWORDLONG guid;
+  HMODEL  model;
+  float   distance;
+  float   scale;
+  WOWGUID guid;
 
   CModelRecord() : model(NULL), distance(INFINITY), scale(1.0f), guid(0) {
   }
@@ -40,7 +40,7 @@ struct CTerrainClickEvent {
 };
 
 struct CSpriteClickEvent {
-  DWORDLONG          objectGUID;
+  WOWGUID            objectGUID;
   UINT               button;
   UINT               time;
   NTempest::C2Vector pos;
@@ -50,14 +50,14 @@ struct CObjectTrackEvent {
   CObjectTrackEvent() {
   }
 
-  DWORDLONG object;
-  DWORDLONG oldGUID;
-  float     x;
-  float     y;
+  WOWGUID object;
+  WOWGUID oldGUID;
+  float   x;
+  float   y;
 };
 
 class CGWorldFrame : public CSimpleFrame {
-  friend BOOL UnitUpdateProc(DWORDLONG guid, LPVOID param);
+  friend BOOL UnitUpdateProc(WOWGUID guid, LPVOID param);
 
  public:
   enum HIT_TYPE {
@@ -70,7 +70,7 @@ class CGWorldFrame : public CSimpleFrame {
     HitTestResult() : object(0), point(0.0f), distance(0.0f) {
     }
 
-    DWORDLONG          object;
+    WOWGUID            object;
     NTempest::C3Vector point;
     float              distance;
   };
@@ -150,7 +150,7 @@ class CGWorldFrame : public CSimpleFrame {
   void               SetSpriteClickButtons(UINT buttons);
   void               SetTerrainClickButtons(UINT buttons);
   BOOL               PerformDefaultAction(MOUSEBUTTON button, UINT timestamp);
-  DWORDLONG          GetObjectUnderMouse();
+  WOWGUID            GetObjectUnderMouse();
   BOOL               TogglePlayerRender();
   int                SetPlayerRender(int state);
   void               OnMouseModeNormal();
@@ -165,8 +165,8 @@ class CGWorldFrame : public CSimpleFrame {
   NTempest::C2Vector GetScreenCoordinates(const NTempest::C3Vector &point, const NTempest::C44Matrix &matrix, int clip, int worldPositionSpecified);
 
  protected:
-  DWORDLONG FindClosestModel(const NTempest::C3Vector &a, const NTempest::C3Vector &b, UINT hitFilter, float *hitDist);
-  float     GetSkyProgress();
+  WOWGUID FindClosestModel(const NTempest::C3Vector &a, const NTempest::C3Vector &b, UINT hitFilter, float *hitDist);
+  float   GetSkyProgress();
 
   CGWorldFrame(CSimpleFrame *parent);
 
@@ -182,8 +182,8 @@ class CGWorldFrame : public CSimpleFrame {
   void          MoveToFreeList(LISTPTR(CModelRecord) objList);
   HIT_TYPE      HitTest(const NTempest::C3Vector &a, const NTempest::C3Vector &b, UINT hitFilter, HitTestResult *hitTestResult);
   HIT_TYPE      HitTestPoint(float x, float y, HitTestResult *hitTestResult);
-  BOOL          SendObjectTrackEvent(DWORDLONG guid, float x, float y);
-  BOOL          SendUnitFadeEvent(DWORDLONG guid);
+  BOOL          SendObjectTrackEvent(WOWGUID guid, float x, float y);
+  BOOL          SendUnitFadeEvent(WOWGUID guid);
   void          OnLayerTrackTerrain(const HitTestResult &hitTestResult);
   void          OnLayerTrackObject(const HitTestResult &hitTestResult, float x, float y);
   void          CursorTrackUnit(CGUnit_C *unit);
@@ -210,8 +210,8 @@ class CGWorldFrame : public CSimpleFrame {
   LISTDECL(CModelRecord, m_freeModels);
   UINT                m_spriteButtons;
   UINT                m_terrainButtons;
-  DWORDLONG           m_lastUnitFade;
-  DWORDLONG           m_lastObjectTrack;
+  WOWGUID             m_lastUnitFade;
+  WOWGUID             m_lastObjectTrack;
   float               m_lastUpdateElapsedSec;
   float               m_skyAnimDuration;
   UINT                m_renderPlayer : 1;

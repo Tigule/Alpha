@@ -55,7 +55,7 @@ static UINT                                         s_updateDirLights = 1;
 static UINT                                         s_dirLightSet = 0;
 static BYTE                                         s_forceSettingLights = 1;
 static UINT                                         s_maxLightsToUse = 8;
-static DWORD                                        s_selectionCount;
+static DWORD                                        s_selectionCount = 0;
 TSHashTableReuse<CLightList, HASHKEY_DWORD, 1>      CLightList::s_lightHashTable;
 static NTempest::CPriorityQ<CGxuLight *, CGxuLight> s_lightPriQ;
 static TSGrowableArray<CGxuLight *>                 s_lightsToUse;
@@ -232,38 +232,40 @@ static void IGxuLightUnlock(DWORD_PTR lightId) {
   }
   NTempest::C3Vector min = light->m_light.m_dir - radius;
   NTempest::C3Vector max = light->m_light.m_dir + radius;
+  {
+    int minY = Fast_ftol(min.y / s_bucketSize), minX = Fast_ftol(min.x / s_bucketSize);
+    int maxY = Fast_ftol(max.y / s_bucketSize), maxX = Fast_ftol(max.x / s_bucketSize);
+    for (int y = minY; y <= maxY; ++y)
+      for (int x = minX; x <= maxX; ++x) {
+        DWORD         hash = (x & 0xFFFF) | (y << 16);
+        HASHKEY_DWORD hashKey(hash);
+        hash %= 0x1FFF;
+        CLightList   *lightList = CLightList::s_lightHashTable.Ptr(hash, hashKey);
 
-  int minY = Fast_ftol(min.y / s_bucketSize), minX = Fast_ftol(min.x / s_bucketSize);
-  int maxY = Fast_ftol(max.y / s_bucketSize), maxX = Fast_ftol(max.x / s_bucketSize);
-  for (int y = minY; y <= maxY; ++y) {
-    for (int x = minX; x <= maxX; ++x) {
-      HASHKEY_DWORD hashKey((x & 0xFFFF) | (y << 16));
-      UINT          hash = hashKey.GetDword() % 0x1FFF;
-      CLightList   *lightList = CLightList::s_lightHashTable.Ptr(hash, hashKey);
+        if (!lightList) {
+          lightList = CLightList::s_lightHashTable.New(hash, hashKey, 0, 0);
+          ASSERT(lightList);
+        }
 
-      if (!lightList) {
-        lightList = CLightList::s_lightHashTable.New(hash, hashKey, 0, 0);
+        NTempest::C3Vector pos(x * s_bucketSize + s_halfBucket, y * s_bucketSize + s_halfBucket, min.z);
+        float fitness = light->Fitness(pos, light->m_light.m_linearAttenuation, light->m_light.m_quadraticAttenuation);
+
+        CGxuLightLink *link = light->AllocListLink();
+        link->m_fitness = fitness;
+        link->m_light = light;
+        link->m_list = lightList;
+
+        CGxuLightLink *existing = lightList->m_links.Head();
+        while (existing && fitness < existing->m_fitness) {
+          existing = existing->m_listLink.Next();
+        }
+
+        if (existing) {
+          lightList->m_links.LinkNode(link, LIST_LINK_BEFORE, existing);
+        } else {
+          lightList->m_links.LinkNode(link, LIST_TAIL, 0);
+        }
       }
-
-      NTempest::C3Vector pos(x * s_bucketSize + s_halfBucket, y * s_bucketSize + s_halfBucket, min.z);
-      float fitness = light->Fitness(pos, light->m_light.m_linearAttenuation, light->m_light.m_quadraticAttenuation);
-
-      CGxuLightLink *link = light->AllocListLink();
-      link->m_fitness = fitness;
-      link->m_light = light;
-      link->m_list = lightList;
-
-      CGxuLightLink *existing = lightList->m_links.Head();
-      while (existing && fitness < existing->m_fitness) {
-        existing = existing->m_listLink.Next();
-      }
-
-      if (existing) {
-        lightList->m_links.LinkNode(link, LIST_LINK_BEFORE, existing);
-      } else {
-        lightList->m_links.LinkNode(link, LIST_TAIL, 0);
-      }
-    }
   }
 }
 

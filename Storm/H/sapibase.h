@@ -360,18 +360,8 @@ class Sha1 {
                                #a,                    \
                                FALSE),                \
               0))
-#define FATALASSERT(a)                                  \
-  ((a) ? 0 : (SErrDisplayError(STORM_ERROR_ASSERTION, \
-                               __FILE__,              \
-                               __LINE__,              \
-                               #a,                    \
-                               FALSE),                \
-              0))
-#define FATALERROR(args)                  \
-  if (1) {                                \
-    SErrPrepareAppFatal(__FILE__, __LINE__); \
-    SErrDisplayAppFatal args;             \
-  }
+#define FATALASSERT(a) ASSERT(a)
+#define FATALERROR(args) (SErrPrepareAppFatal(__FILE__, __LINE__), SErrDisplayAppFatal args)
 #define VALIDATEBEGIN                          \
   {                                            \
   int validatefailed = 1;                      \

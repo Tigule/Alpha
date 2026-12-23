@@ -7,6 +7,7 @@
 #include "Console/ConsoleCommand.h"
 #include "DB/DBClient/DBClient.h"
 #include "DB/DBClient/AutoCode/SoundProviderPreferencesRec.h"
+#include "Object/Object.h"
 
 #include "Event/EvtApi.h"
 #include "Os/OsTime.h"
@@ -33,8 +34,8 @@ static _FSOUND_REVERB_PROPERTIES s_currentProviderDesc;
 static _FSOUND_REVERB_PROPERTIES s_targetProviderDesc;
 static _FSOUND_REVERB_PROPERTIES s_desc;
 static _FSOUND_REVERB_PROPERTIES s_descUnderwater;
-static int                       s_flags;
-static bool                      s_idleRunning;
+static int                       s_flags = 0;
+static bool                      s_idleRunning = false;
 
 static float InterpFloat(float progress, float start, float end) {
   return start + progress * (end - start);

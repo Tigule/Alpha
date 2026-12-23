@@ -26,6 +26,9 @@ struct SIMPLECONTEXTHASHOBJ : public TSHashObject<SIMPLECONTEXTHASHOBJ, HASHKEY_
   TSHashTable<SIMPLEFONTSTRINGREGHASH, HASHKEY_STR> s_stringRegistry;
 
   ~SIMPLECONTEXTHASHOBJ() {
+    s_frameRegistry.Clear();
+    s_textureRegistry.Clear();
+    s_stringRegistry.Clear();
   }
 };
 

@@ -1,3 +1,5 @@
 #pragma once
 
-#include "Anim/Interp.h"
+#include "MDLFile/MDLTypes.h"
+#include "Interp.h"
+#include "Services/ParticleSystem2.h"

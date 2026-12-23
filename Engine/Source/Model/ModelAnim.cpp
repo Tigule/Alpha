@@ -4,7 +4,7 @@
 #include "Anim/WorldMatrix.h"
 #include "Base/Activity.h"
 #include "Base/Base.h"
-#include "Gx/Gx.h"
+#include "Services/GfxSingletonManager.h"
 #include "Services/ParticleSystem2.h"
 #include "Services/RibbonEmitter.h"
 

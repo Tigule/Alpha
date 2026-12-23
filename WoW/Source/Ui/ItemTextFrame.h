@@ -9,12 +9,12 @@ class CGItemText {
   static void ShutdownGame();
   static void EnterWorld();
   static void LeaveWorld();
-  static void SetItem(const DWORDLONG &item, int callback);
+  static void SetItem(const WOWGUID &item, int callback);
 
-  static const DWORDLONG &GetItem() {
+  static const WOWGUID &GetItem() {
     return m_itemGUID;
   }
-  static void DisplayText(const DWORDLONG &item, int useSkill);
+  static void DisplayText(const WOWGUID &item, int useSkill);
   static UINT GetCurrentPage() {
     return m_currentPage;
   }
@@ -28,8 +28,8 @@ class CGItemText {
   static void NextPage();
 
  private:
-  static void                 ItemTextCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
-  static DWORDLONG            m_itemGUID;
+  static void                 ItemTextCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
+  static WOWGUID              m_itemGUID;
   static UINT                 m_currentPage;
   static TSGrowableArray<int> m_pages;
   static char                 m_text[0x200];

@@ -10,7 +10,7 @@
 #include <stpl.h>
 
 #include <mbstring.h>
-#include <new>
+#include <new.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -18,7 +18,6 @@
 
 namespace ProfileInternal {
 
-  static char       buf[256];
   static const char TRUESTR[] = "true";
   static const char FALSESTR[] = "false";
 
@@ -193,9 +192,8 @@ namespace ProfileInternal {
     LPCSTR curKey = NULL;
     char  *curValue = NULL;
     int    state = STATE_NEWLINE;
-    char  *cursor = stringBlock->m_data;
 
-    while (*cursor) {
+    for (char *cursor = stringBlock->m_data; *cursor; ++cursor) {
       switch (state) {
         case STATE_NEWLINE:
           if (SStrChr(NEWLINE_CHARS, *cursor)) {
@@ -204,12 +202,20 @@ namespace ProfileInternal {
 
           if (!SStrCmp(cursor, COMMENT_BEGIN, 2)) {
             state = STATE_COMMENT;
-          } else if (*cursor == SECTION_OPEN_CHAR) {
+            break;
+          }
+          if (*cursor == SECTION_OPEN_CHAR) {
             sectionName = cursor + 1;
             state = STATE_SECTION;
           } else {
             curKey = cursor;
             state = STATE_KEY;
+          }
+          break;
+
+        case STATE_COMMENT:
+          if (SStrChr(NEWLINE_CHARS, *cursor)) {
+            state = STATE_NEWLINE;
           }
           break;
 
@@ -224,7 +230,6 @@ namespace ProfileInternal {
           }
           break;
 
-        case STATE_COMMENT:
         case STATE_STRIP_TRAILING:
           if (SStrChr(NEWLINE_CHARS, *cursor)) {
             state = STATE_NEWLINE;
@@ -250,8 +255,6 @@ namespace ProfileInternal {
           }
           break;
       }
-
-      ++cursor;
     }
 
     if (state == STATE_VALUE) {
@@ -376,8 +379,9 @@ namespace ProfileInternal {
   }
 
   static void WriteLine(TSGrowableArray<char> &buffer, LPCSTR pszFmt, ...) {
-    va_list args;
-    int     numchars;
+    static char buf[256];
+    va_list     args;
+    int         numchars;
 
     va_start(args, pszFmt);
     numchars = _vsnprintf(buf, sizeof(buf), pszFmt, args);
@@ -394,25 +398,24 @@ namespace ProfileInternal {
   }
 
   static void WriteKey(KEYVALUE *key, TSGrowableArray<char> &buffer) {
-    UINT          loop;
-    LPCSTR const *value;
-
     WriteLine(buffer, "%s=", key->GetString());
-    value = key->values.Ptr();
-    loop = key->values.Count();
-    while (loop--) {
+    LPCSTR const *value = key->values.Ptr();
+    {
+    for (UINT loop = key->values.Count(); loop--; ++value) {
       if (!SStrChr(*value, ',')) {
         WriteLine(buffer, *value);
       } else {
-        *buffer.New() = '"';
+        char quote = '"';
+        buffer.Add(&quote);
         WriteLine(buffer, *value);
-        *buffer.New() = '"';
+        buffer.Add(&quote);
       }
 
       if (loop) {
-        *buffer.New() = ',';
+        char comma = ',';
+        buffer.Add(&comma);
       }
-      ++value;
+    }
     }
     WriteLine(buffer, "\n");
   }

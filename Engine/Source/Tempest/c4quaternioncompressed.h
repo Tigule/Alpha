@@ -25,7 +25,10 @@ namespace NTempest {
 
     float GetW(float x, float y, float z) const {
       float magnitude = x * x + y * y + z * z;
-      return CMath::fabs_(magnitude - 1.0f) < 0.00000095367432f ? 0.0f : CMath::sqrt_(1.0f - magnitude);
+      if (CMath::fabs_(magnitude - 1.0f) < 0.00000095367432f) {
+        return 0.0f;
+      }
+      return CMath::sqrt_(1.0f - magnitude);
     }
 
    public:
@@ -93,20 +96,17 @@ namespace NTempest {
     }
 
     static C4Quaternion Slerp(float ratio, const C4QuaternionCompressed &start, const C4QuaternionCompressed &end) {
-      return C4Quaternion::Slerp(ratio, (C4Quaternion)start, (C4Quaternion)end);
+      return C4Quaternion::Slerp(ratio, start, end);
     }
 
     static C4Quaternion Squad(
         float                         ratio,
         const C4QuaternionCompressed &start,
-        const C4QuaternionCompressed &end,
         const C4QuaternionCompressed &outTangent,
-        const C4QuaternionCompressed &inTangent
+        const C4QuaternionCompressed &inTangent,
+        const C4QuaternionCompressed &end
     ) {
-      return C4Quaternion::Squad(
-          ratio, (C4Quaternion)start, (C4Quaternion)outTangent, (C4Quaternion)inTangent,
-          (C4Quaternion)end
-      );
+      return C4Quaternion::Squad(ratio, start, outTangent, inTangent, end);
     }
 
   };

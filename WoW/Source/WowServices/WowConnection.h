@@ -237,6 +237,6 @@ class WowConnectionInitializer {
   static void Destroy();
 };
 
-static WowConnectionInitializer s_initializer;
+static WowConnectionInitializer WowConnectionInit;
 
 #endif

@@ -32,7 +32,7 @@ bool SoundEntriesRec::Read(SFile *f, LPCSTR stringBuffer) {
   error |= (SFileReadTyped(f, &tempFileIndices[7]) == 0);
   error |= (SFileReadTyped(f, &tempFileIndices[8]) == 0);
   error |= (SFileReadTyped(f, &tempFileIndices[9]) == 0);
-  error |= (SFileReadTyped(f, &m_Freq) == 0);
+  error |= (SFileReadTyped(f, m_Freq, sizeof(m_Freq)) == 0);
   error |= (SFileReadTyped(f, &tempDirectoryBaseIndices[0]) == 0);
   error |= (SFileReadTyped(f, &m_volumeFloat) == 0);
   error |= (SFileReadTyped(f, &m_pitch) == 0);

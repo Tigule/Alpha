@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -106,11 +106,11 @@ static STPrimGroup s_tPrimGroups[4][2] = {
 };
 
 static NTempest::C44Matrix s_tempTexMat;
-static float               s_tempTexSpeed[8] = {64.0f, 48.0f, 32.0f, 16.0f, 8.0f, 4.0f, 2.0f, 1.0f};
 
 static int  s_neighborMask[4] = {0xFFFFFF00, 0xFFFF00FF, 0xFF00FFFF, 0x00FFFFFF};
 static int  s_neighborShft[4] = {0, 8, 16, 24};
 static UINT s_realPrimCnt[4] = {4, 16, 64, 256};
+static float               s_tempTexSpeed[8] = {64.0f, 48.0f, 32.0f, 16.0f, 8.0f, 4.0f, 2.0f, 1.0f};
 
 static const float OO_COORD_TO_SHADOW = 0.96f;
 static const float DETAIL_VARY = 2.0833333f;
@@ -351,7 +351,11 @@ void CMapChunk::RenderLayers() {
       GxRsSet(GxRs_Lighting, 0);
     }
     if (layer->props & 0x40) {
-      NTempest::C3Vector texVect = (NTempest::C3Vector)CWorld::texVect[layer->props & 7] * (1.0f / GEO_TO_TEX / s_tempTexSpeed[(layer->props >> 3) & 7]);
+      const NTempest::C4Vector &vect = CWorld::texVect[layer->props & 7];
+      NTempest::C3Vector        texVect(vect.x, vect.y, vect.z);
+      float                     scale = 1.0f / GEO_TO_TEX;
+      scale /= s_tempTexSpeed[(layer->props >> 3) & 7];
+      texVect *= scale;
       GxXformPush(GxXform_Tex0, dmtx);
       GxXformTranslate(GxXform_Tex0, texVect);
     }
@@ -481,7 +485,11 @@ void CMapChunk::RenderLayersDyn() {
       GxRsSet(GxRs_Lighting, 0);
     }
     if (layer->props & 0x40) {
-      NTempest::C3Vector texVect = (NTempest::C3Vector)CWorld::texVect[layer->props & 7] * (1.0f / GEO_TO_TEX / s_tempTexSpeed[(layer->props >> 3) & 7]);
+      const NTempest::C4Vector &vect = CWorld::texVect[layer->props & 7];
+      NTempest::C3Vector        texVect(vect.x, vect.y, vect.z);
+      float                     scale = 1.0f / GEO_TO_TEX;
+      scale /= s_tempTexSpeed[(layer->props >> 3) & 7];
+      texVect *= scale;
       GxXformPush(GxXform_Tex0, dmtx);
       GxXformTranslate(GxXform_Tex0, texVect);
     }

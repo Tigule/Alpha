@@ -37,19 +37,19 @@ struct FILEMAP : TSHashObject<FILEMAP, HASHKEY_STRI> {
 };
 
 bool s_bSFileCheckDisk = true;
-bool s_findFileHashInitialized;
-bool s_useOldFindFile;
+bool s_findFileHashInitialized = false;
+bool s_useOldFindFile = false;
 
 typedef TSHashTable<FILEMAP, HASHKEY_STRI> FileMapTable;
 
 static FileMapTable s_fileMap;
-static BYTE         s_exitReadThread;
-static BYTE         s_readThreadInitialized;
+static BYTE         s_exitReadThread = 0;
+static BYTE         s_readThreadInitialized = 0;
 static SEvent       s_readQueueEvent(FALSE, FALSE);
 static SCritSect    s_readQueueLock;
 static SThread      s_readThread;
 static LISTDECL(ASYNCREAD, s_readQueue);
-static DWORD s_directaccess;
+static DWORD s_directaccess = 0;
 static char  s_basepath[MAX_PATH];
 static char  s_datapath[MAX_PATH];
 static char  s_datapath2[MAX_PATH];
@@ -138,6 +138,7 @@ void AddDirectoryToHash(LPCSTR top, LPCSTR sub, SDIR *dir) {
   DWORD        toplen;
   int          pathlen;
   char        *relative;
+  char        *filename;
   SDIRENT     *entry;
 
   toplen = SStrLen(top);
@@ -158,9 +159,11 @@ void AddDirectoryToHash(LPCSTR top, LPCSTR sub, SDIR *dir) {
     ++pathlen;
   }
 
+  filename = namebuf + pathlen;
+
   while ((entry = SFile::ReadDir(dir)) != NULL) {
     if (SStrCmp(entry->d_name, ".", INT_MAX) && SStrCmp(entry->d_name, "..", INT_MAX)) {
-      SStrCopy(namebuf + pathlen, entry->d_name, MAX_PATH - pathlen);
+      SStrCopy(filename, entry->d_name, MAX_PATH - pathlen);
 #ifdef _WIN32
       if (!_stat(namebuf, &stats)) {
 #else

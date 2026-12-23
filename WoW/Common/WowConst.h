@@ -3,6 +3,35 @@
 #include <storm.h>
 #include "InventoryConst.h"
 
+typedef unsigned __int64 WOWGUID;
+
+enum PARAMID {
+  P_END,
+  P_VOID,
+  P_BOOL,
+  P_DWORD,
+  P_FLOAT,
+  P_INT,
+  P_METHOD,
+  P_SCRIPT,
+  P_STR
+};
+
+enum FIELDTYPE {
+  FT_INVALID,
+  FT_BYTE,
+  FT_SHORT,
+  FT_INT,
+  FT_BIGINT,
+  FT_FLOAT,
+  FT_STRING,
+  FT_WSTRING,
+  FT_BINARY,
+  FT_VARBINARY,
+  FT_DATE,
+  NUM_FIELDTYPES
+};
+
 static const float MAX_DUEL_DISTANCE = 10.0f;
 static const float MAX_DUEL_DISTANCE_SQUARED = MAX_DUEL_DISTANCE * MAX_DUEL_DISTANCE;
 static const float MAX_TRADE_DISTANCE = 11.111111f;

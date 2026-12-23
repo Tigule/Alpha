@@ -53,7 +53,7 @@
 #include <Gx/Gx.h>
 #include <Model/Model.h>
 #include <Os/W32/OsSound.h>
-#include <Services/IParticleMisc.h>
+#include <Services/GfxSingletonManager.h>
 #include <Services/Camera.h>
 #include <Services/SysMessage.h>
 #include <Services/Texture.h>
@@ -81,42 +81,42 @@ struct FADEOUTHASHOBJ : public TSHashObject<FADEOUTHASHOBJ, CHashKeyGUID> {
   }
 };
 
-int              Player_C_SetPlayerRender(int enable);
-bool             Spell_C_IsTargeting();
-void             CursorResetCursor(int force);
-bool             Spell_C_CanTargetObjects();
-bool             Spell_C_CanTargetObject(const CGObject_C *objectPtr);
-bool             Spell_C_CanTargetUnits();
-bool             Spell_C_CanTargetMe();
-bool             Spell_C_CanTargetParty();
-bool             Spell_C_CanTargetFriends();
-bool             Spell_C_CanTargetEnemies();
-bool             Spell_C_CanTargetDead();
-bool             Spell_C_CanTargetItems();
-bool             Spell_C_CanTargetTerrain();
-bool             Spell_C_WaitingForStringInput();
-UINT_PTR         Spell_C_WorldObjectCursor();
-float            Spell_C_WorldObjectFacing();
-bool             Spell_C_WorldObjectHousing();
-float            Spell_C_GetSpellRadius();
-bool             Spell_C_HandleSpriteRay(const CSpriteClickEvent &evt, bool checkRange);
-bool             Spell_C_HandleTerrainRay(const CTerrainClickEvent &evt, bool checkRange);
-int              Spell_C_GetTargettingSpell();
-const DWORDLONG &Spell_C_GetCurrentCaster();
-void             WorldTextInitialize();
-void             WorldTextShutdown();
-void             SmartScreenRectInitialize();
-void             SmartScreenRectShutdown();
-void             SmartScreenRectClearAllGrids();
-void             UnitEffectUpdate(CGCamera *camera);
-void             UnitFootprintRenderSplats(const NTempest::C3Vector &cameraPos);
-void             SpellVisualsRender();
-void             SpellVisualsTick(float elapsed);
-void             UpdatePortraits();
-void             ModelRenderSceneOpaque(CStatus *status);
-void             ModelRenderSceneTransparent(CStatus *status);
-static BOOL             ObjectEnumProc(LPVOID param, DWORD status, DWORDLONG param64, DWORD param32);
-static BOOL             ObjectCollisionProc(DWORDLONG param64, DWORD param32, WorldObjCollisionHandlerData *data);
+int            Player_C_SetPlayerRender(int enable);
+bool           Spell_C_IsTargeting();
+void           CursorResetCursor(int force);
+bool           Spell_C_CanTargetObjects();
+bool           Spell_C_CanTargetObject(const CGObject_C *objectPtr);
+bool           Spell_C_CanTargetUnits();
+bool           Spell_C_CanTargetMe();
+bool           Spell_C_CanTargetParty();
+bool           Spell_C_CanTargetFriends();
+bool           Spell_C_CanTargetEnemies();
+bool           Spell_C_CanTargetDead();
+bool           Spell_C_CanTargetItems();
+bool           Spell_C_CanTargetTerrain();
+bool           Spell_C_WaitingForStringInput();
+UINT_PTR       Spell_C_WorldObjectCursor();
+float          Spell_C_WorldObjectFacing();
+bool           Spell_C_WorldObjectHousing();
+float          Spell_C_GetSpellRadius();
+bool           Spell_C_HandleSpriteRay(const CSpriteClickEvent &evt, bool checkRange);
+bool           Spell_C_HandleTerrainRay(const CTerrainClickEvent &evt, bool checkRange);
+int            Spell_C_GetTargettingSpell();
+const WOWGUID &Spell_C_GetCurrentCaster();
+void           WorldTextInitialize();
+void           WorldTextShutdown();
+void           SmartScreenRectInitialize();
+void           SmartScreenRectShutdown();
+void           SmartScreenRectClearAllGrids();
+void           UnitEffectUpdate(CGCamera *camera);
+void           UnitFootprintRenderSplats(const NTempest::C3Vector &cameraPos);
+void           SpellVisualsRender();
+void           SpellVisualsTick(float elapsed);
+void           UpdatePortraits();
+void           ModelRenderSceneOpaque(CStatus *status);
+void           ModelRenderSceneTransparent(CStatus *status);
+static BOOL             ObjectEnumProc(LPVOID param, DWORD status, uint64 param64, DWORD param32);
+static BOOL             ObjectCollisionProc(uint64 param64, DWORD param32, WorldObjCollisionHandlerData *data);
 
 static NTempest::C44Matrix IDENTITY;
 static LPCSTR s_spellShadowName[2] = {"Interface\\SpellShadow\\Spell-Shadow-Acceptable.blp", "Interface\\SpellShadow\\Spell-Shadow-Unacceptable.blp"};
@@ -133,7 +133,7 @@ enum SPELLSHADOWSTYLE {
 
 static SPELLSHADOWSTYLE                          s_spellShadowStyle = SPELL_NONE;
 static NTempest::C3Vector                        s_spellShadowPos;
-static float                                     s_spellShadowSize;
+static float                                     s_spellShadowSize = 0.0f;
 static HTEXTURE                                  s_spellShadowTexture[2];
 static TSHashTable<FADEOUTHASHOBJ, CHashKeyGUID> s_fadeOutModelTable;
 
@@ -331,7 +331,7 @@ void CGWorldFrame::ReduceToClosestModel() {
 }
 
 void CGWorldFrame::HideObstructingModels(float maxDist) {
-  DWORDLONG fade = 0;
+  WOWGUID fade = 0;
   SAFEITERATELIST(CModelRecord, m_filteredModels, record) {
     if (record->guid == CGPlayer_C::GetActive()) {
       if (record->distance <= maxDist) {
@@ -343,7 +343,7 @@ void CGWorldFrame::HideObstructingModels(float maxDist) {
   SendUnitFadeEvent(fade);
 }
 
-DWORDLONG CGWorldFrame::FindClosestModel(const NTempest::C3Vector &a, const NTempest::C3Vector &b, UINT hitFilter, float *hitDist) {
+WOWGUID CGWorldFrame::FindClosestModel(const NTempest::C3Vector &a, const NTempest::C3Vector &b, UINT hitFilter, float *hitDist) {
   NTempest::C3Vector cameraPos = m_camera->Position();
   NTempest::C3Vector aVector = a - cameraPos;
   NTempest::C3Vector bVector = b - cameraPos;
@@ -400,8 +400,8 @@ CGWorldFrame::HIT_TYPE CGWorldFrame::HitTest(const NTempest::C3Vector &a, const 
     terrainFound = 0;
   }
 
-  float     objDist = 0.0f;
-  DWORDLONG object = 0;
+  float   objDist = 0.0f;
+  WOWGUID object = 0;
   if (hitFilter & HIT_TEST_ALL_OBJS) {
     object = FindClosestModel(a, b, hitFilter, &objDist);
   }
@@ -731,7 +731,7 @@ BOOL CGWorldFrame::PerformDefaultAction(MOUSEBUTTON button, UINT timestamp) {
   return FALSE;
 }
 
-BOOL CGWorldFrame::SendUnitFadeEvent(DWORDLONG guid) {
+BOOL CGWorldFrame::SendUnitFadeEvent(WOWGUID guid) {
   if (guid == m_lastUnitFade) {
     return FALSE;
   }
@@ -741,7 +741,7 @@ BOOL CGWorldFrame::SendUnitFadeEvent(DWORDLONG guid) {
   return TRUE;
 }
 
-BOOL CGWorldFrame::SendObjectTrackEvent(DWORDLONG guid, float x, float y) {
+BOOL CGWorldFrame::SendObjectTrackEvent(WOWGUID guid, float x, float y) {
   if (guid == m_lastObjectTrack) {
     return FALSE;
   }
@@ -913,7 +913,7 @@ void CGWorldFrame::UpdateDayNightInfo(float elapsedSec) {
   dnInfo->cameraDir = m_camera->Facing();
   dnInfo->cameraDir.Normalize();
 
-  DWORDLONG guid = ClntObjMgrGetActivePlayer();
+  WOWGUID guid = ClntObjMgrGetActivePlayer();
   if (guid) {
     CGObject_C *player = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
     if (player) {
@@ -994,7 +994,7 @@ void CGWorldFrame::HandleUnitFade(int nowTracking, int immediateFade) {
   }
 }
 
-static BOOL UnitUpdateProc(DWORDLONG guid, LPVOID param) {
+static BOOL UnitUpdateProc(WOWGUID guid, LPVOID param) {
   CGWorldFrame *pWorldFrame = (CGWorldFrame *)param;
   FATALASSERT(pWorldFrame);
 
@@ -1114,7 +1114,7 @@ void CGWorldFrame::OnWorldUpdate() {
   }
 }
 
-static BOOL ObjectEnumProc(LPVOID param, DWORD status, DWORDLONG param64, DWORD param32) {
+static BOOL ObjectEnumProc(LPVOID param, DWORD status, uint64 param64, DWORD param32) {
   CGWorldFrame *pWorldFrame = (CGWorldFrame *)param;
   FATALASSERT(pWorldFrame);
 
@@ -1130,7 +1130,7 @@ static BOOL ObjectEnumProc(LPVOID param, DWORD status, DWORDLONG param64, DWORD 
   return TRUE;
 }
 
-static BOOL ObjectCollisionProc(DWORDLONG param64, DWORD param32, WorldObjCollisionHandlerData *data) {
+static BOOL ObjectCollisionProc(uint64 param64, DWORD param32, WorldObjCollisionHandlerData *data) {
   FATALASSERT(data);
 
   CGObject_C *object = ClntObjMgrObjectPtr(param64, __FILE__, __LINE__);
@@ -1180,9 +1180,9 @@ static void DrawCursorShadow() {
     CStatus  status;
     HTEXTURE texture;
     if (s_spellShadowStyle == SPELL_GOOD) {
-      texture = TextureCreateSolid(NTempest::CImVector(0x4000FF00), &status);
+      texture = TextureCreateSolid(NTempest::CImVector(64, 0, 255, 0), &status);
     } else {
-      texture = TextureCreateSolid(NTempest::CImVector(0x40FF0000), &status);
+      texture = TextureCreateSolid(NTempest::CImVector(64, 255, 0, 0), &status);
     }
     FATALASSERT(texture);
     HMODEL model = ModelCreateBox(extents, texture, GxBlend_Alpha);
@@ -1356,7 +1356,7 @@ BOOL CGWorldFrame::OnLayerMouseMoveRelative(CMouseEvent &evt) {
   return TRUE;
 }
 
-DWORDLONG CGWorldFrame::GetObjectUnderMouse() {
+WOWGUID CGWorldFrame::GetObjectUnderMouse() {
   return !m_models.Head() ? 0 : m_models.Head()->guid;
 }
 
@@ -1478,13 +1478,14 @@ void CGWorldFrame::RegisterObjectFadeoutModel(CGObject_C *object, HTEXCOMPONENT 
   }
 
   CHashKeyGUID key(object->GetGUID());
-  if (s_fadeOutModelTable.Ptr(object->GetGUID(), key)) {
+  UINT hash = object->GetGUID();
+  if (s_fadeOutModelTable.Ptr(hash, key)) {
     return;
   }
 
   NTempest::C34Matrix worldMatrix;
   object->GetWorldMatrix(&worldMatrix);
-  FADEOUTHASHOBJ *fade = s_fadeOutModelTable.New(object->GetGUID(), key, 0, 0);
+  FADEOUTHASHOBJ *fade = s_fadeOutModelTable.New(hash, key, 0, 0);
   fade->model = (HMODEL)HandleDuplicate(model);
   fade->texture = texture ? (HTEXCOMPONENT)HandleDuplicate(texture) : 0;
   fade->matrix = worldMatrix;

@@ -32,8 +32,8 @@ enum {
   FADING_IN = 2
 };
 
-static BYTE      s_fadingScreenEnabled;
-static BYTE      s_drawingFadingScreen;
+static BYTE      s_fadingScreenEnabled = 0;
+static BYTE      s_drawingFadingScreen = 0;
 static HLAYER    s_fadingScreenLayer;
 static int       s_fadingMode;
 static float     s_fadingTime;

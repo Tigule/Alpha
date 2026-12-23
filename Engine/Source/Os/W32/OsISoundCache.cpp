@@ -1,15 +1,13 @@
-#include <new>
+#include <new.h>
 
 #include "OsISoundCache.h"
 
 #include <string.h>
 
-enum {
-  MAX_FILES = 256,
-  MAX_FILE_INSTANCES = 16,
-  CACHE_BLOCK_SIZE = 4096,
-  BIG_FILE_SIZE = 0x40000
-};
+#define MAX_FILES          256
+#define MAX_FILE_INSTANCES 16
+#define CACHE_BLOCK_SIZE   4096
+#define BIG_FILE_SIZE      0x40000
 
 static TSHashTableReuse<SoundFileDataCacheBlock, HASHKEY_LONGLONG, 1> s_soundFileDataCache;
 static LISTDECLEX(SoundFileDataCacheBlock, link, s_soundFileDataCacheLRU);

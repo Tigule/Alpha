@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -25,7 +25,7 @@
 static const float OO_COORD_TO_SUBCHUNK = 1.0f / (150.0f / 36.0f);
 
 static void AddDoodadFacets(const NTempest::CAaBox &aaBox, CMapDoodadDef *doodadDef, CWFacetData *facetData);
-static void AddGameObjFacets(const NTempest::CAaBox &aaBox, const WorldObjCollisionHandlerData &data, DWORDLONG guid, CWFacetData *facetData);
+static void AddGameObjFacets(const NTempest::CAaBox &aaBox, const WorldObjCollisionHandlerData &data, WOWGUID guid, CWFacetData *facetData);
 
 UINT            CMap::uniqueId;
 bool            CMap::enablePixelShaders;
@@ -45,9 +45,9 @@ CGxBuf         *CMap::gxBufDynLowDetail;
 SFile          *CMap::wdtFile;
 DWORD           CMap::version;
 SMMapHeader     CMap::header;
-int             CMap::bActive;
+int             CMap::bActive = 0;
 int             CMap::bPreload = 1;
-int             CMap::bDungeon;
+int             CMap::bDungeon = 0;
 SMAreaInfo      CMap::areaInfo[4096];
 #if BUILD_64BIT
 CAsyncObject   *CMap::areaAsync[4096];
@@ -63,9 +63,9 @@ TSGrowableArray<UINT> CMap::mapObjNamesIndex;
 TSGrowableArray<UINT> CMap::scCollideList;
 UINT                  CMap::scCollideCnt;
 UINT                  CMap::mapGetFacetsCount;
-int (*CMap::entityHandler)(LPVOID, DWORD, DWORDLONG, DWORD);
+int (*CMap::entityHandler)(LPVOID, DWORD, uint64, DWORD);
 LPVOID CMap::entityHandlerParam;
-int (*CMap::entityCollisionHandler)(DWORDLONG, DWORD, WorldObjCollisionHandlerData *);
+int (*CMap::entityCollisionHandler)(uint64, DWORD, WorldObjCollisionHandlerData *);
 TSGrowableArray<CGxVertexPC> CMap::testQueryVerts;
 TSGrowableArray<WORD>        CMap::testQueryIndices;
 LISTDECLEX(CMapBaseObjLink, refLink, CMap::areaLinkList);
@@ -274,20 +274,26 @@ float CMap::PointIntersect(float wx, float wy, float radius) {
     return 0.0f;
   }
 
-  float               lx = wx - chunk->corner.x;
-  float               ly = wy - chunk->corner.y;
-  NTempest::C4Plane  *p = &chunk->planeList[4 * (mxIndex + 8 * myIndex)];
-  NTempest::C3Vector *v = &chunk->vertexList[mxIndex + 17 * myIndex];
-  UINT                triangle = 0;
-  if ((v[18].x - v[0].x) * (v[18].y - ly) - (v[18].y - v[0].y) * (v[18].x - lx) <= 0.0f) {
+  const NTempest::C4Plane  *p = &chunk->planeList[4 * (mxIndex + 8 * myIndex)];
+  wx -= chunk->corner.x;
+  wy -= chunk->corner.y;
+  const NTempest::C3Vector *v0 = &chunk->vertexList[mxIndex + 17 * myIndex];
+  const NTempest::C3Vector *v1 = v0 + 18;
+  UINT triangle = 0;
+  float det = (v1->x - v0->x) * (v1->y - wy) - (v1->y - v0->y) * (v1->x - wx);
+  if (det <= 0.0f) {
     triangle = 1;
   }
-  if ((v[17].x - v[1].x) * (v[17].y - ly) - (v[17].y - v[1].y) * (v[17].x - lx) <= 0.0f) {
+  --v1;
+  ++v0;
+  det = (v1->x - v0->x) * (v1->y - wy) - (v1->y - v0->y) * (v1->x - wx);
+  if (det <= 0.0f) {
     triangle += 2;
   }
 
   p += triangle;
-  return chunk->corner.z - (ly * p->n.y + lx * p->n.x + p->d) / p->n.z;
+  float z = -((p->n.x * wx + p->n.y * wy + p->d) / p->n.z);
+  return z + chunk->corner.z;
 }
 
 bool CMap::GetPlane(float wx, float wy, NTempest::C4Plane &plane) {
@@ -317,20 +323,25 @@ bool CMap::GetPlane(float wx, float wy, NTempest::C4Plane &plane) {
     return false;
   }
 
-  float                    lx = wx - chunk->corner.x;
-  float                    ly = wy - chunk->corner.y;
-  const NTempest::C4Plane *p = &chunk->planeList[4 * (mxIndex + 8 * myIndex)];
-  NTempest::C3Vector      *v = &chunk->vertexList[mxIndex + 17 * myIndex];
-  UINT                     triangle = 0;
-  if ((v[18].x - v[0].x) * (v[18].y - ly) - (v[18].y - v[0].y) * (v[18].x - lx) <= 0.0f) {
+  const NTempest::C4Plane  *p = &chunk->planeList[4 * (mxIndex + 8 * myIndex)];
+  wx -= chunk->corner.x;
+  wy -= chunk->corner.y;
+  const NTempest::C3Vector *v0 = &chunk->vertexList[mxIndex + 17 * myIndex];
+  const NTempest::C3Vector *v1 = v0 + 18;
+  UINT triangle = 0;
+  float det = (v1->x - v0->x) * (v1->y - wy) - (v1->y - v0->y) * (v1->x - wx);
+  if (det <= 0.0f) {
     triangle = 1;
   }
-  if ((v[17].x - v[1].x) * (v[17].y - ly) - (v[17].y - v[1].y) * (v[17].x - lx) <= 0.0f) {
+  --v1;
+  ++v0;
+  det = (v1->x - v0->x) * (v1->y - wy) - (v1->y - v0->y) * (v1->x - wx);
+  if (det <= 0.0f) {
     triangle += 2;
   }
 
   plane = p[triangle];
-  plane.d -= chunk->corner.z * plane.n.z + chunk->corner.y * plane.n.y + chunk->corner.x * plane.n.x;
+  plane.d -= NTempest::C3Vector::Dot(chunk->corner, plane.n);
   return true;
 }
 
@@ -604,9 +615,9 @@ bool CMap::VectorIntersectSubchunks(const NTempest::C3Vector *p0, const NTempest
   UINT *scPtr = scCollideList.Ptr();
   FATALASSERT(scPtr);
 
-  UINT       scCnt = scCollideCnt;
   UINT       bMaskY = scPtr[0] & 0x2000;
   UINT       bMaskX = scPtr[1] & 0x2000;
+  UINT       scCnt = scCollideCnt;
   CMapChunk *chunk = NULL;
   CMapChunk *hitChunk = NULL;
   float      hitT = *t;
@@ -636,11 +647,13 @@ bool CMap::VectorIntersectSubchunks(const NTempest::C3Vector *p0, const NTempest
 
       if (queryFlags & 0xF) {
         float thisdHitT = 1.0f;
-        if (VectorIntersectDoodadDefLinkList(chunk->doodadDefLinkList, p0, p1, &thisdHitT, queryFlags) && thisdHitT < hitT) {
-          hitT = thisdHitT;
+        if (VectorIntersectDoodadDefLinkList(chunk->doodadDefLinkList, p0, p1, &thisdHitT, queryFlags)) {
+          if (thisdHitT < hitT)
+            hitT = thisdHitT;
         }
-        if (VectorIntersectGameObjLinkList(chunk->entityLinkList, p0, p1, &thisdHitT, queryFlags) && thisdHitT < hitT) {
-          hitT = thisdHitT;
+        if (VectorIntersectGameObjLinkList(chunk->entityLinkList, p0, p1, &thisdHitT, queryFlags)) {
+          if (thisdHitT < hitT)
+            hitT = thisdHitT;
         }
       }
     }
@@ -650,32 +663,30 @@ bool CMap::VectorIntersectSubchunks(const NTempest::C3Vector *p0, const NTempest
     NTempest::C3Vector lp0 = *p0 - chunk->corner;
     NTempest::C3Vector lp1 = *p1 - chunk->corner;
 
-    if (chunk->holes & g_holeMask[sy >> 1][sx >> 1]) {
-      continue;
-    }
+    if (!(chunk->holes & g_holeMask[sy >> 1][sx >> 1])) {
+      NTempest::C4Plane  *p = &chunk->planeList[4 * (sx + 8 * sy)];
+      NTempest::C3Vector *v = &chunk->vertexList[sx + 17 * sy];
+      for (int triangle = 0; triangle < 4; ++triangle, ++p) {
+        float ip0 = lp0.x * p->n.x + lp0.y * p->n.y + lp0.z * p->n.z + p->d;
+        float ip1 = lp1.x * p->n.x + lp1.y * p->n.y + lp1.z * p->n.z + p->d;
 
-    NTempest::C4Plane  *p = &chunk->planeList[4 * (sx + 8 * sy)];
-    NTempest::C3Vector *v = &chunk->vertexList[sx + 17 * sy];
-    for (int triangle = 0; triangle < 4; ++triangle, ++p) {
-      float ip0 = lp0.x * p->n.x + lp0.y * p->n.y + lp0.z * p->n.z + p->d;
-      float ip1 = lp1.x * p->n.x + lp1.y * p->n.y + lp1.z * p->n.z + p->d;
+        if (ip0 > 0.0f && ip1 > 0.0f) {
+          continue;
+        }
+        if (ip0 < 0.0f && ip1 < 0.0f) {
+          continue;
+        }
 
-      if (ip0 > 0.0f && ip1 > 0.0f) {
-        continue;
-      }
-      if (ip0 < 0.0f && ip1 < 0.0f) {
-        continue;
-      }
+        float it = ip0 / (ip0 - ip1);
+        if (it < 0.0f || it > 1.0f) {
+          continue;
+        }
 
-      float it = ip0 / (ip0 - ip1);
-      if (it < 0.0f || it > 1.0f) {
-        continue;
-      }
-
-      NTempest::C3Vector tempIp((lp1.x - lp0.x) * it + lp0.x, (lp1.y - lp0.y) * it + lp0.y, (lp1.z - lp0.z) * it + lp0.z);
-      if (VectorIntersectTri(&tempIp, &v[9], &v[iIndiciesP[triangle][0]], &v[iIndiciesP[triangle][1]], &p->n) && it < hitT) {
-        hitT = it;
-        hitChunk = chunk;
+        NTempest::C3Vector tempIp((lp1.x - lp0.x) * it + lp0.x, (lp1.y - lp0.y) * it + lp0.y, (lp1.z - lp0.z) * it + lp0.z);
+        if (VectorIntersectTri(&tempIp, &v[9], &v[iIndiciesP[triangle][0]], &v[iIndiciesP[triangle][1]], &p->n) && it < hitT) {
+          hitT = it;
+          hitChunk = chunk;
+        }
       }
     }
   }
@@ -1010,11 +1021,7 @@ bool CMap::GetFacetSubchunks(const NTempest::C3Segment &seg, float &t, NTempest:
   CMapChunk *chunk = NULL;
   bool       hit = false;
 
-  if (!scCnt) {
-    return false;
-  }
-
-  do {
+  while (scCnt) {
     UINT sx = *scPtr++;
     UINT sy = *scPtr++;
     scCnt -= 2;
@@ -1049,8 +1056,9 @@ bool CMap::GetFacetSubchunks(const NTempest::C3Segment &seg, float &t, NTempest:
     NTempest::C4Plane  *p = &chunk->planeList[4 * (sx + 8 * sy)];
     NTempest::C3Vector *v = &chunk->vertexList[sx + 17 * sy];
     for (int triangle = 0; triangle < 4; ++triangle, ++p) {
-      float ip0 = NTempest::C3Vector::Dot(p->n, localSeg.start) + p->d;
-      float ip1 = NTempest::C3Vector::Dot(p->n, localSeg.end) + p->d;
+      const NTempest::C4Plane &plane = *p;
+      float ip0 = plane.DistSigned(localSeg.start);
+      float ip1 = plane.DistSigned(localSeg.end);
 
       if (ip0 > 0.0f && ip1 > 0.0f) {
         continue;
@@ -1071,7 +1079,7 @@ bool CMap::GetFacetSubchunks(const NTempest::C3Segment &seg, float &t, NTempest:
         facet = *p;
       }
     }
-  } while (scCnt);
+  }
 
   return hit;
 }
@@ -1153,7 +1161,7 @@ bool CMap::GetTrisMapObjs(const NTempest::CAaBox &aaBox, CWTriData &triData, UIN
     }
 
     NTempest::C3Vector  tCen = lCen * mapObjDef->invMat;
-    const NTempest::C33Matrix &tMat = mapObjDef->invMat;
+    NTempest::C33Matrix tMat = mapObjDef->invMat.operator NTempest::C33Matrix();
     CWorldMath::TransformAABox(tMat, lBox, tBox);
     tBox.Offset(tCen);
 
@@ -1186,7 +1194,7 @@ bool CMap::GetFacetsMapObjs(const NTempest::CAaBox &aaBox, CWFacetData *facetDat
     }
 
     NTempest::C3Vector  tCen = lCen * mapObjDef->invMat;
-    const NTempest::C33Matrix &tMat = mapObjDef->invMat;
+    NTempest::C33Matrix tMat = mapObjDef->invMat.operator NTempest::C33Matrix();
     CWorldMath::TransformAABox(tMat, lBox, tBox);
     tBox.Offset(tCen);
 
@@ -1255,7 +1263,7 @@ static void AddDoodadFacets(const NTempest::CAaBox &aaBox, CMapDoodadDef *doodad
   }
 }
 
-static void AddGameObjFacets(const NTempest::CAaBox &aaBox, const WorldObjCollisionHandlerData &data, DWORDLONG guid, CWFacetData *facetData) {
+static void AddGameObjFacets(const NTempest::CAaBox &aaBox, const WorldObjCollisionHandlerData &data, WOWGUID guid, CWFacetData *facetData) {
   UINT existing = facetData->facets.Count();
   ModelAddCollisionFacets(data.model, data.matrix, data.scale, aaBox, &facetData->facets);
 

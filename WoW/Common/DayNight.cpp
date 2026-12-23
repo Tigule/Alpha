@@ -20,6 +20,7 @@
 
 const float DEFAULT_FOG_SCALER = 0.5f;
 
+static CVar        *s_cloudLODCvar;
 static CurrentLight s_magmaLight;
 static CurrentLight s_slimeLight;
 static DNInfo       s_dnInfo;
@@ -32,10 +33,6 @@ const float DAYEND = 1.0f;
 const float MIDNIGHT = 0.0f;
 const float MOONSET = 0.16666667f;
 
-static int   s_initialized;
-static int   s_paused;
-static CVar *s_cloudLODCvar;
-static float valueTable[256];
 static BYTE  perm[256] = {225, 155, 210, 108, 175, 199, 221, 144, 203, 116, 70,  213, 69,  158, 33,  252, 5,   82,  173, 133, 222, 139, 174, 27,
                           9,   71,  90,  246, 75,  130, 91,  191, 169, 138, 2,   151, 194, 235, 81,  7,   25,  113, 228, 159, 205, 253, 134, 142,
                           248, 65,  224, 217, 22,  121, 229, 63,  89,  103, 96,  104, 156, 17,  201, 129, 36,  8,   165, 110, 237, 117, 231, 56,
@@ -47,8 +44,6 @@ static BYTE  perm[256] = {225, 155, 210, 108, 175, 199, 221, 144, 203, 116, 70, 
                           184, 149, 171, 178, 101, 66,  29,  59,  146, 61,  254, 107, 42,  86,  154, 4,   236, 232, 120, 21,  233, 209, 45,  98,
                           193, 114, 78,  19,  206, 14,  118, 127, 48,  79,  147, 85,  30,  207, 219, 54,  88,  234, 190, 122, 95,  67,  143, 109,
                           137, 214, 145, 93,  92,  100, 245, 0,   216, 186, 60,  83,  105, 97,  204, 52};
-static BYTE  cloudTable[256];
-static float coserpTable[256];
 
 DWORD DNClouds::m_tmSizeTable[] = {128, 256, 512, 1024, 2048};
 DWORD DNClouds::m_tmShiftTable[] = {7, 8, 9, 10, 11};
@@ -94,6 +89,13 @@ DNPlanet    s_planets[4];
 DNSunGlare  s_sunGlare;
 DNMoonGlare s_moonGlare;
 DNStars     s_stars;
+
+static int s_initialized = 0;
+static int s_paused = 0;
+
+static float valueTable[256];
+static BYTE  cloudTable[256];
+static float coserpTable[256];
 
 static void ValueTableInit() {
   int lp;
@@ -200,9 +202,8 @@ static void DoAreaLights(int underWater) {
   for (UINT i = 1; i < g_areaLights.m_lightData.Count(); ++i) {
     LightData &light = g_areaLights.m_lightData[i];
     float      dist = (s_dnInfo.cameraPos - light.m_lightlist.m_lightLocation).Mag();
-    if (dist < light.m_lightlist.m_lightDropoff) {
+    if (dist < light.m_lightlist.m_lightDropoff)
       lightq.Enqueue(LightQE(dist, i));
-    }
   }
 
   while (lightq.HasEntries()) {
@@ -215,9 +216,8 @@ static void DoAreaLights(int underWater) {
     CalcLightColors(Fast_ftol(s_dnInfo.dayProgression * 2880.0f), &areaLight, lightdata, stormdata, 0);
 
     float alpha = 1.0f;
-    if (entry.dist > light.m_lightlist.m_lightRadius) {
+    if (entry.dist > light.m_lightlist.m_lightRadius)
       alpha = 1.0f - (entry.dist - light.m_lightlist.m_lightRadius) / (light.m_lightlist.m_lightDropoff - light.m_lightlist.m_lightRadius);
-    }
     ScaleOutputs(s_dnInfo.light, areaLight, alpha);
   }
 }
@@ -278,32 +278,29 @@ static void SetLightColors() {
   s_dnInfo.lightInfo.windowDirColor = s_dnInfo.lightInfo.dirColor;
   s_dnInfo.lightInfo.windowAmbColor = s_dnInfo.lightInfo.ambColor;
   s_dnInfo.lightInfo.windowAmbColor.Blend255(128, s_dnInfo.lightInfo.dirColor);
-  s_dnInfo.lightInfo.windowAmbColor =
-      ((((s_dnInfo.lightInfo.windowAmbColor ^ (s_dnInfo.lightInfo.windowAmbColor + 0xFF101010)) ^ 0xFFFEFEFF) & 0x01010100) -
-       ((((s_dnInfo.lightInfo.windowAmbColor ^ (s_dnInfo.lightInfo.windowAmbColor + 0xFF101010)) ^ 0xFFFEFEFF) & 0x01010100) >> 8)) |
-      ((s_dnInfo.lightInfo.windowAmbColor + 0xFF101010) -
-       (((s_dnInfo.lightInfo.windowAmbColor ^ (s_dnInfo.lightInfo.windowAmbColor + 0xFF101010)) ^ 0xFFFEFEFF) & 0x01010100));
+  DWORD sum = s_dnInfo.lightInfo.windowAmbColor + 0xFF101010;
+  DWORD carry = ((s_dnInfo.lightInfo.windowAmbColor ^ sum) ^ 0xFFFEFEFF) & 0x01010100;
+  s_dnInfo.lightInfo.windowAmbColor = (carry - (carry >> 8)) | (sum - carry);
   s_dnInfo.lightInfo.windowDirColor.Blend255(128, s_dnInfo.lightInfo.ambColor);
 
-  s_dnInfo.shadowClr.Set(
-      s_dnInfo.light.ShadowOpacity.r, (BYTE)((85 * s_dnInfo.light.AmbientColor.r + 255) >> 8),
-      (BYTE)((85 * s_dnInfo.light.AmbientColor.g + 255) >> 8), (BYTE)((85 * s_dnInfo.light.AmbientColor.b + 255) >> 8)
-  );
+  s_dnInfo.shadowClr = s_dnInfo.light.AmbientColor;
+  s_dnInfo.shadowClr.Scale255RGB(85);
+  s_dnInfo.shadowClr.SetA(s_dnInfo.light.ShadowOpacity.r);
 
   static const float HUE_SCALE = 1.0f;
   static const float VALUE_SCALE = 1.25f;
   static const float SATURATION_SCALE = 0.33f;
-  NTempest::C3Vector rgb = s_dnInfo.lightInfo.ambColor;
+  NTempest::C3Vector rgb(
+      s_dnInfo.lightInfo.ambColor.r * 0.0039215689f, s_dnInfo.lightInfo.ambColor.g * 0.0039215689f,
+      s_dnInfo.lightInfo.ambColor.b * 0.0039215689f
+  );
   NTempest::C3Vector hsv;
   NTempest::RGBtoHSV(rgb, hsv);
   hsv.x *= HUE_SCALE;
   hsv.y *= SATURATION_SCALE;
   hsv.z *= VALUE_SCALE;
   NTempest::HSVtoRGB(hsv, rgb);
-  s_dnInfo.lightInfo.shaderShadowColor.x = rgb.x;
-  s_dnInfo.lightInfo.shaderShadowColor.y = rgb.y;
-  s_dnInfo.lightInfo.shaderShadowColor.z = rgb.z;
-  s_dnInfo.lightInfo.shaderShadowColor.w = 1.0f;
+  s_dnInfo.lightInfo.shaderShadowColor = NTempest::C4Vector(rgb.x, rgb.y, rgb.z, 1.0f);
 }
 
 static void SetFogColors() {
@@ -446,7 +443,7 @@ static void SetPlanets() {
   s_planets[0].m_pos.x = cos(theta) * sin(phi);
   s_planets[0].m_pos.y = sin(theta) * sin(phi);
   s_planets[0].m_pos.z = cos(phi);
-  s_planets[0].m_pos *= 12.0f / NTempest::CMath::hypot_(s_planets[0].m_pos.x, s_planets[0].m_pos.y, s_planets[0].m_pos.z);
+  s_planets[0].m_pos *= 12.0f * NTempest::CMath::hypotinv_(s_planets[0].m_pos.x, s_planets[0].m_pos.y, s_planets[0].m_pos.z);
   s_planets[0].m_pos += s_dnInfo.cameraPos;
   s_planets[0].m_scale = InterpTable(sunScaleTable, 4, s_dnInfo.dayProgression) * s_planets[0].m_baseScale * s_dnInfo.billbRescale;
   s_sunGlare.m_pos = s_planets[0].m_pos;
@@ -456,7 +453,7 @@ static void SetPlanets() {
   s_planets[1].m_pos.x = cos(theta) * sin(phi);
   s_planets[1].m_pos.y = sin(theta) * sin(phi);
   s_planets[1].m_pos.z = cos(phi);
-  s_planets[1].m_pos *= 12.0f / NTempest::CMath::hypot_(s_planets[1].m_pos.x, s_planets[1].m_pos.y, s_planets[1].m_pos.z);
+  s_planets[1].m_pos *= 12.0f * NTempest::CMath::hypotinv_(s_planets[1].m_pos.x, s_planets[1].m_pos.y, s_planets[1].m_pos.z);
   s_planets[1].m_pos += s_dnInfo.cameraPos;
   s_planets[1].m_scale = InterpTable(moonScaleTable, 4, s_dnInfo.dayProgression) * s_planets[1].m_baseScale * s_dnInfo.billbRescale;
   s_moonGlare.m_pos = s_planets[1].m_pos;
@@ -477,7 +474,7 @@ static void SetPlanets() {
   s_planets[2].m_pos.x = cos(theta) * sin(phi);
   s_planets[2].m_pos.y = sin(theta) * sin(phi);
   s_planets[2].m_pos.z = cos(phi);
-  s_planets[2].m_pos *= 12.0f / NTempest::CMath::hypot_(s_planets[2].m_pos.x, s_planets[2].m_pos.y, s_planets[2].m_pos.z);
+  s_planets[2].m_pos *= 12.0f * NTempest::CMath::hypotinv_(s_planets[2].m_pos.x, s_planets[2].m_pos.y, s_planets[2].m_pos.z);
   s_planets[2].m_pos += s_dnInfo.cameraPos;
   s_planets[2].m_scale = InterpTable(moonScaleTable, 4, moon2t) * s_planets[2].m_baseScale * s_dnInfo.billbRescale;
 
@@ -494,7 +491,6 @@ static void SetPlanets() {
   }
 }
 
-int                GlareBase::m_masterEnable;
 NTempest::C3Vector GlareBase::m_geov[4] = {
     NTempest::C3Vector(0.0f, -0.5f, 0.5f), NTempest::C3Vector(0.0f, 0.5f, 0.5f), NTempest::C3Vector(0.0f, -0.5f, -0.5f),
     NTempest::C3Vector(0.0f, 0.5f, -0.5f)
@@ -502,6 +498,7 @@ NTempest::C3Vector GlareBase::m_geov[4] = {
 NTempest::C2Vector GlareBase::m_texv[4] = {
     NTempest::C2Vector(0.0f, 0.0f), NTempest::C2Vector(1.0f, 0.0f), NTempest::C2Vector(0.0f, 1.0f), NTempest::C2Vector(1.0f, 1.0f)
 };
+int  GlareBase::m_masterEnable;
 WORD GlareBase::m_idx[4] = {0, 2, 1, 3};
 
 void DNGlare::Update(float elapsedSec) {
@@ -546,27 +543,30 @@ float DNMoonGlare::GetCloudDensityFade() {
   return 1.0f - NTempest::CMath::fabs_((density - 0.5f) + (density - 0.5f));
 }
 
+static inline float DegToRad(float degrees) {
+  return PI * (degrees / 180.0f);
+}
+
 void DNClouds::WorldToTexture(const NTempest::C3Vector &worldPt, NTempest::C2Vector &tex) {
   NTempest::C3Vector localPt = worldPt - s_dnInfo.cameraPos;
-  NTempest::C3Vector sphColpt = localPt - NTempest::C3Vector(0.0f, 0.0f, -736.0f);
   NTempest::C3Vector up(0.0f, 0.0f, 800.0f);
+  NTempest::C3Vector sphColpt = localPt - NTempest::C3Vector(0.0f, 0.0f, -736.0f);
   float              texRadius;
-  float              idenom;
 
-  float angle = NTempest::CMath::acos_(NTempest::C3Vector::Dot(up, sphColpt) / (up.Mag() * sphColpt.Mag()));
-  if (angle > PI * 0.22222222f) {
-    angle = PI * 0.22222222f;
+  float angle = NTempest::CMath::acos_(NTempest::C3Vector::Dot(sphColpt, up) / (up.Mag() * sphColpt.Mag()));
+  if (angle > DegToRad(40.0f)) {
+    angle = DegToRad(40.0f);
   }
 
-  texRadius = (angle - PI * 0.0f) * 0.5f / ((PI * 0.22222222f - PI * 0.0f) - (PI * 0.22222222f - PI * 0.0f) * 0.25f);
-  idenom = NTempest::CMath::sqrt_(localPt.x * localPt.x + localPt.y * localPt.y);
-  if (idenom > 0.00001) {
-    idenom = 1.0f / idenom;
-    localPt.x *= idenom;
-    localPt.y *= idenom;
-  } else {
-    localPt.x = 0.0f;
-    localPt.y = 0.0f;
+  texRadius = (angle - DegToRad(0.0f)) * 0.5f / ((DegToRad(40.0f) - DegToRad(0.0f)) - (DegToRad(40.0f) - DegToRad(0.0f)) * 0.25f);
+  {
+    float idenom = NTempest::CMath::sqrt_(localPt.y * localPt.y + localPt.x * localPt.x);
+    if (idenom > 0.00001) {
+      localPt /= idenom;
+    } else {
+      localPt.x = 0.0f;
+      localPt.y = 0.0f;
+    }
   }
 
   tex.x = (localPt.x * texRadius + 0.5f) * m_tmSize;
@@ -579,8 +579,13 @@ void DNClouds::Collide(const NTempest::C3Vector &origin, const NTempest::C3Vecto
 
   FATALASSERT(origin.x == 0 && origin.y == 0 && origin.z == 0);
 
-  NTempest::CMath::solvequad_(dir.SquaredMag(), dir.z * 1472.0f, -98304.0f, r1, r2);
-  hitPoint = s_dnInfo.cameraPos + (origin + dir * r2);
+  float height = 736.0f;
+  float radius = 800.0f;
+  float a = dir.SquaredMag();
+  float b = 2.0f * dir.z * height;
+  float c = height * height - radius * radius;
+  NTempest::CMath::solvequad_(a, b, c, r1, r2);
+  hitPoint = origin + dir * r2 + s_dnInfo.cameraPos;
 }
 
 float DNClouds::GetDensity(const NTempest::C3Vector &worldPoint, float area) {
@@ -1041,7 +1046,7 @@ void DNSky::SetColors() {
       angle -= 1.0f;
     }
 
-    for (int theta = 0; theta < m_sphThetaTess; ++theta, ++color) {
+    for (int theta = 0; theta < m_sphThetaTess; ++theta) {
       if (angle < 0.0f) {
         angle += 1.0f;
       }
@@ -1052,16 +1057,17 @@ void DNSky::SetColors() {
         if (s_dnInfo.eclipseAmount) {
           bandColor.Blend255RGB(s_dnInfo.eclipseAmount, s_dnInfo.eclipseColor);
         }
-        *color = bandColor;
+        *color++ = bandColor;
       } else {
         NTempest::CImVector darkClr = midColors[band];
+        fade = -fade * darkness;
         darkClr.Scale255(Fast_ftol(darkness * 255.0f));
         darkClr = InterpColor(midColors[band], s_dnInfo.light.SkyArray[0], darkness * 0.69999999f);
-        darkClr = InterpColor(midColors[band], darkClr, -fade * darkness);
+        darkClr = InterpColor(midColors[band], darkClr, fade);
         if (s_dnInfo.eclipseAmount) {
           darkClr.Blend255RGB(s_dnInfo.eclipseAmount, s_dnInfo.eclipseColor);
         }
-        *color = darkClr;
+        *color++ = darkClr;
       }
 
       angle += angleDelta;

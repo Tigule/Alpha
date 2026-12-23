@@ -3,15 +3,15 @@
 #include "lex.h"
 
 namespace MDL {
-  LPCSTR TokenText(UINT token);
+  LPCSTR TokenText(MDLTOKEN token);
 }
 
 int Parser::GetLineNumber() {
   return m_scanner.mdllineno;
 }
 
-UINT Parser::Token(LPCSTR *tokenText, UTokenData *data) {
-  UINT token;
+MDLTOKEN Parser::Token(LPCSTR *tokenText, UTokenData *data) {
+  MDLTOKEN token;
   if (m_flags & 2) {
     token = 0;
   } else {
@@ -54,7 +54,7 @@ void Parser::FatalNotFound(LPCSTR expected) {
   m_flags |= 1;
 }
 
-void Parser::FatalNotFound(UINT what) {
+void Parser::FatalNotFound(MDLTOKEN what) {
   FatalNotFound(MDL::TokenText(what));
 }
 
@@ -68,7 +68,7 @@ void Parser::FatalExpected(LPCSTR expected, LPCSTR found) {
   m_flags |= 1;
 }
 
-void Parser::FatalExpected(UINT what, LPCSTR found) {
+void Parser::FatalExpected(MDLTOKEN what, LPCSTR found) {
   FatalExpected(MDL::TokenText(what), found);
 }
 
@@ -81,20 +81,20 @@ void Parser::WarningCount(LPCSTR item, long expected, long actual) {
   m_status->Add(STATUS_WARNING, "Warning (line %d): Expected %d \"%s\", but found %d\n", GetLineNumber(), expected, item, actual);
 }
 
-void Parser::Expect(UINT what) {
+void Parser::Expect(MDLTOKEN what) {
   LPCSTR tokentext;
   if (Token(&tokentext, 0) != what) {
     FatalExpected(what, tokentext);
   }
 }
 
-void Parser::Expect(UINT what, UINT cachedToken, LPCSTR tokenText) {
+void Parser::Expect(MDLTOKEN what, MDLTOKEN cachedToken, LPCSTR tokenText) {
   if (cachedToken != what) {
     FatalExpected(what, tokenText);
   }
 }
 
-long Parser::ExpectInt(UINT cachedToken, LPCSTR tokenText, UTokenData *cachedValue) {
+long Parser::ExpectInt(MDLTOKEN cachedToken, LPCSTR tokenText, UTokenData *cachedValue) {
   if (cachedToken == MDLTOK_LONG) {
     return cachedValue->lVal;
   }
@@ -105,14 +105,14 @@ long Parser::ExpectInt(UINT cachedToken, LPCSTR tokenText, UTokenData *cachedVal
 long Parser::ExpectInt() {
   LPCSTR     tokentext;
   UTokenData value;
-  UINT       token = Token(&tokentext, &value);
+  MDLTOKEN   token = Token(&tokentext, &value);
   return ExpectInt(token, tokentext, &value);
 }
 
 float Parser::ExpectFloat() {
   LPCSTR     tokentext;
   UTokenData value;
-  UINT       token = Token(&tokentext, &value);
+  MDLTOKEN   token = Token(&tokentext, &value);
   if (token == MDLTOK_FLOAT) {
     return value.fVal;
   }
@@ -133,7 +133,7 @@ LPCSTR Parser::ExpectString() {
   return NULL;
 }
 
-LPCSTR Parser::ExpectString(UINT cachedToken, LPCSTR tokenText, UTokenData *cachedValue) {
+LPCSTR Parser::ExpectString(MDLTOKEN cachedToken, LPCSTR tokenText, UTokenData *cachedValue) {
   if (cachedToken == MDLTOK_STRING) {
     return cachedValue->sVal;
   }
@@ -141,7 +141,7 @@ LPCSTR Parser::ExpectString(UINT cachedToken, LPCSTR tokenText, UTokenData *cach
   return NULL;
 }
 
-long Parser::GetOptionalInt(UINT *token, LPCSTR *tokenText, UTokenData *savedValue) {
+long Parser::GetOptionalInt(MDLTOKEN *token, LPCSTR *tokenText, UTokenData *savedValue) {
   UTokenData value;
   *token = Token(tokenText, &value);
   if (*token != MDLTOK_LONG) {
@@ -152,7 +152,7 @@ long Parser::GetOptionalInt(UINT *token, LPCSTR *tokenText, UTokenData *savedVal
   return result;
 }
 
-long Parser::GetOptionalInt(UINT cachedToken, UTokenData *cachedValue, UINT *token, LPCSTR *tokenText) {
+long Parser::GetOptionalInt(MDLTOKEN cachedToken, UTokenData *cachedValue, MDLTOKEN *token, LPCSTR *tokenText) {
   if (cachedToken != MDLTOK_LONG) {
     *token = cachedToken;
     return -1;
@@ -161,7 +161,7 @@ long Parser::GetOptionalInt(UINT cachedToken, UTokenData *cachedValue, UINT *tok
   return cachedValue->lVal;
 }
 
-BOOL Parser::GetOptionalToken(UINT expected, UINT *token, LPCSTR *tokenText) {
+BOOL Parser::GetOptionalToken(MDLTOKEN expected, MDLTOKEN *token, LPCSTR *tokenText) {
   *token = Token(tokenText, 0);
   if (*token != expected) {
     return FALSE;
@@ -170,7 +170,7 @@ BOOL Parser::GetOptionalToken(UINT expected, UINT *token, LPCSTR *tokenText) {
   return TRUE;
 }
 
-BOOL Parser::GetOptionalToken(UINT expected, UINT cachedToken, UINT *token, LPCSTR *tokenText) {
+BOOL Parser::GetOptionalToken(MDLTOKEN expected, MDLTOKEN cachedToken, MDLTOKEN *token, LPCSTR *tokenText) {
   if (cachedToken != expected) {
     *token = cachedToken;
     return FALSE;

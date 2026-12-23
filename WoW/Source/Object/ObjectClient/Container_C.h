@@ -4,9 +4,9 @@
 #include "Object/ObjectClient/Item_C.h"
 
 struct CGContainerData {
-  UINT      m_numSlots;
-  UINT      m_pad;
-  DWORDLONG m_slots[20];
+  UINT    m_numSlots;
+  UINT    m_pad;
+  WOWGUID m_slots[20];
 };
 
 class CGContainer {

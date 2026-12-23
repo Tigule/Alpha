@@ -48,15 +48,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-DWORDLONG                               CGClassTrainer::m_trainer;
+WOWGUID                                 CGClassTrainer::m_trainer;
 TRAINER_TYPE                            CGClassTrainer::m_trainerType;
-int                                     CGClassTrainer::m_currentSelection;
-UINT                                    CGClassTrainer::m_numServices;
-UINT                                    CGClassTrainer::m_numSkillLines;
-UINT                                    CGClassTrainer::m_filteredServices;
-int                                     CGClassTrainer::m_serviceTypeFilter;
-int                                     CGClassTrainer::m_skillLineFilter;
-int                                     CGClassTrainer::m_collapseFilter;
+int                                     CGClassTrainer::m_currentSelection = 0;
+UINT                                    CGClassTrainer::m_numServices = 0;
+UINT                                    CGClassTrainer::m_numSkillLines = 0;
+UINT                                    CGClassTrainer::m_filteredServices = 0;
+int                                     CGClassTrainer::m_serviceTypeFilter = 0;
+int                                     CGClassTrainer::m_skillLineFilter = 0;
+int                                     CGClassTrainer::m_collapseFilter = 0;
 TSGrowableArray<TrainerServiceInfo *>   CGClassTrainer::m_services;
 TSGrowableArray<TrainerSkillLineInfo *> CGClassTrainer::m_skillLines;
 char                                    CGClassTrainer::m_greetingText[512];
@@ -73,13 +73,13 @@ extern LPCSTR g_invTypeTokens[];
 static const char  s_tradeSkillTypes[3][64] = {"", "TRADESKILL_SERVICE_STEP", "TRADESKILL_SERVICE_LEARN"};
 static const char *KNOWN_TALENTS_TOKEN = "KNOWN_TALENTS_HEADER";
 
-static void TrainerItemCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void TrainerItemCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted) {
     CGClassTrainer::RefreshList();
   }
 }
 
-static void TradeSkillItemCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void TradeSkillItemCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted) {
     CGClassTrainer::RefreshList();
   }
@@ -112,7 +112,7 @@ void CGClassTrainer::LeaveWorld() {
   SetTrainer(0, TRAINER_TYPE_GENERAL);
 }
 
-void CGClassTrainer::SetTrainer(DWORDLONG trainerGUID, TRAINER_TYPE type) {
+void CGClassTrainer::SetTrainer(WOWGUID trainerGUID, TRAINER_TYPE type) {
   if (!trainerGUID) {
     FrameScript_SignalEvent(288);
     CGGameUI::ClearInteractTarget(m_trainer);
@@ -504,9 +504,11 @@ void CGClassTrainer::RefreshList() {
         learnSpell = srec->m_effectTriggerSpell[j];
         BOOL known = player->IsSpellKnown(learnSpell);
         BOOL superceded = player->IsSpellSuperceded(learnSpell);
-        if (m_trainerType == TRAINER_TYPE_TALENTS && superceded) {
-          m_services[i]->usable = TRAINER_SERVICE_NOT_SHOWN;
-          continue;
+        if (m_trainerType == TRAINER_TYPE_TALENTS) {
+          if (superceded) {
+            m_services[i]->usable = TRAINER_SERVICE_NOT_SHOWN;
+            continue;
+          }
         }
         if (known || superceded) {
           ++numLearned;
@@ -550,7 +552,7 @@ void CGClassTrainer::RefreshList() {
     if (numToLearn > 0 && numLearned == numToLearn) {
       m_services[i]->usable = TRAINER_SERVICE_USED;
     }
-    if (m_services[i]->usable) {
+    if (m_services[i]->usable != TRAINER_SERVICE_AVAILABLE) {
       continue;
     }
 
@@ -582,31 +584,41 @@ void CGClassTrainer::RefreshList() {
       }
     }
 
-    if (m_services[i]->usable) {
+    if (m_services[i]->usable != TRAINER_SERVICE_AVAILABLE) {
       continue;
     }
 
     BOOL ok = TRUE;
+    BOOL notShown = FALSE;
     if (pet) {
       for (j = 0; j < 3; ++j) {
-        if (m_services[i]->reqAbility[j] && !pet->IsSpellKnown(m_services[i]->reqAbility[j]) && !pet->IsSpellSuperceded(m_services[i]->reqAbility[j])) {
+        if (!m_services[i]->reqAbility[j]) {
+          continue;
+        }
+        if (!pet->IsSpellKnown(m_services[i]->reqAbility[j]) && !pet->IsSpellSuperceded(m_services[i]->reqAbility[j])) {
           ok = FALSE;
           break;
         }
       }
     } else {
-      for (j = 0; j < 3; ++j) {
-        if (m_services[i]->reqAbility[j] && !player->IsSpellKnown(m_services[i]->reqAbility[j]) && !player->IsSpellSuperceded(m_services[i]->reqAbility[j])) {
+      for (int j = 0; (UINT)j < 3; ++j) {
+        if (!m_services[i]->reqAbility[j]) {
+          continue;
+        }
+        if (!player->IsSpellKnown(m_services[i]->reqAbility[j]) && !player->IsSpellSuperceded(m_services[i]->reqAbility[j])) {
           ok = FALSE;
+          if (m_trainerType == TRAINER_TYPE_TALENTS && learnSpell) {
+            const SkillLineAbilityRec *ability = SpellTableLookupAbility(player->GetRace(), player->GetClass(), m_services[i]->reqAbility[j]);
+            if (ability && ability->m_supercededBySpell == learnSpell) {
+              notShown = TRUE;
+            }
+          }
           break;
         }
       }
-      if (!ok && m_trainerType == TRAINER_TYPE_TALENTS && learnSpell) {
-        const SkillLineAbilityRec *ability = SpellTableLookupAbility(player->GetRace(), player->GetClass(), m_services[i]->reqAbility[j]);
-        if (ability && ability->m_supercededBySpell == learnSpell) {
-          m_services[i]->usable = TRAINER_SERVICE_NOT_SHOWN;
-          continue;
-        }
+      if (notShown) {
+        m_services[i]->usable = TRAINER_SERVICE_NOT_SHOWN;
+        continue;
       }
     }
 
@@ -673,7 +685,10 @@ void CGClassTrainer::FilterAndSortServices() {
             break;
           }
         }
-        if (!m_skillLines[line]->enabled || (m_services[i]->spellID >= 0 && m_skillLines[line]->collapsed)) {
+        if (!m_skillLines[line]->enabled) {
+          m_services[i]->enabled = 0;
+          --m_filteredServices;
+        } else if (m_services[i]->spellID >= 0 && m_skillLines[line]->collapsed) {
           m_services[i]->enabled = 0;
           --m_filteredServices;
         }
@@ -890,7 +905,7 @@ static int Script_GetTrainerServiceIcon(lua_State *L) {
           const SpellRec *learned = g_spellDB.GetRecord(spell->m_effectTriggerSpell[effectIndex]);
           if (learned && learned->m_effectItemType[0]) {
             const ItemStats_C *stats = g_itemDBCache.GetRecord(
-                learned->m_effectItemType[0], (DWORDLONG)learned->m_ID | 0xB000000000000000ui64, TradeSkillItemCallback, 0
+                learned->m_effectItemType[0], (WOWGUID)learned->m_ID | 0xB000000000000000ui64, TradeSkillItemCallback, 0
             );
             if (!stats) {
               lua_pushnil(L);
@@ -935,21 +950,22 @@ static int Script_GetTrainerServiceSkillLine(lua_State *L) {
       }
       CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
       if (player) {
-        const SkillLineRec *line = NULL;
         if (effectIndex == -1) {
           const SkillLineAbilityRec *ability = SpellTableLookupAbility(player->GetRace(), player->GetClass(), spell->m_ID);
-          line = ability ? g_skillLineDB.GetRecord(ability->m_skillLine) : 0;
-        }
-        if (!line) {
-          const SpellRec *learned = g_spellDB.GetRecord(spell->m_effectTriggerSpell[effectIndex]);
-          if (learned) {
-            const SkillLineAbilityRec *ability = SpellTableLookupAbility(player->GetRace(), player->GetClass(), learned->m_ID);
-            line = ability ? g_skillLineDB.GetRecord(ability->m_skillLine) : 0;
+          const SkillLineRec        *line = ability ? g_skillLineDB.GetRecord(ability->m_skillLine) : 0;
+          if (line) {
+            lua_pushstring(L, line->m_displayName_lang[CURRENT_LANGUAGE]);
+            return 1;
           }
         }
-        if (line) {
-          lua_pushstring(L, line->m_displayName_lang[CURRENT_LANGUAGE]);
-          return 1;
+        const SpellRec *learned = g_spellDB.GetRecord(spell->m_effectTriggerSpell[effectIndex]);
+        if (learned) {
+          const SkillLineAbilityRec *ability = SpellTableLookupAbility(player->GetRace(), player->GetClass(), learned->m_ID);
+          const SkillLineRec        *line = ability ? g_skillLineDB.GetRecord(ability->m_skillLine) : 0;
+          if (line) {
+            lua_pushstring(L, line->m_displayName_lang[CURRENT_LANGUAGE]);
+            return 1;
+          }
         }
       }
     }
@@ -1009,6 +1025,7 @@ static int Script_GetTrainerServiceSkillReq(lua_State *L) {
   int                       rank = 0;
   CGPlayer_C               *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   const TrainerServiceInfo *info = CGClassTrainer::GetService(index);
+  LPCSTR                    text = NULL;
   const SkillLineRec       *line = NULL;
   if (player && info && info->reqSkillLine && info->reqSkillRank) {
     line = g_skillLineDB.GetRecord(info->reqSkillLine);
@@ -1022,11 +1039,12 @@ static int Script_GetTrainerServiceSkillReq(lua_State *L) {
       if (i >= 64 || player->GetMirrorSkillRank(i) < info->reqSkillRank) {
         met = 0;
       }
+      text = line->m_displayName_lang[CURRENT_LANGUAGE];
       rank = info->reqSkillRank;
     }
   }
-  if (line && line->m_displayName_lang[CURRENT_LANGUAGE] && *line->m_displayName_lang[CURRENT_LANGUAGE]) {
-    lua_pushstring(L, line->m_displayName_lang[CURRENT_LANGUAGE]);
+  if (text && *text) {
+    lua_pushstring(L, text);
     lua_pushnumber(L, rank);
   } else {
     lua_pushnil(L);
@@ -1193,7 +1211,7 @@ static int Script_GetTrainerServiceDescription(lua_State *L) {
           }
           if ((learned->m_attributes & 0x20) && learned->m_effect[0] == 24) {
             int                itemID = learned->m_effectItemType[0];
-            const ItemStats_C *stats = g_itemDBCache.GetRecord(itemID, (DWORDLONG)learned->m_ID | 0xB000000000000000ui64, TrainerItemCallback, 0);
+            const ItemStats_C *stats = g_itemDBCache.GetRecord(itemID, (WOWGUID)learned->m_ID | 0xB000000000000000ui64, TrainerItemCallback, 0);
             if (stats && stats->m_description && *stats->m_description) {
               lua_pushstring(L, stats->m_description);
               return 1;
@@ -1490,52 +1508,53 @@ static int Script_GetTrainerServiceEffects(lua_State *L) {
             }
           }
           for (i = 0; i < 3; ++i) {
-            if (spell->m_effect[i] && !spell->m_effectAura[i]) {
-              char buf[128];
-              CGTooltip::GetSpellEffectString(buf, sizeof(buf), spell, i, spellLevel, 0, TOOLTIP_DETAIL_NORMAL);
-              if (buf[0]) {
-                if (first) {
-                  if (spell->m_attributes & 0x404) {
-                    LPCSTR text = FrameScript_GetText("SPELL_ON_NEXT_SWING", -1, GENDER_NOT_APPLICABLE);
-                    SStrCopy(temp, text, sizeof(temp));
-                  } else if (spell->m_attributes & 2) {
-                    LPCSTR text = FrameScript_GetText("SPELL_ON_NEXT_RANGED", -1, GENDER_NOT_APPLICABLE);
-                    SStrCopy(temp, text, sizeof(temp));
-                  } else {
-                    LPCSTR text = FrameScript_GetText("SPELL_INSTANT_EFFECT", -1, GENDER_NOT_APPLICABLE);
-                    SStrCopy(temp, text, sizeof(temp));
-                  }
-                  lua_pushstring(L, temp);
-                  ++count;
-                  first = 0;
+            if (!spell->m_effect[i] || spell->m_effectAura[i])
+              continue;
+
+            char buf[128];
+            CGTooltip::GetSpellEffectString(buf, sizeof(buf), spell, i, spellLevel, 0, TOOLTIP_DETAIL_NORMAL);
+            if (buf[0]) {
+              if (first) {
+                if (spell->m_attributes & 0x404) {
+                  LPCSTR text = FrameScript_GetText("SPELL_ON_NEXT_SWING", -1, GENDER_NOT_APPLICABLE);
+                  SStrCopy(temp, text, sizeof(temp));
+                } else if (spell->m_attributes & 2) {
+                  LPCSTR text = FrameScript_GetText("SPELL_ON_NEXT_RANGED", -1, GENDER_NOT_APPLICABLE);
+                  SStrCopy(temp, text, sizeof(temp));
+                } else {
+                  LPCSTR text = FrameScript_GetText("SPELL_INSTANT_EFFECT", -1, GENDER_NOT_APPLICABLE);
+                  SStrCopy(temp, text, sizeof(temp));
                 }
-                lua_pushstring(L, buf);
+                lua_pushstring(L, temp);
                 ++count;
-                if (spell->m_effect[i] == 53 || spell->m_effect[i] == 54) {
-                  const SpellItemEnchantmentRec *enchant = g_spellItemEnchantmentDB.GetRecord(spell->m_effectMiscValue[i]);
-                  if (enchant) {
-                    for (UINT k = 0; k < 3; ++k) {
-                      if (enchant->m_effect[k]) {
-                        CGTooltip::GetItemEnchantString(buf, sizeof(buf), enchant, k, TOOLTIP_DETAIL_NORMAL);
-                        if (buf[0]) {
-                          lua_pushstring(L, buf);
-                          ++count;
-                        }
+                first = 0;
+              }
+              lua_pushstring(L, buf);
+              ++count;
+              if (spell->m_effect[i] == 53 || spell->m_effect[i] == 54) {
+                const SpellItemEnchantmentRec *enchant = g_spellItemEnchantmentDB.GetRecord(spell->m_effectMiscValue[i]);
+                if (enchant) {
+                  for (UINT k = 0; k < 3; ++k) {
+                    if (enchant->m_effect[k]) {
+                      CGTooltip::GetItemEnchantString(buf, sizeof(buf), enchant, k, TOOLTIP_DETAIL_NORMAL);
+                      if (buf[0]) {
+                        lua_pushstring(L, buf);
+                        ++count;
                       }
                     }
                   }
                 }
-                if (!singleTarget && targetStrings[i][0]) {
-                  lua_pushstring(L, targetStrings[i]);
-                  ++count;
-                }
-                if (spell->m_effect[i] == 28 || spell->m_effect[i] == 41 || spell->m_effect[i] == 42) {
-                  LPCSTR text = FrameScript_GetText("SPELL_DURATION", -1, GENDER_NOT_APPLICABLE);
-                  SStrCopy(temp, text, sizeof(temp));
-                  SStrPrintf(buf, sizeof(buf), temp, durationString);
-                  lua_pushstring(L, buf);
-                  ++count;
-                }
+              }
+              if (!singleTarget && targetStrings[i][0]) {
+                lua_pushstring(L, targetStrings[i]);
+                ++count;
+              }
+              if (spell->m_effect[i] == 28 || spell->m_effect[i] == 41 || spell->m_effect[i] == 42) {
+                LPCSTR text = FrameScript_GetText("SPELL_DURATION", -1, GENDER_NOT_APPLICABLE);
+                SStrCopy(temp, text, sizeof(temp));
+                SStrPrintf(buf, sizeof(buf), temp, durationString);
+                lua_pushstring(L, buf);
+                ++count;
               }
             }
           }
@@ -1563,27 +1582,28 @@ static int Script_GetTrainerServiceEffects(lua_State *L) {
             }
           }
           for (i = 0; i < 3; ++i) {
-            if (spell->m_effect[i] && spell->m_effectAura[i]) {
-              char buf[128];
-              CGTooltip::GetAuraEffectString(buf, sizeof(buf), spell, i, spellLevel, 0, TOOLTIP_DETAIL_NORMAL);
-              if (buf[0]) {
-                if (first) {
-                  if (passive) {
-                    LPCSTR text = FrameScript_GetText("SPELL_PASSIVE_EFFECT", -1, GENDER_NOT_APPLICABLE);
-                    SStrCopy(temp, text, sizeof(temp));
-                  } else {
-                    SStrPrintf(temp, sizeof(temp), FrameScript_GetText("SPELL_LASTING_EFFECT", -1, GENDER_NOT_APPLICABLE), durationString);
-                  }
-                  lua_pushstring(L, temp);
-                  ++count;
-                  first = 0;
+            if (!spell->m_effect[i] || !spell->m_effectAura[i])
+              continue;
+
+            char buf[128];
+            CGTooltip::GetAuraEffectString(buf, sizeof(buf), spell, i, spellLevel, 0, TOOLTIP_DETAIL_NORMAL);
+            if (buf[0]) {
+              if (first) {
+                if (passive) {
+                  LPCSTR text = FrameScript_GetText("SPELL_PASSIVE_EFFECT", -1, GENDER_NOT_APPLICABLE);
+                  SStrCopy(temp, text, sizeof(temp));
+                } else {
+                  SStrPrintf(temp, sizeof(temp), FrameScript_GetText("SPELL_LASTING_EFFECT", -1, GENDER_NOT_APPLICABLE), durationString);
                 }
-                lua_pushstring(L, buf);
+                lua_pushstring(L, temp);
                 ++count;
-                if (!singleTarget) {
-                  lua_pushstring(L, targetStrings[i]);
-                  ++count;
-                }
+                first = 0;
+              }
+              lua_pushstring(L, buf);
+              ++count;
+              if (!singleTarget) {
+                lua_pushstring(L, targetStrings[i]);
+                ++count;
               }
             }
           }
@@ -1637,7 +1657,7 @@ static int Script_GetTrainerServiceItemStats(lua_State *L) {
             char                   temp[128];
             int                    count;
             int                    itemID = learned->m_effectItemType[0];
-            const ItemStats       *stats = g_itemDBCache.GetRecord(itemID, (DWORDLONG)learned->m_ID | 0xB000000000000000ui64, TrainerItemCallback, 0);
+            const ItemStats       *stats = g_itemDBCache.GetRecord(itemID, (WOWGUID)learned->m_ID | 0xB000000000000000ui64, TrainerItemCallback, 0);
             CGPlayer_C *player;
             char        buf[128];
             if (!stats) {

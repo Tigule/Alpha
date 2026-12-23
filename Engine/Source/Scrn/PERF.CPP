@@ -16,9 +16,6 @@
 #include <Tempest/cimvector.h>
 
 #include <string.h>
-static UINT memBytesComm;
-static UINT memBytesAlloc;
-static int  loggedFull;
 
 #pragma pack(push, 4)
 struct SimplePerfHdr {
@@ -45,7 +42,7 @@ void        IPerfRemoteQueuePerfLabels();
 void        IPerfRemoteQueueLogString(LPCSTR prompt);
 void        IPerfResetTimePeaks();
 
-static int s_enabled;
+static int s_enabled = 0;
 static struct {
   float (*func)(ACTIVITY);
   LPCSTR title;
@@ -78,10 +75,13 @@ enum {
   PERF_MAX = 20
 };
 
-static int       s_activityMode;
+static int       s_activityMode = 0;
 static HLAYER    s_layer;
-static void (*sTextFunc)(char *, int, LPVOID);
-static LPVOID          sTextFuncParam;
+static void (*sTextFunc)(char *, int, LPVOID) = NULL;
+static LPVOID          sTextFuncParam = NULL;
+static UINT            memBytesAlloc = 0;
+static UINT            memBytesComm = 0;
+static int             loggedFull = 0;
 static float           s_avgPerfTime[PERF_MAX];
 static float           s_peakPerfTime[PERF_MAX];
 static int             s_peakSustain[PERF_MAX];

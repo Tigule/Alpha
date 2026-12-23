@@ -1,5 +1,6 @@
 #include "LightsAndFog.h"
 
+#include <Base/SFileExtras.h>
 #include <storm.h>
 
 struct DiskLightDataItem {
@@ -32,10 +33,9 @@ static bool ReadSingleLightGroup(SFile *lightdata, LightDataItem *dataitem) {
     if (i == 9) {
       dataitem->m_skyData.SetCount(markerCount);
       for (n = 0; n < markerCount; ++n) {
-        dataitem->m_skyData[n].m_skyData[0] = diskdataitem.m_skyData[0][n];
-        dataitem->m_skyData[n].m_skyData[1] = diskdataitem.m_skyData[1][n];
-        dataitem->m_skyData[n].m_skyData[2] = diskdataitem.m_skyData[2][n];
-        dataitem->m_skyData[n].m_skyData[3] = diskdataitem.m_skyData[3][n];
+        for (int sky = 0; sky < 4; ++sky) {
+          dataitem->m_skyData[n].m_skyData[sky] = diskdataitem.m_skyData[sky][n];
+        }
       }
     } else if (i == 7) {
       dataitem->m_fogData.SetCount(markerCount);
@@ -60,7 +60,7 @@ bool LoadLightsAndFog(LPCSTR filename, LightGroup *lightgroup) {
     goto Error;
   }
 
-  if (!SFile::Read(lightdata, &versionNumber, sizeof(versionNumber), 0, 0, 0)) {
+  if (!SFileReadTyped(lightdata, &versionNumber)) {
     goto Error;
   }
 
@@ -68,7 +68,7 @@ bool LoadLightsAndFog(LPCSTR filename, LightGroup *lightgroup) {
     goto Error;
   }
 
-  if (!SFile::Read(lightdata, &lightCount, sizeof(lightCount), 0, 0, 0)) {
+  if (!SFileReadTyped(lightdata, &lightCount)) {
     goto Error;
   }
 
@@ -76,7 +76,7 @@ bool LoadLightsAndFog(LPCSTR filename, LightGroup *lightgroup) {
 
   int i;
   for (i = 0; i < lightCount; ++i) {
-    if (!SFile::Read(lightdata, &lightgroup->m_lightData[i].m_lightlist, sizeof(LightListData), 0, 0, 0)) {
+    if (!SFileReadTyped(lightdata, &lightgroup->m_lightData[i].m_lightlist)) {
       goto Error;
     }
   }

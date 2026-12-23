@@ -19,9 +19,9 @@ enum {
   FLAG_IMMEDIATEPLAY = 4
 };
 
-static int                 s_flags;
-static const ZoneMusicRec *s_currentMusic;
-static Sound              *s_sound;
+static int                 s_flags = 0;
+static const ZoneMusicRec *s_currentMusic = NULL;
+static Sound              *s_sound = NULL;
 static int                 s_elapsed;
 static int                 s_nextPlay = -1;
 NTempest::CRndSeed         s_rndSeed;

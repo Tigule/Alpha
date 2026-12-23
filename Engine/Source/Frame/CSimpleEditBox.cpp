@@ -18,9 +18,9 @@
 #include <malloc.h>
 #include <math.h>
 #include <string.h>
-#include <wctype.h>
+#include <ctype.h>
 
-CSimpleEditBox *CSimpleEditBox::s_currentFocus;
+CSimpleEditBox *CSimpleEditBox::s_currentFocus = NULL;
 
 CSimpleEditBox::CSimpleEditBox(CSimpleFrame *parent)
     : CSimpleFrame(parent),
@@ -805,8 +805,8 @@ int CSimpleEditBox::GetNumToLen(int offset, int amount, bool checkHyperLink) {
   if (amount > 0) {
     while (amount-- > 0 && *info) {
       do {
-        advance = *info & 0xFFFF;
         code = (*info >> 16) & 0xFF;
+        advance = *info & 0xFFFF;
         flags = *info & 0xFF000000;
         length += advance;
         info += advance;
@@ -814,14 +814,15 @@ int CSimpleEditBox::GetNumToLen(int offset, int amount, bool checkHyperLink) {
 
       ASSERT((code == CODE_NEWLINE || code == CODE_PIPE || code == CODE_INVALIDCODE) || code == CODE_HYPERLINKSTOP);
 
-      for (;;) {
-        advance = *info & 0xFFFF;
-        code = (*info >> 16) & 0xFF;
-        if (code != CODE_COLORRESTORE && code != CODE_HYPERLINKSTOP) {
-          break;
-        }
+      code = (*info >> 16) & 0xFF;
+      advance = *info & 0xFFFF;
+      flags = *info & 0xFF000000;
+      while (code == CODE_COLORRESTORE || code == CODE_HYPERLINKSTOP) {
         length += advance;
         info += advance;
+        code = (*info >> 16) & 0xFF;
+        advance = *info & 0xFFFF;
+        flags = *info & 0xFF000000;
       }
     }
   } else {
@@ -834,8 +835,8 @@ int CSimpleEditBox::GetNumToLen(int offset, int amount, bool checkHyperLink) {
           --info;
         }
 
-        advance = *info & 0xFFFF;
         code = (*info >> 16) & 0xFF;
+        advance = *info & 0xFFFF;
         length += advance;
       } while (code == CODE_COLORRESTORE || code == CODE_HYPERLINKSTOP || (checkHyperLink && (*info & 0x80000000) && code != CODE_HYPERLINKSTART));
 
@@ -847,8 +848,8 @@ int CSimpleEditBox::GetNumToLen(int offset, int amount, bool checkHyperLink) {
           --info;
         }
 
-        advance = *info & 0xFFFF;
         code = (*info >> 16) & 0xFF;
+        advance = *info & 0xFFFF;
         if (code != CODE_COLORON && code != CODE_HYPERLINKSTART) {
           info += advance;
           break;
@@ -1164,11 +1165,10 @@ void CSimpleEditBox::MoveForward(int highlight) {
 }
 
 void CSimpleEditBox::MoveForwardWord(int highlight) {
-  int advance;
-  while (m_cursorPos < m_textLength && iswspace(sgetu8((const BYTE *)&m_text[m_cursorPos], &advance))) {
+  while (m_cursorPos < m_textLength && IsWhitespace(&m_text[m_cursorPos])) {
     Move(1, highlight);
   }
-  while (m_cursorPos < m_textLength && !iswspace(sgetu8((const BYTE *)&m_text[m_cursorPos], &advance))) {
+  while (m_cursorPos < m_textLength && !IsWhitespace(&m_text[m_cursorPos])) {
     Move(1, highlight);
   }
 }

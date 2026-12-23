@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -161,8 +161,10 @@ inline void GetHeightFlow(
     NTempest::C3Vector        &flow
 ) {
   int   index = lsub.x + 9 * lsub.y;
-  float h0 = cl->verts[index].waterVert.height + (cl->verts[index + 1].waterVert.height - cl->verts[index].waterVert.height) * frac.x;
-  float h1 = cl->verts[index + 9].waterVert.height + (cl->verts[index + 10].waterVert.height - cl->verts[index + 9].waterVert.height) * frac.x;
+  const SLVert *v0 = &cl->verts[index];
+  const SLVert *v1 = &cl->verts[index + 9];
+  float h0 = v0[0].waterVert.height + (v0[1].waterVert.height - v0[0].waterVert.height) * frac.x;
+  float h1 = v1[0].waterVert.height + (v1[1].waterVert.height - v1[0].waterVert.height) * frac.x;
   surface = h0 + (h1 - h0) * frac.y;
   if (surface > point.z) {
     switch (cl->nFlowvs) {

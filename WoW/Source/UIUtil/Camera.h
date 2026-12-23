@@ -47,10 +47,10 @@ class CGCamera : public CSimpleCamera {
   HMODEL              m_model;
   HCAMERA             m_modelCamera;
   NTempest::C34Matrix m_modelMatrix;
-  DWORDLONG           m_target;
+  WOWGUID             m_target;
   float               m_targetOffsetZ;
   int                 m_flags;
-  DWORDLONG           m_relativeTo;
+  WOWGUID             m_relativeTo;
   struct {
     float dist;
     float pitch;
@@ -126,7 +126,7 @@ class CGCamera : public CSimpleCamera {
   void ResetModelCamera();
   void ClearModelCamera();
   void SetTarget(CGObject_C *target);
-  const DWORDLONG &GetTarget() const {
+  const WOWGUID &GetTarget() const {
     return m_target;
   }
   void                       SetPositionAndTarget(const NTempest::C3Vector &position, const NTempest::C3Vector &target);
@@ -159,7 +159,7 @@ class CGCamera : public CSimpleCamera {
   int                        InFreeLookMode() const;
   int                        GetView() const;
 
-  void        MakeRelativeTo(DWORDLONG guid);
+  void        MakeRelativeTo(WOWGUID guid);
   static BOOL UpdateCallback(LPCVOID, LPVOID param);
 };
 

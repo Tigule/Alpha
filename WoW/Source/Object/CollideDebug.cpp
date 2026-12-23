@@ -33,8 +33,8 @@ TSGrowableArray<WORD>                g_debugNormalIndices;
 TSGrowableArray<NTempest::C3Vector>  g_debugBoxVerts;
 TSGrowableArray<WORD>                g_debugBoxIndices;
 TSGrowableArray<NTempest::C3Vector>  g_debugBoxNormals;
-static DWORDLONG                     s_currentWatchGUID;
-static int                           s_acceptingFacets;
+static WOWGUID                     s_currentWatchGUID = 0;
+static int                           s_acceptingFacets = 0;
 
 static void AddTriangle(
     const NTempest::CFacet               &face,
@@ -142,7 +142,7 @@ static void BuildDisplayBox(
   }
 }
 
-void CollisionInfoSetWatchGUID(const DWORDLONG &guid) {
+void CollisionInfoSetWatchGUID(const WOWGUID &guid) {
   s_currentWatchGUID = guid;
 }
 
@@ -158,7 +158,7 @@ void CollisionInfoReset() {
   g_debugBoxNormals.SetCount(0);
 }
 
-void CollisionInfoSetFaces(const DWORDLONG &guid, const TSGrowableArray<NTempest::CFacet> &faces) {
+void CollisionInfoSetFaces(const WOWGUID &guid, const TSGrowableArray<NTempest::CFacet> &faces) {
   UINT numFaces;
 
   if (guid != s_currentWatchGUID) {

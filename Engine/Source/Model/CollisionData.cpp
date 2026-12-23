@@ -51,7 +51,7 @@ static void CollisionDataAddFacets(
   VALIDATEENDVOID;
 
   NTempest::C33Matrix rotation = toWorld;
-  rotation = rotation / scale;
+  rotation /= scale;
   UINT existing = facets->Count();
   UINT numFacets = collide->surfaceNormals.Count();
   facets->SetCount(numFacets + existing);
@@ -63,10 +63,9 @@ static void CollisionDataAddFacets(
     (*facets)[index].vertices[2] = collide->vertices[collide->indices[i * 3 + 2]] * toWorld;
     if (TriangleIsClippedOut(worldBox, (*facets)[index].vertices)) {
       ++rejects;
-      continue;
+    } else {
+      (*facets)[index].plane.Set(collide->surfaceNormals[i] * rotation, (*facets)[index].vertices[0]);
     }
-
-    (*facets)[index].plane.Set(collide->surfaceNormals[i] * rotation, (*facets)[index].vertices[0]);
   }
   facets->SetCount(numFacets - rejects + existing);
 }

@@ -5,7 +5,7 @@
 #include <WorldClient/World.h>
 #include "Net/NetClient/NetClient.h"
 #include <Frame/CSimpleTop.h>
-#include "Object/ObjectClient/Unit_C.h"
+#include "Unit_C.h"
 #include "ObjectMgrClient/ObjectMgrClient.h"
 #include "SoundInterface/SoundInterface.h"
 #include "UIUtil/InputControl.h"
@@ -21,7 +21,7 @@
 #include "WowSvcs/WowSvcsClient/ClientServices.h"
 #include <FrameScript/FrameScript.h>
 
-#include "Object/ObjectClient/Unit_C.h"
+#include "Unit_C.h"
 #include "Magic/MagicClient/Spell_C.h"
 #include "Object/ObjectClient/GameObject_C.h"
 #include "Ui/LootFrame.h"
@@ -160,40 +160,37 @@ void               WeaponTrailDisableDrawing(INT_PTR trail);
 void               BotClientLoseTarget(const CGUnit_C *unit);
 void               ScriptEventsRegisterUnit(CGUnit_C *unit);
 void               ScriptEventsUnregisterUnit(CGUnit_C *unit);
-FishingLineObject *SpellVisualsFishingLineCreate(const SpellVisualKitRec *kitRec, const DWORDLONG &gameObj, const DWORDLONG &caster);
+FishingLineObject *SpellVisualsFishingLineCreate(const SpellVisualKitRec *kitRec, const WOWGUID &gameObj, const WOWGUID &caster);
 void               SpellVisualsFishingLineDestroy(FishingLineObject *object);
 void               SpellVisualFishingLineSetVisible(FishingLineObject *object);
 void               SpellVisualClearLightning(LightningObject *lightning);
 void SpellVisualGetLightning(const CGUnit_C *unitPtr, const SpellVisualKitRec *kitRec, int spellID, LightningObject **objects, int numObjects);
 static BOOL SpellFizzleTimer(LPCVOID data, LPVOID userData);
-void UpdatePortraitTexture(const DWORDLONG &guid);
+void UpdatePortraitTexture(const WOWGUID &guid);
 bool Spell_C_IsModal();
 int  Spell_C_GetSpellCooldown(int spellID, BOOL isPet, UINT *duration, DWORD *startTime, UINT *enable);
 int  Spell_C_GetItemCooldown(int itemID, UINT *duration, DWORD *startTime, UINT *enable);
 int  Spell_C_GetManaCost(int spellID, BOOL isPet);
 void Spell_C_SpellFailed(int spellID, BYTE reason, int arg1, int arg2);
-const DWORDLONG &Spell_C_GetCurrentTarget();
+const WOWGUID &Spell_C_GetCurrentTarget();
 void             Spell_C_CancelSpell(bool failed, bool notifyServer, SPELL_FAILED_REASON reason);
-void             UnitCombatLogUnitDead(DWORDLONG unit);
+void             UnitCombatLogUnitDead(WOWGUID unit);
 const SkillLineAbilityRec *SpellTableLookupAbility(UINT raceID, UINT classID, UINT spellID);
 extern INVENTORY_TYPES     g_NPCItemDisplayInvTypes[10];
 extern INVENTORY_SLOTS     g_NPCItemDisplayInvSlots[10];
 extern GEOCOMPONENTLINKS   g_attachmentPoints[12];
 const SkillLineAbilityRec *SpellTableLookupPetAbility(int skillLineID, UINT spellID);
 void             UnitFootprintNewBloodSplat(const UnitBloodRec *rec, UINT unitSize, const NTempest::C3Vector &position);
-static void      PlayerNameGuildCallback(int guildID, const DWORDLONG &guid, LPVOID arg, bool granted);
+static void      PlayerNameGuildCallback(int guildID, const WOWGUID &guid, LPVOID arg, bool granted);
 
 NODEDECL(BLOODSPLATNODE) {
   UINT               m_triggerTime;
   NTempest::C3Vector m_position;
 };
 
-static const float UNDERWATER_BUBBLE_THRESHOLD = 5.0f;
 static UINT        s_lootCooldownTime = 0;
 static const float MOUSE_LOOK_SEND_FACING_DELTA = 0.1f;
 static NTempest::CImVector COLOR_GOLD(0xFFFFDE00);
-static const float MAX_NAMEPLATE_DIST = 20.0f;
-static const float MAX_NAMEPLATE_DIST_SQ = MAX_NAMEPLATE_DIST * MAX_NAMEPLATE_DIST;
 
 struct INTERACTICONTYPEINFO {
   INTERACTICONTYPEINFO(STRINGLOOKUP lookup) : model(NULL), string(lookup) {
@@ -204,10 +201,6 @@ struct INTERACTICONTYPEINFO {
 };
 
 static LPCSTR s_interactIconAnimNames[2] = {"stand", "StandHigh"};
-
-static const INTERACTICONTYPE s_questIconInfo[5] = {
-    INTERACTICON_NONE, INTERACTICON_NONE, INTERACTICON_FUTURE, INTERACTICON_COMPLETION, INTERACTICON_NORMAL
-};
 
 struct NAMEPLATEDESC : public TSHashObject<NAMEPLATEDESC, CHashKeyGUID> {
   LINKDECLEX(NAMEPLATEDESC, m_sortLink);
@@ -312,7 +305,7 @@ enum SCREENRECTGRIDS {
 void SmartScreenRectGetGridPos(SCREENRECTGRIDS grid, CLayoutFrame *frameToPlace, float totalWidth, float totalHeight, CLayoutFrame *base,
                                const NTempest::C2Vector &pos, int positionFromCenter);
 static void RecycleNameplateFrame(CGNamePlateFrame *frame);
-static void NameQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
+static void NameQueryCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
 static void MountedAnimEventCallback(LPCSTR eventName, const NTempest::C3Vector &position, LPVOID param);
 static void AnimEventCallback(LPCSTR eventName, const NTempest::C3Vector &position, LPVOID param);
 static CGNamePlateFrame *GetNewNameplateFrame(CSimpleFrame *parent);
@@ -321,11 +314,11 @@ static int GetForcedAnimIndex(LPCSTR token);
 static bool IsCombatSwingSpell(int spellID);
 static void ResequenceEmoteAnims();
 static bool ShowBreathCallback(CVar *h, LPCSTR oldValue, LPCSTR newValue, LPVOID);
-static BOOL OnUnitMoveEvent(NETMESSAGE msgId, DWORD eventTime, DWORDLONG guid, CDataStore *msg);
+static BOOL OnUnitMoveEvent(NETMESSAGE msgId, DWORD eventTime, WOWGUID guid, CDataStore *msg);
 static BOOL OnUnitMountCancelledEvent(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg);
 static BOOL OnUnitReaction(LPVOID, NETMESSAGE msgId, DWORD, CDataStore *msg);
-static BOOL TargetMirrorHandler(DWORDLONG guid, UINT, UINT, LPCVOID, LPVOID);
-static BOOL ChannelObjectMirrorHandler(DWORDLONG guid, UINT, UINT, LPCVOID, LPVOID);
+static BOOL TargetMirrorHandler(WOWGUID guid, UINT, UINT, LPCVOID, LPVOID);
+static BOOL ChannelObjectMirrorHandler(WOWGUID guid, UINT, UINT, LPCVOID, LPVOID);
 static void ClearQuestIconHandles(int reinitialize);
 static void InitTalkEmotes();
 static bool VisualHasDecay(HMODEL model);
@@ -363,7 +356,7 @@ int              Spell_C_GetCastTime(int id, BOOL isPet);
 int              UnitEffectGetSpecialVisual(UNITEFFECTSPECIALS effectNumber);
 void             UnitEffectOneShot(
     UNITEFFECTSPECIALS        effectNumber,
-    DWORDLONG                 target,
+    WOWGUID                   target,
     const NTempest::C3Vector *attachPos,
     float                     facing,
     float                     scale,
@@ -380,8 +373,8 @@ int GetObjComponentInfo(
     HMODEL *models,
     int    *attachmentPoints
 );
-static void              CreatureQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
-void              Script_SendUnitSignal(const DWORDLONG &guid, int signal);
+static void              CreatureQueryCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
+void              Script_SendUnitSignal(const WOWGUID &guid, int signal);
 bool              IsShapeshiftSpell(const SpellRec *rec);
 void              SndInterfacePlaySpellSound(int soundID, CGUnit_C *obj);
 void              SpellVisualsPlayCameraShakeID(UINT shakeID, const NTempest::C3Vector &position);
@@ -389,7 +382,7 @@ void              UnitEffectAddMissile(const MISSILESTRUCT &desc, int durationOf
 GEOCOMPONENTLINKS UnitEffectGetLinkPointFromAttachment(UNITEFFECTATTACHPPOINT attach);
 HMODEL            UnitEffectCreateAuraModel(UINT effectID);
 bool              UnitEffectIsAuraWorldObject(UINT effectID, bool &isWorldObj);
-DWORD_PTR         UnitEffectCreateWorldModelAura(UINT effect, const NTempest::C3Vector &location, float facing);
+HWORLDOBJECT      UnitEffectCreateWorldModelAura(UINT effect, const NTempest::C3Vector &location, float facing);
 static BOOL              OnFirstAuraSequenceFinished(LPVOID param);
 bool              AnimSheathesWeapon(UINT anim);
 int               GetObjAnimFlags(int unitAnimFlags);
@@ -409,7 +402,7 @@ void              UnitEffectOneShot(
 
 NODEDECL(AuraDecayNode) {
   AuraVisual             visual;
-  DWORDLONG              unit;
+  WOWGUID                unit;
   UNITEFFECTATTACHPPOINT attach;
 
   ~AuraDecayNode();
@@ -417,8 +410,8 @@ NODEDECL(AuraDecayNode) {
 
 static BOOL OnAuraDecayFinished(LPVOID param);
 
-static BOOL AuraMirrorHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param);
-#define DECLARE_UNIT_MIRROR_HANDLER(name) int name(DWORDLONG, UINT, UINT, LPCVOID, LPVOID)
+static BOOL AuraMirrorHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param);
+#define DECLARE_UNIT_MIRROR_HANDLER(name) int name(WOWGUID, UINT, UINT, LPCVOID, LPVOID)
 DECLARE_UNIT_MIRROR_HANDLER(UnitFlagUpdateHandler);
 DECLARE_UNIT_MIRROR_HANDLER(UnitLevelUpdateHandler);
 DECLARE_UNIT_MIRROR_HANDLER(UnitModeUpdateHandler);
@@ -448,27 +441,20 @@ enum OBJATTACHMENTPOINTS {
 
 static const UINT          s_shoulderBones[NUMHANDS] = {3, 2};
 static const UINT          s_hands[NUMHANDS] = {INVSLOT_MAINHAND, INVSLOT_OFFHAND};
+static const bool          s_mustSheathe[9] = {0, 1, 1, 1, 1, 1, 1, 1, 1};
+static const ANIMQUEUETYPE s_animStandUpTransitions[9] = {ANIMQUEUE_NONE,       ANIMQUEUE_SITUP,      ANIMQUEUE_SITCHAIRUP,
+                                                          ANIMQUEUE_SLEEPUP,    ANIMQUEUE_SITCHAIRUP, ANIMQUEUE_SITCHAIRUP,
+                                                          ANIMQUEUE_SITCHAIRUP, ANIMQUEUE_NONE,       ANIMQUEUE_KNEELUP};
+static const ANIMQUEUETYPE s_animStandDownTransitions[9] = {ANIMQUEUE_NONE,         ANIMQUEUE_SITDOWN,     ANIMQUEUE_SITCHAIR,
+                                                            ANIMQUEUE_SLEEPDOWN,    ANIMQUEUE_SITCHAIRLOW, ANIMQUEUE_SITCHAIRMEDIUM,
+                                                            ANIMQUEUE_SITCHAIRHIGH, ANIMQUEUE_DEAD,        ANIMQUEUE_KNEELDOWN};
+static const float MAX_NAMEPLATE_DIST = 20.0f;
+static const float MAX_NAMEPLATE_DIST_SQ = MAX_NAMEPLATE_DIST * MAX_NAMEPLATE_DIST;
+static const float UNDERWATER_BUBBLE_THRESHOLD = 5.0f;
 const VIRTUAL_MONSTER_SLOT g_monsterHands[NUMHANDS] = {VIRTUAL_MONSTER_SLOT_MAINHAND, VIRTUAL_MONSTER_SLOT_OFFHAND};
 static BYTE                s_canHideslots[OBJATTACH_NUM] = {0, 0, 1, 0, 1};
 static int                 WEAPONTYPE = 0x00622000;
-
-static const OBJATTACHMENTPOINTS s_handAttachments[NUMHANDS] = {OBJATTACH_MAINHAND, OBJATTACH_OFFHAND};
 static int                 flags = 3;
-
-static const struct {
-  LPCSTR          animName;
-  ANIMENUMERATION anim;
-  int             crit;
-} s_forceAnimDescs[8] = {
-    {            "stand",         ANIM_STAND, 0},
-    {            "death",         ANIM_DEATH, 0},
-    {             "walk",          ANIM_WALK, 0},
-    {              "run",           ANIM_RUN, 0},
-    {    "attackunarmed", ANIM_ATTACKUNARMED, 0},
-    {            "wound",   ANIM_COMBATWOUND, 0},
-    {"attackunarmedcrit", ANIM_ATTACKUNARMED, 1},
-    {        "woundcrit",   ANIM_COMBATWOUND, 1},
-};
 
 static BOOL LootAnimEndHandler(LPVOID param, CGUnit_C *ptr) {
   ptr->LootAnimEndHandler();
@@ -519,21 +505,94 @@ static TInstanceAllocator<AuraDecayNode>        s_auraDecayFreeList(100);
 static TInstanceAllocator<IMPACTEFFECTDESC>     s_freeImpactEffectDescs(100);
 static CVar                                    *s_showBreathCvar;
 
-DWORDLONG                                  CGUnit_C::m_activeMover;
-static UINT                                s_moveHeartBeatTimer;
+static UINT                                s_moveHeartBeatTimer = 0;
+WOWGUID                                  CGUnit_C::m_activeMover = 0;
 static TRACKTYPE                           s_trackingType;
-static DWORDLONG                           s_trackingTarget;
+static WOWGUID                           s_trackingTarget;
 static UINT                                s_trackingFlags;
 static DWORD                               s_trackingInterpStartTime;
 static DWORD                               s_trackLastCheckTime;
 static const EmotesRec                    *s_talkEmotes[TALKANIM_NUMTALKANIMS];
-static const bool                          s_mustSheathe[9] = {0, 1, 1, 1, 1, 1, 1, 1, 1};
-static const ANIMQUEUETYPE                 s_animStandUpTransitions[9] = {ANIMQUEUE_NONE,       ANIMQUEUE_SITUP,      ANIMQUEUE_SITCHAIRUP,
-                                                                          ANIMQUEUE_SLEEPUP,    ANIMQUEUE_SITCHAIRUP, ANIMQUEUE_SITCHAIRUP,
-                                                                          ANIMQUEUE_SITCHAIRUP, ANIMQUEUE_NONE,       ANIMQUEUE_KNEELUP};
-static const ANIMQUEUETYPE                 s_animStandDownTransitions[9] = {ANIMQUEUE_NONE,         ANIMQUEUE_SITDOWN,     ANIMQUEUE_SITCHAIR,
-                                                                            ANIMQUEUE_SLEEPDOWN,    ANIMQUEUE_SITCHAIRLOW, ANIMQUEUE_SITCHAIRMEDIUM,
-                                                                            ANIMQUEUE_SITCHAIRHIGH, ANIMQUEUE_DEAD,        ANIMQUEUE_KNEELDOWN};
+
+static void SpellProcChainHandler(
+    SPELLPROC_ACTION         action,
+    SpellEffectList         &list,
+    CGUnit_C                *unit,
+    HMODEL                   charModel,
+    const SpellVisualKitRec *rec,
+    SPELLEFFECTDESC         *newDesc,
+    UINT                     spellID,
+    float                    elapsed
+);
+static void SpellProcColorHandler(
+    SPELLPROC_ACTION         action,
+    SpellEffectList         &list,
+    CGUnit_C                *unit,
+    HMODEL                   charModel,
+    const SpellVisualKitRec *rec,
+    SPELLEFFECTDESC         *newDesc,
+    UINT                     spellID,
+    float                    elapsed
+);
+static void SpellProcScaleHandler(
+    SPELLPROC_ACTION         action,
+    SpellEffectList         &list,
+    CGUnit_C                *unit,
+    HMODEL                   charModel,
+    const SpellVisualKitRec *rec,
+    SPELLEFFECTDESC         *newDesc,
+    UINT                     spellID,
+    float                    elapsed
+);
+static void SpellProcEmissiveHandler(
+    SPELLPROC_ACTION         action,
+    SpellEffectList         &list,
+    CGUnit_C                *unit,
+    HMODEL                   charModel,
+    const SpellVisualKitRec *rec,
+    SPELLEFFECTDESC         *newDesc,
+    UINT                     spellID,
+    float                    elapsed
+);
+static void SpellProcEclipseHandler(
+    SPELLPROC_ACTION         action,
+    SpellEffectList         &list,
+    CGUnit_C                *unit,
+    HMODEL                   charModel,
+    const SpellVisualKitRec *rec,
+    SPELLEFFECTDESC         *newDesc,
+    UINT                     spellID,
+    float                    elapsed
+);
+static void SpellProcStandWalkAnimHandler(
+    SPELLPROC_ACTION         action,
+    SpellEffectList         &list,
+    CGUnit_C                *unit,
+    HMODEL                   charModel,
+    const SpellVisualKitRec *rec,
+    SPELLEFFECTDESC         *newDesc,
+    UINT                     spellID,
+    float                    elapsed
+);
+static void SpellProcWeaponTrailHandler(
+    SPELLPROC_ACTION         action,
+    SpellEffectList         &list,
+    CGUnit_C                *unit,
+    HMODEL                   charModel,
+    const SpellVisualKitRec *rec,
+    SPELLEFFECTDESC         *newDesc,
+    UINT                     spellID,
+    float                    elapsed
+);
+
+static SpellProcHandler const s_spellProcHandlerFunctions[11] = {
+    SpellProcChainHandler,   SpellProcColorHandler,         SpellProcScaleHandler,       0, 0, SpellProcEmissiveHandler,
+    SpellProcEclipseHandler, SpellProcStandWalkAnimHandler, SpellProcWeaponTrailHandler, 0, 0
+};
+
+static const INTERACTICONTYPE s_questIconInfo[5] = {
+    INTERACTICON_NONE, INTERACTICON_NONE, INTERACTICON_FUTURE, INTERACTICON_COMPLETION, INTERACTICON_NORMAL
+};
 
 struct UnitAnimationInfo {
   UnitAnimationInfo(UINT theState, LPCSTR theName, UINT theFlags, int theBasePriority, int thePriorityOffset)
@@ -627,7 +686,7 @@ static void SpellProcColorHandler(
   bool hadEffects = false;
   switch (action) {
     case SPELLPROCADD:
-      newDesc->color.Set((UINT)rec->m_characterParam[0] | 0xFF000000);
+      newDesc->color = NTempest::CImVector((UINT)rec->m_characterParam[0] | 0xFF000000);
       newDesc->fadeInTime = newDesc->startTime = newDesc->curTime = OsGetAsyncTimeMs();
       newDesc->period = rec->m_characterParam[1] != 0.0f ? 1000.0f * (1.0f / rec->m_characterParam[1]) : 0.0f;
       if (newDesc->isOneShot) {
@@ -653,8 +712,8 @@ static void SpellProcColorHandler(
       PurgeExpiredNodes(list, elapsed);
       SPELLEFFECTDESC *desc = unit->GetActiveEffect(list);
       if (desc) {
-        BYTE alpha = NTempest::CMath::ftol_0_256_(desc->CalcScalar() * 255.0f);
-        color.Blend255RGB(alpha, &desc->color);
+        DWORD alpha = NTempest::CMath::ftol_0_256_(desc->CalcScalar() * 255.0f);
+        color.Blend255RGB(alpha, desc->color);
       }
       if (hadEffects) {
         ModelSetVertexColor(charModel, color.r, color.g, color.b, 0);
@@ -818,13 +877,9 @@ static void SpellProcEclipseHandler(
   }
 }
 
-enum {
-  SPELLPROC_STANDSTATE_ANIMS_NUMTYPES = 3
-};
+#define SPELLPROC_STANDSTATE_ANIMS_NUMTYPES 3
 
-enum {
-  SPELLPROC_WALKSTATE_ANIMS_NUMTYPES = 2
-};
+#define SPELLPROC_WALKSTATE_ANIMS_NUMTYPES 2
 
 static void SpellProcStandWalkAnimHandler(
     SPELLPROC_ACTION         action,
@@ -849,8 +904,8 @@ static void SpellProcStandWalkAnimHandler(
       if (action == SPELLPROCADD) {
         newDesc->standAnim = (int)rec->m_characterParam[0];
         newDesc->walkAnim = (int)rec->m_characterParam[1];
-        FATALASSERT(newDesc->standAnim < SPELLPROC_STANDSTATE_ANIMS_NUMTYPES);
-        FATALASSERT(newDesc->walkAnim < SPELLPROC_WALKSTATE_ANIMS_NUMTYPES);
+        ASSERT(newDesc->standAnim < SPELLPROC_STANDSTATE_ANIMS_NUMTYPES);
+        ASSERT(newDesc->walkAnim < SPELLPROC_WALKSTATE_ANIMS_NUMTYPES);
         newDesc->endTime = 0;
       } else if (action == SPELLPROCREMOVE) {
         FATALASSERT(newDesc);
@@ -1087,9 +1142,6 @@ static struct {
     {1,     30.0f}
 };
 
-static const float TRACKMOVETHRESHOLDSQ = 4.0f;
-static const float TRACKRUNTHRESHOLDSQ = 16.0f;
-
 BOOL IsSitStandSleepTransition(UINT animState);
 BOOL IsInSitSleepPosition(UINT animState);
 
@@ -1129,7 +1181,7 @@ void CGUnit_C::LookAtTarget(CGUnit_C *target) {
 }
 
 void CGUnit_C::UpdateLookAtTarget() {
-  DWORDLONG targetGUID;
+  WOWGUID targetGUID;
   if (GetGUID() == ClntObjMgrGetActivePlayer()) {
     targetGUID = GetLocalTarget();
   } else {
@@ -1180,22 +1232,17 @@ void CGUnit_C::AddBloodPool() {
   }
 }
 
-static SpellProcHandler const s_spellProcHandlerFunctions[11] = {
-    SpellProcChainHandler,   SpellProcColorHandler,         SpellProcScaleHandler,       0, 0, SpellProcEmissiveHandler,
-    SpellProcEclipseHandler, SpellProcStandWalkAnimHandler, SpellProcWeaponTrailHandler, 0, 0
-};
-
 void CGUnit_C::NPCAnimEndHandler() {
   ClearTorsoAnimation(0x40);
 }
 
-void OnPendingMoveStateChange(DWORDLONG unit, int msgId, DWORD eventTime) {
+void OnPendingMoveStateChange(WOWGUID unit, int msgId, DWORD eventTime) {
   CGUnit_C *mover = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   FATALASSERT(mover);
   mover->OnPendingMoveStateChange((NETMESSAGE)msgId);
 }
 
-void OnCollideRedirected(DWORDLONG unit, DWORD eventTime) {
+void OnCollideRedirected(WOWGUID unit, DWORD eventTime) {
   if (CGUnit_C::GetActiveMover() == unit) {
     CGUnit_C *mover = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
     FATALASSERT(mover);
@@ -1203,7 +1250,7 @@ void OnCollideRedirected(DWORDLONG unit, DWORD eventTime) {
   }
 }
 
-void OnCollideStuck(DWORDLONG unit, DWORD eventTime) {
+void OnCollideStuck(WOWGUID unit, DWORD eventTime) {
   if (CGUnit_C::GetActiveMover() == unit) {
     CGUnit_C *mover = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
     FATALASSERT(mover);
@@ -1215,13 +1262,13 @@ void OnCollideStuck(DWORDLONG unit, DWORD eventTime) {
   }
 }
 
-void OnCollideFallLand(DWORDLONG unit, DWORD eventTime) {
+void OnCollideFallLand(WOWGUID unit, DWORD eventTime) {
   CGUnit_C *mover = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   FATALASSERT(mover);
   mover->OnCollideFallLand(eventTime);
 }
 
-void OnCollideFalling(DWORDLONG unit, DWORD eventTime) {
+void OnCollideFalling(WOWGUID unit, DWORD eventTime) {
   CGUnit_C *mover = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   FATALASSERT(mover);
   mover->OnCollideFalling(eventTime);
@@ -1231,7 +1278,7 @@ inline void CGUnit::SetWaterSurfaceElevation(float elevation) {
   m_move.m_waterSurfaceElev = elevation - m_move.GetCollisionBoxHeight() * 0.75f;
 }
 
-void OnMoveUpdate(DWORDLONG unit, DWORD eventTime) {
+void OnMoveUpdate(WOWGUID unit, DWORD eventTime) {
   CGUnit_C *unitptr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   FATALASSERT(unitptr);
 
@@ -1261,7 +1308,7 @@ void OnMoveUpdate(DWORDLONG unit, DWORD eventTime) {
   }
 }
 
-BOOL UnitGetObjectPosition(const DWORDLONG &guid, NTempest::C3Vector *position) {
+BOOL UnitGetObjectPosition(const WOWGUID &guid, NTempest::C3Vector *position) {
   CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
   if (!object) {
     return FALSE;
@@ -1275,7 +1322,7 @@ float UnitCalculateFacingTo(const NTempest::C3Vector &position, const NTempest::
   return CalculateFacingTo(position, destination);
 }
 
-void UnitUpdateMovementAnim(const DWORDLONG &unit) {
+void UnitUpdateMovementAnim(const WOWGUID &unit) {
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (unitPtr) {
     unitPtr->UpdateBaseAnimation(0);
@@ -1283,7 +1330,7 @@ void UnitUpdateMovementAnim(const DWORDLONG &unit) {
   }
 }
 
-void UnitNotifyStopped(const DWORDLONG &guid, bool moveComplete) {
+void UnitNotifyStopped(const WOWGUID &guid, bool moveComplete) {
 }
 
 void CGUnit_C::SetStorage(DWORD *storage) {
@@ -1406,8 +1453,8 @@ CGUnit_C::CGUnit_C(DWORD *storage, DWORD eventTime, CClientObjCreate *init)
   memset(m_callbackList, 0, sizeof(m_callbackList));
 }
 
-static void CreatureQueryCallback(int id, const DWORDLONG &guid, LPVOID, bool) {
-  const CreatureStats_C *stats = g_creatureDBCache.GetRecord(id, (DWORDLONG)0, 0, 0);
+static void CreatureQueryCallback(int id, const WOWGUID &guid, LPVOID, bool) {
+  const CreatureStats_C *stats = g_creatureDBCache.GetRecord(id, (WOWGUID)0, 0, 0);
   if (stats) {
     CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
     if (unitPtr) {
@@ -1580,7 +1627,7 @@ CGUnit_C::~CGUnit_C() {
   ClearAnimCallbackData();
 }
 
-static void PlayerNameGuildCallback(int guildID, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void PlayerNameGuildCallback(int guildID, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted) {
     PlayerNameTriggerNameRegenerate(*(HPLAYERNAME *)arg);
   }
@@ -2306,11 +2353,6 @@ BOOL CGUnit_C::ClearTorsoAnimation(UINT flags) {
   return TRUE;
 }
 
-static LPCSTR const s_animQueueNames[15] = {"ANIMQUEUE_NONE",       "ANIMQUEUE_ATTACK",      "ANIMQUEUE_WOUND",          "ANIMQUEUE_SITDOWN",
-                                            "ANIMQUEUE_SITUP",      "ANIMQUEUE_SLEEPDOWN",   "ANIMQUEUE_SLEEPUP",        "ANIMQUEUE_SITCHAIR",
-                                            "ANIMQUEUE_SITCHAIRUP", "ANIMQUEUE_SITCHAIRLOW", "ANIMQUEUE_SITCHAIRMEDIUM", "ANIMQUEUE_SITCHAIRHIGH",
-                                            "ANIMQUEUE_DEAD",       "ANIMQUEUE_KNEELDOWN",   "ANIMQUEUE_KNEELUP"};
-
 BOOL CGUnit_C::ShouldDelayLevelupAnim() {
   FATALASSERT(GetCurrentTorsoAnimState() < NUM_ANIMSTATES);
   return ShouldDelayLevelupAnim(GetCurrentTorsoAnimState());
@@ -2322,7 +2364,7 @@ BOOL CGUnit_C::ShouldDelayLevelupAnim(UINT state) {
 }
 
 void CGUnit_C::LookAtTarget() {
-  DWORDLONG target = GetGUID() == ClntObjMgrGetActivePlayer() ? GetLocalTarget() : GetTarget();
+  WOWGUID target = GetGUID() == ClntObjMgrGetActivePlayer() ? GetLocalTarget() : GetTarget();
   if (target && !BaseAnimLocksHead()) {
     CGUnit_C *targetUnit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(target, __FILE__, __LINE__));
     if (targetUnit && !m_combat.IsAttacking()) {
@@ -2369,7 +2411,7 @@ void CGUnit_C::SetAuraMirrorHandlers() {
   }
 }
 
-static BOOL AuraMirrorHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL AuraMirrorHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   UINT slot = (offset - 200) >> 2;
   FATALASSERT(prevValue);
   int       previousValue = *(const int *)prevValue;
@@ -2703,13 +2745,11 @@ void CGUnit_C::AddAuraEffect(UINT slot, bool startNow) {
   AddKitAuras(stateRec, spellRec);
   AddSpellProcAuraEffect(slot, stateRec);
 
-  bool higherPriority = true;
+  const SpellRec *current = NULL;
   if (m_animatingAura != -1) {
-    const SpellRec *current = g_spellDB.GetRecord(m_unit->auras[m_animatingAura]);
-    if (current) {
-      higherPriority = spellRec->m_spellPriority > current->m_spellPriority;
-    }
+    current = g_spellDB.GetRecord(m_unit->auras[m_animatingAura]);
   }
+  bool higherPriority = current ? spellRec->m_spellPriority > current->m_spellPriority : true;
   if ((m_animatingAura == -1 || higherPriority) && stateRec->m_anim > 0 && stateRec->m_anim != INVALID_ANIMATION) {
     m_spellCastingAnim = (ANIMENUMERATION)stateRec->m_anim;
     m_animatingAura = slot;
@@ -2735,7 +2775,7 @@ void CGUnit_C::MaybeAttachAura(UNITEFFECTATTACHPPOINT attach, UINT effect, UINT 
   }
 
   if (isWorldObj) {
-    DWORD_PTR object = UnitEffectCreateWorldModelAura(effect, GetPosition(), GetFacing());
+    HWORLDOBJECT object = UnitEffectCreateWorldModelAura(effect, GetPosition(), GetFacing());
     if (!object) {
       return;
     }
@@ -2769,11 +2809,11 @@ static BOOL OnFirstAuraSequenceFinished(LPVOID param) {
   return TRUE;
 }
 
-void CGUnit_C::SetAuraMirrorHandler(UINT slot, int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID)) {
+void CGUnit_C::SetAuraMirrorHandler(UINT slot, int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID)) {
   ClntObjMgrSetObjMirrorHandler(GetGUID(), OffsetOf(ID_UNIT) + offsetof(CGUnitData, auras) + slot * sizeof(((CGUnitData *)0)->auras[0]), sizeof(((CGUnitData *)0)->auras[0]), handler, 0, HANDLER_PRIORITY_HIGH);
 }
 
-void CGUnit_C::UnsetAuraMirrorHandler(UINT slot, int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID)) {
+void CGUnit_C::UnsetAuraMirrorHandler(UINT slot, int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID)) {
   ClntObjMgrUnsetObjMirrorHandler(GetGUID(), OffsetOf(ID_UNIT) + offsetof(CGUnitData, auras) + slot * sizeof(((CGUnitData *)0)->auras[0]), handler, 0);
 }
 
@@ -3081,7 +3121,7 @@ void CGUnit_C::OnDynamicFlagsChanged(UINT oldValue) {
   }
 }
 
-void CGUnit_C::SetActiveMover(const DWORDLONG &guid) {
+void CGUnit_C::SetActiveMover(const WOWGUID &guid) {
   if (m_activeMover) {
     CGUnit_C *mover = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(m_activeMover, __FILE__, __LINE__));
     if (mover) {
@@ -3189,8 +3229,9 @@ void CGUnit_C::UpdateDisplayFacing() {
       absHeadAngle = maxHeadAngle;
     }
 
+    float headAngle = NTempest::CMath::copysign_(absHeadAngle, angleDelta);
     NTempest::C3Vector headTurn;
-    NTempest::CMath::sincos_(NTempest::CMath::copysign_(absHeadAngle, angleDelta), headTurn.y, headTurn.x);
+    NTempest::CMath::sincos_(headAngle, headTurn.y, headTurn.x);
     if (ModelApplyObjectFaceDir(GetObjectModel(), 6, headTurn)) {
       absAngleConsumed += absHeadAngle;
     }
@@ -3209,7 +3250,8 @@ void CGUnit_C::UpdateDisplayFacing() {
     }
   }
 
-  m_displayFacing = m_smoothFacing - NTempest::CMath::copysign_(absAngleConsumed, angleDelta);
+  float consumed = NTempest::CMath::copysign_(absAngleConsumed, angleDelta);
+  m_displayFacing = m_smoothFacing - consumed;
 }
 
 void CGUnit_C::UpdateSmoothFacing() {
@@ -3237,7 +3279,7 @@ void CGUnit_C::UpdateSmoothFacing() {
     if (m_flags & 1) {
       facing = m_forcedDisplayFacing;
     } else if (!(IsPlayerControlled() && IsA(ID_PLAYER))) {
-      DWORDLONG target = 0;
+      WOWGUID target = 0;
       if (!(m_unit->flags & 0x20000)) {
         target = m_combat.IsAttacking();
       }
@@ -3273,8 +3315,9 @@ void CGUnit_C::UpdateSmoothFacing() {
     }
 
     if (m_savedFacingDeltas[0] == 0.0f) {
-      m_savedFacingDeltas[0] = deltaFacing;
-      memcpy(m_savedFacingDeltas + 1, m_savedFacingDeltas, 3 * sizeof(m_savedFacingDeltas[0]));
+      for (int j = 0; j < 4; ++j) {
+        m_savedFacingDeltas[j] = deltaFacing;
+      }
     } else {
       memmove(&m_savedFacingDeltas[1], &m_savedFacingDeltas[0], 3 * sizeof(float));
       m_savedFacingDeltas[0] = deltaFacing;
@@ -3404,11 +3447,22 @@ BOOL CGUnit_C::OnMoveEvent(NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
   return TRUE;
 }
 
+static inline int RoundToInt(float value) {
+#if !BUILD_PORTABLE
+  int result;
+  __asm {
+    fld value
+    fistp result
+  }
+  return result;
+#else
+  return lrint(value);
+#endif
+}
+
 void CGUnit_C::OnMonsterMove(DWORD eventTime, CDataStore *msg) {
   NTempest::C3Vector serverLoc;
-  msg->Get(serverLoc.x);
-  msg->Get(serverLoc.y);
-  msg->Get(serverLoc.z);
+  *msg >> serverLoc;
 
   {
     static const float maxDelta = 4.0f;
@@ -3417,7 +3471,7 @@ void CGUnit_C::OnMonsterMove(DWORD eventTime, CDataStore *msg) {
     const NTempest::C3Vector &position = GetPosition();
     NTempest::C3Vector        delta = serverLoc - position;
     delta.z = 0.0f;
-    if (delta.x * delta.x + delta.y * delta.y > maxDelta * maxDelta || NTempest::CMath::fabs_(serverLoc.z - position.z) > maxDelta) {
+    if (delta.y * delta.y + delta.x * delta.x > maxDelta * maxDelta || NTempest::CMath::fabs_(serverLoc.z - position.z) > maxDelta) {
       CMovement::LogWrite(
           "0x%016" FMT_I64 "X: sync teleport from (%f,%f,%f) to (%f,%f,%f) - move flags: 0x%X", GetGUID(), position.x, position.y, position.z, serverLoc.x,
           serverLoc.y, serverLoc.z, m_move.m_moveFlags
@@ -3435,23 +3489,24 @@ void CGUnit_C::OnMonsterMove(DWORD eventTime, CDataStore *msg) {
   msg->Get(eventType);
 
   NTempest::C3Vector final_facingSpot;
-  DWORDLONG          final_facingGUID = 0;
+  WOWGUID            final_facingGUID = 0;
   float              final_facingAngle = 0.0f;
   switch (eventType) {
-    case 4:
-      msg->Get(final_facingAngle);
-      break;
-    case 3:
-      msg->Get(final_facingGUID);
-      break;
     case 1:
       OnMoveStopLocalNoUpdate(eventTime);
       return;
+    case 3:
+      msg->Get(final_facingGUID);
+      break;
+    case 4:
+      msg->Get(final_facingAngle);
+      break;
   }
 
-  UINT flags;
-  UINT moveTime;
-  UINT numPoints;
+  UINT  flags;
+  UINT  moveTime;
+  UINT  numPoints;
+  DWORD packedDeltas;
   msg->Get(flags);
   msg->Get(moveTime);
   msg->Get(numPoints);
@@ -3460,30 +3515,27 @@ void CGUnit_C::OnMonsterMove(DWORD eventTime, CDataStore *msg) {
   TSStackArray<NTempest::C3Vector> points(_alloca((numPoints + 3) * sizeof(NTempest::C3Vector)), numPoints + 3, 0);
   NTempest::C3Vector               position = GetPosition();
   float                            facing = GetFacing();
-  NTempest::C3Vector               behind(position.x - NTempest::CMath::cos_(facing), position.y - NTempest::CMath::sin_(facing), position.z);
+  NTempest::C3Vector               behind(NTempest::CMath::cos_(facing), NTempest::CMath::sin_(facing), 0.0f);
+  behind.Set(position.x - behind.x, position.y - behind.y, position.z);
   points.New(behind);
   points.New(position);
 
   NTempest::C3Vector endPoint;
   if (flags & 0x200) {
     for (UINT n = 0; n < numPoints; ++n) {
-      msg->Get(endPoint.x);
-      msg->Get(endPoint.y);
-      msg->Get(endPoint.z);
+      *msg >> endPoint;
       points.New(endPoint);
     }
   } else {
-    msg->Get(endPoint.x);
-    msg->Get(endPoint.y);
-    msg->Get(endPoint.z);
+    *msg >> endPoint;
     for (UINT n = numPoints - 1; n; --n) {
-      DWORD packedDeltas;
       msg->Get(packedDeltas);
-      NTempest::C3iVector iDelta(
-          (LONG)((packedDeltas & 0xFFF) << 20) >> 20, (LONG)(((packedDeltas >> 12) & 0xFFF) << 20) >> 20,
-          (signed char)(packedDeltas >> 24)
-      );
-      NTempest::C3Vector point = endPoint - NTempest::C3Vector(iDelta) * 0.125f;
+      NTempest::C3iVector iDelta(packedDeltas & 0xFFF, (packedDeltas >> 12) & 0xFFF, packedDeltas >> 24);
+      iDelta.x = (iDelta.x << 20) >> 20;
+      iDelta.y = (iDelta.y << 20) >> 20;
+      iDelta.z = (signed char)iDelta.z;
+      NTempest::C3Vector delta(iDelta.x * 0.125f, iDelta.y * 0.125f, iDelta.z * 0.125f);
+      NTempest::C3Vector point = endPoint - delta;
       points.New(point);
     }
     points.New(endPoint);
@@ -3516,9 +3568,10 @@ void CGUnit_C::OnMonsterMove(DWORD eventTime, CDataStore *msg) {
       }
     }
 
-    if (closest_index - 2 > 0) {
-      UINT count = points.Count() - (closest_index - 2);
-      memcpy(&points[2], &points[closest_index], sizeof(NTempest::C3Vector) * (count - 2));
+    UINT removed = closest_index - 2;
+    if (removed > 0) {
+      UINT count = points.Count() - removed;
+      memcpy(&points[2], &points[removed + 2], sizeof(NTempest::C3Vector) * (count - 2));
       points.SetCount(count);
     }
   }
@@ -3537,24 +3590,10 @@ void CGUnit_C::OnMonsterMove(DWORD eventTime, CDataStore *msg) {
         speed = m_move.m_runSpeed * 10.0f;
       }
       if (moveTime) {
-        float requestedSpeed = distance / ((float)moveTime * 0.001f);
-        if (requestedSpeed < speed) {
-          speed = requestedSpeed;
-        }
+        speed = min(distance / ((float)moveTime * 0.001f), speed);
       }
       if (speed > 0.00000095367432f) {
-        squaredDist = distance / speed * 1000.0f;
-#if !BUILD_PORTABLE
-        __asm {
-          fld squaredDist
-          fistp moveTime
-        }
-#else
-        moveTime = lrint(squaredDist);
-#endif
-        if ((int)moveTime <= 1) {
-          moveTime = 1;
-        }
+        moveTime = max(RoundToInt(distance / speed * 1000.0f), 1);
 
         m_debugPathPoints.Add(points.Count(), &points[0]);
         m_numDebugPathNodes = points.Count() + 1;
@@ -3564,23 +3603,25 @@ void CGUnit_C::OnMonsterMove(DWORD eventTime, CDataStore *msg) {
           NTempest::C3Spline_CatmullRom spline;
           spline.SetPoints(&points[0], points.Count());
           float stepIncrement = 1.0f / (spline.cachedLength * 3.0f);
-          for (float step = 0.0f; step < 1.0f; step += stepIncrement) {
-            NTempest::C34Matrix matrix;
-            spline.Frame(step, matrix, NTempest::C3Spline::EVAL_ARCLENGTH);
-            *m_debugPathPoints.New() = *matrix.Row3AsVec3();
+          {
+            for (float step = 0.0f; step < 1.0f; step += stepIncrement) {
+              NTempest::C34Matrix matrix;
+              spline.Frame(step, matrix, NTempest::C3Spline::EVAL_ARCLENGTH);
+              *m_debugPathPoints.New() = *matrix.Row3AsVec3();
+            }
           }
         }
 
         ((CMovement &)m_move).OnSpline(OsGetAsyncTimeMs(), points.Ptr(), points.Count(), moveTime, flags);
         switch (eventType) {
-          case 4:
-            ((CMovement &)m_move).OnSplineDoneFace(final_facingAngle);
+          case 2:
+            ((CMovement &)m_move).OnSplineDoneFace(final_facingSpot);
             break;
           case 3:
             ((CMovement &)m_move).OnSplineDoneFace(final_facingGUID);
             break;
-          case 2:
-            ((CMovement &)m_move).OnSplineDoneFace(final_facingSpot);
+          case 4:
+            ((CMovement &)m_move).OnSplineDoneFace(final_facingAngle);
             break;
         }
         return;
@@ -3590,17 +3631,17 @@ void CGUnit_C::OnMonsterMove(DWORD eventTime, CDataStore *msg) {
 
   OnMoveStopLocalNoUpdate(eventTime);
   switch (eventType) {
-    case 4:
-      OnSetFacingLocalNoUpdate(eventTime, final_facingAngle);
-      break;
-    case 3:
-      OnSetFacingGUIDLocalNoUpdate(eventTime, final_facingGUID);
-      break;
     case 2: {
       float facing = CalculateFacingTo(GetPosition(), final_facingSpot);
       OnSetFacingLocalNoUpdate(eventTime, facing);
       break;
     }
+    case 3:
+      OnSetFacingGUIDLocalNoUpdate(eventTime, final_facingGUID);
+      break;
+    case 4:
+      OnSetFacingLocalNoUpdate(eventTime, final_facingAngle);
+      break;
   }
 }
 
@@ -3870,7 +3911,7 @@ void CGUnit_C::OnSetFacingLocalNoUpdate(DWORD eventTime, float facing) {
   ((CMovement &)m_move).OnSetFacing(eventTime, facing);
 }
 
-void CGUnit_C::OnSetFacingGUIDLocalNoUpdate(DWORD eventTime, const DWORDLONG &guid) {
+void CGUnit_C::OnSetFacingGUIDLocalNoUpdate(DWORD eventTime, const WOWGUID &guid) {
   CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
   if (object) {
     float facing = CalculateFacingTo(GetPosition(), object->GetPosition());
@@ -4123,7 +4164,7 @@ static BOOL OnUnitMoveEventActive(LPVOID param, NETMESSAGE msgId, DWORD eventTim
   return OnUnitMoveEvent(msgId, eventTime, CGUnit_C::GetActiveMover(), msg);
 }
 
-static BOOL OnUnitMoveEvent(NETMESSAGE msgId, DWORD eventTime, DWORDLONG guid, CDataStore *msg) {
+static BOOL OnUnitMoveEvent(NETMESSAGE msgId, DWORD eventTime, WOWGUID guid, CDataStore *msg) {
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unit) {
     return unit->OnMoveEvent(msgId, eventTime, msg);
@@ -4137,7 +4178,7 @@ static BOOL OnUnitMoveEvent(NETMESSAGE msgId, DWORD eventTime, DWORDLONG guid, C
 static BOOL OnUnitMoveEventNoActive(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
   FATALASSERT(msg);
 
-  DWORDLONG guid;
+  WOWGUID guid;
   msg->Get(guid);
   if (guid == CGUnit_C::GetActiveMover()) {
     msg->Seek(msg->Size());
@@ -4148,7 +4189,7 @@ static BOOL OnUnitMoveEventNoActive(LPVOID param, NETMESSAGE msgId, DWORD eventT
 }
 
 static BOOL OnMonsterMoveEvent(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  DWORDLONG guid;
+  WOWGUID guid;
   msg->Get(guid);
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unit) {
@@ -4171,7 +4212,7 @@ static BOOL OnForceMoveChange(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataSt
 
 static BOOL OnUnitMountCancelledEvent(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
   ASSERT(msg);
-  DWORDLONG guid;
+  WOWGUID guid;
   msg->Get(guid);
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unit) {
@@ -4182,7 +4223,7 @@ static BOOL OnUnitMountCancelledEvent(LPVOID param, NETMESSAGE msgId, DWORD even
 
 static BOOL OnSpecialMountAnim(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
   ASSERT(msg);
-  DWORDLONG guid;
+  WOWGUID guid;
   msg->Get(guid);
   CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
   if (object) {
@@ -4193,8 +4234,8 @@ static BOOL OnSpecialMountAnim(LPVOID param, NETMESSAGE msgId, DWORD eventTime, 
 
 static BOOL OnUnitReaction(LPVOID, NETMESSAGE msgId, DWORD, CDataStore *msg) {
   ASSERT(msgId == SMSG_AI_REACTION);
-  DWORDLONG unitGUID;
-  int       reaction;
+  WOWGUID unitGUID;
+  int     reaction;
   msg->Get(unitGUID);
   msg->Get(reaction);
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unitGUID, __FILE__, __LINE__));
@@ -4204,7 +4245,7 @@ static BOOL OnUnitReaction(LPVOID, NETMESSAGE msgId, DWORD, CDataStore *msg) {
   return TRUE;
 }
 
-static BOOL TargetMirrorHandler(DWORDLONG guid, UINT, UINT, LPCVOID, LPVOID) {
+static BOOL TargetMirrorHandler(WOWGUID guid, UINT, UINT, LPCVOID, LPVOID) {
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   ASSERT(unit);
   if (guid != ClntObjMgrGetActivePlayer()) {
@@ -4213,7 +4254,7 @@ static BOOL TargetMirrorHandler(DWORDLONG guid, UINT, UINT, LPCVOID, LPVOID) {
   return TRUE;
 }
 
-static BOOL ChannelObjectMirrorHandler(DWORDLONG guid, UINT, UINT, LPCVOID, LPVOID) {
+static BOOL ChannelObjectMirrorHandler(WOWGUID guid, UINT, UINT, LPCVOID, LPVOID) {
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unit) {
     unit->ClearFishingObject();
@@ -4321,7 +4362,7 @@ int CGUnit_C::GetCreatureType() const {
   return race->m_creatureType;
 }
 
-void CGUnit_C::SetLocalTarget(DWORDLONG target) {
+void CGUnit_C::SetLocalTarget(WOWGUID target) {
   if (m_targetUnit == target) {
     return;
   }
@@ -4476,9 +4517,24 @@ int CGUnit_C::CurrentAnimIncludesHit() const {
   return (s_animInfo[m_currentTorsoAnimState].flags >> 4) & 1;
 }
 
-void CGUnit_C::OnBadAttackFacing(DWORDLONG victimGUID) {
+void CGUnit_C::OnBadAttackFacing(WOWGUID victimGUID) {
   m_hitInformation.attackFlags |= 2;
 }
+
+static const struct {
+  LPCSTR          animName;
+  ANIMENUMERATION anim;
+  int             crit;
+} s_forceAnimDescs[8] = {
+    {            "stand",         ANIM_STAND, 0},
+    {            "death",         ANIM_DEATH, 0},
+    {             "walk",          ANIM_WALK, 0},
+    {              "run",           ANIM_RUN, 0},
+    {    "attackunarmed", ANIM_ATTACKUNARMED, 0},
+    {            "wound",   ANIM_COMBATWOUND, 0},
+    {"attackunarmedcrit", ANIM_ATTACKUNARMED, 1},
+    {        "woundcrit",   ANIM_COMBATWOUND, 1},
+};
 
 void CGUnit_C::SetForcedAnimation(LPCSTR string) {
   UINT animVariation = 0;
@@ -4576,7 +4632,7 @@ void CGUnit_C::ForceUpdateBaseAnimation() {
   UpdateBaseAnimation(GetAnimationState(), 0x100);
 }
 
-void CGUnit_C::OnBadAttackPosition(DWORDLONG victimGUID, float range) {
+void CGUnit_C::OnBadAttackPosition(WOWGUID victimGUID, float range) {
 }
 
 void CGUnit_C::OnEncounter(AI_REACTION reaction) {
@@ -4656,7 +4712,7 @@ void CGUnit_C::EndSpellEffects(BYTE status) {
   FATALASSERT(!m_spellFizzleTimer);
 }
 
-void CGUnit_C::MaybeSaveChannelSpellTargets(int spellID, const TSStackArray<DWORDLONG> &targets) {
+void CGUnit_C::MaybeSaveChannelSpellTargets(int spellID, const TSStackArray<WOWGUID> &targets) {
   m_savedChannelSpellID = spellID;
   m_savedChannelSpellTargets.SetCount(0);
   m_savedChannelSpellTargets.Add(targets.Count(), targets.Ptr());
@@ -4731,7 +4787,7 @@ void CGUnit_C::ProcessQuestItemMessages() {
   m_questCountNeeded = -1;
 }
 
-void CGUnit_C::AddDamageDone(UINT damage, int normalCombatDamage, UINT flags, DWORDLONG attacker, int spellID) {
+void CGUnit_C::AddDamageDone(UINT damage, int normalCombatDamage, UINT flags, WOWGUID attacker, int spellID) {
   if (attacker != ClntObjMgrGetActivePlayer()) {
     return;
   }
@@ -4844,7 +4900,7 @@ inline UINT CGUnit_C::GetFlags() const {
 }
 
 BOOL CGUnit_C::GetSelectionHighlightColor(NTempest::CImVector *outPtr) const {
-  static const NTempest::CImVector s_reactionTypeColors[NUM_UNIT_REACTIONS] = {NTempest::CImVector(0xFFFF0000),       NTempest::CImVector(0xFFFF0000),
+  static const NTempest::CImVector s_reactionTypeColors[NUM_UNIT_REACTIONS] = {NTempest::CImVector(255, 255, 0, 0),   NTempest::CImVector(255, 255, 0, 0),
                                                                          NTempest::CImVector(255, 255, 128, 0), NTempest::CImVector(255, 255, 255, 0),
                                                                          NTempest::CImVector(255, 0, 255, 0),   NTempest::CImVector(255, 0, 255, 0),
                                                                          NTempest::CImVector(255, 0, 255, 0)};
@@ -4943,9 +4999,6 @@ void CGUnit_C::AttachVirtualMonsterWeapons() {
 }
 
 void CGUnit_C::RenderDebugPathing() {
-  TSGrowableArray<NTempest::C3Vector> &points = m_debugPathPoints;
-  UINT                                &numPathNodes = m_numDebugPathNodes;
-
   GxRsPush();
   if (m_move.m_spline && !(m_move.m_spline->flags & 4) && (m_move.m_spline->flags & 0x200)) {
     static NTempest::CImVector green(0xFF00FF00);
@@ -4956,9 +5009,9 @@ void CGUnit_C::RenderDebugPathing() {
     CGCamera *camera = CGWorldFrame::GetActiveCamera();
     FATALASSERT(camera);
 
-    for (UINT i = 0; i < numPathNodes; ++i) {
+    for (UINT i = 0; i < m_numDebugPathNodes; ++i) {
       ModelAnimate(
-          sphere, points[i] - camera->Position(), 0.0f, NTempest::C3Vector(0.0f, 0.0f, 1.0f), 1.0f, NTempest::C3Vector(0.0f, 0.0f, 0.0f),
+          sphere, m_debugPathPoints[i] - camera->Position(), 0.0f, NTempest::C3Vector(0.0f, 0.0f, 1.0f), 1.0f, NTempest::C3Vector(0.0f, 0.0f, 0.0f),
           NTempest::C3Vector(0.0f)
       );
       ModelRender(sphere, 0, 0);
@@ -4973,32 +5026,33 @@ void CGUnit_C::RenderDebugPathing() {
     worldToCamera.Translate(-camera->Position());
     GxXformPush(GxXform_World, worldToCamera);
 
-    const UINT                count = points.Count() - numPathNodes;
-    const NTempest::C3Vector *linePoints = &points[numPathNodes];
+    const UINT                count = m_debugPathPoints.Count() - m_numDebugPathNodes;
+    const NTempest::C3Vector *linePoints = &m_debugPathPoints[m_numDebugPathNodes];
     GxPrimLockVertexPtrs(count, linePoints, sizeof(*linePoints), 0, 0, &white, 0, 0, 0, 0, 0, 0, 0);
-    WORD *indices = (WORD *)_alloca(count * sizeof(*indices));
+    TSStackArray<WORD> indices(_alloca(count * sizeof(WORD)), count, TRUE);
     for (UINT index = 0; index < count; ++index) {
       indices[index] = (WORD)index;
     }
-    GxPrimDrawElements(GxPrim_LineStrip, count, indices);
+    GxPrimDrawElements(GxPrim_LineStrip, indices.Count(), indices.Ptr());
     GxPrimUnlockVertexPtrs();
     GxXformPop(GxXform_World);
     HandleClose(sphere);
     HandleClose(greenTex);
   } else {
     SetCircleRenderStates();
-    NTempest::CAaBox   worldBox(m_serverLoc, m_serverLoc);
     NTempest::C3Vector stretchFactor(0.5f, 0.5f, 1.0f);
-    worldBox.b -= stretchFactor;
-    worldBox.t += stretchFactor;
-    ProjectTex2d(worldBox, NTempest::CImVector(0xFF00FF00), 0, 0.5f);
+    {
+      NTempest::CAaBox worldBox(m_serverLoc, m_serverLoc);
+      worldBox.Stretch(stretchFactor);
+      ProjectTex2d(worldBox, NTempest::CImVector(0xFF00FF00), 0, 0.5f);
+    }
 
-    for (UINT pointIndex = points.Count(); pointIndex;) {
+    for (UINT pointIndex = m_debugPathPoints.Count(); pointIndex;) {
       --pointIndex;
-      NTempest::CAaBox worldBox(points[pointIndex], points[pointIndex]);
-      worldBox.b -= stretchFactor;
-      worldBox.t += stretchFactor;
-      NTempest::CImVector color(0xFFFF0000);
+      NTempest::CAaBox worldBox(m_debugPathPoints[pointIndex], m_debugPathPoints[pointIndex]);
+      worldBox.Stretch(stretchFactor);
+      NTempest::CImVector color;
+      color = NTempest::CImVector(0xFFFF0000);
       ProjectTex2d(worldBox, color, 0, 0.5f);
     }
   }
@@ -5008,15 +5062,15 @@ void CGUnit_C::RenderDebugPathing() {
 bool CGUnit_C::FactionHasReputation(int faction) {
   const FactionRec *rec = g_factionDB.GetRecord(faction);
   if (rec) {
-    FATALASSERT(rec->m_reputationIndex < MAX_REPUTATION_FACTIONS);
+    ASSERT(rec->m_reputationIndex < MAX_REPUTATION_FACTIONS);
     return rec->m_reputationIndex >= 0;
   }
   return false;
 }
 
 int CGUnit_C::GetFactionTemplate() const {
-  const DWORDLONG &owner = m_unit->charmedBy ? m_unit->charmedBy : m_unit->createdBy;
-  CGUnit_C        *ownerUnit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(owner, __FILE__, __LINE__));
+  const WOWGUID &owner = m_unit->charmedBy ? m_unit->charmedBy : m_unit->createdBy;
+  CGUnit_C      *ownerUnit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(owner, __FILE__, __LINE__));
 
   return ownerUnit ? ownerUnit->m_unit->factionTemplate : m_unit->factionTemplate;
 }
@@ -5820,8 +5874,8 @@ float CGUnit_C::GetRenderFacing() const {
 }
 
 void CGUnit_C::PreAnimate(CGWorldFrame *worldFrame) {
-  static DWORD s_lastTargetFlashTime;
-  static int s_targetPulseDirection;
+  static DWORD s_lastTargetFlashTime = 0;
+  static int s_targetPulseDirection = 0;
   FATALASSERT(worldFrame);
   UINT currentTime = OsGetAsyncTimeMs();
 
@@ -5834,23 +5888,23 @@ void CGUnit_C::PreAnimate(CGWorldFrame *worldFrame) {
     }
   }
 
-  if (CGGameUI::GetLockedTarget() == GetGUID()) {
-    CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-    if (player && player->IsInCombatMode()) {
-      m_flags |= 0x200;
-      if ((int)(currentTime - s_lastTargetFlashTime - 500) >= 0) {
-        s_targetPulseDirection = !s_targetPulseDirection;
-        s_lastTargetFlashTime = currentTime;
-      }
-
-      int   timePassed = s_lastTargetFlashTime - currentTime + 500;
-      float pulse = (float)timePassed * 0.002f;
-      if (s_targetPulseDirection) {
-        pulse = 1.0f - pulse;
-      }
-      s_targetFlashColor.SetG((BYTE)(pulse * 128.0f));
-      PlayerNameTriggerColorUpdate(m_unitNameHandle);
+  CGPlayer_C *player;
+  if (CGGameUI::GetLockedTarget() == GetGUID() &&
+      (player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__))) != NULL && player->IsInCombatMode())
+  {
+    m_flags |= 0x200;
+    if ((int)(currentTime - s_lastTargetFlashTime - 500) >= 0) {
+      s_targetPulseDirection = !s_targetPulseDirection;
+      s_lastTargetFlashTime = currentTime;
     }
+
+    int   timePassed = s_lastTargetFlashTime - currentTime + 500;
+    float pulse = (float)timePassed * 0.002f;
+    if (s_targetPulseDirection) {
+      pulse = 1.0f - pulse;
+    }
+    s_targetFlashColor.SetG((BYTE)(pulse * 128.0f));
+    PlayerNameTriggerColorUpdate(m_unitNameHandle);
   } else if (m_flags & 0x200) {
     m_flags &= ~0x200U;
     PlayerNameTriggerColorUpdate(m_unitNameHandle);
@@ -5867,7 +5921,8 @@ void CGUnit_C::PreAnimate(CGWorldFrame *worldFrame) {
   }
 
   if (m_flags & 8) {
-    m_flags = (m_flags & ~8U) | 0x80000;
+    m_flags &= ~8U;
+    m_flags |= 0x80000;
     if (GetCastingSpell() && m_ammoDisplayID) {
       UINT   seqDurationDummy;
       HMODEL ammoModel = ObjComponentBuildAmmoModel(g_itemDisplayInfoDB.GetRecord(m_ammoDisplayID), m_ammoInvType, seqDurationDummy);
@@ -5896,7 +5951,7 @@ void CGUnit_C::PostAnimate(CGWorldFrame *worldFrame) {
 void CGUnit_C::AddUnitNamePlate(CGWorldFrame *worldFrame) {
   FATALASSERT(worldFrame);
 
-  DWORDLONG      unit = GetGUID();
+  WOWGUID        unit = GetGUID();
   CHashKeyGUID   key(unit);
   NAMEPLATEDESC *desc = s_monsterNamePlateList.Ptr((UINT)unit, key);
   BOOL           insert;
@@ -5940,8 +5995,7 @@ static BOOL CalculateScreenSortOrder(CGWorldFrame *worldFrame, NAMEPLATEDESC *de
   FATALASSERT(unit);
 
   NTempest::C3Vector namePlatePos = unit->GetPosition();
-  float              scale = unit->GetScale();
-  namePlatePos.z += scale * unit->GetObjectHeight();
+  namePlatePos.z += unit->GetObjectHeight();
   desc->screenCoords = worldFrame->GetScreenCoordinates(namePlatePos);
 
   static NTempest::C2Vector CENTER_POINT(0.4f, 0.3f);
@@ -5952,10 +6006,9 @@ static BOOL CalculateScreenSortOrder(CGWorldFrame *worldFrame, NAMEPLATEDESC *de
 void CGUnit_C::InsertSortedNamePlate(NAMEPLATEDESC *desc) {
   FATALASSERT(desc);
   s_namePlateList.UnlinkNode(desc);
-  ITERATELIST(NAMEPLATEDESC, s_namePlateList, existing) {
-    if (existing->screenSortOrder < desc->screenSortOrder) {
+  SAFEITERATELIST(NAMEPLATEDESC, s_namePlateList, existing) {
+    if (existing->screenSortOrder < desc->screenSortOrder)
       continue;
-    }
     s_namePlateList.LinkNode(desc, LIST_LINK_BEFORE, existing);
     return;
   }
@@ -5986,7 +6039,7 @@ void CGUnit_C::RemoveAllNamePlates() {
 }
 
 void CGUnit_C::RemoveUnitNamePlate() {
-  DWORDLONG      unit = GetGUID();
+  WOWGUID      unit = GetGUID();
   CHashKeyGUID   key(unit);
   if (s_monsterNamePlateList.Ptr((UINT)unit, key)) {
     s_monsterNamePlateList.Delete((UINT)unit, key);
@@ -6300,7 +6353,7 @@ LPCSTR CGUnit_C::GetUnitName() const {
   return m_stats ? m_stats->m_name[0] : "Unknown Being";
 }
 
-static void NameQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void NameQueryCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted && ClntObjMgrObjectPtr(guid, __FILE__, __LINE__)) {
     CGGameUI::UnitNameUpdate(guid);
   }
@@ -6611,7 +6664,7 @@ void CGUnit_C::SetTempCharModel(HMODEL model) {
 }
 
 void CGUnit_C::StoreSpellMissileEffect(
-    const DWORDLONG          &target,
+    const WOWGUID            &target,
     const NTempest::C3Vector &destination,
     float                     speed,
     UINT                      ammoDisplayID,
@@ -6662,7 +6715,7 @@ void CGUnit_C::CheckPendingMissileRelease(const NTempest::C3Vector *position) {
     if (m_spellMissileStruct.ammoDisplayID) {
       if (IsA(ID_PLAYER)) {
         CGBag_C  *bag = GetBag();
-        DWORDLONG itemGUID = bag->GetItem(17);
+        WOWGUID   itemGUID = bag->GetItem(17);
         CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(itemGUID, __FILE__, __LINE__));
         if (item) {
           if (item->GetInventoryType() != INDEX_THROWN_TYPE) {
@@ -6897,9 +6950,10 @@ void CGUnit_C::ReinitializeUnitArtwork() {
 
   int mountShowing = m_flags & 0x10;
   FATALASSERT(!mountShowing || GetWorldObject());
+  HMODEL oldModel = m_model;
   if (!mountShowing) {
-    if (m_model) {
-      HandleClose(m_model);
+    if (oldModel) {
+      HandleClose(oldModel);
     }
     SetObjectModel(0);
   }
@@ -6917,7 +6971,7 @@ void CGUnit_C::ReinitializeUnitArtwork() {
     SetObjectModel(model);
   } else {
     HMODEL mountModel = m_model;
-    FATALASSERT(ModelHasLinkPoint(mountModel,ATTACH_MOUNTMAIN));
+    ASSERT(ModelHasLinkPoint(mountModel,ATTACH_MOUNTMAIN));
     ModelAddLink(mountModel, 0, model, 1.0f);
   }
 
@@ -7026,7 +7080,7 @@ void CGUnit_C::SetMirrorHandlers() {
   ClntObjMgrSetObjMirrorHandler(GetGUID(), OffsetOf(ID_UNIT) + offsetof(CGUnitData, channelSpell), sizeof(((CGUnitData *)0)->channelSpell), ChannelSpellChangeHandler, 0, HANDLER_PRIORITY_NORMAL);
 }
 
-static BOOL UnitFlagUpdateHandler(DWORDLONG unit, UINT, UINT, LPCVOID oldValue, LPVOID) {
+static BOOL UnitFlagUpdateHandler(WOWGUID unit, UINT, UINT, LPCVOID oldValue, LPVOID) {
   FATALASSERT(oldValue);
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (!unitPtr) {
@@ -7037,7 +7091,7 @@ static BOOL UnitFlagUpdateHandler(DWORDLONG unit, UINT, UINT, LPCVOID oldValue, 
   return TRUE;
 }
 
-static BOOL UnitLevelUpdateHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
+static BOOL UnitLevelUpdateHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
   int       oldLevel = *(const int *)oldValue;
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unitPtr->GetLevel() != oldLevel) {
@@ -7046,7 +7100,7 @@ static BOOL UnitLevelUpdateHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCV
   return TRUE;
 }
 
-static BOOL UnitModeUpdateHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
+static BOOL UnitModeUpdateHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
   FATALASSERT(oldValue);
   CGUnit_C              *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   const CreatureStats_C *stats = g_creatureDBCache.GetRecord(unitPtr->GetEntryID(), guid, CreatureQueryCallback, 0);
@@ -7057,7 +7111,7 @@ static BOOL UnitModeUpdateHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVO
   return TRUE;
 }
 
-static BOOL UnitHealthUpdateHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
+static BOOL UnitHealthUpdateHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
   FATALASSERT(oldValue);
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   int       oldHealth = *(const int *)oldValue;
@@ -7094,7 +7148,7 @@ static BOOL UnitHealthUpdateHandler(DWORDLONG unit, UINT offset, UINT bytes, LPC
   return TRUE;
 }
 
-static BOOL UnitCharmedUpdateHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
+static BOOL UnitCharmedUpdateHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (unitPtr) {
     unitPtr->OnCharmedChanged();
@@ -7102,7 +7156,7 @@ static BOOL UnitCharmedUpdateHandler(DWORDLONG unit, UINT offset, UINT bytes, LP
   return TRUE;
 }
 
-static BOOL DisplayIDUpdateHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
+static BOOL DisplayIDUpdateHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (unitPtr) {
     unitPtr->UpdateDisplayInfo();
@@ -7110,7 +7164,7 @@ static BOOL DisplayIDUpdateHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCV
   return TRUE;
 }
 
-static BOOL StandStateUpdateHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
+static BOOL StandStateUpdateHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (unitPtr) {
     unitPtr->StandStateChanged(*(const BYTE *)oldValue);
@@ -7118,7 +7172,7 @@ static BOOL StandStateUpdateHandler(DWORDLONG unit, UINT offset, UINT bytes, LPC
   return TRUE;
 }
 
-static BOOL NPCFlagsHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
+static BOOL NPCFlagsHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (unitPtr) {
     unitPtr->NPCFlagChanged(*(const BYTE *)oldValue);
@@ -7126,7 +7180,7 @@ static BOOL NPCFlagsHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID old
   return TRUE;
 }
 
-static BOOL WeaponModeUpdateHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
+static BOOL WeaponModeUpdateHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (unitPtr) {
     unitPtr->WeaponModeChanged();
@@ -7134,7 +7188,7 @@ static BOOL WeaponModeUpdateHandler(DWORDLONG unit, UINT offset, UINT bytes, LPC
   return TRUE;
 }
 
-static BOOL PetNameChangeHandler(DWORDLONG unit, UINT, UINT, LPCVOID, LPVOID) {
+static BOOL PetNameChangeHandler(WOWGUID unit, UINT, UINT, LPCVOID, LPVOID) {
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (unitPtr) {
     g_petNameCache.Invalidate(unitPtr->GetPetNumber());
@@ -7146,7 +7200,7 @@ static BOOL PetNameChangeHandler(DWORDLONG unit, UINT, UINT, LPCVOID, LPVOID) {
   return TRUE;
 }
 
-static BOOL VirtualItemChangeHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
+static BOOL VirtualItemChangeHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (unitPtr) {
     unitPtr->VirtualComponentChanged((int)param, *(const int *)oldValue);
@@ -7154,7 +7208,7 @@ static BOOL VirtualItemChangeHandler(DWORDLONG unit, UINT offset, UINT bytes, LP
   return TRUE;
 }
 
-static BOOL DynamicFlagsChangeHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
+static BOOL DynamicFlagsChangeHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (unitPtr) {
     unitPtr->OnDynamicFlagsChanged(*(const UINT *)oldValue);
@@ -7162,7 +7216,7 @@ static BOOL DynamicFlagsChangeHandler(DWORDLONG unit, UINT offset, UINT bytes, L
   return TRUE;
 }
 
-static BOOL EmoteStateChangeHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
+static BOOL EmoteStateChangeHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (unitPtr) {
     unitPtr->ClearTorsoAnimation(0);
@@ -7170,7 +7224,7 @@ static BOOL EmoteStateChangeHandler(DWORDLONG unit, UINT offset, UINT bytes, LPC
   return TRUE;
 }
 
-static BOOL ChannelSpellChangeHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
+static BOOL ChannelSpellChangeHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (unitPtr) {
     unitPtr->OnChannelSpellChanged(*(const UINT *)oldValue);
@@ -7689,7 +7743,7 @@ BOOL CGUnit_C::CanHighlight() const {
 }
 
 void CGUnit_C::OnLeftClick() {
-  static UINT s_currentGlobalClickCount;
+  static UINT s_currentGlobalClickCount = 0;
   if (IsA(ID_PLAYER) || !m_NPCSoundsRec || !m_numNPCPissedSounds) {
     ++s_currentGlobalClickCount;
     return;
@@ -7889,7 +7943,7 @@ void CGUnit_C::InitializeNPCItems() {
     );
     if (!i) {
       HeadGeosetHideCharGeosets(
-          m_geosetHandle, g_itemDisplayInfoDB.GetRecord(m_displayInfoExtra->m_NPCItemDisplay[0]), GetDisplayRace(), m_preferredGeosets, NUM_CHARGEOSETS
+          m_geosetHandle, g_itemDisplayInfoDB.GetRecord(m_displayInfoExtra->m_NPCItemDisplay[0]), GetDisplayRace(), GetPreferredGeosets(), GetNumPreferredGeosets()
       );
     }
   }
@@ -8149,7 +8203,7 @@ void CGUnit_C::RemoveEmissiveColor(const NTempest::CImVector &color) {
   }
 }
 
-void CGUnit_C::AddHitAnimHolds(int spellID, const TSStackArray<DWORDLONG> &targets) {
+void CGUnit_C::AddHitAnimHolds(int spellID, const TSStackArray<WOWGUID> &targets) {
   m_pendingHitSpellID = spellID;
   m_pendingHitAnimVictims.Add(targets.Count(), targets.Ptr());
 }
@@ -8244,13 +8298,13 @@ void CGUnit_C::PrintAttackSeqErrorMsg(UINT sequence, UINT fallBack) const {
   SysMsgPrintf(SYSMSG_WARNING, 8, "COMBATANIMFALLBACK|%s|%d|%d", GetUnitName(), sequence, fallBack);
 }
 
-UNITAFFILIATION CGUnit_C::GetGUIDAffiliation(DWORDLONG unit) const {
-  const DWORDLONG &controller = m_unit->charmedBy ? m_unit->charmedBy : m_unit->summonedBy;
+UNITAFFILIATION CGUnit_C::GetGUIDAffiliation(WOWGUID unit) const {
+  const WOWGUID &controller = m_unit->charmedBy ? m_unit->charmedBy : m_unit->summonedBy;
   if (unit == controller) {
     return AFFILIATION_YOURCONTROLLER;
   }
 
-  const DWORDLONG &pet = m_unit->charm ? m_unit->charm : m_unit->summon;
+  const WOWGUID &pet = m_unit->charm ? m_unit->charm : m_unit->summon;
   if (unit == pet) {
     return AFFILIATION_YOURPET;
   }
@@ -8302,10 +8356,7 @@ void CGUnit_C_RenderBowStrings(const NTempest::C3Vector &c) {
   if (!s_bowStringIndices.Count())
     return;
 
-  NTempest::C44Matrix m;
-  m.d0 = -c.x;
-  m.d1 = -c.y;
-  m.d2 = -c.z;
+  NTempest::C44Matrix m(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, -c.x, -c.y, -c.z, 1.0f);
   GxXformPush(GxXform_World, m);
   GxRsPush();
   GxRsSet(GxRs_DepthTest, 1);
@@ -8640,21 +8691,21 @@ void CGUnit_C::DDWRITELOG(LPCSTR buffer) {
   m_deathHoldBufferIndices.Add(1, &current);
 }
 
-void CGUnit_C::DDADDLOG(DWORDLONG guid, LPCSTR string, LPCSTR file, UINT line) {
+void CGUnit_C::DDADDLOG(WOWGUID guid, LPCSTR string, LPCSTR file, UINT line) {
   char buffer[512];
   SStrPrintf(buffer, sizeof(buffer), "[DDADD 0x%016I64X (%d)]: %s (%s:%d)", guid, m_deathHolds, string, file, line);
   DDWRITELOG(buffer);
   AddDeathHold();
 }
 
-void CGUnit_C::DDDELLOG(DWORDLONG guid, LPCSTR string, LPCSTR file, UINT line) {
+void CGUnit_C::DDDELLOG(WOWGUID guid, LPCSTR string, LPCSTR file, UINT line) {
   char buffer[512];
   SStrPrintf(buffer, sizeof(buffer), "[DDDEL 0x%016I64X (%d)]: %s (%s:%d)", guid, m_deathHolds, string, file, line);
   DDWRITELOG(buffer);
   DelDeathHold();
 }
 
-void CGUnit_C::DDGENLOG(DWORDLONG guid, LPCSTR string, LPCSTR file, UINT line) {
+void CGUnit_C::DDGENLOG(WOWGUID guid, LPCSTR string, LPCSTR file, UINT line) {
   char buffer[512];
   SStrPrintf(buffer, sizeof(buffer), "[DDGEN 0x%016I64X (%d)]: %s (%s:%d)", guid, m_deathHolds, string, file, line);
   DDWRITELOG(buffer);
@@ -8686,6 +8737,11 @@ void DDGenerateLogString(HSLOG handle, TSGrowableArray<char> *stringBuffer, char
     memcpy(stringBuffer->Ptr() + current, buf, length + 1);
   }
 }
+
+static LPCSTR const s_animQueueNames[15] = {"ANIMQUEUE_NONE",       "ANIMQUEUE_ATTACK",      "ANIMQUEUE_WOUND",          "ANIMQUEUE_SITDOWN",
+                                            "ANIMQUEUE_SITUP",      "ANIMQUEUE_SLEEPDOWN",   "ANIMQUEUE_SLEEPUP",        "ANIMQUEUE_SITCHAIR",
+                                            "ANIMQUEUE_SITCHAIRUP", "ANIMQUEUE_SITCHAIRLOW", "ANIMQUEUE_SITCHAIRMEDIUM", "ANIMQUEUE_SITCHAIRHIGH",
+                                            "ANIMQUEUE_DEAD",       "ANIMQUEUE_KNEELDOWN",   "ANIMQUEUE_KNEELUP"};
 
 void CGUnit_C::DumpGeneralDeathHoldLog(HSLOG handle, TSGrowableArray<char> *stringBuffer) const {
   if (!handle && !stringBuffer) {
@@ -8830,7 +8886,7 @@ void CGUnit_C::OnChannelSpellChanged(UINT oldSpell) {
 }
 
 void CGUnit_C::ClearSavedChannelSpellTargets() {
-  TSGrowableArray<DWORDLONG> &targets = m_savedChannelSpellTargets;
+  TSGrowableArray<WOWGUID> &targets = m_savedChannelSpellTargets;
   targets.Clear();
 }
 
@@ -9881,7 +9937,7 @@ void AuraVisual::SetModel(HMODEL model) {
   flags &= ~2;
 }
 
-void AuraVisual::SetWorldObject(DWORD_PTR object) {
+void AuraVisual::SetWorldObject(HWORLDOBJECT object) {
   Clear();
   obj = object;
   if (obj) {
@@ -9889,7 +9945,7 @@ void AuraVisual::SetWorldObject(DWORD_PTR object) {
   }
 }
 
-void CGUnit_C::SaveTrackingTarget(DWORDLONG target, TRACKTYPE type, bool snapToTargetOnClear) {
+void CGUnit_C::SaveTrackingTarget(WOWGUID target, TRACKTYPE type, bool snapToTargetOnClear) {
   FATALASSERT(!target || ( type <= TRACKTYPE_NUMTRACKTYPES ));
   if (GetGUID() != ClntObjMgrGetActivePlayer() || ((!target && !s_trackingTarget) || target == GetGUID())) {
     return;
@@ -9959,7 +10015,7 @@ void CGUnit_C::ClearTrackingTarget(bool snapToTargetOnClear) {
   }
 }
 
-DWORDLONG CGUnit_C::GetTrackingTarget() const {
+WOWGUID CGUnit_C::GetTrackingTarget() const {
   if (GetGUID() == ClntObjMgrGetActivePlayer()) {
     return s_trackingTarget;
   }
@@ -9978,6 +10034,9 @@ void CGUnit_C::OnMovementInitiated(bool facingOnly) {
 bool CGUnit_C::TrackingTargetMoving() const {
   return (s_trackingFlags & 1) != 0;
 }
+
+static const float TRACKMOVETHRESHOLDSQ = 4.0f;
+static const float TRACKRUNTHRESHOLDSQ = 16.0f;
 
 void CGUnit_C::HandleFollowTarget() {
   if (!GetTrackingTarget()) {
@@ -10014,7 +10073,7 @@ void CGUnit_C::HandleFollowTarget() {
       facingToTarget = NTempest::CMath::fmod_(facingToTarget, 6.2831855f);
     }
 
-    float angle = fabs(((currentTime - s_trackLastCheckTime) * 0.001f) * 3.1415927f);
+    float angle = NTempest::CMath::fabs_(((currentTime - s_trackLastCheckTime) * 0.001f) * 3.1415927f);
     angle = fmod(angle, 6.2831855f);
     s_trackLastCheckTime = currentTime;
     float change = facingToTarget > 3.1415927f ? 6.2831855f - facingToTarget : facingToTarget;
@@ -10069,6 +10128,8 @@ bool CGUnit_C::IsShapeShifted() const {
   return !(form->m_flags & 1);
 }
 
+static const OBJATTACHMENTPOINTS s_handAttachments[NUMHANDS] = {OBJATTACH_MAINHAND, OBJATTACH_OFFHAND};
+
 bool CGUnit_C::WeaponAttached(COMBATHAND hand) const {
   OBJATTACHMENTPOINTS attachmentPoint = s_handAttachments[hand];
   FATALASSERT(hand < NUMHANDS);
@@ -10094,7 +10155,7 @@ int GetObjAnimFlags(int unitAnimFlags) {
   return flags;
 }
 
-void IMPACTEFFECTDESC::Set(DWORDLONG a, DWORDLONG v, const SpellVisualKitRec *i, int s) {
+void IMPACTEFFECTDESC::Set(WOWGUID a, WOWGUID v, const SpellVisualKitRec *i, int s) {
   attacker = a;
   impactKit = i;
   victim = 0;

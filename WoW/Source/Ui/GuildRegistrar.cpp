@@ -33,7 +33,7 @@
 #include <lua.h>
 #include <string.h>
 
-DWORDLONG          CGGuildRegistrar::m_registrar;
+WOWGUID            CGGuildRegistrar::m_registrar;
 PetitionVendorItem CGGuildRegistrar::m_petition;
 
 void CGGuildRegistrar::EnterWorld() {
@@ -44,7 +44,7 @@ void CGGuildRegistrar::LeaveWorld() {
   CloseRegistrar();
 }
 
-void CGGuildRegistrar::SetRegistrar(DWORDLONG registrar, const PetitionVendorItem *petition) {
+void CGGuildRegistrar::SetRegistrar(WOWGUID registrar, const PetitionVendorItem *petition) {
   CGGameUI::SetInteractTarget(registrar, MAX_SHOP_DISTANCE_SQUARED);
   m_registrar = registrar;
 

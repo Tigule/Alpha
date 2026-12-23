@@ -1,4 +1,4 @@
-#include <new>
+#include <new.h>
 
 #include "Texture.h"
 
@@ -132,7 +132,7 @@ static MipBits *tgaMips;
 static LISTDECLEX(CTextureItem, link, s_textureCacheLRU);
 static HASHKEY_NONE s_hashKeyNone;
 static LISTDECLEX(CTexture, link, s_textureList);
-static LPVOID              g_textureMipBits;
+static LPVOID              g_textureMipBits = NULL;
 static NTempest::CImVector CRAPPY_GREEN(0xFF00FF00UL);
 static LISTDECLEX(CGxTexCache, link, s_gxTexCacheList[5][5][GxTexFormats_Last]);
 static const WORD s_bitDepth[8] = {0, 32, 16, 16, 16, 4, 8, 8};
@@ -140,12 +140,12 @@ static LPCSTR     s_formatExt[NUM_IMAGE_FORMATS] = {".tga", ".blp"};
 static LISTDECLEX(CGxTexCache, link, s_gxTexCacheFreeList);
 static TSCArray<BYTE, 0x100000> s_asyncLoadBuffer;
 static LISTDECLEX(CAsyncObject, link, s_asyncLoadList);
-static UINT s_asyncLoadBufferUsed;
+static UINT s_asyncLoadBufferUsed = 0;
 static char s_gxTexFormatStrings[8][32] = {"GxTex_Unknown", "GxTex_Argb8888", "GxTex_Argb4444", "GxTex_Argb1555",
                                            "GxTex_Rgb565",  "GxTex_Dxt1",     "GxTex_Dxt3",     "GxTex_Dxt5"};
 static char s_gxTexFilterStrings[5][32] = {"GxTex_Nearest", "GxTex_Linear", "GxTex_LinearMipNearest", "GxTex_LinearMipLinear", ""};
 char       *s_textureLogString[7] = {"character", "creature", "dungeon", "interface", "world", "tileset", "item"};
-static int  s_asyncPending;
+static int  s_asyncPending = 0;
 
 static HTEXTURE GetTexture(LPCSTR texMap, CGxTexFlags flags);
 static HTEXTURE GetTexture(const NTempest::CImVector &color);

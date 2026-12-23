@@ -8,7 +8,7 @@
 
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadRibbonEmitter(Parser &, MDLDATA &, CMDLStatus *);
   BOOL         WriteRibbonEmitters(const MDLDATA &, TSGrowableArray<char> &, CMDLStatus *);
@@ -31,7 +31,7 @@ static void IAddRibbonEmitterErrors(TSet &errors) {
   errors.Add(MDLTOK_MATERIAL_ID, 1, 0);
 }
 
-static void IReadRibbonEmitterKeyFrames(Parser &parse, UINT savedtoken, LPCSTR tokentext, MDLRIBBONEMITTER *emitter) {
+static void IReadRibbonEmitterKeyFrames(Parser &parse, MDLTOKEN savedtoken, LPCSTR tokentext, MDLRIBBONEMITTER *emitter) {
   switch (savedtoken) {
     case MDLTOK_HEIGHT_ABOVE:
       ReadObjectFloatKeyframes(parse, &emitter->heightAbove);
@@ -76,7 +76,7 @@ static void IReadRibbonEmitterKeyFrames(Parser &parse, UINT savedtoken, LPCSTR t
   parse.Expect(',');
 }
 
-static void IReadRibbonEmitterStaticData(Parser &parse, UINT savedToken, LPCSTR tokenText, MDLRIBBONEMITTER *emitter) {
+static void IReadRibbonEmitterStaticData(Parser &parse, MDLTOKEN savedToken, LPCSTR tokenText, MDLRIBBONEMITTER *emitter) {
   switch (savedToken) {
     case MDLTOK_HEIGHT_ABOVE:
       ReadFloatKeyData(parse, &emitter->staticHeightAbove, 1);
@@ -102,8 +102,8 @@ static void IReadRibbonEmitterStaticData(Parser &parse, UINT savedToken, LPCSTR 
 
 static void IReadRibbonEmitter(Parser &parse, TSet &errors, MDLRIBBONEMITTER *emitter, CMDLStatus *status) {
   parse.Expect('{');
-  LPCSTR tokenText;
-  UINT   token = parse.Token(&tokenText, 0);
+  LPCSTR   tokenText;
+  MDLTOKEN token = parse.Token(&tokenText, 0);
   while (token != '}' && token) {
     int expectAnimation = IExpectAnimation(parse, &token, &tokenText);
     if (!errors.Check(token)) {

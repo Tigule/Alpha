@@ -18,8 +18,8 @@ class CGSimpleHealthBar : public CSimpleStatusBar {
   void InstallMirrorHandlers();
   void RemoveMirrorHandlers();
 
-  DWORDLONG m_unitGUID;
-  BOOL      m_scaleColor;
+  WOWGUID m_unitGUID;
+  BOOL    m_scaleColor;
 };
 
 #endif

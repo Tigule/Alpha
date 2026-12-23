@@ -1,11 +1,12 @@
-#include <storm.h>
+#include <Base/Base.h>
 
 #include "XMLTree.h"
+#include "LoadXML.h"
 
 #include "Expat/lib/expat.h"
 
 #include <ctype.h>
-#include <new>
+#include <new.h>
 
 struct XMLTree {
   XMLNode *root;
@@ -14,12 +15,14 @@ struct XMLTree {
 
 void __cdecl begin_element(LPVOID userData, LPCSTR name, LPCSTR *attributes) {
   XMLTree *tree = (XMLTree *)userData;
-  XMLNode *node = new (ALLOC(sizeof(XMLNode))) XMLNode(tree->current, name);
+  XMLNode *node;
   XMLNode *child;
-  LPCSTR  *attribute;
   int      index;
 
-  if (tree->current) {
+  node = new (ALLOC(sizeof(XMLNode))) XMLNode(tree->current, name);
+  if (!tree->current) {
+    tree->root = node;
+  } else {
     child = tree->current->m_child;
     if (child) {
       while (child->m_next) {
@@ -29,20 +32,17 @@ void __cdecl begin_element(LPVOID userData, LPCSTR name, LPCSTR *attributes) {
     } else {
       tree->current->m_child = node;
     }
-  } else {
-    tree->root = node;
   }
 
   tree->current = node;
 
-  attribute = attributes;
-  while (*attribute) {
+  index = 0;
+  while (attributes[index]) {
     ++node->m_num_attributes;
-    attribute += 2;
+    index += 2;
   }
 
   node->m_attributes = (XMLNode::XMLAttribute *)ALLOC(sizeof(XMLNode::XMLAttribute) * node->m_num_attributes);
-
   for (index = 0; index < node->m_num_attributes; ++index) {
     node->m_attributes[index].name = SStrDupA(attributes[index * 2], __FILE__, __LINE__);
     node->m_attributes[index].value = SStrDupA(attributes[index * 2 + 1], __FILE__, __LINE__);
@@ -97,8 +97,7 @@ XMLTree *XMLTree_Load(LPCSTR buffer, UINT bytes) {
   }
 
   tree = (XMLTree *)ALLOC(sizeof(XMLTree));
-  tree->root = NULL;
-  tree->current = NULL;
+  memset(tree, 0, sizeof(XMLTree));
 
   XML_SetElementHandler(parser, begin_element, end_element);
   XML_SetCharacterDataHandler(parser, handle_body);

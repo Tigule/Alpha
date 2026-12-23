@@ -85,7 +85,7 @@ struct COMBATLOGDESC {
   void LogAttack(const SPELLLOG &info);
   void LogVictim(const ATTACKROUNDINFO &info);
   void LogVictim(const SPELLLOG &info);
-  void LogUnitGUID(DWORDLONG guid, TSHashTable<UNITHASHOBJ, CHashKeyGUID> &theTable);
+  void LogUnitGUID(WOWGUID guid, TSHashTable<UNITHASHOBJ, CHashKeyGUID> &theTable);
 };
 
 struct COMBATMESSAGEPRONOUNS {
@@ -123,16 +123,16 @@ struct RESULTTYPEHANDLERDESC {
 
 void          UnitCombatLogEnableFileLog(int enable);
 void          UnitCombatDebugLogEnable(int enable);
-void          UnitCombatLogShowXPGained(const DWORDLONG &victim, int xp);
+void          UnitCombatLogShowXPGained(const WOWGUID &victim, int xp);
 void          UnitCombatLogEnchantment(const ENCHANTMENTLOG &log);
-void          UnitCombatLogSpellMissed(UINT missReason, UINT spellID, DWORDLONG caster, DWORDLONG victim);
+void          UnitCombatLogSpellMissed(UINT missReason, UINT spellID, WOWGUID caster, WOWGUID victim);
 bool          IsSpellAura(const SpellRec *rec);
 LPCSTR        GetSpellAuraEffectName(int effectID);
-static void   ItemEnchantmentCacheCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
+static void   ItemEnchantmentCacheCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
 static int    Script_ToggleCombatLogFileWrite(lua_State *L);
 
-static HSLOG                               s_logHandle;
-static HSLOG                               s_generalLogHandle;
+static HSLOG                               s_logHandle = NULL;
+static HSLOG                               s_generalLogHandle = NULL;
 static TSGrowableArray<char>               s_charArray;
 static UINT                                s_flags;
 static UINT                                s_logStartTime;
@@ -442,7 +442,7 @@ static float GetLogDistance(UNITAFFILIATION aff, bool suppressUnaffiliated) {
 }
 
 static bool ShouldLogAttacker(
-    DWORDLONG        attacker,
+    WOWGUID          attacker,
     UNITAFFILIATION &aAff,
     CGObject_C     *&unitPtr,
     bool             suppressIfUnaffiliated,
@@ -474,11 +474,11 @@ static bool ShouldLogAttacker(
 }
 
 static BOOL ShouldLog(
-    DWORDLONG        object,
+    WOWGUID          object,
     UNITAFFILIATION &aAff,
     CGObject_C     *&objectPtr,
     CGUnit_C       *&attackerPtr,
-    DWORDLONG        subject,
+    WOWGUID          subject,
     UNITAFFILIATION &vAff,
     CGObject_C     *&subjectPtr,
     CGUnit_C       *&victimPtr,
@@ -542,7 +542,7 @@ static void ReportError(LPCSTR string) {
   }
 }
 
-static void HandleTerseVictimLogging(DWORDLONG attacker, DWORDLONG victim, UINT spellID) {
+static void HandleTerseVictimLogging(WOWGUID attacker, WOWGUID victim, UINT spellID) {
   if (!s_activePlayer) {
     return;
   }
@@ -593,7 +593,7 @@ static void HandleTerseVictimLogging(DWORDLONG attacker, DWORDLONG victim, UINT 
   }
 }
 
-static void HandleGeneralHealLogging(const DamageData &dmg, UINT spellID, DWORDLONG attacker, DWORDLONG victim) {
+static void HandleGeneralHealLogging(const DamageData &dmg, UINT spellID, WOWGUID attacker, WOWGUID victim) {
   if (!s_activePlayer) {
     return;
   }
@@ -1124,7 +1124,7 @@ static void GeneratePronouns(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUNDI
   FATALASSERT(info.attacker);
   FATALASSERT(info.victim);
   FATALASSERT(info.attacker != info.victim);
-  DWORDLONG   activePlayer = ClntObjMgrGetActivePlayer();
+  WOWGUID     activePlayer = ClntObjMgrGetActivePlayer();
   CGObject_C *attackerPtr = ClntObjMgrObjectPtr(info.attacker, __FILE__, __LINE__);
   CGObject_C *victimPtr = ClntObjMgrObjectPtr(info.victim, __FILE__, __LINE__);
   char        buf[32];
@@ -1200,7 +1200,7 @@ static void OutputCombatMessage(const ATTACKROUNDINFO &info) {
   WriteMessage(buffer);
 }
 
-static void UnitCombatLogSpellTeach(const SpellRec *rec, DWORDLONG caster, DWORDLONG target) {
+static void UnitCombatLogSpellTeach(const SpellRec *rec, WOWGUID caster, WOWGUID target) {
   if (!s_activePlayer) {
     return;
   }
@@ -1391,7 +1391,7 @@ static void UnitCombatLogEnchantmentAdded(const ENCHANTMENTLOG &log, bool isCall
   GeneralLogPrintf(s_affiliationLogType[aAff], output);
 }
 
-static void ItemEnchantmentCacheCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void ItemEnchantmentCacheCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (!g_itemDBCache.GetRecord(id, 0, 0, 0)) {
     return;
   }
@@ -1648,7 +1648,7 @@ void COMBATLOGDESC::LogVictim(const ATTACKROUNDINFO &info) {
   }
 }
 
-void COMBATLOGDESC::LogUnitGUID(DWORDLONG guid, TSHashTable<UNITHASHOBJ, CHashKeyGUID> &theTable) {
+void COMBATLOGDESC::LogUnitGUID(WOWGUID guid, TSHashTable<UNITHASHOBJ, CHashKeyGUID> &theTable) {
   UNITHASHOBJ *unit = theTable.Ptr(guid, guid);
   if (unit) {
     ++unit->count;
@@ -1902,7 +1902,7 @@ void UnitCombatLog(const ENVIRONMENTALDAMAGE &log) {
   }
 }
 
-void UnitCombatLogCastGo(UINT spellID, DWORDLONG casterUnit, DWORDLONG target) {
+void UnitCombatLogCastGo(UINT spellID, WOWGUID casterUnit, WOWGUID target) {
   if (!s_activePlayer) {
     return;
   }
@@ -2013,7 +2013,7 @@ void UnitCombatLogCastGo(UINT spellID, DWORDLONG casterUnit, DWORDLONG target) {
   }
 }
 
-void UnitCombatLogCastStart(UINT spellID, DWORDLONG caster) {
+void UnitCombatLogCastStart(UINT spellID, WOWGUID caster) {
   if (!s_activePlayer) {
     return;
   }
@@ -2133,7 +2133,7 @@ void UnitCombatLogAuraAddedOrRemoved(CGUnit_C *unitPtr, int spellID, bool added,
   }
 }
 
-void UnitCombatLogSpellMissed(UINT missReason, UINT spellID, DWORDLONG caster, DWORDLONG victim) {
+void UnitCombatLogSpellMissed(UINT missReason, UINT spellID, WOWGUID caster, WOWGUID victim) {
   if (!missReason || !s_activePlayer) {
     return;
   }
@@ -2211,7 +2211,7 @@ void UnitCombatLogSpellMissed(UINT missReason, UINT spellID, DWORDLONG caster, D
   GeneralLogPrintf(s_affiliationLogType[aAff], output);
 }
 
-void UnitCombatLogUnitDead(DWORDLONG unit) {
+void UnitCombatLogUnitDead(WOWGUID unit) {
   if (!s_activePlayer) {
     return;
   }
@@ -2258,10 +2258,10 @@ void UnitCombatLogSetActivePlayer(const CGPlayer_C *playerPtr) {
   s_activePlayer = playerPtr;
 }
 
-void UnitCombatLogXPGain(const DWORDLONG &victim, CDataStore *msg, UINT count) {
+void UnitCombatLogXPGain(const WOWGUID &victim, CDataStore *msg, UINT count) {
   for (UINT i = 0; i < count; ++i) {
-    DWORDLONG guid;
-    int       xp;
+    WOWGUID guid;
+    int     xp;
     msg->Get(guid);
     msg->Get(xp);
     CGObject_C *playerPtr = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
@@ -2431,7 +2431,7 @@ void UnitCombatLogPartyKill(const PARTYKILLLOG &log) {
   }
 }
 
-void UnitCombatLogShowXPGained(const DWORDLONG &victim, int xp) {
+void UnitCombatLogShowXPGained(const WOWGUID &victim, int xp) {
   CGObject_C *victimPtr = ClntObjMgrObjectPtr(victim, __FILE__, __LINE__);
   if (victimPtr && victimPtr->IsA(TYPE_UNIT)) {
     GeneralLogPrintf(

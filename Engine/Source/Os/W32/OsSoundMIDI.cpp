@@ -90,50 +90,18 @@ class CMyIStream : public IStream, public IDirectMusicGetLoader {
 
 static CMyLoader s_loader;
 
-static IDirectMusicPerformance8 *s_dmusicPerformance;
-static IDirectMusicSegment8     *s_dmusicSegment;
-static IDirectMusicAudioPath    *s_dmusicPath;
-static IDirectMusicCollection   *s_dmusicCollection;
-static BYTE                      s_comInitialized;
-static BYTE                      s_initialized;
+static IDirectMusicPerformance8 *s_dmusicPerformance = NULL;
+static IDirectMusicSegment8     *s_dmusicSegment = NULL;
+static IDirectMusicAudioPath    *s_dmusicPath = NULL;
+static IDirectMusicCollection   *s_dmusicCollection = NULL;
+static BYTE                      s_comInitialized = false;
+static BYTE                      s_initialized = 0;
 static ASYNCLOADER               s_MID;
 static ASYNCLOADER               s_DLS;
 
 static void PostLoadCallback(LPVOID userArg);
 
-long WINAPI CMyIStream::Write(LPCVOID, DWORD, DWORD *) {
-  return E_NOTIMPL;
-}
-
 CMyLoader::~CMyLoader() {
-}
-
-long WINAPI CMyIStream::SetSize(ULARGE_INTEGER) {
-  return E_NOTIMPL;
-}
-
-long WINAPI CMyIStream::CopyTo(IStream *, ULARGE_INTEGER, ULARGE_INTEGER *, ULARGE_INTEGER *) {
-  return E_NOTIMPL;
-}
-
-long WINAPI CMyIStream::Commit(DWORD) {
-  return E_NOTIMPL;
-}
-
-long WINAPI CMyIStream::Revert() {
-  return E_NOTIMPL;
-}
-
-long WINAPI CMyIStream::LockRegion(ULARGE_INTEGER, ULARGE_INTEGER, DWORD) {
-  return E_NOTIMPL;
-}
-
-long WINAPI CMyIStream::UnlockRegion(ULARGE_INTEGER, ULARGE_INTEGER, DWORD) {
-  return E_NOTIMPL;
-}
-
-long WINAPI CMyIStream::Stat(STATSTG *, DWORD) {
-  return E_NOTIMPL;
 }
 
 long WINAPI CMyLoader::SetSearchDirectory(const GUID &, wchar_t *, int) {
@@ -333,6 +301,29 @@ long CMyLoader::Init() {
   return S_OK;
 }
 
+long WINAPI CMyLoader::QueryInterface(const GUID &iid, LPVOID *ppv) {
+  *ppv = NULL;
+  if (memcmp(&iid, &IID_IUnknown, sizeof(iid)) && memcmp(&iid, &IID_IDirectMusicLoader, sizeof(iid))) {
+    return E_NOINTERFACE;
+  }
+
+  *ppv = this;
+  AddRef();
+  return S_OK;
+}
+
+DWORD WINAPI CMyLoader::AddRef() {
+  return InterlockedIncrement(&m_cRef);
+}
+
+DWORD WINAPI CMyLoader::Release() {
+  long ref = InterlockedDecrement(&m_cRef);
+  if (ref <= 0) {
+    delete this;
+  }
+  return ref;
+}
+
 long WINAPI CMyLoader::GetObjectA(DMUS_OBJECTDESC *myDesc, const GUID &riid, LPVOID *ppv) {
   IDirectMusicObject *pObject = NULL;
   const GUID         *pGUID = &myDesc->guidClass;
@@ -390,6 +381,38 @@ long WINAPI CMyLoader::GetObjectA(DMUS_OBJECTDESC *myDesc, const GUID &riid, LPV
     }
   }
   return status;
+}
+
+long WINAPI CMyIStream::Write(LPCVOID, DWORD, DWORD *) {
+  return E_NOTIMPL;
+}
+
+long WINAPI CMyIStream::SetSize(ULARGE_INTEGER) {
+  return E_NOTIMPL;
+}
+
+long WINAPI CMyIStream::CopyTo(IStream *, ULARGE_INTEGER, ULARGE_INTEGER *, ULARGE_INTEGER *) {
+  return E_NOTIMPL;
+}
+
+long WINAPI CMyIStream::Commit(DWORD) {
+  return E_NOTIMPL;
+}
+
+long WINAPI CMyIStream::Revert() {
+  return E_NOTIMPL;
+}
+
+long WINAPI CMyIStream::LockRegion(ULARGE_INTEGER, ULARGE_INTEGER, DWORD) {
+  return E_NOTIMPL;
+}
+
+long WINAPI CMyIStream::UnlockRegion(ULARGE_INTEGER, ULARGE_INTEGER, DWORD) {
+  return E_NOTIMPL;
+}
+
+long WINAPI CMyIStream::Stat(STATSTG *, DWORD) {
+  return E_NOTIMPL;
 }
 
 long CMyIStream::Attach(LPCSTR tzFile, IDirectMusicLoader *pLoader) {
@@ -477,29 +500,6 @@ long WINAPI CMyIStream::Clone(IStream **ppstm) {
   }
 
   *ppstm = stream;
-  return S_OK;
-}
-
-DWORD WINAPI CMyLoader::Release() {
-  long ref = InterlockedDecrement(&m_cRef);
-  if (ref <= 0) {
-    delete this;
-  }
-  return ref;
-}
-
-DWORD WINAPI CMyLoader::AddRef() {
-  return InterlockedIncrement(&m_cRef);
-}
-
-long WINAPI CMyLoader::QueryInterface(const GUID &iid, LPVOID *ppv) {
-  *ppv = NULL;
-  if (memcmp(&iid, &IID_IUnknown, sizeof(iid)) && memcmp(&iid, &IID_IDirectMusicLoader, sizeof(iid))) {
-    return E_NOINTERFACE;
-  }
-
-  *ppv = this;
-  AddRef();
   return S_OK;
 }
 

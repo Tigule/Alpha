@@ -482,8 +482,6 @@ struct MDLPARTICLEEMITTER2 : public MDLGENOBJECT {
         followScale1(0.0f),
         followSpeed2(0.0f),
         followScale2(0.0f) {
-    ((char *)geometryMdl)[0] = 0;
-    ((char *)recursionMdl)[0] = 0;
   }
 
   PARTICLE_EMITTER_TYPE               emitterType;

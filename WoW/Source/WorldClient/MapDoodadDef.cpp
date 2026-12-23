@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -19,24 +19,6 @@
 #include <Ftol.h>
 #include <float.h>
 #include <math.h>
-
-namespace NTempest {
-
-  inline void CImVector::Scale255RGB_(DWORD scale) {
-    DWORD d = *IV_();
-    DWORD dr;
-    DWORD dg;
-    DWORD db;
-    Get_(d, dr, dg, db);
-    *IV_() = MakeRGB((scale * dr + 255) >> 8, (scale * dg + 255) >> 8, (scale * db + 255) >> 8) |
-             (d & eAlphaMask);
-  }
-
-  inline void CImVector::Scale255RGB(DWORD scale) {
-    Scale255RGB_(scale);
-  }
-
-}
 
 const float              CMapStaticEntity::dirLightScaleAmount = 0.5f;
 const NTempest::C3Vector CMapStaticEntity::interiorSunDir(-0.30822f, -0.30822f, -0.9f);
@@ -270,11 +252,16 @@ void CMapDoodadDef::QueryLightmap(CMapObjDef *mapObjDef, CMapObjGroup *mapObjGro
     for (UINT tries = 0; tries < 2; ++tries) {
       float               closestT = FLT_MAX;
       NTempest::CImVector closestC(0ul);
-      float               radius = (!tries ? max(3.0f, aaSphere.r) : 50.0f) * invScale;
+      float               radius;
+      if (!tries) {
+        radius = max(3.0f, aaSphere.r);
+      } else {
+        radius = 50.0f;
+      }
 
       for (UINT i = 0; i < 6; ++i) {
         NTempest::C3Vector localRadVec = NTempest::C44Matrix::mul3v33m_(dirs[i], lMat);
-        localRadVec *= radius;
+        localRadVec *= radius * invScale;
         NTempest::C3Segment lmQuerySeg(localPos, localPos + localRadVec);
 
         float               dirDist;

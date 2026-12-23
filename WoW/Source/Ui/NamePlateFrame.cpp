@@ -20,6 +20,7 @@
 
 #include "Object/ObjectClient/Unit_C.h"
 #include "ObjectMgrClient/ObjectMgrClient.h"
+#include "UIUtil/Cursor.h"
 #include "UIUtil/HealthBar.h"
 #include "Ui/GameUI.h"
 

@@ -9,8 +9,8 @@
 
 #include <storm.h>
 
-static LPCSTR const s_texComponentBasePath = "Item\\TextureComponents\\";
 static char *const  s_sexSuffixNames[UNITSEX_LAST] = {"M", "F", "U"};
+static LPCSTR const s_texComponentBasePath = "Item\\TextureComponents\\";
 
 extern LPCSTR const s_sectionDirectorynames[NUM_TEXCOMPONENT_SECTIONS];
 

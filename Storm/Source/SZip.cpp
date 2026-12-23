@@ -4,7 +4,7 @@
 
 #include "../Zlib/zlib.h"
 
-#include <new>
+#include <new.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -333,7 +333,7 @@ BOOL ZipFileArchive::ReadCentralDirectoryFileHeader() {
     return FALSE;
   }
 
-  FATALASSERT(cdirFileHeader.filenameSize < ZIPFILE_MAX_PATH);
+  ASSERT(cdirFileHeader.filenameSize < ZIPFILE_MAX_PATH);
   if (fread(cdirFilename, cdirFileHeader.filenameSize, 1, file) != 1) {
     return FALSE;
   }
@@ -363,7 +363,7 @@ BOOL ZipFileArchive::ReadCentralDirectoryFileHeader() {
     return FALSE;
   }
 
-  FATALASSERT(localFileHeader.filenameSize < ZIPFILE_MAX_PATH);
+  ASSERT(localFileHeader.filenameSize < ZIPFILE_MAX_PATH);
   if (fread(localFilename, localFileHeader.filenameSize, 1, file) != 1) {
     return FALSE;
   }
@@ -531,7 +531,7 @@ int ZipFileSetFilePointer(ZipFileFCB *fcb, int offset, int origin) {
   }
 
   if (fcb->dirEntry->compressionMethod != 0) {
-    FATALASSERT(fcb->dirEntry->compressionMethod == DEFLATED);
+    ASSERT(fcb->dirEntry->compressionMethod == DEFLATED);
     if (target < fcb->targetPosition) {
       if (fcb->flags.IsSet(4) && inflateEnd(&fcb->zlibStream)) {
         return fcb->SetFault();
@@ -589,7 +589,7 @@ int ZipFileReadFile(ZipFileFCB *fcb, LPVOID buffer, UINT bytesToRead, UINT *byte
       return fcb->SetFault();
     }
   } else {
-    FATALASSERT(fcb->dirEntry->compressionMethod == DEFLATED);
+    ASSERT(fcb->dirEntry->compressionMethod == DEFLATED);
     fcb->zlibStream.next_out = (BYTE *)buffer;
     fcb->zlibStream.avail_out = bytesToRead;
     bytesSkipped = fcb->targetPosition - fcb->uncompressedPosition;

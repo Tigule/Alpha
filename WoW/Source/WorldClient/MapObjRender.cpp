@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -37,9 +37,9 @@ inline CRect operator*(const CRect &l, float a) {
 
 UINT CMapObj::DEFAULT_RLEVEL = 10;
 UINT CMapObj::maxRLevel = CMapObj::DEFAULT_RLEVEL;
-int  CMapObj::bIntRender;
-void (*CMapObj::gRenderCallback)(const UINT, LPCVOID, const int);
-LPVOID CMapObj::gRenderUserParam;
+int  CMapObj::bIntRender = 0;
+void (*CMapObj::gRenderCallback)(const UINT, LPCVOID, const int) = NULL;
+LPVOID CMapObj::gRenderUserParam = NULL;
 
 static WORD s_indexList[65535];
 typedef void (CMapObj::*MapObjRenderFunc)(const CMapObjGroup *, UINT);
@@ -1219,7 +1219,7 @@ void CMapObj::RenderLiquid_0(const CMapObjGroup *group) {
       break;
     }
   }
-  FATALASSERT(liquid != LIQUID_NONE);
+  ASSERT(liquid != LIQUID_NONE);
 
   GxVertexShaderSelect(GxVS_PassThru);
   GxRsPush();

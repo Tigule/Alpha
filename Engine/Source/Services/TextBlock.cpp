@@ -4,7 +4,9 @@
 #include "TextBlock.h"
 
 #include <Base/Coordinate.h>
-#include <Gxu/IGxuFont.h>
+#include <BLPFile/blp.h>
+#include <Gx/Gx.h>
+#include <Gxu/GxuFont.h>
 
 #include <stpl.h>
 #include <stdio.h>

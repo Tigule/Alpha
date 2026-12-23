@@ -39,23 +39,23 @@
 #include <string.h>
 
 void MinimapSetQuestPOI(float x, float y, int priority, LPCSTR name);
-bool QuestParserParseText(LPCSTR text, char *buf, UINT size, const DWORDLONG &target, int restoreToken);
+bool QuestParserParseText(LPCSTR text, char *buf, UINT size, const WOWGUID &target, int restoreToken);
 
-UINT         CGQuestLog::m_numQuests;
-UINT         CGQuestLog::m_numSortTypes;
-int          CGQuestLog::m_selectedQuest;
-int          CGQuestLog::m_abandonQuest;
+UINT         CGQuestLog::m_numQuests = 0;
+UINT         CGQuestLog::m_numSortTypes = 0;
+int          CGQuestLog::m_selectedQuest = 0;
+int          CGQuestLog::m_abandonQuest = 0;
 QuestLogInfo CGQuestLog::m_quests[32];
 int          CGQuestLog::m_sortTypes[16];
-int          CGQuestLog::m_collapseFilter;
-int          CGQuestLog::m_numShownQuests;
-int          CGQuestLog::m_expiredQuests;
-int          CGQuestLog::m_serverTimeOffset;
+int          CGQuestLog::m_collapseFilter = 0;
+int          CGQuestLog::m_numShownQuests = 0;
+int          CGQuestLog::m_expiredQuests = 0;
+int          CGQuestLog::m_serverTimeOffset = 0;
 
-static int s_nextTimeUpdate;
-static int s_questCallbackCount;
+static int s_questCallbackCount = 0;
+static int s_nextTimeUpdate = 0;
 
-static void QuestQueryCounterCallback(int id, const DWORDLONG &, LPVOID, bool granted) {
+static void QuestQueryCounterCallback(int id, const WOWGUID &, LPVOID, bool granted) {
   if (!granted) {
     ConsoleWrite("Invalid quest log entry", DEFAULT_COLOR);
     return;
@@ -68,7 +68,7 @@ static void QuestQueryCounterCallback(int id, const DWORDLONG &, LPVOID, bool gr
   }
 }
 
-static void QuestQueryCallback(int id, const DWORDLONG &, LPVOID, bool granted) {
+static void QuestQueryCallback(int id, const WOWGUID &, LPVOID, bool granted) {
   if (!granted) {
     ConsoleWrite("Invalid quest log entry", DEFAULT_COLOR);
     return;
@@ -76,7 +76,7 @@ static void QuestQueryCallback(int id, const DWORDLONG &, LPVOID, bool granted) 
   FrameScript_SignalEvent(285);
 }
 
-static void QuestSelectQueryCallback(int id, const DWORDLONG &, LPVOID, bool granted) {
+static void QuestSelectQueryCallback(int id, const WOWGUID &, LPVOID, bool granted) {
   if (!granted) {
     ConsoleWrite("Invalid quest log entry", DEFAULT_COLOR);
     return;
@@ -84,7 +84,7 @@ static void QuestSelectQueryCallback(int id, const DWORDLONG &, LPVOID, bool gra
   CGQuestLog::UpdateSelection();
 }
 
-static void QuestFailedCallback(int id, const DWORDLONG &, LPVOID, bool granted) {
+static void QuestFailedCallback(int id, const WOWGUID &, LPVOID, bool granted) {
   if (!granted) {
     ConsoleWrite("Invalid quest log entry", DEFAULT_COLOR);
     return;
@@ -98,18 +98,18 @@ static void QuestFailedCallback(int id, const DWORDLONG &, LPVOID, bool granted)
 #ifndef _MSC_VER
 namespace {
 #endif
-static void CreatureQueryCallback(int id, const DWORDLONG &, LPVOID, bool granted) {
+static void CreatureQueryCallback(int id, const WOWGUID &, LPVOID, bool granted) {
   if (!granted) {
     ConsoleWrite("Invalid creature in quest", DEFAULT_COLOR);
     return;
   }
   FrameScript_SignalEvent(285);
-}
+  }
 #ifndef _MSC_VER
 }
 #endif
 
-static void ObjectQueryCallback(int id, const DWORDLONG &, LPVOID, bool granted) {
+static void ObjectQueryCallback(int id, const WOWGUID &, LPVOID, bool granted) {
   if (!granted) {
     ConsoleWrite("Invalid object in quest", DEFAULT_COLOR);
     return;
@@ -117,13 +117,13 @@ static void ObjectQueryCallback(int id, const DWORDLONG &, LPVOID, bool granted)
   FrameScript_SignalEvent(285);
 }
 
-static void ItemQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void ItemQueryCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted) {
     FrameScript_SignalEvent(285);
   }
 }
 
-static BOOL QuestLogUpdateHandler(DWORDLONG, UINT offset, UINT bytes, LPCVOID, LPVOID) {
+static BOOL QuestLogUpdateHandler(WOWGUID, UINT offset, UINT bytes, LPCVOID, LPVOID) {
   CGQuestLog::Update(1);
   return TRUE;
 }
@@ -148,7 +148,7 @@ void CGQuestLog::ShutdownGame() {
 }
 
 void CGQuestLog::EnterWorld() {
-  DWORDLONG player = ClntObjMgrGetActivePlayer();
+  WOWGUID player = ClntObjMgrGetActivePlayer();
   ClntObjMgrSetObjMirrorHandler(
       player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, questLog), sizeof(((CGPlayerData *)0)->questLog), QuestLogUpdateHandler, 0,
       HANDLER_PRIORITY_NORMAL
@@ -164,7 +164,7 @@ void CGQuestLog::EnterWorld() {
 }
 
 void CGQuestLog::LeaveWorld() {
-  DWORDLONG player = ClntObjMgrGetActivePlayer();
+  WOWGUID player = ClntObjMgrGetActivePlayer();
   ClntObjMgrUnsetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, questLog), QuestLogUpdateHandler, 0);
   ClientServices_ClearMessageHandler(SMSG_QUERY_TIME_RESPONSE);
 }

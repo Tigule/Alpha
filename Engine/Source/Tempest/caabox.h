@@ -34,7 +34,11 @@ namespace NTempest {
     CAaBox &operator-=(const CAaBox &value);
     CAaBox &operator-=(float value);
     CAaBox &operator*=(const CAaBox &value);
-    CAaBox &operator*=(float value);
+    CAaBox &operator*=(float value) {
+      b *= value;
+      t *= value;
+      return *this;
+    }
     CAaBox &operator/=(const CAaBox &value);
     CAaBox &operator/=(float value);
     CAaBox  operator-() const;
@@ -44,7 +48,9 @@ namespace NTempest {
     }
     BYTE Empty() const;
     BYTE Encloses(const C3Vector &value) const;
-    BYTE Encloses(const C2Vector &value) const;
+    BYTE Encloses(const C2Vector &value) const {
+      return value.x > b.x && value.y > b.y && value.x < t.x && value.y < t.y;
+    }
     BYTE Encloses(const CAaBox &value) const;
     bool Contains(const C3Vector &value) const {
       return value >= b && value <= t;
@@ -56,10 +62,16 @@ namespace NTempest {
     bool Intersects(const CAaBox &value) const {
       return value.b <= t && value.t >= b;
     }
-    BYTE Intersects2d(const CAaBox &value) const;
+    BYTE Intersects2d(const CAaBox &value) const {
+      return value.b.x <= t.x && value.b.y <= t.y && value.t.x >= b.x && value.t.y >= b.y;
+    }
 
-    float    Width() const;
-    float    Height() const;
+    float    Width() const {
+      return t.x - b.x;
+    }
+    float    Height() const {
+      return t.y - b.y;
+    }
     float    Depth() const;
     C3Vector Diagonal() const {
       return t - b;
@@ -73,7 +85,10 @@ namespace NTempest {
     void     CenterY(const CAaBox &value);
     float    CenterZ() const;
     void     CenterZ(const CAaBox &value);
-    void Stretch(const C3Vector &value);
+    void Stretch(const C3Vector &value) {
+      b -= value;
+      t += value;
+    }
 
     void Stretch(float value);
     void StretchX(float value);
@@ -113,9 +128,14 @@ namespace NTempest {
     static CAaBox Lerp(const CAaBox &a, const CAaBox &b, const CAaBox &t);
     static CAaBox Intersection(const CAaBox &a, const CAaBox &b);
     static CAaBox Intersection(const CAaBox &a, const CAaBox &b, const CAaBox &c);
-    static CAaBox Union(const CAaBox &a, const CAaBox &b);
+    static CAaBox Union(const CAaBox &a, const CAaBox &b) {
+      return CAaBox(C3Vector::Min(a.b, b.b), C3Vector::Max(a.t, b.t));
+    }
     CAaBox        Intersect(const CAaBox &value);
-    CAaBox        Unite(const CAaBox &value);
+    CAaBox        Unite(const CAaBox &value) {
+      *this = Union(*this, value);
+      return *this;
+    }
     static CAaBox Bounding(const C3Vector *vectors, DWORD count);
     static CAaBox Bounding(const CDynTable<C3Vector> &vectors);
 

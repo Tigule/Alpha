@@ -1,6 +1,6 @@
 #include <Base/Base.h>
 
-#include "Frame/CSimpleMessageFrame.h"
+#include "CSimpleMessageFrame.h"
 
 #include "FrameXML/LoadXML.h"
 #include "FrameXML/XMLTree.h"

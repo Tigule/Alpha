@@ -2,6 +2,7 @@
 #include <Gx/Gx.h>
 #include <MapDefs.h>
 #include "WorldClient/World.h"
+#include "Object/Object.h"
 #include <WowConst.h>
 #include "Ui/LootFrame.h"
 #include "Ui/PartyFrame.h"
@@ -22,7 +23,7 @@
 #include "Object/ObjectClient/Unit_C.h"
 #include "Object/ObjectClient/Player_C.h"
 #include "ObjectMgrClient/ObjectMgrClient.h"
-#include "Services/IParticleMisc.h"
+#include "Services/GfxSingletonManager.h"
 #include "Services/Lightning.h"
 #include "Services/SysMessage.h"
 #include "Services/Texture.h"
@@ -73,7 +74,7 @@ NODEDECL(BlizzardObject) {
   static BOOL   ShardSeqFinished(LPVOID param) { return FALSE; }
 
   HMODEL              shardModel;
-  DWORD_PTR           hWorldObject;
+  HWORLDOBJECT        hWorldObject;
   NTempest::C3Vector  groundPos;
   float               radius;
   float               numEmitted;
@@ -104,17 +105,17 @@ NODEDECL(LightningObject) {
     BoltID boltID;
   };
 
-  TSGrowableArray<DWORDLONG> guids;
-  TSGrowableArray<Bolt>      bolts;
-  UINT                       deathTime;
-  float                      avgSegLen;
-  float                      width;
-  float                      noiseScale;
-  float                      texCoordScale;
-  float                      duration;
-  HTEXTURE                   texture;
-  int                        spellID;
-  BYTE                       forever;
+  TSGrowableArray<WOWGUID> guids;
+  TSGrowableArray<Bolt>    bolts;
+  UINT                     deathTime;
+  float                    avgSegLen;
+  float                    width;
+  float                    noiseScale;
+  float                    texCoordScale;
+  float                    duration;
+  HTEXTURE                 texture;
+  int                      spellID;
+  BYTE                     forever;
 
   LightningObject() : refCount(1) {}
   ~LightningObject();
@@ -127,8 +128,8 @@ NODEDECL(LightningObject) {
 };
 
 NODEDECL(FishingLineObject) {
-  DWORDLONG           object;
-  DWORDLONG           caster;
+  WOWGUID             object;
+  WOWGUID             caster;
   NTempest::CImVector color;
   bool                visible;
 
@@ -158,13 +159,13 @@ class SpellCast {
   ~SpellCast() {
   }
 
-  DWORDLONG          caster;
-  DWORDLONG          casterUnit;
+  WOWGUID            caster;
+  WOWGUID            casterUnit;
   int                spellID;
   WORD               targets;
-  DWORDLONG          unitTarget;
-  DWORDLONG          itemTarget;
-  DWORDLONG          selectedTarget;
+  WOWGUID            unitTarget;
+  WOWGUID            itemTarget;
+  WOWGUID            selectedTarget;
   NTempest::C3Vector sourceLocation;
   NTempest::C3Vector destLocation;
   float              destFacing;
@@ -173,8 +174,8 @@ class SpellCast {
   UINT               castEndTime;
   int                spellIndex;
   UINT               spellLevel;
-  DWORDLONG          ammoItem;
-  DWORDLONG          reflector;
+  WOWGUID            ammoItem;
+  WOWGUID            reflector;
   char               targetString[128];
   int                overrideRank;
   WORD               flags;
@@ -187,12 +188,12 @@ static void             ShardEventCallback(LPCSTR eventName, const NTempest::C3V
 static void             FreeBlizzard(BlizzardObject *bliz);
 static void             RenderFishingLines();
 static bool             GetFishingLineStartPos(HMODEL model, NTempest::C3Vector &pos);
-SPELL_VISUAL_ATTACHMENT GetMissileTargetLocation(DWORDLONG caster, UINT spellID);
+SPELL_VISUAL_ATTACHMENT GetMissileTargetLocation(WOWGUID caster, UINT spellID);
 void                    GetMissileTargetPosition(CGObject_C *target, SPELL_VISUAL_ATTACHMENT hitLocation, NTempest::C3Vector &position);
 int                     Spell_C_GetCastTime(int id, BOOL isPet);
 static void             CreateLightningObj(
     const CGUnit_C          *unitPtr,
-    const DWORDLONG         *guids,
+    const WOWGUID           *guids,
     int                      numGuids,
     int                      spellID,
     const SpellVisualKitRec *kitRec,
@@ -210,7 +211,7 @@ void UnitEffectOneShot(
 void UnitEffectOneShot(
     const SpellVisualEffectNameRec *effect,
     const NTempest::C3Vector       &location,
-    const TSStackArray<DWORDLONG>  *objects,
+    const TSStackArray<WOWGUID>    *objects,
     float                           facing,
     float                           scale
 );
@@ -218,14 +219,14 @@ void SpellVisualsProcedure(
     CGUnit_C                        *caster,
     const SpellVisualKitRec         *kitRec,
     UINT                             spellID,
-    const TSStackArray<DWORDLONG>   *targets,
+    const TSStackArray<WOWGUID>     *targets,
     const TSStackArray<MISS_REASON> *missReasons
 );
 bool IsSpellAura(const SpellRec *rec);
 bool Object_C_AnimHasHitEvent(int anim);
-void UnitCombatLogSpellMissed(UINT reason, UINT spellID, DWORDLONG caster, DWORDLONG target);
+void UnitCombatLogSpellMissed(UINT reason, UINT spellID, WOWGUID caster, WOWGUID target);
 void SpellVisualsPlayCameraShakeID(UINT shakeID, const NTempest::C3Vector &position);
-void UnitCombatLogCastStart(UINT spellID, DWORDLONG caster);
+void UnitCombatLogCastStart(UINT spellID, WOWGUID caster);
 void SpellSoundEffectCallback(LPCSTR eventName, const NTempest::C3Vector &position);
 
 static NTempest::C3Vector GetSpellChainEffectSource(const CGUnit_C &unit);
@@ -238,11 +239,11 @@ static void SpellVisualsProcedureDispatch(
     CGUnit_C                        *caster,
     const SpellVisualKitRec         *kitRec,
     UINT                             spellID,
-    const TSStackArray<DWORDLONG>   *targets,
+    const TSStackArray<WOWGUID>     *targets,
     const TSStackArray<MISS_REASON> *missReasons
 );
 static void            SpellVisualsProc_Eclipse(CGUnit_C *caster, const SpellVisualKitRec *kitRec, UINT spellID);
-static void            PlayOneShotEffect(const NTempest::C3Vector &pos, int effectID, const TSStackArray<DWORDLONG> &objects);
+static void            PlayOneShotEffect(const NTempest::C3Vector &pos, int effectID, const TSStackArray<WOWGUID> &objects);
 static void            PlayImpactKit(CGUnit_C *target, const SpellVisualKitRec *impactKit);
 static BlizzardObject *AllocBlizzard();
 void                   HandleMissileEffects(
@@ -252,7 +253,7 @@ void                   HandleMissileEffects(
     int                              ammoDisplayID,
     int                              ammoInventoryType,
     const SpellCast                 &cast,
-    const TSStackArray<DWORDLONG>   &targets,
+    const TSStackArray<WOWGUID>     &targets,
     const TSStackArray<MISS_REASON> *missReasons,
     bool                             wasProc
 );
@@ -265,12 +266,12 @@ static bool GetSpellRecords(
     const SpellVisualKitRec *&kitRec
 );
 static void PlayCastAnim(
-    CGUnit_C                      *caster,
-    const SpellRec                *srec,
-    const SpellVisualRec          *visRec,
-    const SpellVisualKitRec       *kitRec,
-    const TSStackArray<DWORDLONG> &targets,
-    int                           &torsoAnimSet
+    CGUnit_C                    *caster,
+    const SpellRec              *srec,
+    const SpellVisualRec        *visRec,
+    const SpellVisualKitRec     *kitRec,
+    const TSStackArray<WOWGUID> &targets,
+    int                         &torsoAnimSet
 );
 
 LISTDECL(BlizzardObject::Shard, BlizzardObject::shardPool);
@@ -343,9 +344,10 @@ void BlizzardObject::Update() {
       if (ModelIsLoaded(shardModel, 1)) {
         Shard *shard = AllocShard();
         shards.LinkNode(shard, LIST_TAIL, 0);
-        NTempest::C2Vector offset = radius * (NTempest::CRandom::real_(g_rndSeed) * NTempest::CRandom::C2Vector_(g_rndSeed));
-        NTempest::C3Vector a(groundPos.x + offset.x, groundPos.y + offset.y, groundPos.z + 50.0f);
-        NTempest::C3Vector b(groundPos.x + offset.x, groundPos.y + offset.y, groundPos.z);
+        NTempest::C3Vector offset = radius * (NTempest::CRandom::real_(g_rndSeed) * NTempest::CRandom::C2Vector_(g_rndSeed));
+        NTempest::C3Vector a = groundPos + offset;
+        a.z += 50.0f;
+        NTempest::C3Vector b = groundPos + offset;
         b.z -= 50.0f;
         float groundT = 1.0f;
         if (!CWorld::Intersect(&a, &b, 0.0f, &shard->pos, &groundT, 273)) {
@@ -450,7 +452,8 @@ void FishingLineObject::RenderLine(const NTempest::C3Vector &p0, const NTempest:
   NTempest::C3Vector point0 = p0;
   NTempest::C3Vector point1 = p1;
   NTempest::C3Vector diff = point0 - point1;
-  float              maxDip = diff.Mag() * 0.05f;
+  float              dist = diff.Mag();
+  float              maxDip = dist * 0.05f;
   NTempest::C3Vector xy = point0;
   NTempest::C3Vector xyIncr = (point1 - point0) * 0.005f;
   NTempest::C3Vector points[201];
@@ -494,14 +497,12 @@ static void FreeBlizzard(BlizzardObject *bliz) {
 }
 
 void SpellVisualsInitialize() {
-  int                i;
-  UINT               map;
-  SpellVisualKitRec *constKit;
-  bool               found;
-
   InitializeAuraNames();
   InitializeFishingLineIntervals();
   InitializeFishingLineIndices();
+
+  UINT map;
+  int  i;
 
   int                  numAnimNames = g_spellVisualAnimNameDB.GetNumRecords();
   TSGrowableArray<int> animCheck;
@@ -511,12 +512,12 @@ void SpellVisualsInitialize() {
   }
 
   for (i = 0; i < g_spellVisualKitDB.GetNumRecords(); ++i) {
-    constKit = (SpellVisualKitRec *)g_spellVisualKitDB.GetRecordByIndex(i);
+    SpellVisualKitRec *constKit = (SpellVisualKitRec *)g_spellVisualKitDB.GetRecordByIndex(i);
     if (constKit) {
       if (constKit->m_anim <= 0) {
         constKit->m_anim = -1;
       } else {
-        found = false;
+        bool found = false;
         for (int animNameIndex = 0; animNameIndex < g_spellVisualAnimNameDB.GetNumRecords() && !found; ++animNameIndex) {
           const SpellVisualAnimNameRec *animName = g_spellVisualAnimNameDB.GetRecordByIndex(animNameIndex);
           if (animName && animName->m_AnimID == constKit->m_anim) {
@@ -546,17 +547,19 @@ void SpellVisualsInitialize() {
     s_precastAnimTransitions[i] = INVALID_ANIMATION;
   }
 
-  for (i = g_spellVisualPrecastTransitionsDB.GetNumRecords(); i--;) {
-    const SpellVisualPrecastTransitionsRec *rec = g_spellVisualPrecastTransitionsDB.GetRecordByIndex(i);
-    UINT                                    source;
-    UINT                                    destination;
-
+  for (map = g_spellVisualPrecastTransitionsDB.GetNumRecords(); map--;) {
+    const SpellVisualPrecastTransitionsRec *rec = g_spellVisualPrecastTransitionsDB.GetRecordByIndex(map);
     FATALASSERT(rec);
     if (!rec->m_PrecastLoadAnimName[0] || !rec->m_PrecastHoldAnimName[0]) {
       continue;
     }
 
+#if BUILD_PORTABLE
+    UINT source;
     for (source = ANIM_STAND; source < NUM_OBJECTANIMATIONS; ++source) {
+#else
+    for (UINT source = ANIM_STAND; source < NUM_OBJECTANIMATIONS; ++source) {
+#endif
       if (!SStrCmp(g_animationNames[source], rec->m_PrecastLoadAnimName, 0x7FFFFFFF)) {
         break;
       }
@@ -565,7 +568,12 @@ void SpellVisualsInitialize() {
       continue;
     }
 
+#if BUILD_PORTABLE
+    UINT destination;
     for (destination = ANIM_STAND; destination < NUM_OBJECTANIMATIONS; ++destination) {
+#else
+    for (UINT destination = ANIM_STAND; destination < NUM_OBJECTANIMATIONS; ++destination) {
+#endif
       if (!SStrCmp(g_animationNames[destination], rec->m_PrecastHoldAnimName, 0x7FFFFFFF)) {
         break;
       }
@@ -826,7 +834,7 @@ void SpellVisualsProcedure(
     CGUnit_C                        *caster,
     const SpellVisualKitRec         *kitRec,
     UINT                             spellID,
-    const TSStackArray<DWORDLONG>   *targets,
+    const TSStackArray<WOWGUID>     *targets,
     const TSStackArray<MISS_REASON> *missReasons
 ) {
   if (caster && kitRec) {
@@ -839,7 +847,7 @@ static void SpellVisualsProcedureDispatch(
     CGUnit_C                        *caster,
     const SpellVisualKitRec         *kitRec,
     UINT                             spellID,
-    const TSStackArray<DWORDLONG>   *targets,
+    const TSStackArray<WOWGUID>     *targets,
     const TSStackArray<MISS_REASON> *missReasons
 ) {
   switch (proc) {
@@ -870,7 +878,7 @@ static void SpellVisualsProc_Eclipse(CGUnit_C *caster, const SpellVisualKitRec *
 
 static void CreateLightningObj(
     const CGUnit_C          *unitPtr,
-    const DWORDLONG         *guids,
+    const WOWGUID           *guids,
     int                      numGuids,
     int                      spellID,
     const SpellVisualKitRec *kitRec,
@@ -948,12 +956,12 @@ static void CreateLightningObj(
 }
 
 void SpellVisualsHandleSpellStart(
-    int                            spellID,
-    const SpellCast               &cast,
-    CGGameObject_C                *caster,
-    const TSStackArray<DWORDLONG> &targets,
-    bool                           ignoreAreaEffect,
-    bool                           hits
+    int                          spellID,
+    const SpellCast             &cast,
+    CGGameObject_C              *caster,
+    const TSStackArray<WOWGUID> &targets,
+    bool                         ignoreAreaEffect,
+    bool                         hits
 ) {
   VALIDATE2VOID(caster);
   const SpellRec *srec = g_spellDB.GetRecord(spellID);
@@ -984,7 +992,7 @@ void SpellVisualsHandleSpellStart(
   }
 }
 
-static void PlayOneShotEffect(const NTempest::C3Vector &pos, int effectID, const TSStackArray<DWORDLONG> &objects) {
+static void PlayOneShotEffect(const NTempest::C3Vector &pos, int effectID, const TSStackArray<WOWGUID> &objects) {
   UnitEffectOneShot(g_spellVisualEffectNameDB.GetRecord(effectID), pos, &objects, 0.0f, 1.0f);
 }
 
@@ -1053,7 +1061,7 @@ void SpellVisualsPlayCameraShakeID(UINT shakeID, const NTempest::C3Vector &posit
 
 void SpellVisualGetLightning(const CGUnit_C *unitPtr, const SpellVisualKitRec *kitRec, int spellID, LightningObject **objects, int numObjects) {
   if (unitPtr) {
-    const TSGrowableArray<DWORDLONG> &targets = unitPtr->GetSavedChannelSpellTargets();
+    const TSGrowableArray<WOWGUID> &targets = unitPtr->GetSavedChannelSpellTargets();
     CreateLightningObj(unitPtr, targets.Ptr(), targets.Count(), spellID, kitRec, objects, numObjects);
   }
 }
@@ -1094,7 +1102,7 @@ void SpellVisualsBlizzardDestroy(BlizzardObject *&blizzard) {
   blizzard = NULL;
 }
 
-FishingLineObject *SpellVisualsFishingLineCreate(const SpellVisualKitRec *kitRec, const DWORDLONG &gameObj, const DWORDLONG &caster) {
+FishingLineObject *SpellVisualsFishingLineCreate(const SpellVisualKitRec *kitRec, const WOWGUID &gameObj, const WOWGUID &caster) {
   if (!kitRec) {
     return NULL;
   }
@@ -1171,7 +1179,7 @@ void HandleMissileEffects(
     int                              ammoDisplayID,
     int                              ammoInventoryType,
     const SpellCast                 &cast,
-    const TSStackArray<DWORDLONG>   &targets,
+    const TSStackArray<WOWGUID>     &targets,
     const TSStackArray<MISS_REASON> *missReasons,
     bool                             wasProc
 ) {
@@ -1199,13 +1207,13 @@ void HandleMissileEffects(
 }
 
 void SpellVisualsHandleSpellStartHits(
-    int                            spellID,
-    const SpellCast               &cast,
-    CGUnit_C                      *caster,
-    const TSStackArray<DWORDLONG> &targets,
-    int                            ammoDisplayID,
-    int                            ammoInventoryType,
-    int                            flags
+    int                          spellID,
+    const SpellCast             &cast,
+    CGUnit_C                    *caster,
+    const TSStackArray<WOWGUID> &targets,
+    int                          ammoDisplayID,
+    int                          ammoInventoryType,
+    int                          flags
 ) {
   bool                     ignoreAreaEffect = (flags & 8) != 0;
   bool                     wasProc = (flags & 1) != 0;
@@ -1268,12 +1276,12 @@ static bool GetSpellRecords(
 }
 
 static void PlayCastAnim(
-    CGUnit_C                      *caster,
-    const SpellRec                *srec,
-    const SpellVisualRec          *visRec,
-    const SpellVisualKitRec       *kitRec,
-    const TSStackArray<DWORDLONG> &targets,
-    int                           &torsoAnimSet
+    CGUnit_C                    *caster,
+    const SpellRec              *srec,
+    const SpellVisualRec        *visRec,
+    const SpellVisualKitRec     *kitRec,
+    const TSStackArray<WOWGUID> &targets,
+    int                         &torsoAnimSet
 ) {
   FATALASSERT(caster->IsA(TYPE_UNIT));
   if (kitRec->m_anim) {
@@ -1310,14 +1318,14 @@ static void PlayCastAnim(
 }
 
 void SpellVisualsHandleSpellStartMisses(
-    int                            spellID,
-    const SpellCast               &cast,
-    CGUnit_C                      *caster,
-    const TSStackArray<DWORDLONG> &targets,
-    TSStackArray<MISS_REASON>     &missReasons,
-    int                            ammoDisplayID,
-    int                            ammoInventoryType,
-    int                            flags
+    int                          spellID,
+    const SpellCast             &cast,
+    CGUnit_C                    *caster,
+    const TSStackArray<WOWGUID> &targets,
+    TSStackArray<MISS_REASON>   &missReasons,
+    int                          ammoDisplayID,
+    int                          ammoInventoryType,
+    int                          flags
 ) {
   if (!targets.Count()) {
     return;

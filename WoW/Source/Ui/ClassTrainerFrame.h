@@ -62,9 +62,9 @@ class CGClassTrainer {
   static void LeaveWorld();
   static void                      SetSelection(UINT index);
   static int                       GetSelectionIndex();
-  static void SetTrainer(DWORDLONG trainerGUID, TRAINER_TYPE type);
+  static void SetTrainer(WOWGUID trainerGUID, TRAINER_TYPE type);
 
-  static DWORDLONG GetTrainer() {
+  static WOWGUID GetTrainer() {
     return m_trainer;
   }
 
@@ -121,7 +121,7 @@ class CGClassTrainer {
   friend int __cdecl                             QSortServices_General(LPCVOID a, LPCVOID b);
   friend int __cdecl                             QSortServices_Tradeskill(LPCVOID a, LPCVOID b);
   friend int __cdecl                             QSortServices_Talent(LPCVOID a, LPCVOID b);
-  static DWORDLONG                               m_trainer;
+  static WOWGUID                                 m_trainer;
   static TRAINER_TYPE                            m_trainerType;
   static int                                     m_currentSelection;
   static UINT                                    m_numServices;

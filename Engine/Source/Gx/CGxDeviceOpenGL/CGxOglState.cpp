@@ -476,11 +476,13 @@ void CGxDeviceOpenGl::IStateSetContextDefaults() {
     light.m_enabled ? glEnable(glLight) : glDisable(glLight);
 
     float scale = oo255 * light.m_ambIntensity;
-    glTmp = NTempest::C4Vector(light.m_ambColor.r, light.m_ambColor.g, light.m_ambColor.b, light.m_ambColor.a) * scale;
+    const NTempest::CImVector &ambColor = light.m_ambColor;
+    glTmp = NTempest::C4Vector(ambColor.r, ambColor.g, ambColor.b, ambColor.a) * scale;
     glLightfv(glLight, GL_AMBIENT, &glTmp.x);
 
     scale = oo255 * light.m_dirIntensity;
-    glTmp = NTempest::C4Vector(light.m_dirColor.r, light.m_dirColor.g, light.m_dirColor.b, light.m_dirColor.a) * scale;
+    const NTempest::CImVector &dirColor = light.m_dirColor;
+    glTmp = NTempest::C4Vector(dirColor.r, dirColor.g, dirColor.b, dirColor.a) * scale;
     glLightfv(glLight, GL_DIFFUSE, &glTmp.x);
 
     m_hwState.m_lightsDirty[which] = 1;

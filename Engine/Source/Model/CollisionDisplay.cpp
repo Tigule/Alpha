@@ -21,7 +21,7 @@ static HMODEL CreateSimpleModel(
     UINT                      numIndices
 ) {
   HTEXTURE                         texture = TextureCreateSolid(NTempest::CImVector(0x7FFFFFFF), 0);
-  TSStackArray<NTempest::C2Vector> texCoords(_alloca(numVertices * sizeof(NTempest::C2Vector)), numVertices, numVertices);
+  TSStackArray<NTempest::C2Vector> texCoords(_alloca(numVertices * sizeof(NTempest::C2Vector)), numVertices, TRUE);
 
   HMODEL model = ModelCreateSimpleMesh(
       "Collision Debug", numVertices, positions, normals, texCoords.Ptr(), GxPrim_Triangles, primVertIndices, numIndices, texture, GxBlend_Alpha, 0,
@@ -32,17 +32,18 @@ static HMODEL CreateSimpleModel(
 }
 
 static int CreateCollisionDisplayNormals(const CCollisionData &collide, HMODEL model) {
-  UINT                             numFacets = collide.surfaceNormals.Count();
-  TSStackArray<NTempest::C3Vector> position(_alloca(numFacets * 2 * sizeof(NTempest::C3Vector)), numFacets * 2, numFacets * 2);
-  TSStackArray<NTempest::C3Vector> normal(_alloca(numFacets * 2 * sizeof(NTempest::C3Vector)), numFacets * 2, numFacets * 2);
-  TSStackArray<NTempest::C2Vector> texCoord(_alloca(numFacets * 2 * sizeof(NTempest::C2Vector)), numFacets * 2, numFacets * 2);
-  TSStackArray<WORD>               indices(_alloca(numFacets * 2 * sizeof(WORD)), numFacets * 2, numFacets * 2);
+  UINT                             numVertices = collide.surfaceNormals.Count() * 2;
+  TSStackArray<NTempest::C3Vector> position(_alloca(numVertices * sizeof(NTempest::C3Vector)), numVertices, TRUE);
+  TSStackArray<NTempest::C3Vector> normal(_alloca(numVertices * sizeof(NTempest::C3Vector)), numVertices, TRUE);
+  TSStackArray<NTempest::C2Vector> texCoord(_alloca(numVertices * sizeof(NTempest::C2Vector)), numVertices, TRUE);
+  TSStackArray<WORD>               indices(_alloca(numVertices * sizeof(WORD)), numVertices, TRUE);
   normal.Zero();
   texCoord.Zero();
 
   NTempest::C3Vector dimensions = collide.extents.t - collide.extents.b;
   float              normalScale = max(min(dimensions.x, min(dimensions.y, dimensions.z)), 1.0f);
 
+  UINT numFacets = collide.surfaceNormals.Count();
   UINT i;
   for (i = 0; i < numFacets; ++i) {
     NTempest::C3Vector average = collide.vertices[collide.indices[i * 3]];
@@ -67,9 +68,9 @@ static int CreateCollisionDisplayNormals(const CCollisionData &collide, HMODEL m
 
 static HMODEL CreateCollisionDisplayMesh(const CCollisionData &collide) {
   UINT                             numTriangles = collide.indices.Count();
-  TSStackArray<NTempest::C3Vector> positions(_alloca(numTriangles * sizeof(NTempest::C3Vector)), numTriangles, numTriangles);
-  TSStackArray<NTempest::C3Vector> normals(_alloca(numTriangles * sizeof(NTempest::C3Vector)), numTriangles, numTriangles);
-  TSStackArray<WORD>               primVertIndices(_alloca(numTriangles * sizeof(WORD)), numTriangles, numTriangles);
+  TSStackArray<NTempest::C3Vector> positions(_alloca(numTriangles * sizeof(NTempest::C3Vector)), numTriangles, TRUE);
+  TSStackArray<NTempest::C3Vector> normals(_alloca(numTriangles * sizeof(NTempest::C3Vector)), numTriangles, TRUE);
+  TSStackArray<WORD>               primVertIndices(_alloca(numTriangles * sizeof(WORD)), numTriangles, TRUE);
 
   UINT i;
   for (i = 0; i < numTriangles; ++i) {
@@ -138,13 +139,12 @@ void CollisionDataRenderAABox(const NTempest::CAaBox &box, const NTempest::C34Ma
   NTempest::C3Vector boxVerts[8];
 
   const NTempest::C3Vector *verts[2] = {&box.b, &box.t};
-  NTempest::C3Vector       *dst = boxVerts;
-  for (UINT z = 0; z < 2; ++z) {
-    for (UINT y = 0; y < 2; ++y) {
-      for (UINT x = 0; x < 2; ++x, ++dst) {
-        dst->Set(verts[x]->x, verts[y]->y, verts[z]->z);
-      }
-    }
+  {
+    NTempest::C3Vector *dst = boxVerts;
+    for (UINT z = 0; z < 2; ++z)
+      for (UINT y = 0; y < 2; ++y)
+        for (UINT x = 0; x < 2; ++x, ++dst)
+          dst->Set(verts[x]->x, verts[y]->y, verts[z]->z);
   }
   NTempest::C3Vector boxNormals[6];
   boxNormals[0].Set(1.0f, 0.0f, 0.0f);

@@ -50,7 +50,7 @@ static UINT        s_defaultWriteFormat = 1;
 
 static int TextToModelData(LPCVOID buffer, MDLDATA &data, CMDLStatus *status) {
   CMdlScanner scanner(status, (LPCSTR)buffer, 255);
-  UINT        token = scanner.mdllex();
+  MDLTOKEN    token = scanner.mdllex();
   while (token) {
     if (!MDL::CallTextReadHandler(token, scanner, data, status)) {
       return 0;

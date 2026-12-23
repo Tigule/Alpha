@@ -148,22 +148,9 @@ namespace NTempest {
 
     C33Matrix &operator*=(const C33Matrix &a);
 
-    C33Matrix &operator*=(float a) {
-      a0 *= a;
-      a1 *= a;
-      a2 *= a;
-      b0 *= a;
-      b1 *= a;
-      b2 *= a;
-      c0 *= a;
-      c1 *= a;
-      c2 *= a;
-      return *this;
-    }
+    C33Matrix &operator*=(float a);
 
-    C33Matrix &operator/=(float a) {
-      return *this *= 1.0f / a;
-    }
+    C33Matrix &operator/=(float a);
     void Zero() {
       a0 = a1 = a2 = b0 = b1 = b2 = c0 = c1 = c2 = 0.0f;
     }
@@ -238,8 +225,19 @@ namespace NTempest {
     return C33Matrix(l.a0 * a, l.a1 * a, l.a2 * a, l.b0 * a, l.b1 * a, l.b2 * a, l.c0 * a, l.c1 * a, l.c2 * a);
   }
 
+  inline C33Matrix &C33Matrix::operator*=(float a) {
+    *this = *this * a;
+    return *this;
+  }
+
   inline C33Matrix operator/(const C33Matrix &l, float a) {
-    return l * (1.0f / a);
+    a = 1.0f / a;
+    return C33Matrix(l.a0 * a, l.a1 * a, l.a2 * a, l.b0 * a, l.b1 * a, l.b2 * a, l.c0 * a, l.c1 * a, l.c2 * a);
+  }
+
+  inline C33Matrix &C33Matrix::operator/=(float a) {
+    *this = *this / a;
+    return *this;
   }
 
   inline C3Vector operator*(const C3Vector &l, const C33Matrix &r) {

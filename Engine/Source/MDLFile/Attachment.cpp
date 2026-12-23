@@ -8,7 +8,7 @@
 
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadAttachment(Parser &, MDLDATA &, CMDLStatus *);
   BOOL         WriteAttachments(const MDLDATA &, TSGrowableArray<char> &, CMDLStatus *);
@@ -25,8 +25,8 @@ static void IAddAttachmentErrors(TSet &errors) {
 
 static void IReadAttachment(Parser &parse, TSet &errors, NTempest::C3Vector *pivot, MDLATTACHMENTSECTION *attachment, CMDLStatus *status) {
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT token;
+  LPCSTR   tokentext;
+  MDLTOKEN token;
   for (token = parse.Token(&tokentext, 0); token != '}' && token; token = parse.Token(&tokentext, 0)) {
     if (!errors.Check(token)) {
       parse.FatalDuplicate(tokentext);

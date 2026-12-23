@@ -168,6 +168,11 @@ void CGUnit_C::PlayUnitSound(UNITSOUNDTYPE soundType, int alwaysPlay) const {
   }
 }
 
+void CGUnit_C::PlayFoleySound() const {
+  FATALASSERT(m_modelData);
+  SndInterfacePlayFoleySound(m_modelData->m_foleyMaterialID, GetPosition());
+}
+
 void CGUnit_C::PlayParrySound(bool ignoreMainHand, const ATTACKROUNDINFO *roundInfo, const NTempest::C3Vector &position) const {
   FATALASSERT(roundInfo);
 
@@ -180,7 +185,7 @@ void CGUnit_C::PlayParrySound(bool ignoreMainHand, const ATTACKROUNDINFO *roundI
   }
 }
 
-void CGUnit_C::PlayImpactSound(DWORDLONG attacker, int criticalHit, COMBATHAND hand) const {
+void CGUnit_C::PlayImpactSound(WOWGUID attacker, int criticalHit, COMBATHAND hand) const {
   CGUnit_C *attackerPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(attacker, __FILE__, __LINE__));
   if (!attackerPtr) {
     return;
@@ -230,11 +235,6 @@ void CGUnit_C::PlayDeathThud() const {
 
 void CGUnit_C::PlaySplashSound(const NTempest::C3Vector &position) {
   SndInterfacePlaySplashSound(m_splashSoundID, position);
-}
-
-void CGUnit_C::PlayFoleySound() const {
-  FATALASSERT(m_modelData);
-  SndInterfacePlayFoleySound(m_modelData->m_foleyMaterialID, GetPosition());
 }
 
 void CGUnit_C::PlaySpellLoopedSound(int soundID) {

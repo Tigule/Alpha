@@ -1,12 +1,12 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
-#include "WorldClient/Map.h"
+#include "World.h"
+#include "Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
 #include "WorldClient/CSimpleDoodad.h"
@@ -577,6 +577,7 @@ bool CMapObj::QueryLightmap(const NTempest::C3Segment &seg, NTempest::CImVector 
   CMapObjGroup    *hitGroup = NULL;
   NTempest::CAaBox gbox;
   UINT             grouplp;
+  bool             result = false;
 
   for (grouplp = 0; grouplp < groupCount; ++grouplp) {
     GetGroupBounds(gbox, grouplp);
@@ -603,10 +604,10 @@ bool CMapObj::QueryLightmap(const NTempest::C3Segment &seg, NTempest::CImVector 
     if (t) {
       *t = hitT;
     }
-    return true;
+    result = true;
   }
 
-  return false;
+  return result;
 }
 
 bool CMapObj::QueryLiquidStatus(UINT ignoreGroupFlags, const NTempest::C3Vector &pos, UINT &liquid, float &surface, NTempest::C3Vector &dir) {
@@ -674,11 +675,15 @@ void CMapObj::QueryMapObjMinimapGroup(UINT groupID, UINT parentID, const NTempes
   }
 
   group->minimapTag = sMinimapTag;
-  if (localBox.b.x > group->aaBox.t.x || localBox.b.y > group->aaBox.t.y || localBox.t.x < group->aaBox.b.x || localBox.t.y < group->aaBox.b.y) {
+  if (!group->aaBox.Intersects2d(localBox)) {
     return;
   }
 
   group->QueryMinimap(groupID, localBox, quads);
+  if (!group->portalCount) {
+    return;
+  }
+
   SMOPortalRef *portalRef = &portalRefList[group->portalStart];
   for (UINT i = 0; i < group->portalCount; ++i, ++portalRef) {
     if (portalRef->groupIndex == 0xFFFF) {
@@ -692,14 +697,21 @@ void CMapObj::QueryMapObjMinimapGroup(UINT groupID, UINT parentID, const NTempes
 
     SMOPortal                *portal = &portalList[portalRef->portalIndex];
     UINT                      clipFlags = 0xFFFFFFFF;
-    const NTempest::C3Vector *point = &portalVertexList[portal->startVertex];
-    for (UINT vertex = 0; vertex < portal->count; ++vertex, ++point) {
-      UINT pointFlags = (UINT)NTempest::CMath::realasint32_(point->x - localBox.b.x) >> 31;
-      pointFlags |= (UINT)NTempest::CMath::realasint32_(point->y - localBox.b.y) >> 31 << 1;
-      pointFlags |= (UINT)NTempest::CMath::realasint32_(point->z - localBox.b.z) >> 31 << 2;
-      pointFlags |= (UINT)NTempest::CMath::realasint32_(localBox.t.x - point->x) >> 31 << 3;
-      pointFlags |= (UINT)NTempest::CMath::realasint32_(localBox.t.y - point->y) >> 31 << 4;
-      pointFlags |= (UINT)NTempest::CMath::realasint32_(localBox.t.z - point->z) >> 31 << 5;
+    for (UINT vertex = 0; vertex < portal->count; ++vertex) {
+      const NTempest::C3Vector *point = &portalVertexList[portal->startVertex + vertex];
+      float d;
+      d = point->x - localBox.b.x;
+      UINT pointFlags = (*(UINT *)&d >> 31);
+      d = point->y - localBox.b.y;
+      pointFlags |= (*(UINT *)&d >> 31) << 1;
+      d = point->z - localBox.b.z;
+      pointFlags |= (*(UINT *)&d >> 31) << 2;
+      d = localBox.t.x - point->x;
+      pointFlags |= (*(UINT *)&d >> 31) << 3;
+      d = localBox.t.y - point->y;
+      pointFlags |= (*(UINT *)&d >> 31) << 4;
+      d = localBox.t.z - point->z;
+      pointFlags |= (*(UINT *)&d >> 31) << 5;
       clipFlags &= pointFlags;
     }
 
@@ -732,11 +744,10 @@ void CMapObjGroup::QueryMinimap(UINT groupID, const NTempest::CAaBox &localBox, 
   }
 
   NTempest::C3Vector center = aaBox.Center();
-  NTempest::C2Vector nQuads(aaBox.t.x - aaBox.b.x, aaBox.t.y - aaBox.b.y);
-  nQuads /= WMOMM_QUAD_SIZE;
+  NTempest::C2Vector nQuads(aaBox.Width() / WMOMM_QUAD_SIZE, aaBox.Height() / WMOMM_QUAD_SIZE);
 
-  UINT                height = max(32, min(1u << NearestPow2(nQuads.y * 256.0f), 256));
-  UINT                width = max(32, min(1u << NearestPow2(nQuads.x * 256.0f), 256));
+  int                 height = max(32, min(1u << NearestPow2(nQuads.y * 256.0f), 256));
+  int                 width = max(32, min(1u << NearestPow2(nQuads.x * 256.0f), 256));
   NTempest::C2iVector nTex(NTempest::CMath::ftol_0_256_(ceilf(nQuads.x)), NTempest::CMath::ftol_0_256_(ceilf(nQuads.y)));
   NTempest::C3Vector  blockSize(width * WMOMM_INCHES_PER_PIXEL, height * WMOMM_INCHES_PER_PIXEL, 0.0f);
   NTempest::C2iVector quad;
@@ -745,7 +756,7 @@ void CMapObjGroup::QueryMinimap(UINT groupID, const NTempest::CAaBox &localBox, 
     for (quad.x = 0; quad.x < nTex.x; ++quad.x) {
       NTempest::C3Vector corner(quad.x * blockSize.x + aaBox.b.x, quad.y * blockSize.y + aaBox.b.y, center.z);
       NTempest::CAaBox   quadBox(corner, NTempest::C3Vector(corner.x + blockSize.x, corner.y + blockSize.y, corner.z));
-      if (localBox.b.x <= quadBox.t.x && localBox.b.y <= quadBox.t.y && localBox.t.x >= quadBox.b.x && localBox.t.y >= quadBox.b.y) {
+      if (quadBox.Intersects2d(localBox)) {
         CWorld::MinimapQuad *result = quads.New();
         result->quad = quad;
         result->groupNum = groupID;

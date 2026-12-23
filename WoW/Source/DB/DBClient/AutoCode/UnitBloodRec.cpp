@@ -18,8 +18,8 @@ bool UnitBloodRec::Read(SFile *f, LPCSTR stringBuffer) {
   int  error = 0;
 
   error |= (SFileReadTyped(f, &m_ID) == 0);
-  error |= (SFileReadTyped(f, &m_CombatBloodSpurtFront) == 0);
-  error |= (SFileReadTyped(f, &m_CombatBloodSpurtBack) == 0);
+  error |= (SFileReadTyped(f, m_CombatBloodSpurtFront, sizeof(m_CombatBloodSpurtFront)) == 0);
+  error |= (SFileReadTyped(f, m_CombatBloodSpurtBack, sizeof(m_CombatBloodSpurtBack)) == 0);
   error |= (SFileReadTyped(f, &tempGroundBloodIndices[0]) == 0);
   error |= (SFileReadTyped(f, &tempGroundBloodIndices[1]) == 0);
   error |= (SFileReadTyped(f, &tempGroundBloodIndices[2]) == 0);

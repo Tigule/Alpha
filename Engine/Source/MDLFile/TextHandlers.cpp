@@ -79,7 +79,7 @@ namespace MDL {
     buffer.Add(numchars, buf);
   }
 
-  int CallTextReadHandler(UINT token, mdl_scan &scanner, MDLDATA &data, CMDLStatus *status) {
+  int CallTextReadHandler(MDLTOKEN token, mdl_scan &scanner, MDLDATA &data, CMDLStatus *status) {
     Parser parse(status, scanner);
     switch (token) {
       case MDLTOK_VERSION:

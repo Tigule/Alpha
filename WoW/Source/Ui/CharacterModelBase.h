@@ -17,7 +17,7 @@ class CGCharacterModelBase : public CSimpleModel {
   virtual bool GetUniquePaperDollModel() {
     return false;
   }
-  void SetUnit(DWORDLONG unitGUID);
+  void SetUnit(WOWGUID unitGUID);
   void SetRotationScale(float rotationScale) {
     m_rotationScale = rotationScale;
   }
@@ -29,8 +29,8 @@ class CGCharacterModelBase : public CSimpleModel {
   static TSHashTable<FrameScriptObject_Variable, HASHKEY_STR> s_scriptMethods;
 
  private:
-  DWORDLONG m_unit;
-  float     m_rotationScale;
+  WOWGUID m_unit;
+  float   m_rotationScale;
 };
 
 inline CSimpleFrame *CGCharacterModelBase::Create(CSimpleFrame *parent) {

@@ -104,9 +104,8 @@ void MippedImgSet(UINT fourCC, UINT width, UINT height, MipBits *bits) {
 }
 
 void FullShrink(C4Pixel *dest, UINT destWidth, UINT destHeight, const C4Pixel source[], UINT sourceWidth, UINT sourceHeight) {
-  UINT           xScale = sourceWidth / destWidth;
-  UINT           yScale = sourceHeight / destHeight;
-  const C4Pixel *sourcePixel = source;
+  UINT xScale = sourceWidth / destWidth;
+  UINT yScale = sourceHeight / destHeight;
 
   ASSERT(destWidth * xScale == sourceWidth);
   ASSERT(destHeight * yScale == sourceHeight);
@@ -115,20 +114,17 @@ void FullShrink(C4Pixel *dest, UINT destWidth, UINT destHeight, const C4Pixel so
     for (UINT x = 0; x < destWidth; ++x) {
       C4LargePixel   weighted(0, 0, 0, 0);
       C4LargePixel   unweighted(0, 0, 0, 0);
-      const C4Pixel *currSource = sourcePixel;
+      const C4Pixel *currSource = source;
 
       for (UINT sourceY = 0; sourceY < yScale; ++sourceY) {
-        const C4Pixel *pixel = currSource;
-        for (UINT sourceX = 0; sourceX < xScale; ++sourceX, ++pixel) {
-          weighted.b += pixel->b * pixel->a;
-          weighted.g += pixel->g * pixel->a;
-          weighted.r += pixel->r * pixel->a;
-          weighted.a += pixel->a;
-
-          unweighted.b += pixel->b;
-          unweighted.g += pixel->g;
-          unweighted.r += pixel->r;
-          ++unweighted.a;
+        for (UINT sourceX = 0; sourceX < xScale; ++sourceX) {
+          weighted += C4LargePixel(
+              currSource[sourceX].b * currSource[sourceX].a,
+              currSource[sourceX].g * currSource[sourceX].a,
+              currSource[sourceX].r * currSource[sourceX].a,
+              currSource[sourceX].a
+          );
+          unweighted += C4LargePixel(currSource[sourceX].b, currSource[sourceX].g, currSource[sourceX].r, 1);
         }
 
         currSource += sourceWidth;
@@ -136,12 +132,11 @@ void FullShrink(C4Pixel *dest, UINT destWidth, UINT destHeight, const C4Pixel so
 
       C4Pixel result;
       if (weighted.a) {
-        UINT scale = yScale * xScale;
         ASSERT(yScale * xScale);
         result.r = weighted.r / weighted.a;
         result.g = weighted.g / weighted.a;
         result.b = weighted.b / weighted.a;
-        result.a = weighted.a / scale;
+        result.a = weighted.a / (yScale * xScale);
       } else {
         result.a = 0;
         result.r = unweighted.r / unweighted.a;
@@ -150,9 +145,9 @@ void FullShrink(C4Pixel *dest, UINT destWidth, UINT destHeight, const C4Pixel so
       }
 
       *dest++ = result;
-      sourcePixel += xScale;
+      source += xScale;
     }
 
-    sourcePixel += sourceWidth * (yScale - 1);
+    source += sourceWidth * (yScale - 1);
   }
 }

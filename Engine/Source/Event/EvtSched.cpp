@@ -2,7 +2,7 @@
 
 #include "Os/OsTime.h"
 
-#include <new>
+#include <new.h>
 #include <string.h>
 #include <stpl.h>
 #include <stdio.h>
@@ -15,10 +15,12 @@ void   OsCallDestroy();
 LPVOID OsCallInitializeContext(LPCSTR name);
 BOOL   s_watchdogActive;
 
-static UINT      s_hThread;
-static int       s_netServer;
-static LONG      s_threadListContention = -1;
-static SCritSect s_threadListCritsect;
+typedef UINT HSCHEDULERTHREAD;
+
+static HSCHEDULERTHREAD s_hThread = 0;
+static int              s_netServer;
+static LONG             s_threadListContention = -1;
+static SCritSect        s_threadListCritsect;
 static LISTDECL(EvtThread, s_threadList);
 static SCritSect                 *s_threadSlotCritsects;
 static EvtThread                **s_threadSlots;
@@ -28,7 +30,7 @@ static SEvent                     s_startEvent(1, 0);
 static SEvent                     s_shutdownEvent(1, 0);
 static LONG                       s_interactiveCount;
 static int                        s_originalThreadPriority;
-static UINT                       s_mainThread;
+static HSCHEDULERTHREAD           s_mainThread;
 
 inline EvtContext::EvtContext(DWORD idleTime, DWORD flags, UINT weight, LPVOID callContext, int startWatchdog) {
   m_currTime = 0;
@@ -46,20 +48,20 @@ inline EvtContext::EvtContext(DWORD idleTime, DWORD flags, UINT weight, LPVOID c
   m_startWatchdog = startWatchdog;
 }
 
-static BOOL          SynthesizeInitialize(EvtContext *context);
-static void          SynthesizeDestroy(EvtContext *context);
-static void          SynthesizeIdle(EvtContext *context);
-static void          SynthesizePoll(EvtContext *context);
-static void          SynthesizePaint(EvtContext *context);
-static UINT          InitializeSchedulerThread();
-static void                 DestroySchedulerThread(UINT hThread);
-static void                 DetachContextFromThread(UINT hThread, EvtContext *context);
-static EvtContext   *GetNextContext(UINT hThread);
-static SEvent       *GetWakeEvent(UINT hThread);
-static void                 PutContext(UINT hThread, EvtContext *context, DWORD nextWakeTime, DWORD newSmoothWeight);
+static BOOL             SynthesizeInitialize(EvtContext *context);
+static void             SynthesizeDestroy(EvtContext *context);
+static void             SynthesizeIdle(EvtContext *context);
+static void             SynthesizePoll(EvtContext *context);
+static void             SynthesizePaint(EvtContext *context);
+static HSCHEDULERTHREAD InitializeSchedulerThread();
+static void             DestroySchedulerThread(HSCHEDULERTHREAD hThread);
+static void             DetachContextFromThread(HSCHEDULERTHREAD hThread, EvtContext *context);
+static EvtContext      *GetNextContext(HSCHEDULERTHREAD hThread);
+static SEvent          *GetWakeEvent(HSCHEDULERTHREAD hThread);
+static void             PutContext(HSCHEDULERTHREAD hThread, EvtContext *context, DWORD nextWakeTime, DWORD newSmoothWeight);
 static HEVENTCONTEXT        AttachContextToThread(EvtContext *context);
-static UINT APIENTRY SchedulerThreadProc(LPVOID mainThread);
-static UINT APIENTRY ShutdownThreadProc(LPVOID pEvent);
+static UINT APIENTRY    SchedulerThreadProc(LPVOID mainThread);
+static UINT APIENTRY    ShutdownThreadProc(LPVOID pEvent);
 
 static BOOL SynthesizeInitialize(EvtContext *context) {
   if (context->SchedGetFlags(0x1)) {
@@ -131,7 +133,7 @@ static void SynthesizePaint(EvtContext *context) {
   }
 }
 
-static UINT InitializeSchedulerThread() {
+static HSCHEDULERTHREAD InitializeSchedulerThread() {
   UINT       slot;
   UINT       bestSlot;
   EvtThread *thread;
@@ -167,7 +169,7 @@ static UINT InitializeSchedulerThread() {
   return bestSlot;
 }
 
-static void DestroySchedulerThread(UINT hThread) {
+static void DestroySchedulerThread(HSCHEDULERTHREAD hThread) {
   TSGrowableArray<EvtContext *> contextArray;
   EvtThread                    *thread;
   UINT                          index;
@@ -203,7 +205,7 @@ static void DestroySchedulerThread(UINT hThread) {
 
 static HEVENTCONTEXT AttachContextToThread(EvtContext *context) {
   EvtThread *thread;
-  DWORD      contextId = 0;
+  INSTANCEID contextId = 0;
 
   SInterlockedIncrement(&s_threadListContention);
   s_threadListCritsect.Enter();
@@ -215,10 +217,7 @@ static HEVENTCONTEXT AttachContextToThread(EvtContext *context) {
   }
 
   if (thread) {
-    contextId = context->Id();
-    if (!contextId) {
-      contextId = EvtContext::GetTable().Link(context);
-    }
+    contextId = EvtContext::GetTable().Link(context);
     context->SchedSetNextWakeTime(OsGetAsyncTimeMs());
     s_threadSlotCritsects[thread->m_threadSlot].Enter();
     thread->m_contextQueue.Enqueue(context);
@@ -236,7 +235,7 @@ static HEVENTCONTEXT AttachContextToThread(EvtContext *context) {
   return (HEVENTCONTEXT)contextId;
 }
 
-static void DetachContextFromThread(UINT hThread, EvtContext *context) {
+static void DetachContextFromThread(HSCHEDULERTHREAD hThread, EvtContext *context) {
   EvtThread *thread;
   UINT       amount;
 
@@ -266,7 +265,7 @@ static void DetachContextFromThread(UINT hThread, EvtContext *context) {
   SInterlockedDecrement(&s_threadListContention);
 }
 
-static EvtContext *GetNextContext(UINT hThread) {
+static EvtContext *GetNextContext(HSCHEDULERTHREAD hThread) {
   EvtThread  *thread;
   EvtContext *context;
 
@@ -278,19 +277,19 @@ static EvtContext *GetNextContext(UINT hThread) {
   return context;
 }
 
-static SEvent *GetWakeEvent(UINT hThread) {
+static SEvent *GetWakeEvent(HSCHEDULERTHREAD hThread) {
   EvtThread *thread = s_threadSlots[hThread];
   ASSERT(thread);
   return &thread->m_wakeEvent;
 }
 
-static void PutContext(UINT hThread, EvtContext *context, DWORD nextWakeTime, DWORD newSmoothWeight) {
-  EvtThread *thread;
-  EvtThread *bestThread;
-  UINT       oldWeight;
-  UINT       delta;
-  UINT       threadSlot = hThread;
-  UINT       bestWeightTotal;
+static void PutContext(HSCHEDULERTHREAD hThread, EvtContext *context, DWORD nextWakeTime, DWORD newSmoothWeight) {
+  EvtThread       *thread;
+  EvtThread       *bestThread;
+  UINT             oldWeight;
+  UINT             delta;
+  HSCHEDULERTHREAD threadSlot = hThread;
+  UINT             bestWeightTotal;
 
   context->SchedSetNextWakeTime(nextWakeTime);
   if (context->SchedGetSmoothWeight() != newSmoothWeight) {
@@ -379,14 +378,14 @@ static UINT APIENTRY ShutdownThreadProc(LPVOID event) {
 }
 
 static UINT APIENTRY SchedulerThreadProc(LPVOID mainThread) {
-  UINT        hThread;
-  EvtContext *context;
-  DWORD       currTime;
-  DWORD       idleTime;
-  DWORD       wait;
-  LONG        signedDelay;
-  int         currentPriority;
-  char        callName[64];
+  HSCHEDULERTHREAD hThread;
+  EvtContext      *context;
+  DWORD            currTime;
+  DWORD            idleTime;
+  DWORD            wait;
+  LONG             signedDelay;
+  int              currentPriority;
+  char             callName[64];
 
   PropSelectContext(0);
   hThread = mainThread ? s_mainThread : InitializeSchedulerThread();

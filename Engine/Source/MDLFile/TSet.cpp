@@ -3,7 +3,7 @@
 
 #include <storm.h>
 
-void TSet::Add(UINT token, int needed, BOOL allowDuplicates) {
+void TSet::Add(MDLTOKEN token, int needed, BOOL allowDuplicates) {
   FATALASSERT(count != 64);
   set[count].token = token;
   set[count].needed = needed;
@@ -11,7 +11,7 @@ void TSet::Add(UINT token, int needed, BOOL allowDuplicates) {
   set[count++].seen = 0;
 }
 
-BOOL TSet::Check(UINT token) {
+BOOL TSet::Check(MDLTOKEN token) {
   for (int i = 0; i < count; ++i) {
     if (set[i].token == token) {
       if (set[i].seen && !set[i].dupsOk) {
@@ -24,7 +24,7 @@ BOOL TSet::Check(UINT token) {
   return TRUE;
 }
 
-int TSet::Found(UINT token) {
+int TSet::Found(MDLTOKEN token) {
   for (int i = 0; i < count; ++i) {
     if (set[i].token == token) {
       return set[i].seen;
@@ -34,7 +34,7 @@ int TSet::Found(UINT token) {
   return 1;
 }
 
-BOOL TSet::NotFound(UINT token) {
+BOOL TSet::NotFound(MDLTOKEN token) {
   for (int i = 0; i < count; ++i) {
     if (set[i].token == token) {
       return !set[i].seen;

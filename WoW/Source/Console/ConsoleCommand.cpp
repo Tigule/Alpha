@@ -7,28 +7,23 @@
 #include <stpl.h>
 
 #include <ctype.h>
-#include <new>
+#include <new.h>
 #include <stdio.h>
 #include <string.h>
 
 TSHashTable<CONSOLECOMMAND, HASHKEY_CONSTSTRI> g_consoleCommandHash;
-CONSOLECOMMANDHANDLER                          g_defaultCommand = NULL;
+UINT                                           g_commandHistoryIndex = 0;
 char                                           g_commandHistory[32][80];
-UINT                                           g_commandHistoryIndex;
+CONSOLECOMMANDHANDLER                          g_defaultCommand = NULL;
 char                                           g_ExecBuffer[0x2000];
-EXECMODE                                       g_ExecCreateMode = EM_NOTACTIVE;
-
-static char       cmd[32];
-static const char whitespace[] = " ,;\t\"\r\n";
-static const char verstr[] = "WoW [" BUILD_TYPE "] Build " STRINGIFY(BUILD_VERSION) " (" __DATE__ ")";
-static LPCSTR     NOHELPTEXT = "No help yet";
-static char       s_fileName[MAX_PATH];
 
 struct CategoryTranslation {
   CATEGORY categoryValue;
   char     categoryString[20];
 };
 
+static const char verstr[] = "WoW [" BUILD_TYPE "] Build " STRINGIFY(BUILD_VERSION) " (" __DATE__ ")";
+static const char whitespace[] = " ,;\t\"\r\n";
 static CategoryTranslation s_translation[8] = {
     {   DEBUG,    "debug"},
     {GRAPHICS, "graphics"},
@@ -39,6 +34,9 @@ static CategoryTranslation s_translation[8] = {
     {     NET,      "net"},
     {   SOUND,    "sound"}
 };
+static LPCSTR     NOHELPTEXT = "No help yet";
+EXECMODE          g_ExecCreateMode = EM_NOTACTIVE;
+static char       s_fileName[MAX_PATH];
 
 static BOOL ValidateFileName(LPCSTR arguments) {
   if (strstr(arguments, "..")) {
@@ -88,68 +86,67 @@ static BOOL ConsoleCommand_Help(LPCSTR command, LPCSTR arguments) {
     char buffer[128] = "";
 
     ConsoleWrite("Console help categories: ", DEFAULT_COLOR);
-    for (index = 0; index < 8; ++index) {
+    for (index = 0; index < 8;) {
       SStrPack(buffer, s_translation[index].categoryString, sizeof(buffer));
-      if (index + 1 < 8) {
+      if (++index < 8) {
         SStrPack(buffer, ", ", sizeof(buffer));
       }
     }
     ConsoleWrite(buffer, WARNING_COLOR);
     ConsoleWrite("For more information type 'help [command] or [category]'", WARNING_COLOR);
-    return TRUE;
-  }
-
-  CATEGORY category = NONE;
-  for (index = 0; index < 8; ++index) {
-    if (!SStrCmpI(s_translation[index].categoryString, arguments, 0x7FFFFFFF)) {
-      category = s_translation[index].categoryValue;
-      break;
+  } else {
+    CATEGORY category = NONE;
+    for (index = 0; index < 8; ++index) {
+      if (!SStrCmpI(s_translation[index].categoryString, arguments, 0x7FFFFFFF)) {
+        category = s_translation[index].categoryValue;
+        break;
+      }
     }
-  }
 
-  if (category != NONE) {
-    char buffer[128] = "";
+    if (category != NONE) {
+      char buffer[128] = "";
 
-    SStrPrintf(buffer, sizeof(buffer), "Commands registered for the category %s:", arguments);
-    ConsoleWrite(buffer, WARNING_COLOR);
+      SStrPrintf(buffer, sizeof(buffer), "Commands registered for the category %s:", arguments);
+      ConsoleWrite(buffer, WARNING_COLOR);
 
-    UINT counter = 0;
-    buffer[0] = 0;
-    ITERATELIST(CONSOLECOMMAND, g_consoleCommandHash, entry) {
-      if (entry->m_category == category) {
-        SStrPack(buffer, entry->GetString(), sizeof(buffer));
-        SStrPack(buffer, ", ", sizeof(buffer));
-        if (++counter == 8) {
-          ConsoleWrite(buffer, DEFAULT_COLOR);
-          buffer[0] = 0;
-          counter = 0;
+      UINT counter = 0;
+      buffer[0] = 0;
+      CONSTITERATELIST(CONSOLECOMMAND, g_consoleCommandHash, entry) {
+        if (entry->m_category == category) {
+          SStrPack(buffer, entry->GetString(), sizeof(buffer));
+          SStrPack(buffer, ", ", sizeof(buffer));
+          if (++counter == 8) {
+            ConsoleWrite(buffer, DEFAULT_COLOR);
+            buffer[0] = 0;
+            counter = 0;
+          }
         }
       }
-    }
 
-    if (buffer[0]) {
-      char *separator = SStrChrR(buffer, ',');
-      if (separator) {
-        *separator = 0;
+      if (buffer[0]) {
+        char *separator = SStrChrR(buffer, ',');
+        if (separator) {
+          *separator = 0;
+        }
+        ConsoleWrite(buffer, DEFAULT_COLOR);
+      } else {
+        ConsoleWrite("NONE", DEFAULT_COLOR);
       }
+    }
+
+    CONSOLECOMMAND *entry = g_consoleCommandHash.Ptr(arguments);
+    if (entry) {
+      char buffer[165];
+
+      SStrPrintf(buffer, sizeof(buffer), "Help for command %s:", arguments);
+      ConsoleWrite(buffer, WARNING_COLOR);
+      LPCSTR helpText = entry->m_helpText;
+      if (!helpText) {
+        helpText = NOHELPTEXT;
+      }
+      SStrPrintf(buffer, sizeof(buffer), "     %s %s", arguments, helpText);
       ConsoleWrite(buffer, DEFAULT_COLOR);
-    } else {
-      ConsoleWrite("NONE", DEFAULT_COLOR);
     }
-  }
-
-  CONSOLECOMMAND *entry = g_consoleCommandHash.Ptr(arguments);
-  if (entry) {
-    char buffer[165];
-
-    SStrPrintf(buffer, sizeof(buffer), "Help for command %s:", arguments);
-    ConsoleWrite(buffer, WARNING_COLOR);
-    LPCSTR helpText = entry->m_helpText;
-    if (!helpText) {
-      helpText = NOHELPTEXT;
-    }
-    SStrPrintf(buffer, sizeof(buffer), "     %s %s", arguments, helpText);
-    ConsoleWrite(buffer, DEFAULT_COLOR);
   }
 
   return TRUE;
@@ -413,7 +410,8 @@ static BOOL ConsoleCommand_DirWtf(LPCSTR cmd, LPCSTR arguments) {
 }
 
 CONSOLECOMMAND *ParseCommand(LPCSTR commandLine, LPCSTR *command, LPCSTR *arguments) {
-  LPCSTR args;
+  static char cmd[32];
+  LPCSTR      args;
 
   ASSERT(commandLine);
 
@@ -447,7 +445,7 @@ BOOL ConsoleCommandRegister(LPCSTR command, CONSOLECOMMANDHANDLER handler, CATEG
   ASSERT(command);
   ASSERT(handler);
 
-  if (SStrLen(command) >= sizeof(cmd)) {
+  if (SStrLen(command) >= 32) {
     return FALSE;
   }
 

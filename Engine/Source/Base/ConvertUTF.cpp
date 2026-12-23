@@ -422,41 +422,44 @@ UINT sgetu8(const BYTE *strptr, int *chars) {
 }
 
 char *sputu8(UINT c, char *strptr) {
-  char *result = strptr;
-
-  if (!strptr) {
-    return result;
+  if (strptr) {
+    if (c < 0x80) {
+      *strptr++ = c;
+      *strptr = 0;
+    } else if (c < 0x800) {
+      *strptr++ = (c >> 6) | 0xC0;
+      *strptr++ = (c & 0x3F) | 0x80;
+      *strptr = 0;
+    } else if (c < 0x10000) {
+      *strptr++ = (c >> 12) | 0xE0;
+      *strptr++ = ((c >> 6) & 0x3F) | 0x80;
+      *strptr++ = (c & 0x3F) | 0x80;
+      *strptr = 0;
+    } else if (c < 0x200000) {
+      *strptr++ = (c >> 18) | 0xF0;
+      *strptr++ = ((c >> 12) & 0x3F) | 0x80;
+      *strptr++ = ((c >> 6) & 0x3F) | 0x80;
+      *strptr++ = (c & 0x3F) | 0x80;
+      *strptr = 0;
+    } else if (c < 0x400000) {
+      *strptr++ = (c >> 24) | 0xF8;
+      *strptr++ = ((c >> 18) & 0x3F) | 0x80;
+      *strptr++ = ((c >> 12) & 0x3F) | 0x80;
+      *strptr++ = ((c >> 6) & 0x3F) | 0x80;
+      *strptr++ = (c & 0x3F) | 0x80;
+      *strptr = 0;
+    } else if (c < 0x80000000) {
+      *strptr++ = (c >> 30) | 0xFC;
+      *strptr++ = ((c >> 24) & 0x3F) | 0x80;
+      *strptr++ = ((c >> 18) & 0x3F) | 0x80;
+      *strptr++ = ((c >> 12) & 0x3F) | 0x80;
+      *strptr++ = ((c >> 6) & 0x3F) | 0x80;
+      *strptr++ = (c & 0x3F) | 0x80;
+      *strptr = 0;
+    } else {
+      *strptr = 0;
+    }
   }
 
-  if (c < 0x80) {
-    *strptr++ = c;
-  } else if (c < 0x800) {
-    *strptr++ = (c >> 6) | 0xC0;
-    *strptr++ = (c & 0x3F) | 0x80;
-  } else if (c < 0x10000) {
-    *strptr++ = (c >> 12) | 0xE0;
-    *strptr++ = ((c >> 6) & 0x3F) | 0x80;
-    *strptr++ = (c & 0x3F) | 0x80;
-  } else if (c < 0x200000) {
-    *strptr++ = (c >> 18) | 0xF0;
-    *strptr++ = ((c >> 12) & 0x3F) | 0x80;
-    *strptr++ = ((c >> 6) & 0x3F) | 0x80;
-    *strptr++ = (c & 0x3F) | 0x80;
-  } else if (c < 0x400000) {
-    *strptr++ = (c >> 24) | 0xF8;
-    *strptr++ = ((c >> 18) & 0x3F) | 0x80;
-    *strptr++ = ((c >> 12) & 0x3F) | 0x80;
-    *strptr++ = ((c >> 6) & 0x3F) | 0x80;
-    *strptr++ = (c & 0x3F) | 0x80;
-  } else if (c < 0x80000000) {
-    *strptr++ = (c >> 30) | 0xFC;
-    *strptr++ = ((c >> 24) & 0x3F) | 0x80;
-    *strptr++ = ((c >> 18) & 0x3F) | 0x80;
-    *strptr++ = ((c >> 12) & 0x3F) | 0x80;
-    *strptr++ = ((c >> 6) & 0x3F) | 0x80;
-    *strptr++ = (c & 0x3F) | 0x80;
-  }
-
-  *strptr = 0;
   return strptr;
 }

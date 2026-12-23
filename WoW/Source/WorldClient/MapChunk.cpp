@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -104,8 +104,8 @@ static STPrimGroup s_tPrimGroups[4][2] = {
     {{392, 0, s_primGroup3_0}, {90, 1, s_primGroup3_1}}
 };
 
-static UINT g_gxBufCreateCount;
-static UINT g_gxBufDestroyCount;
+static UINT g_gxBufCreateCount = 0;
+static UINT g_gxBufDestroyCount = 0;
 
 UINT CMapChunk::cornerVertexIndex[4] = {0, 8, 136, 144};
 UINT CMapChunk::farCornerIndex;
@@ -134,8 +134,8 @@ void (*CMapChunk::soundEmitterDestroyHandler)(DWORD);
 static TSCArray<BYTE, 15000> s_syncLoadBuffer;
 static SCritSect             s_fileCritSect;
 static TSCArray<BYTE, 15000> s_asyncLoadBuffers[16];
-static BYTE                 *s_freeAsyncBuffer;
-static BYTE                  s_asyncBuffersInitialized;
+static BYTE                 *s_freeAsyncBuffer = NULL;
+static BYTE                  s_asyncBuffersInitialized = 0;
 static LISTDECLEX(CAsyncObject, link, s_asyncLoadList);
 
 static void ValidateAsyncReadBuffer(BYTE *buffer) {
@@ -477,9 +477,8 @@ CMapChunk::~CMapChunk() {
   ASSERT(shaderGxTexture==0);
   ASSERT(shadowGxTexture==0);
 
-  for (UINT i = 0; i < 4; ++i) {
+  for (UINT i = 0; i < 4; ++i)
     ASSERT(liquids[i]==0);
-  }
 }
 
 void CMapChunk::Load(SMChunkInfo *chunkInfo) {
@@ -801,7 +800,9 @@ void CMapChunk::Update() {
 
   if (CWorldScene::camFrustumBounds.Intersects(aaBox)) {
     freeTime = 0.0f;
-    CWorldScene::AddMapChunk(this, CWorldScene::camPlaneXY.DistSigned(vertexList[cornerVertexIndex[farCornerIndex]] + corner));
+    NTempest::C3Vector pos = corner + vertexList[cornerVertexIndex[farCornerIndex]];
+    float              dist = CWorldScene::camPlaneXY.DistSigned(pos);
+    CWorldScene::AddMapChunk(this, dist);
 
     ITERATELIST(CMapBaseObjLink, doodadDefLinkList, link) {
       CMapDoodadDef *doodadDef = (CMapDoodadDef *)link->owner;
@@ -1083,8 +1084,8 @@ void CMapChunk::UnpackAlphaShadowBits(NTempest::CImVector *texels, DWORD *bits, 
     xSrcDelta = 2;
   }
 
-  for (y = 0; y < 64; y += coordDelta) {
-    for (x = 0; x < 64; x += coordDelta) {
+  for (y = 0; y < 64; y += coordDelta, coord += ySrcDelta) {
+    for (x = 0; x < 64; x += coordDelta, coord += xSrcDelta) {
       UINT offset = coord >> 1;
       UINT shadowCoord = coord >> 3;
       UINT alphaBitMask = ALPHA_BIT_MASK[coord & 1];
@@ -1098,19 +1099,14 @@ void CMapChunk::UnpackAlphaShadowBits(NTempest::CImVector *texels, DWORD *bits, 
           alpha[2] ? (alpha[2][offset] & alphaBitMask) << alphaBitLShift : 0xFF,
           alpha[3] ? (alpha[3][offset] & alphaBitMask) << alphaBitLShift : 0xFF
       );
-      coord += xSrcDelta;
     }
-    coord += ySrcDelta;
   }
 
   coord = 0;
-  for (y = 0; y < 64; y += 2) {
-    for (x = 0; x < 64; x += 2) {
-      *bits |= (shadow ? (shadow[coord >> 3] & SHADOW_BIT_MASK[coord & 7]) >> SHADOW_BIT_RSHIFT[coord & 7] : 0) << (x >> 1);
-      coord += 2;
+  for (y = 0; y < 64; y += 2, ++bits, coord += 64) {
+    for (x = 0; x < 64; x += 2, coord += 2) {
+      *bits |= shadow ? ((shadow[coord >> 3] & SHADOW_BIT_MASK[coord & 7]) >> SHADOW_BIT_RSHIFT[coord & 7]) << (x >> 1) : 0;
     }
-    ++bits;
-    coord += 64;
   }
 }
 

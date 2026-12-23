@@ -35,13 +35,13 @@
 
 #include <string.h>
 
-DWORDLONG                CGPartyInfo::m_leader;
+WOWGUID                  CGPartyInfo::m_leader = 0;
 int                      CGPartyInfo::m_leaderIndex = -1;
-DWORDLONG                CGPartyInfo::m_members[4];
+WOWGUID                  CGPartyInfo::m_members[4];
 CGPartyInfo::RemoteStats CGPartyInfo::m_remoteStats[4];
-LOOT_METHOD              CGPartyInfo::m_lootMethod;
-DWORDLONG                CGPartyInfo::m_lootMaster;
-int                      CGPartyInfo::m_lookingForGroup;
+LOOT_METHOD              CGPartyInfo::m_lootMethod = LOOT_METHOD_FREEFORALL;
+WOWGUID                  CGPartyInfo::m_lootMaster = 0;
+int                      CGPartyInfo::m_lookingForGroup = 0;
 
 static BOOL OnLFGResponse(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
   int looking;
@@ -77,7 +77,7 @@ void CGPartyInfo::LeaveWorld() {
 void CGPartyInfo::ShutdownGame() {
 }
 
-BOOL CGPartyInfo::IsMember(const DWORDLONG &guid) {
+BOOL CGPartyInfo::IsMember(const WOWGUID &guid) {
   if (!guid) {
     return FALSE;
   }
@@ -95,7 +95,7 @@ BOOL CGPartyInfo::IsMember(const DWORDLONG &guid) {
   return FALSE;
 }
 
-DWORDLONG CGPartyInfo::GetMemberByName(LPCSTR name) {
+WOWGUID CGPartyInfo::GetMemberByName(LPCSTR name) {
   if (name && *name) {
     CGUnit_C *player = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
     if (player && !SStrCmpI(name, player->GetUnitName(), 0x7FFFFFFF)) {
@@ -113,7 +113,7 @@ DWORDLONG CGPartyInfo::GetMemberByName(LPCSTR name) {
   return 0;
 }
 
-void CGPartyInfo::SetLeader(DWORDLONG guid) {
+void CGPartyInfo::SetLeader(WOWGUID guid) {
   if (guid != m_leader) {
     m_leader = guid;
     m_leaderIndex = -1;
@@ -132,7 +132,7 @@ void CGPartyInfo::SetLeader(DWORDLONG guid) {
   }
 }
 
-void CGPartyInfo::AddMember(DWORDLONG guid, int connected) {
+void CGPartyInfo::AddMember(WOWGUID guid, int connected) {
   if (!guid) {
     return;
   }
@@ -170,7 +170,7 @@ void CGPartyInfo::RemoveAll() {
   FrameScript_SignalEvent(209);
 }
 
-void CGPartyInfo::RemoveActivePlayer(DWORDLONG guid) {
+void CGPartyInfo::RemoveActivePlayer(WOWGUID guid) {
   for (UINT i = 0; i < 4; ++i) {
     if (m_members[i] == guid) {
       m_members[i] = 0;
@@ -183,7 +183,7 @@ void CGPartyInfo::RemoveActivePlayer(DWORDLONG guid) {
   }
 }
 
-void CGPartyInfo::EnableMember(DWORDLONG guid, int enable) {
+void CGPartyInfo::EnableMember(WOWGUID guid, int enable) {
   if (guid) {
     UINT index;
     for (index = 0; index < 4; ++index) {
@@ -215,7 +215,7 @@ UINT CGPartyInfo::NumMembers() {
   return count;
 }
 
-void CGPartyInfo::SetLootMethod(LOOT_METHOD method, DWORDLONG master) {
+void CGPartyInfo::SetLootMethod(LOOT_METHOD method, WOWGUID master) {
   if (m_lootMethod != method) {
     m_lootMethod = method;
     switch (method) {
@@ -243,7 +243,7 @@ void CGPartyInfo::SetLootMethod(LOOT_METHOD method, DWORDLONG master) {
   FrameScript_SignalEvent(213);
 }
 
-CGPartyInfo::RemoteStats *CGPartyInfo::GetRemoteStats(DWORDLONG guid) {
+CGPartyInfo::RemoteStats *CGPartyInfo::GetRemoteStats(WOWGUID guid) {
   if (!guid) {
     return NULL;
   }
@@ -331,7 +331,7 @@ static int Script_GetLootMethod(lua_State *L) {
       lua_pushstring(L, "ERROR!");
       break;
   }
-  DWORDLONG master = CGPartyInfo::GetMasterLooter();
+  WOWGUID master = CGPartyInfo::GetMasterLooter();
   if (!master) {
     lua_pushnil(L);
     return 2;
@@ -375,7 +375,7 @@ static int Script_SetLootMethod(lua_State *L) {
     luaL_error(L, "Invalid loot method");
     return 0;
   }
-  DWORDLONG master = 0;
+  WOWGUID master = 0;
   if (method == LOOT_METHOD_MASTERLOOTER) {
     LPCSTR name;
     if (lua_isstring(L, 2) && (name = lua_tostring(L, 2)) != NULL && *name) {

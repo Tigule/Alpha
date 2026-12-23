@@ -4,7 +4,7 @@
 #include <WorldClient/World.h>
 #include "Net/NetClient/NetClient.h"
 #include <Frame/CSimpleTop.h>
-#include "Object/ObjectClient/Unit_C.h"
+#include "Unit_C.h"
 #include "ObjectMgrClient/ObjectMgrClient.h"
 #include "SoundInterface/SoundInterface.h"
 #include "UIUtil/InputControl.h"
@@ -43,10 +43,10 @@
 #include <WorldClient/World.h>
 
 struct CORPSEANIMDATA {
-  DWORDLONG guid;
+  WOWGUID guid;
 };
 
-void ClntObjMgrShowObject(DWORDLONG guid);
+void ClntObjMgrShowObject(WOWGUID guid);
 
 inline BYTE CGCorpse::GetRaceID() const {
   return m_corpse->m_raceID;

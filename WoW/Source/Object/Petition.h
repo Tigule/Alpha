@@ -34,24 +34,24 @@ class CGPetition {
     m_muid = 0;
   }
 
-  int       m_petitionID;
-  DWORDLONG m_petitioner;
-  char      m_title[0x100];
-  char      m_bodyText[0x1000];
-  int       m_flags;
-  int       m_minSignatures;
-  int       m_maxSignatures;
-  int       m_deadLine;
-  int       m_issueDate;
-  int       m_allowedGuildID;
-  int       m_allowedClasses;
-  int       m_allowedRaces;
-  short     m_allowedGender;
-  int       m_allowedMinLevel;
-  int       m_allowedMaxLevel;
-  char      m_choicetext[10][0x40];
-  int       m_numChoices;
-  UINT      m_muid;
+  int     m_petitionID;
+  WOWGUID m_petitioner;
+  char    m_title[0x100];
+  char    m_bodyText[0x1000];
+  int     m_flags;
+  int     m_minSignatures;
+  int     m_maxSignatures;
+  int     m_deadLine;
+  int     m_issueDate;
+  int     m_allowedGuildID;
+  int     m_allowedClasses;
+  int     m_allowedRaces;
+  short   m_allowedGender;
+  int     m_allowedMinLevel;
+  int     m_allowedMaxLevel;
+  char    m_choicetext[10][0x40];
+  int     m_numChoices;
+  UINT    m_muid;
 
   void Pack(CDataStore *msg);
   void Unpack(CDataStore *msg);

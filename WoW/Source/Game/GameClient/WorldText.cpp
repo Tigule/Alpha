@@ -58,7 +58,7 @@ struct WORLDTEXTSTRING : public CHandleObject {
   WORLDTEXTCREATEPARAMS params;
   UINT                  elapsedTime;
   UINT                  totalTime;
-  DWORDLONG             object;
+  WOWGUID               object;
   float                 textWidth;
   float                 textHeight;
   float                 heightScale;
@@ -128,8 +128,6 @@ static struct {
 } s_fontColors[1] = {
     {255, 0, 0, 0.0f, 0.33f}
 };
-
-static UINT const worldTextFlags[NUM_WORLDTEXTTYPES] = {0x48, 0x48, 0x10, 0x8, 0x48, 0, 0};
 
 static int IntInterp(float progress, int start, int end) {
   return (double)(end - start) * progress + (double)start;
@@ -421,34 +419,44 @@ void WorldTextInitialize() {
     UINT  enlargeTime;
     UINT  shrinkTime;
   } worldTextInfo[NUM_WORLDTEXTTYPES] = {
-      {                                            0,                                            800,800,        ascendDistance, fontHeight,     fontHeight, 1.0f, 0.27777778f, 0, 0                                                                                                     },
+      {                                            0,                                            800, 800,        ascendDistance, fontHeight,     fontHeight, 1.0f, 0.27777778f, 0, 0                                                                                                     },
       {                                            0,                                            800,                   800,        ascendDistance, fontHeight,     fontHeight, 1.0f, 0.27777778f, 0, 0},
       {                                            0,                                            800,                   800,                  0.0f,       0.0f, critFontHeight, 1.0f, 0.27777778f, 0, 0},
-      {s_fontFadeInTime->GetInt(), s_fontFadeOutTime->GetInt(),
-       s_fontFadeTotalTime->GetInt(),        ascendDistance, fontHeight,     fontHeight, 1.0f, 0.27777778f, 0, 0                                                                    },
+      {s_fontFadeInTime->GetInt(), s_fontFadeOutTime->GetInt(), s_fontFadeTotalTime->GetInt(),        ascendDistance, fontHeight,     fontHeight, 1.0f, 0.27777778f, 0, 0                                                                    },
       {                                            0,                                            800,                   800,        ascendDistance, fontHeight,     fontHeight, 1.0f, 0.27777778f, 0, 0},
       {                                          500,                                            400,                  6000, ascendDistance * 2.0f, fontHeight,     fontHeight, 1.0f,        0.0f, 0, 0},
       {                                            0,                          -1, -1,                  0.0f, fontHeight,     fontHeight, 1.0f, 0.27777778f, 0, 0}
   };
 
-  for (i = 0; i < NUM_WORLDTEXTTYPES; ++i) {
-    WORLDTEXTCREATEPARAMS &params = s_worldTextParams[i];
-    params.ascendDistance = worldTextInfo[i].ascendDist;
-    params.totalTime = worldTextInfo[i].totalTime;
-    params.fadeInTime = worldTextInfo[i].fadeInTime;
-    params.fadeOutTime = worldTextInfo[i].fadeOutTime;
-    params.fontColor = colorArray[i];
-    params.shadowOffset = NTempest::C2Vector(0.001f, -0.001f);
-    params.shadowColor = NTempest::CImVector(127, 0, 0, 0);
-    params.charSpacing = s_fontCharSpacing->GetFloat();
-    params.heightScale = worldTextInfo[i].heightScale;
-    params.zOffset = worldTextInfo[i].heightOffset;
-    params.border = NTempest::C2Vector(0.0f, 0.03f);
-    params.startFontHeight = worldTextInfo[i].smallFontHeight;
-    params.endFontHeight = worldTextInfo[i].largeFontontHeight;
-    params.enlargeTime = worldTextInfo[i].enlargeTime;
-    params.shrinkTime = worldTextInfo[i].shrinkTime;
-    params.flags = worldTextFlags[i];
+  static UINT const worldTextFlags[NUM_WORLDTEXTTYPES] = {
+      0x48,
+      0x48,
+      0x10,
+      0x8,
+      0x48,
+      0,
+      0,
+  };
+
+  float                  charSpacing = s_fontCharSpacing->GetFloat();
+  WORLDTEXTCREATEPARAMS *params = s_worldTextParams;
+  for (i = 0; i < NUM_WORLDTEXTTYPES; ++i, ++params) {
+    params->ascendDistance = worldTextInfo[i].ascendDist;
+    params->totalTime = worldTextInfo[i].totalTime;
+    params->fadeInTime = worldTextInfo[i].fadeInTime;
+    params->fadeOutTime = worldTextInfo[i].fadeOutTime;
+    params->fontColor = colorArray[i];
+    params->shadowOffset = NTempest::C2Vector(0.001f, -0.001f);
+    params->shadowColor = NTempest::CImVector(127, 0, 0, 0);
+    params->charSpacing = charSpacing;
+    params->heightScale = worldTextInfo[i].heightScale;
+    params->zOffset = worldTextInfo[i].heightOffset;
+    params->border = NTempest::C2Vector(0.0f, 0.03f);
+    params->startFontHeight = worldTextInfo[i].smallFontHeight;
+    params->endFontHeight = worldTextInfo[i].largeFontontHeight;
+    params->enlargeTime = worldTextInfo[i].enlargeTime;
+    params->shrinkTime = worldTextInfo[i].shrinkTime;
+    params->flags = worldTextFlags[i];
   }
 }
 
@@ -477,7 +485,7 @@ void WorldTextGetColor(WORLDTEXTTYPE type, NTempest::CImVector *color) {
   *color = s_worldTextParams[type].fontColor;
 }
 
-HWORLDTEXT WorldTextCreate(WORLDTEXTTYPE type, LPCSTR text, DWORDLONG object, const NTempest::CImVector *colorOverride) {
+HWORLDTEXT WorldTextCreate(WORLDTEXTTYPE type, LPCSTR text, WOWGUID object, const NTempest::CImVector *colorOverride) {
   FATALASSERT(type < NUM_WORLDTEXTTYPES);
   WORLDTEXTCREATEPARAMS *params = &s_worldTextParams[type];
   FATALASSERT(params);

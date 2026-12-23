@@ -31,7 +31,7 @@ struct CHUNKHASHOBJ : public TSHashObject<CHUNKHASHOBJ, HASHKEY_STRI> {
   void PrintInfo(FILE *outFile);
 };
 
-static UINT                                    s_currentChunk;
+static UINT                                    s_currentChunk = 0;
 static TSHashTable<CHUNKHASHOBJ, HASHKEY_STRI> s_chunkHash;
 static TSGrowableArray<CHUNKHASHOBJ *>         s_chunkList;
 
@@ -79,7 +79,7 @@ BOOL CreateChunkINDOORS(LPCSTR command, LPCSTR arguments) {
     return TRUE;
   }
 
-  DWORD_PTR worldObject = object->GetWorldObject();
+  HWORLDOBJECT worldObject = object->GetWorldObject();
   if (!worldObject) {
     ConsoleWrite("Error, can't locate current player's worldobject!", DEFAULT_COLOR);
     return TRUE;

@@ -4,14 +4,12 @@
 
 #include "WDataStore.h"
 
-#include "ObjectAlloc/ObjectAllocTemplate.h"
-#include <new>
+#include "../ObjectAlloc/ObjectAllocTemplate.h"
+#include <new.h>
 #include <string.h>
 
-enum {
-  SMALL_BUFFER_SIZE = 0x300,
-  LARGE_BUFFER_SIZE = 0x4000
-};
+#define SMALL_BUFFER_SIZE 0x300
+#define LARGE_BUFFER_SIZE 0x4000
 
 template <UINT SIZE>
 class WDataStoreBuffer : public TObjectAllocMemHandle {
@@ -21,9 +19,9 @@ class WDataStoreBuffer : public TObjectAllocMemHandle {
   BYTE buf[SIZE];
 };
 
-static TObjectAlloc<WDataStoreBuffer<SMALL_BUFFER_SIZE> > *s_smallHeap;
-static TObjectAlloc<WDataStoreBuffer<LARGE_BUFFER_SIZE> > *s_largeHeap;
-static BYTE                                                s_heapsInitialized;
+static TObjectAlloc<WDataStoreBuffer<SMALL_BUFFER_SIZE> > *s_smallHeap = NULL;
+static TObjectAlloc<WDataStoreBuffer<LARGE_BUFFER_SIZE> > *s_largeHeap = NULL;
+static BYTE                                                s_heapsInitialized = 0;
 
 void WDataStore::StaticInitialize() {
   if (s_heapsInitialized) {

@@ -11,7 +11,10 @@
 
 #include <storm.h>
 
-static const UINT reciprocalLookupTable[1025] = {
+typedef unsigned int uint32;
+typedef int          sint32;
+
+static const uint32 reciprocalLookupTable[1025] = {
     0x00800000, 0x007FC011, 0x007F8041, 0x007F4091, 0x007F0100, 0x007EC190, 0x007E823E, 0x007E430C, 0x007E03FA, 0x007DC506, 0x007D8632, 0x007D477D,
     0x007D08E7, 0x007CCA70, 0x007C8C17, 0x007C4DDD, 0x007C0FC2, 0x007BD1C6, 0x007B93E8, 0x007B5628, 0x007B1887, 0x007ADB04, 0x007A9D9F, 0x007A6057,
     0x007A232E, 0x0079E623, 0x0079A936, 0x00796C66, 0x00792FB4, 0x0078F31F, 0x0078B6A8, 0x00787A4E, 0x00783E11, 0x007801F1, 0x0077C5EF, 0x00778A0A,
@@ -100,7 +103,7 @@ static const UINT reciprocalLookupTable[1025] = {
     0x00004020, 0x00003012, 0x00002008, 0x00001002, 0x00000000
 };
 
-static const UINT sinTable[1025] = {
+static const uint32 sinTable[1025] = {
     0x00000000, 0x003243F5, 0x006487E2, 0x0096CBC1, 0x00C90F87, 0x00FB532F, 0x012D96B0, 0x015FDA03, 0x01921D1F, 0x01C45FFE, 0x01F6A296, 0x0228E4E1,
     0x025B26D7, 0x028D6870, 0x02BFA9A4, 0x02F1EA6B, 0x03242ABE, 0x03566A96, 0x0388A9E9, 0x03BAE8B1, 0x03ED26E6, 0x041F647F, 0x0451A176, 0x0483DDC3,
     0x04B6195D, 0x04E8543D, 0x051A8E5B, 0x054CC7B0, 0x057F0034, 0x05B137DF, 0x05E36EA9, 0x0615A48A, 0x0647D97C, 0x067A0D75, 0x06AC406F, 0x06DE7261,
@@ -189,7 +192,7 @@ static const UINT sinTable[1025] = {
     0x7FFF6216, 0x7FFFA72C, 0x7FFFD885, 0x7FFFF621, 0x7FFFFFFF
 };
 
-static const UINT acosTable[1025] = {
+static const uint32 acosTable[1025] = {
     0x3243F6A8, 0x323BF6A8, 0x3233F6A7, 0x322BF6A6, 0x3223F6A3, 0x321BF69E, 0x3213F696, 0x320BF68B, 0x3203F67D, 0x31FBF66B, 0x31F3F655, 0x31EBF639,
     0x31E3F618, 0x31DBF5F1, 0x31D3F5C3, 0x31CBF58F, 0x31C3F553, 0x31BBF50F, 0x31B3F4C2, 0x31ABF46C, 0x31A3F40D, 0x319BF3A4, 0x3193F331, 0x318BF2B2,
     0x3183F228, 0x317BF192, 0x3173F0EF, 0x316BF03F, 0x3163EF82, 0x315BEEB7, 0x3153EDDD, 0x314BECF4, 0x3143EBFC, 0x313BEAF4, 0x3133E9DB, 0x312BE8B1,
@@ -278,7 +281,7 @@ static const UINT acosTable[1025] = {
     0x02D45031, 0x027338FA, 0x02001557, 0x016A1171, 0x00100000
 };
 
-static const UINT acosEdgeTable[138] = {
+static const uint32 acosEdgeTable[138] = {
     0x7FFFFFFF, 0x7C02E080, 0x77CD2500, 0x73705280, 0x6EE7CB80, 0x6A2DF780, 0x653BEE80, 0x60090280, 0x5A8A0600, 0x57A99180, 0x54B02C80, 0x519B1C80,
     0x4E671F80, 0x4B103E80, 0x47919900, 0x43E50A00, 0x4002AB00, 0x3DFA2940, 0x3BE00300, 0x39B24AC0, 0x376EB140, 0x35126A80, 0x329A01C0, 0x30012000,
     0x2D422E40, 0x2BD236C0, 0x2A55C500, 0x28CB7B80, 0x2731B900, 0x25868240, 0x23C76680, 0x21F15380, 0x20005540, 0x1EFC2C20, 0x1DEF2FE0, 0x1CD869C0,
@@ -319,7 +322,7 @@ static unreal u_12865 = unreal::fromInt(12865);
 static unreal u_n12865 = unreal::fromInt(-12865);
 
 #if !BUILD_PORTABLE
-inline int CountLeadingZeros(UINT value) {
+inline int CountLeadingZeros(uint32 value) {
   __asm {
     bsr edx, value
     jz zero
@@ -332,7 +335,7 @@ done:
   }
 }
 #else
-inline int CountLeadingZeros(UINT value) {
+inline int CountLeadingZeros(uint32 value) {
   int count = 32;
   while (value) {
     value >>= 1;
@@ -343,25 +346,25 @@ inline int CountLeadingZeros(UINT value) {
 #endif
 
 unreal operator*(const unreal &a, const unreal &b) {
-  UINT   sign = (a.bits ^ b.bits) & 0x80000000;
-  int    aExponent = a.bits & 0x7F800000;
-  int    bExponent = b.bits & 0x7F800000;
-  UINT   aMantissa = a.bits & 0x007FFFFF;
-  UINT   bMantissa = b.bits & 0x007FFFFF;
+  uint32   sign = (a.bits ^ b.bits) & 0x80000000;
+  sint32    aExponent = a.bits & 0x7F800000;
+  sint32    bExponent = b.bits & 0x7F800000;
+  uint32   aMantissa = a.bits & 0x007FFFFF;
+  uint32   bMantissa = b.bits & 0x007FFFFF;
 
   if (!aMantissa || !bMantissa) {
     if (aExponent && bExponent) {
-      int exponent = aExponent + bExponent - 0x3F800000;
-      return unreal::fromBits((exponent | bMantissa | aMantissa | sign) & ~(UINT)((exponent - 0x00800000) >> 31));
+      sint32 exponent = aExponent + bExponent - 0x3F800000;
+      return unreal::fromBits((exponent | bMantissa | aMantissa | sign) & ~(uint32)((exponent - 0x00800000) >> 31));
     } else {
       return unreal::fromBits(0);
     }
   } else {
     DWORDLONG product = (DWORDLONG)((aMantissa | 0xFF800000) << 8) * (DWORDLONG)((bMantissa | 0xFF800000) << 8);
-    UINT      high = product >> 32;
-    UINT      normalize = high >> 31;
-    int       exponent = aExponent + bExponent - 0x3F800000;
-    return unreal::fromBits((((high >> normalize >> 7) & 0x007FFFFF) | ((normalize << 23) + exponent) | sign) & ~(UINT)((exponent - 0x00800000) >> 31));
+    uint32    high = product >> 32;
+    uint32    normalize = high >> 31;
+    sint32    exponent = aExponent + bExponent - 0x3F800000;
+    return unreal::fromBits((((high >> normalize >> 7) & 0x007FFFFF) | ((normalize << 23) + exponent) | sign) & ~(uint32)((exponent - 0x00800000) >> 31));
   }
 }
 
@@ -374,16 +377,16 @@ unreal operator/(const unreal &a, const unreal &b) {
 }
 
 unreal operator-(const unreal &a, const unreal &b) {
-  int  aBits;
-  int  bBits;
-  int  aExponent;
-  int  bExponent;
-  int  aMantissa;
-  int  bMantissa;
-  int  exponent;
-  int  mantissa;
-  UINT sign;
-  int  shift;
+  sint32 aBits;
+  sint32 bBits;
+  sint32 aExponent;
+  sint32 bExponent;
+  sint32 aMantissa;
+  sint32 bMantissa;
+  sint32 exponent;
+  sint32 mantissa;
+  uint32 sign;
+  sint32 shift;
 
   aBits = a.bits;
   bBits = b.bits ^ 0x80000000;
@@ -407,7 +410,7 @@ returnB:
     }
 
     exponent = bExponent;
-    aMantissa >>= (UINT)(bExponent - aExponent) >> 23;
+    aMantissa >>= (uint32)(bExponent - aExponent) >> 23;
   } else {
     if (bExponent - aExponent <= -0x0B800000) {
 returnA:
@@ -415,7 +418,7 @@ returnA:
     }
 
     exponent = aExponent;
-    bMantissa >>= (UINT)(aExponent - bExponent) >> 23;
+    bMantissa >>= (uint32)(aExponent - bExponent) >> 23;
   }
 
   mantissa = aMantissa + bMantissa;
@@ -441,16 +444,16 @@ returnZero:
 }
 
 unreal operator+(const unreal &a, const unreal &b) {
-  int  aBits;
-  int  bBits;
-  int  aExponent;
-  int  bExponent;
-  int  aMantissa;
-  int  bMantissa;
-  int  exponent;
-  int  mantissa;
-  UINT sign;
-  int  shift;
+  sint32 aBits;
+  sint32 bBits;
+  sint32 aExponent;
+  sint32 bExponent;
+  sint32 aMantissa;
+  sint32 bMantissa;
+  sint32 exponent;
+  sint32 mantissa;
+  uint32 sign;
+  sint32 shift;
 
   aBits = a.bits;
   aExponent = aBits & 0x7F800000;
@@ -464,8 +467,8 @@ unreal operator+(const unreal &a, const unreal &b) {
     goto returnA;
   }
 
-  aMantissa = ((aBits >> 31) ^ (2 * (0x00800000 | (aBits & 0x007FFFFF)))) - (aBits >> 31);
-  bMantissa = ((bBits >> 31) ^ (2 * (0x00800000 | (bBits & 0x007FFFFF)))) - (bBits >> 31);
+  aMantissa = ((aBits >> 31) ^ ((0x00800000 | (aBits & 0x007FFFFF)) << 1)) - (aBits >> 31);
+  bMantissa = ((bBits >> 31) ^ ((0x00800000 | (bBits & 0x007FFFFF)) << 1)) - (bBits >> 31);
 
   if (bExponent - aExponent > 0) {
     if (bExponent - aExponent >= 0x0B800000) {
@@ -474,7 +477,7 @@ returnB:
     }
 
     exponent = bExponent;
-    aMantissa >>= (UINT)(bExponent - aExponent) >> 23;
+    aMantissa >>= (uint32)(bExponent - aExponent) >> 23;
   } else {
     if (bExponent - aExponent <= -0x0B800000) {
 returnA:
@@ -482,7 +485,7 @@ returnA:
     }
 
     exponent = aExponent;
-    bMantissa >>= (UINT)(aExponent - bExponent) >> 23;
+    bMantissa >>= (uint32)(aExponent - bExponent) >> 23;
   }
 
   mantissa = aMantissa + bMantissa;
@@ -508,39 +511,40 @@ returnZero:
 }
 
 unreal reciprocal(const unreal &a) {
-  UINT signbit = a.bits & 0x80000000;
+  uint32 signbit = a.bits & 0x80000000;
   ASSERT((a.bits & (0xff << 23)) != 0);
 
-  UINT mantissa = a.bits & 0x007FFFFF;
-  UINT index = mantissa >> 13;
-  UINT lookup = reciprocalLookupTable[index];
-  UINT fraction = mantissa << 19;
+  uint32 mantissa = a.bits & 0x007FFFFF;
+  uint32 index = mantissa >> 13;
+  uint32 lookup = reciprocalLookupTable[index];
+  uint32 fraction = mantissa << 19;
   fraction |= (fraction | (fraction >> 13)) >> 13;
-  UINT interpolation = ((DWORDLONG)(lookup - reciprocalLookupTable[index + 1]) * fraction) >> 32;
-  int  adjusted = lookup - interpolation - (a.bits & 0x7F800000);
+  uint32 interpolation = ((DWORDLONG)(lookup - reciprocalLookupTable[index + 1]) * fraction) >> 32;
+  sint32 adjusted = lookup - interpolation - (a.bits & 0x7F800000);
 
   unreal result;
   adjusted += 0x7E800000;
-  result.bits = (signbit | adjusted) & ~(UINT)((adjusted - 0x00800000) >> 31);
+  result.bits = (signbit | adjusted) & ~(uint32)((adjusted - 0x00800000) >> 31);
   return result;
 }
 
 unreal floor(const unreal &a) {
-  UINT bits = a.bits;
-  int  exponent = ((bits >> 23) & 0xFF) - 127;
+  uint32 bits = a.bits;
+  sint32 exponent = ((bits >> 23) & 0xFF) - 127;
 
   if (exponent < 0) {
-    return (((int)bits >> 31) & (2 * bits)) ? u_n1 : u_0;
+    return (((sint32)bits >> 31) & (2 * bits)) ? u_n1 : u_0;
   }
 
   if (exponent < 23) {
-    int mask = (int)0x80000000 >> (exponent + 8);
-    if (~((int)bits >> 31) & (2 * bits)) {
+    sint32 mask = (sint32)0x80000000 >> (exponent + 8);
+    if (~((sint32)bits >> 31) & (2 * bits)) {
       bits &= mask;
     } else {
-      UINT carry = mask & (~mask + (bits & 0x007FFFFF));
-      exponent += carry >> 23;
-      return unreal::fromBits(((exponent + 127) << 23) | (carry & 0x007FFFFF) | 0x80000000);
+      uint32 mantissa = ((bits & 0x007FFFFF) + ~mask) & mask;
+      exponent += mantissa >> 23;
+      mantissa &= 0x007FFFFF;
+      return unreal::fromBits(((exponent + 127) << 23) | mantissa | 0x80000000);
     }
   }
 
@@ -548,21 +552,22 @@ unreal floor(const unreal &a) {
 }
 
 unreal ceil(const unreal &a) {
-  UINT bits = a.bits;
-  int  exponent = ((bits >> 23) & 0xFF) - 127;
+  uint32 bits = a.bits;
+  sint32 exponent = ((bits >> 23) & 0xFF) - 127;
 
   if (exponent < 0) {
-    return (((int)bits >> 31) & (2 * bits)) ? u_0 : u_1;
+    return (((sint32)bits >> 31) & (2 * bits)) ? u_0 : u_1;
   }
 
   if (exponent < 23) {
-    int mask = (int)0x80000000 >> (exponent + 8);
-    if (((int)bits >> 31) & (2 * bits)) {
+    sint32 mask = (sint32)0x80000000 >> (exponent + 8);
+    if (((sint32)bits >> 31) & (2 * bits)) {
       bits &= mask;
     } else {
-      UINT carry = mask & (~mask + (bits & 0x007FFFFF));
-      exponent += carry >> 23;
-      return unreal::fromBits(((exponent + 127) << 23) | (carry & 0x007FFFFF));
+      uint32 mantissa = ((bits & 0x007FFFFF) + ~mask) & mask;
+      exponent += mantissa >> 23;
+      mantissa &= 0x007FFFFF;
+      return unreal::fromBits(((exponent + 127) << 23) | mantissa);
     }
   }
 
@@ -570,29 +575,29 @@ unreal ceil(const unreal &a) {
 }
 
 unreal trunc(const unreal &a) {
-  UINT bits = a.bits;
-  int  exponent = ((bits >> 23) & 0xFF) - 127;
+  uint32 bits = a.bits;
+  sint32 exponent = ((bits >> 23) & 0xFF) - 127;
 
   if (exponent < 0) {
     return unreal::fromBits(0);
   }
 
   if (exponent < 23) {
-    return unreal::fromBits(bits & ((int)0x80000000 >> (exponent + 8)));
+    return unreal::fromBits(bits & ((sint32)0x80000000 >> (exponent + 8)));
   }
 
   return a;
 }
 
 unreal fract(const unreal &a) {
-  int exponent = ((a.bits >> 23) & 0xFF) - 127;
+  sint32 exponent = ((a.bits >> 23) & 0xFF) - 127;
 
   if (exponent < 0) {
     return a;
   }
 
   if (exponent < 23) {
-    unreal aTrunc = unreal::fromBits(a.bits & ((int)0x80000000 >> (exponent + 8)));
+    unreal aTrunc = unreal::fromBits(a.bits & ((sint32)0x80000000 >> (exponent + 8)));
     return a - aTrunc;
   }
 
@@ -626,32 +631,32 @@ unreal unreal::fromInt(int in) {
     return unreal::fromBits(0);
   }
 
-  UINT sign = in & 0x80000000;
+  uint32 sign = in & 0x80000000;
   if (in < 0) {
     in = -in;
   }
 
-  int leading = CountLeadingZeros(in);
-  int highBit = 31 - leading;
-  int shift = leading - 8;
+  int    leading = CountLeadingZeros(in);
+  int    highBit = 31 - leading;
+  sint32 shift = leading - 8;
   in = shift >= 0 ? in << shift : in >> -shift;
   return unreal::fromBits(sign | (in & 0x007FFFFF) | ((highBit + 127) << 23));
 }
 
 int unreal::asInt(const unreal &in) {
-  int  bits = in.bits;
-  UINT exponent = ((UINT)bits >> 23) & 0xFF;
+  int    bits = in.bits;
+  uint32 exponent = ((uint32)bits >> 23) & 0xFF;
   if (exponent < 127) {
     return 0;
   }
 
-  UINT magnitude = (bits & 0x007FFFFF) | 0x00800000;
-  int  shift = 150 - exponent;
-  int  result = shift >= 0 ? magnitude >> shift : magnitude << -shift;
+  uint32 magnitude = (bits & 0x007FFFFF) | 0x00800000;
+  sint32 shift = 150 - exponent;
+  int    result = shift >= 0 ? magnitude >> shift : magnitude << -shift;
   return ((bits >> 31) ^ result) - (bits >> 31);
 }
 
-static int ipow(int a, UINT b) {
+static int ipow(int a, uint32 b) {
   int result = 1;
   while (b) {
     if (b & 1) {
@@ -683,7 +688,7 @@ void unreal::asString(const unreal &in, char *out, int iWidth, int fPrecision) {
   }
 
   int intValue = asInt(unreal::fromBits(in.bits & 0x7FFFFFFF));
-  if ((UINT)fPrecision > 9) {
+  if ((uint32)fPrecision > 9) {
     fPrecision = 9;
   }
 
@@ -784,7 +789,7 @@ static unreal _ln(const unreal &x) {
 }
 
 unreal ln(const unreal &a) {
-  UINT bits = a.bits;
+  uint32 bits = a.bits;
 
   unreal x = unreal::fromBits((bits & 0x007FFFFF) | 0x3F800000);
   x = _ln(x);
@@ -811,7 +816,7 @@ unreal e(const unreal &a) {
   return !(((int)a.bits >> 31) & (2 * a.bits)) ? _e(a) : reciprocal(_e(unreal::fromBits(a.bits ^ 0x80000000)));
 }
 
-unreal pow(const unreal &a, UINT b) {
+unreal pow(const unreal &a, uint32 b) {
   unreal factor = a;
   int    n = b;
 
@@ -847,11 +852,11 @@ unreal sqrt(const unreal &a) {
     return result;
   }
 
-  int  exponent = ((bits >> 23) & 0xFF) - 127;
-  UINT mantissa = bits & 0x007FFFFF;
-  UINT input = (mantissa >> 15) | ((mantissa | 0xFF800000) << 8);
-  UINT remainder = 0;
-  UINT root = 0;
+  sint32 exponent = ((bits >> 23) & 0xFF) - 127;
+  uint32 mantissa = bits & 0x007FFFFF;
+  uint32 input = (mantissa >> 15) | ((mantissa | 0xFF800000) << 8);
+  uint32 remainder = 0;
+  uint32 root = 0;
 
   for (int count = 16; count; --count) {
     remainder = (input >> 30) | (remainder << 2);
@@ -879,16 +884,16 @@ unreal sin(const unreal &a) {
   x = a * u_2pow19ovpi;
   int    scaled = unreal::asInt(x);
   int index = (scaled >> 8) & 0x3FF;
-  UINT fraction = scaled & 0xFF;
+  uint32 fraction = scaled & 0xFF;
   fraction |= fraction << 8;
   fraction |= fraction << 16;
   int quadrant = (scaled >> 18) & 3;
 
-  UINT sample;
-  UINT interpolation;
+  uint32 sample;
+  uint32 interpolation;
   if (quadrant & 1) {
     sample = sinTable[1024 - index];
-    interpolation = -(UINT)(((DWORDLONG)(sample - sinTable[1023 - index]) * fraction) >> 32);
+    interpolation = -(uint32)(((DWORDLONG)(sample - sinTable[1023 - index]) * fraction) >> 32);
   } else {
     sample = sinTable[index];
     interpolation = ((DWORDLONG)(sinTable[index + 1] - sample) * fraction) >> 32;
@@ -905,16 +910,16 @@ unreal cos(const unreal &a) {
   x = a * u_2pow19ovpi;
   int    scaled = unreal::asInt(x);
   int index = (scaled >> 8) & 0x3FF;
-  UINT fraction = scaled & 0xFF;
+  uint32 fraction = scaled & 0xFF;
   fraction |= fraction << 8;
   fraction |= fraction << 16;
   int quadrant = ((scaled >> 18) + 1) & 3;
 
-  UINT sample;
-  UINT interpolation;
+  uint32 sample;
+  uint32 interpolation;
   if (quadrant & 1) {
     sample = sinTable[1024 - index];
-    interpolation = -(UINT)(((DWORDLONG)(sample - sinTable[1023 - index]) * fraction) >> 32);
+    interpolation = -(uint32)(((DWORDLONG)(sample - sinTable[1023 - index]) * fraction) >> 32);
   } else {
     sample = sinTable[index];
     interpolation = ((DWORDLONG)(sinTable[index + 1] - sample) * fraction) >> 32;
@@ -929,19 +934,19 @@ unreal cos(const unreal &a) {
 void sincos(const unreal &a, unreal *s, unreal *c) {
   unreal temp;
   temp = a * u_2pow19ovpi;
-  int  scaled = unreal::asInt(temp);
-  int  index = (scaled >> 8) & 0x3FF;
-  UINT fraction = scaled & 0xFF;
+  int    scaled = unreal::asInt(temp);
+  int    index = (scaled >> 8) & 0x3FF;
+  uint32 fraction = scaled & 0xFF;
   fraction |= fraction << 8;
   fraction |= fraction << 16;
   int quadrant = (scaled >> 18) & 3;
 
-  UINT sample;
-  UINT interpolation;
-  int  sign;
+  uint32 sample;
+  uint32 interpolation;
+  int    sign;
   if (quadrant & 1) {
     sample = sinTable[1024 - index];
-    interpolation = -(UINT)(((DWORDLONG)(sample - sinTable[1023 - index]) * fraction) >> 32);
+    interpolation = -(uint32)(((DWORDLONG)(sample - sinTable[1023 - index]) * fraction) >> 32);
   } else {
     sample = sinTable[index];
     interpolation = ((DWORDLONG)(sinTable[index + 1] - sample) * fraction) >> 32;
@@ -954,7 +959,7 @@ void sincos(const unreal &a, unreal *s, unreal *c) {
   quadrant = ((scaled >> 18) + 1) & 3;
   if (quadrant & 1) {
     sample = sinTable[1024 - index];
-    interpolation = -(UINT)(((DWORDLONG)(sample - sinTable[1023 - index]) * fraction) >> 32);
+    interpolation = -(uint32)(((DWORDLONG)(sample - sinTable[1023 - index]) * fraction) >> 32);
   } else {
     sample = sinTable[index];
     interpolation = ((DWORDLONG)(sinTable[index + 1] - sample) * fraction) >> 32;
@@ -974,7 +979,7 @@ unreal tan(const unreal &a) {
 }
 
 unreal acos(const unreal &a) {
-  UINT   absoluteBits = a.bits & 0x7FFFFFFF;
+  uint32 absoluteBits = a.bits & 0x7FFFFFFF;
   unreal x;
 
   if (absoluteBits <= 0x3F7E8000) {
@@ -982,44 +987,46 @@ unreal acos(const unreal &a) {
 
     x = unreal::fromBits(a.bits + 0x0F000000);
     int integer = unreal::asInt(x);
-    if ((UINT)(integer + 0x3FFFFFFF) > 0x7FFFFFFE) {
+    if ((uint32)(integer + 0x3FFFFFFF) > 0x7FFFFFFE) {
       integer = (~((integer + 0x3FFFFFFF) >> 31) & 0x7FFFFFFE) - 0x3FFFFFFF;
     }
 
-    int  index = (integer >> 20) & 0x3FF;
-    UINT fraction = integer << 12;
+    int    index = (integer >> 20) & 0x3FF;
+    uint32 fraction = integer << 12;
     fraction |= fraction >> 20;
-    UINT sample;
-    UINT delta;
+    uint32 sample;
+    uint32 interpolation;
     if (integer >= 0) {
       sample = acosTable[index];
-      delta = sample - acosTable[index + 1];
+      interpolation = -(uint32)(((DWORDLONG)(sample - acosTable[index + 1]) * fraction) >> 32);
     } else {
-      UINT reflected = acosTable[1024 - index];
-      delta = acosTable[1023 - index] - reflected;
-      sample = 0x6487ED51 - reflected;
+      sample = acosTable[1024 - index];
+      uint32 delta = acosTable[1023 - index] - sample;
+      sample = 0x6487ED51 - sample;
+      interpolation = -(uint32)(((DWORDLONG)delta * fraction) >> 32);
     }
 
-    x = unreal::fromInt(sample - (UINT)(((DWORDLONG)fraction * delta) >> 32));
+    x = unreal::fromInt(sample + interpolation);
     x.bits -= (x.bits & 0x7F800000) ? 0x0E800000 : 0;
     return x;
   }
 
   if (absoluteBits > 0x3F800000) {
-    absoluteBits = ~((int)absoluteBits >> 31) & 0x3F800000;
+    absoluteBits = ~((sint32)absoluteBits >> 31) & 0x3F800000;
   }
 
-  UINT difference = 0x3F800000 - absoluteBits;
-  UINT leading = CountLeadingZeros(difference);
-  UINT fraction = leading < 32 ? ~difference << leading : 0;
-  UINT index = (8 * leading - 120) | (fraction >> 28);
-  x = unreal::fromInt(acosEdgeTable[index] - (UINT)(((DWORDLONG)(16 * fraction) * (acosEdgeTable[index] - acosEdgeTable[index + 1])) >> 32));
+  uint32 difference = 0x3F800000 - absoluteBits;
+  uint32 leading = CountLeadingZeros(difference);
+  uint32 fraction = leading < 32 ? ~difference << leading : 0;
+  uint32 index = (8 * leading - 120) | (fraction >> 28);
+  x = unreal::fromInt(acosEdgeTable[index] - (uint32)(((DWORDLONG)(16 * fraction) * (acosEdgeTable[index] - acosEdgeTable[index + 1])) >> 32));
   x.bits -= (x.bits & 0x7F800000) ? 0x11000000 : 0;
-  return (a.bits & 0x80000000) ? u_pi - x : x;
+  x = (a.bits & 0x80000000) ? u_pi - x : x;
+  return x;
 }
 
 unreal asin(const unreal &a) {
-  UINT   absoluteBits = a.bits & 0x7FFFFFFF;
+  uint32 absoluteBits = a.bits & 0x7FFFFFFF;
   unreal x;
 
   if (absoluteBits <= 0x3F7E8000) {
@@ -1027,41 +1034,43 @@ unreal asin(const unreal &a) {
 
     x = unreal::fromBits(a.bits + 0x0F000000);
     int integer = unreal::asInt(x);
-    if ((UINT)(integer + 0x3FFFFFFF) > 0x7FFFFFFE) {
+    if ((uint32)(integer + 0x3FFFFFFF) > 0x7FFFFFFE) {
       integer = (~((integer + 0x3FFFFFFF) >> 31) & 0x7FFFFFFE) - 0x3FFFFFFF;
     }
 
     integer = -integer;
-    int  index = (integer >> 20) & 0x3FF;
-    UINT fraction = integer << 12;
+    int    index = (integer >> 20) & 0x3FF;
+    uint32 fraction = integer << 12;
     fraction |= fraction >> 20;
-    UINT sample;
-    UINT delta;
+    uint32 sample;
+    uint32 interpolation;
     if (integer >= 0) {
       sample = acosTable[index];
-      delta = sample - acosTable[index + 1];
+      interpolation = -(uint32)(((DWORDLONG)(sample - acosTable[index + 1]) * fraction) >> 32);
     } else {
-      UINT reflected = acosTable[1024 - index];
-      delta = acosTable[1023 - index] - reflected;
-      sample = 0x6487ED51 - reflected;
+      sample = acosTable[1024 - index];
+      uint32 delta = acosTable[1023 - index] - sample;
+      sample = 0x6487ED51 - sample;
+      interpolation = -(uint32)(((DWORDLONG)delta * fraction) >> 32);
     }
 
-    x = unreal::fromInt(sample - (UINT)(((DWORDLONG)fraction * delta) >> 32) - 0x3243F6A8);
+    x = unreal::fromInt(sample + interpolation - 0x3243F6A8);
     x.bits -= (x.bits & 0x7F800000) ? 0x0E800000 : 0;
     return x;
   }
 
   if (absoluteBits > 0x3F800000) {
-    absoluteBits = ~((int)absoluteBits >> 31) & 0x3F800000;
+    absoluteBits = ~((sint32)absoluteBits >> 31) & 0x3F800000;
   }
 
-  UINT difference = 0x3F800000 - absoluteBits;
-  UINT leading = CountLeadingZeros(difference);
-  UINT fraction = leading < 32 ? ~difference << leading : 0;
-  UINT index = (8 * leading - 120) | (fraction >> 28);
-  x = unreal::fromInt(acosEdgeTable[index] - (UINT)(((DWORDLONG)(16 * fraction) * (acosEdgeTable[index] - acosEdgeTable[index + 1])) >> 32));
+  uint32 difference = 0x3F800000 - absoluteBits;
+  uint32 leading = CountLeadingZeros(difference);
+  uint32 fraction = leading < 32 ? ~difference << leading : 0;
+  uint32 index = (8 * leading - 120) | (fraction >> 28);
+  x = unreal::fromInt(acosEdgeTable[index] - (uint32)(((DWORDLONG)(16 * fraction) * (acosEdgeTable[index] - acosEdgeTable[index + 1])) >> 32));
   x.bits -= (x.bits & 0x7F800000) ? 0x11000000 : 0;
-  return (a.bits & 0x80000000) ? u_npiov2 + x : u_piov2 - x;
+  x = (a.bits & 0x80000000) ? u_npiov2 + x : u_piov2 - x;
+  return x;
 }
 
 unreal atan(const unreal &a) {
@@ -1121,7 +1130,7 @@ CDataStore &operator<<(CDataStore &store, const unreal &val) {
 }
 
 CDataStore &operator>>(CDataStore &store, unreal &val) {
-  UINT bits;
+  uint32 bits;
   store.Get(bits);
   val.bits = bits;
   return store;

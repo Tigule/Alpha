@@ -6,6 +6,8 @@
 
 #include <math.h>
 
+typedef unsigned int udword;
+
 BOOL CWorldMath::EdgeIntersectEdge(
     const NTempest::C2Vector &a,
     const NTempest::C2Vector &b,
@@ -38,16 +40,26 @@ BOOL CWorldMath::RayIntersectTri(
     const NTempest::C3Vector &v2,
     float                    &dist
 ) {
-  NTempest::C3Vector edge1 = v1 - v0;
-  NTempest::C3Vector edge2 = v2 - v0;
-  NTempest::C3Vector pvec = NTempest::C3Vector::Cross(rayDir, edge2);
-  float              det = NTempest::C3Vector::Dot(edge1, pvec);
-  NTempest::C3Vector tvec = rayOrig - v0;
-  float              inverseDet = 1.0f / det;
-  NTempest::C3Vector qvec = NTempest::C3Vector::Cross(tvec, edge1);
+  NTempest::C3Vector edge1;
+  NTempest::C3Vector edge2;
+  NTempest::C3Vector pvec;
+  NTempest::C3Vector tvec;
+  NTempest::C3Vector qvec;
+  float              det;
+  float              inv_det;
   float              u;
   float              v;
 
+  edge1 = v1 - v0;
+  edge2 = v2 - v0;
+
+  pvec = NTempest::C3Vector::Cross(rayDir, edge2);
+
+  det = NTempest::C3Vector::Dot(edge1, pvec);
+
+  tvec = rayOrig - v0;
+  inv_det = 1.0f / det;
+  qvec = NTempest::C3Vector::Cross(tvec, edge1);
   if (det > 0.000001f) {
     u = NTempest::C3Vector::Dot(tvec, pvec);
     if (u < 0.0f || u > det) {
@@ -72,7 +84,7 @@ BOOL CWorldMath::RayIntersectTri(
     return FALSE;
   }
 
-  dist = NTempest::C3Vector::Dot(edge2, qvec) * inverseDet;
+  dist = NTempest::C3Vector::Dot(edge2, qvec) * inv_det;
   return TRUE;
 }
 
@@ -151,7 +163,7 @@ BOOL CWorldMath::VectorIntersectAABox2(const NTempest::CAaBox &box, const NTempe
       coord[i] = fMin[i];
       Inside = 0;
 
-      if (*(DWORD *)&(&dir.x)[i]) {
+      if (*(udword *)&(&dir.x)[i]) {
         (&maxT.x)[i] = (fMin[i] - fStart[i]) / (&dir.x)[i];
       }
     } else if (fStart[i] > fMax[i]) {
@@ -162,7 +174,7 @@ BOOL CWorldMath::VectorIntersectAABox2(const NTempest::CAaBox &box, const NTempe
       coord[i] = fMax[i];
       Inside = 0;
 
-      if (*(DWORD *)&(&dir.x)[i]) {
+      if (*(udword *)&(&dir.x)[i]) {
         (&maxT.x)[i] = (fMax[i] - fStart[i]) / (&dir.x)[i];
       }
     }
@@ -180,7 +192,7 @@ BOOL CWorldMath::VectorIntersectAABox2(const NTempest::CAaBox &box, const NTempe
     WhichPlane = 2;
   }
 
-  if (*(DWORD *)&(&maxT.x)[WhichPlane] & 0x80000000) {
+  if (*(udword *)&(&maxT.x)[WhichPlane] & 0x80000000) {
     return FALSE;
   }
 
@@ -241,7 +253,7 @@ UINT CWorldMath::AABoxIntersectPlane(const NTempest::CAaBox &box, const NTempest
 
   dists[0] = diagMin[2] * normal[2] + diagMin[0] * normal[0] + diagMin[1] * normal[1] + normal[3];
   dists[1] = diagMax[2] * normal[2] + diagMax[0] * normal[0] + diagMax[1] * normal[1] + normal[3];
-  if (((*(DWORD *)&dists[0] ^ *(DWORD *)&dists[1]) & 0x80000000) || NTempest::CMath::fequalz_(0.0f, dists[0], 0.019444443f) ||
+  if (((*(udword *)&dists[0] ^ *(udword *)&dists[1]) & 0x80000000) || NTempest::CMath::fequalz_(0.0f, dists[0], 0.019444443f) ||
       NTempest::CMath::fequalz_(0.0f, dists[1], 0.019444443f)) {
     return SIDE_ON;
   }

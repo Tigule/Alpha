@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -24,7 +24,7 @@
 #include "Tempest/c34matrix.h"
 #include "Tempest/cmath.h"
 
-#include <new>
+#include <new.h>
 #include <string.h>
 
 void ShadowRender(HMODEL hModel, const NTempest::C44Matrix &basis, LPVOID param);
@@ -352,7 +352,7 @@ void CWorldScene::AddMapChunk(CMapChunk *chunk, float sortDist) {
 
 void CWorldScene::AddChunkLiquid(CChunkLiquid *liquid, UINT type) {
   FATALASSERT(liquid);
-  FATALASSERT(type < LQ_LAST);
+  ASSERT(type < LQ_LAST);
   int sortIndex = Fast_ftol(CBDIVISOR * liquid->chunk->camDist);
   if (sortIndex < 0) {
     sortIndex = 0;
@@ -1535,9 +1535,7 @@ struct ClipFrame {
   }
 };
 
-enum {
-  POOL_SIZE = 32
-};
+#define POOL_SIZE 32
 
 BOOL CWorld::NDCClip(NTempest::C3Vector *p_inVerts, UINT p_inCount, NTempest::C3Vector **&p_outVerts, UINT &p_outCount) {
   static NTempest::C3Vector  sPointPool[POOL_SIZE];
@@ -1552,7 +1550,7 @@ BOOL CWorld::NDCClip(NTempest::C3Vector *p_inVerts, UINT p_inCount, NTempest::C3
   UINT                       andMask = 0xFFFFFFFF;
   UINT                       orMask = 0;
 
-  FATALASSERT(p_inCount < POOL_SIZE);
+  ASSERT(p_inCount < POOL_SIZE);
   for (UINT i = 0; i < p_inCount; ++i) {
     sInInfo[i].Set(&p_inVerts[i]);
     inInfoPtrs[i] = &sInInfo[i];
@@ -1581,12 +1579,13 @@ BOOL CWorld::NDCClip(NTempest::C3Vector *p_inVerts, UINT p_inCount, NTempest::C3
       continue;
     }
 
-    oframe->count = 0;
     UINT from = in->count - 1;
     UINT fromMask = in->info[from]->mask & planeMask;
+    oframe->count = 0;
+    UINT toOut;
     for (UINT toVert = 0; toVert < in->count; ++toVert) {
-      UINT toOut = in->info[toVert]->mask & planeMask;
-      if (fromMask != toOut) {
+      toOut = in->info[toVert]->mask & planeMask;
+      if (fromMask ^ toOut) {
         float denominator = in->info[from]->bc[plane] - in->info[toVert]->bc[plane];
         if (denominator == 0.0f) {
           denominator = 0.0001f;
@@ -1595,14 +1594,15 @@ BOOL CWorld::NDCClip(NTempest::C3Vector *p_inVerts, UINT p_inCount, NTempest::C3
         *pointPool = *in->points[from] + (*in->points[toVert] - *in->points[from]) * t;
         infoPool->Set(pointPool);
         oframe->points[oframe->count] = pointPool++;
-        oframe->info[oframe->count++] = infoPool++;
+        oframe->info[oframe->count] = infoPool++;
+        ++oframe->count;
       }
       if (!toOut) {
         oframe->points[oframe->count] = in->points[toVert];
         oframe->info[oframe->count++] = in->info[toVert];
       }
 
-      FATALASSERT(oframe->count < POOL_SIZE);
+      ASSERT(oframe->count < POOL_SIZE);
       FATALASSERT(pointPool - sPointPool < (sizeof(sPointPool) / sizeof(sPointPool[0])));
       from = toVert;
       fromMask = toOut;

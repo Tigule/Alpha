@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Object/ObjectClient/Object_C.h"
+#include "Object_C.h"
 
 struct CORPSEANIMDATA;
 struct HCHARGEOSET__;
@@ -9,7 +9,7 @@ struct HTEXCOMPONENT__;
 typedef HTEXCOMPONENT__ *HTEXCOMPONENT;
 
 struct CGCorpseData {
-  DWORDLONG          m_owner;
+  WOWGUID            m_owner;
   float              m_facing;
   NTempest::C3Vector m_position;
   UINT               m_displayID;
@@ -28,7 +28,7 @@ struct CGCorpseData {
 
 class CGCorpse {
  public:
-  DWORDLONG GetOwner() const {
+  WOWGUID GetOwner() const {
     return m_corpse->m_owner;
   }
   UINT               GetDisplayID() const;

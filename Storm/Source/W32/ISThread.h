@@ -19,8 +19,10 @@ inline BOOL CInitCritSect::Enter() {
   int initialized = 0;
 
   if (!m_critsect) {
+    LONG locked;
     do {
-    } while (InterlockedExchange(&m_spinLock, 1));
+      locked = InterlockedExchange(&m_spinLock, 1);
+    } while (locked);
 
     if (!m_critsect) {
       m_critsect = (CCritSect *)m_critsectData;

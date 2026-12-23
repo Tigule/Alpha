@@ -7,7 +7,7 @@
 #include <ctype.h>
 #include <limits.h>
 #include <math.h>
-#include <new>
+#include <new.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -17,16 +17,13 @@
 #include <intrin.h>
 #endif
 
+#include "Base/SFileExtras.h"
 #include "Os/W32/Debugging.h"
 #include "Os/W32/OSSystem.h"
 #include "Os/OsTime.h"
 #include "Tempest/c34matrix.h"
 
-static LONGLONG times[8];
-static LONGLONG start;
-static LONGLONG stop;
-static UINT     tail;
-static float    frequency;
+static float frequency;
 
 static UINT UpdateFrameRate();
 
@@ -41,7 +38,6 @@ void CGxDevice::ClampRectToWindow(NTempest::CiRect &rect) {
   rect.Intersect(clip);
 }
 
-static LPCSTR FmtNames[CGxFormat::Formats_Last] = {"Rgb565", "ArgbX888", "Argb8888", "Argb2101010", "Ds160", "Ds24X", "Ds248", "Ds320"};
 static UINT   s_primVtxDiv[GxPrims_Last] = {1, 2, 1, 3, 1, 1};
 static UINT   s_primVtxAdjust[GxPrims_Last] = {0, 0, 1, 0, 2, 2};
 static UINT   s_alphaRef[GxBlends_Last] = {0, 224, 1, 1, 1, 1, 1, 0};
@@ -494,6 +490,10 @@ void CGxDevice::ScenePresent(UINT mask) {
 }
 
 static UINT UpdateFrameRate() {
+  static LONGLONG times[8];
+  static LONGLONG start;
+  static LONGLONG stop;
+  static UINT     tail;
   LONGLONG total = 0;
   UINT     frameRate;
 
@@ -1403,18 +1403,21 @@ void CGxShader::Read(SFile *file) {
   UINT bytes;
   UINT pcount;
   UINT ccount;
+  UINT i;
 
-  SFile::Read(file, &ccount, sizeof(ccount), 0, 0, 0);
-  while (ccount--) {
-    consts.NewNode(LIST_TAIL, 0, 0)->Read(file);
+  SFileReadTyped(file, &ccount);
+  for (i = 0; i < ccount; ++i) {
+    CGxShaderParam *param = consts.NewNode(LIST_TAIL, 0, 0);
+    param->Read(file);
   }
 
-  SFile::Read(file, &pcount, sizeof(pcount), 0, 0, 0);
-  while (pcount--) {
-    params.NewNode(LIST_TAIL, 0, 0)->Read(file);
+  SFileReadTyped(file, &pcount);
+  for (i = 0; i < pcount; ++i) {
+    CGxShaderParam *param = params.NewNode(LIST_TAIL, 0, 0);
+    param->Read(file);
   }
 
-  SFile::Read(file, &bytes, sizeof(bytes), 0, 0, 0);
+  SFileReadTyped(file, &bytes);
   code.SetCount(bytes);
   SFile::Read(file, code.Ptr(), bytes, 0, 0, 0);
 }
@@ -1428,14 +1431,14 @@ void CGxDevice::VertexShaderCreate(CGxVertexShader *&vs, LPCSTR filename) {
     vs = m_vertexShaderList.New(filename, 0, 0);
 
     if (m_caps.m_vertexShaderTarget != CGxVertexShader::Target_gx) {
-      SFile *file = NULL;
+      SFile *file;
       SFile::Open(filename, &file);
       if (file) {
         UINT magic;
-        SFile::Read(file, &magic, sizeof(magic), 0, 0, 0);
+        SFileReadTyped(file, &magic);
         if (magic == CGxVertexShader::Magic) {
           UINT version;
-          SFile::Read(file, &version, sizeof(version), 0, 0, 0);
+          SFileReadTyped(file, &version);
           if (version == CGxVertexShader::Version) {
             CGxShader::DirEntry dir[CGxVertexShader::Targets_Last];
             SFile::Read(file, dir, sizeof(dir), 0, 0, 0);
@@ -1469,14 +1472,14 @@ void CGxDevice::PixelShaderCreate(CGxPixelShader *&ps, LPCSTR filename) {
     ps = m_pixelShaderList.New(filename, 0, 0);
 
     if (m_caps.m_pixelShaderTarget != CGxPixelShader::Target_gx) {
-      SFile *file = NULL;
+      SFile *file;
       SFile::Open(filename, &file);
       if (file) {
         UINT magic;
-        SFile::Read(file, &magic, sizeof(magic), 0, 0, 0);
+        SFileReadTyped(file, &magic);
         if (magic == CGxPixelShader::Magic) {
           UINT version;
-          SFile::Read(file, &version, sizeof(version), 0, 0, 0);
+          SFileReadTyped(file, &version);
           if (version == CGxPixelShader::Version) {
             CGxShader::DirEntry dir[CGxPixelShader::Targets_Last];
             SFile::Read(file, dir, sizeof(dir), 0, 0, 0);
@@ -1616,6 +1619,7 @@ void CGxDevice::Log(const CGxCaps &caps) const {
 }
 
 void CGxDevice::Log(const CGxFormat &format) const {
+  static LPCSTR FmtNames[CGxFormat::Formats_Last] = {"Rgb565", "ArgbX888", "Argb8888", "Argb2101010", "Ds160", "Ds24X", "Ds248", "Ds320"};
   if (format.window) {
     Log("\tFormat: %d x %d Window, %s", format.size.x, format.size.y, FmtNames[format.depthFormat]);
   } else {

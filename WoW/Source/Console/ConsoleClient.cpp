@@ -19,7 +19,7 @@
 
 #include <math.h>
 #include <malloc.h>
-#include <new>
+#include <new.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -59,11 +59,8 @@ NODEDECL(CONSOLELINE) {
 CGxFont  *TextBlockGetFontPtr(HTEXTFONT fontHandle);
 HTEXTFONT TextBlockGenerateFont(LPCSTR fontName, UINT fontFlags, float fontHeight);
 
-static int        s_rates[11] = {60, 70, 72, 75, 85, 90, 100, 120, 160, 180, 200};
 static const char s_apis[2][16] = {"OpenGL", "Direct3D"};
-static UINT       s_FormatTobpp[4] = {16, 32, 32, 32};
-static float      carettime;
-static CGxDevice *s_device;
+static CGxDevice *s_device = NULL;
 static int        s_active;
 static CVar      *s_cvGxColorBits;
 static SCritSect  s_critsect;
@@ -80,32 +77,32 @@ static float      s_caretpixheight;
 static int        s_caret;
 static LISTDECL(CONSOLELINE, s_linelist);
 static CONSOLELINE        *s_currlineptr;
-static int                 s_NumLines;
+static int                 s_NumLines = 0;
 static HLAYER              s_layerBackground;
 static HLAYER              s_layerText;
-static int                 s_completionMode;
-static LPCSTR              s_completedCmd;
+static int                 s_completionMode = 0;
+static LPCSTR              s_completedCmd = NULL;
 static LPCSTR              s_previousCmd = NULL;
 static char                s_partial[0x100];
 static int                 s_historyIndex = -1;
 static NTempest::CImVector s_colorArray[NUM_COLORTYPES] = {0xFFFFFFFF, 0xFFFFFFFF, 0xFF808080, 0xFFFF0000, 0xFFFFFF00,
                                                            0xFFFFFFFF, 0xFFFFFFFF, 0x80FFFFFF, 0xC0000000};
 static float               s_fontHeight = 0.02f;
-static HTEXTFONT           s_textFont;
+static HTEXTFONT           s_textFont = NULL;
 static char                s_fontName[0x104];
-static CONSOLERESIZESTATE  s_consoleResizeState;
-static HIGHLIGHTSTATE      s_highlightState;
+static CONSOLERESIZESTATE  s_consoleResizeState = CS_NONE;
+static HIGHLIGHTSTATE      s_highlightState = HS_NONE;
 static float               s_consoleLines = 10.0f;
 static float               s_consoleHeight = s_fontHeight * s_consoleLines;
 static char                s_repeatBuffer[0x20];
 static UINT                s_repeatCount;
 static RECTF               s_hRect = {0.0f, 0.0f, 1.0f, 1.0f};
 static char                s_copyText[0x80];
-static float               s_highlightHStart;
-static float               s_highlightHEnd;
-static UINT                s_highlightLeftCharIndex;
-static UINT                s_highlightRightCharIndex;
-static float               s_charSpacing;
+static float               s_highlightHStart = 0.0f;
+static float               s_highlightHEnd = 0.0f;
+static UINT                s_highlightLeftCharIndex = 0;
+static UINT                s_highlightRightCharIndex = 0;
+static float               s_charSpacing = 0.0f;
 static UINT                s_baseTextFlags = 8;
 
 static BOOL ConsoleCommand_FontColor(LPCSTR cmd, LPCSTR arguments);
@@ -315,9 +312,10 @@ static CONSOLELINE *GetInputLine() {
 }
 
 static void PaintText(LPVOID, const RECTF *, const RECTF *, float elapsedSec) {
-  if (s_rect.bottom >= 1.0f) {
+  if (s_rect.bottom >= 1.0f)
     return;
-  }
+
+  static float carettime;
   carettime += elapsedSec;
   if ((s_caret && carettime >= 0.3f) || (!s_caret && carettime >= 0.2f)) {
     carettime = 0.0f;
@@ -1242,6 +1240,7 @@ static bool CVGxDepthBitsCallback(CVar *h, LPCSTR oldValue, LPCSTR newValue, LPV
 }
 
 static bool CVGxRefreshCallback(CVar *h, LPCSTR oldValue, LPCSTR newValue, LPVOID arg) {
+  static int s_rates[11] = {60, 70, 72, 75, 85, 90, 100, 120, 160, 180, 200};
   int  rate = SStrToInt(newValue);
   UINT index;
 
@@ -1416,6 +1415,7 @@ static void OptimizeFormat(CGxFormat &fmt) {
 }
 
 static void ValidateFormatMonitor(CGxFormat &fmt) {
+  static UINT s_FormatTobpp[4] = {16, 32, 32, 32};
   ASSERT(fmt.colorFormat < (sizeof(s_FormatTobpp) / sizeof(s_FormatTobpp[0])));
 
   UINT fmtbpp = s_FormatTobpp[fmt.colorFormat];

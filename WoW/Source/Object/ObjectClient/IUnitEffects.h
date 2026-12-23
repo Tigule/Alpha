@@ -28,10 +28,10 @@ class ONESHOTEFFECTNODE : public NODEBASE {
   void         CheckModelLoadStatus();
 
   HMODEL objectModel;
-  UINT      objectModelAttachmentPoint;
-  DWORDLONG objectGUID;
-  int       spellID;
-  BYTE      isCastEffect;
+  UINT    objectModelAttachmentPoint;
+  WOWGUID objectGUID;
+  int     spellID;
+  BYTE    isCastEffect;
 };
 
 class ONESHOTSTANDALONEEFFECTNODE : public NODEBASE {
@@ -42,12 +42,12 @@ class ONESHOTSTANDALONEEFFECTNODE : public NODEBASE {
   virtual void ReleaseDeathHolds();
   void         CheckModelLoadStatus();
 
-  NTempest::C3Vector      position;
-  TSFixedArray<DWORDLONG> objects;
-  float                   facing;
-  float                   scale;
-  DWORD_PTR               worldObject;
-  int                     expireTime;
+  NTempest::C3Vector    position;
+  TSFixedArray<WOWGUID> objects;
+  float                 facing;
+  float                 scale;
+  HWORLDOBJECT          worldObject;
+  int                   expireTime;
 };
 
 NODEDECL(MISSILENODE) {
@@ -72,12 +72,12 @@ NODEDECL(MISSILENODE) {
   }
 
   HMODEL             model;
-  DWORDLONG          caster;
+  WOWGUID            caster;
   NTempest::C3Vector startPosition;
   NTempest::C3Vector position;
   NTempest::C3Vector endPosition;
   NTempest::C3Vector normal;
-  DWORDLONG          target;
+  WOWGUID            target;
   UINT               startTime;
   UINT               travelTime;
   NTempest::C3Vector facing;

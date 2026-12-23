@@ -7,7 +7,7 @@ UINT GuildGetTabardCost();
 
 bool GuildGetGuildTabard(
     UINT guildID,
-    void (*callback)(int, const DWORDLONG &, LPVOID, bool),
+    void (*callback)(int, const WOWGUID &, LPVOID, bool),
     int &eStyle,
     int &eColor,
     int &bStyle,

@@ -6,7 +6,7 @@
 
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadTextureAnims(Parser &, MDLDATA &, CMDLStatus *);
   BOOL         WriteTextureAnims(const MDLDATA &, TSGrowableArray<char> &, CMDLStatus *);
@@ -24,8 +24,8 @@ static void IReadTextureAnim(Parser &parse, MDLTEXANIMSECTION *texAnim, CMDLStat
   TSet errors;
   ITextureAnimAddErrors(errors);
   parse.Expect('{');
-  LPCSTR tokenText;
-  UINT   token = parse.Token(&tokenText, 0);
+  LPCSTR   tokenText;
+  MDLTOKEN token = parse.Token(&tokenText, 0);
   while (token != '}' && token) {
     if (!errors.Check(token)) {
       parse.FatalDuplicate(tokenText);
@@ -51,10 +51,10 @@ static void IReadTextureAnim(Parser &parse, MDLTEXANIMSECTION *texAnim, CMDLStat
 }
 
 BOOL MDL::ReadTextureAnims(Parser &parse, MDLDATA &data, CMDLStatus *status) {
-  UINT   savedtoken;
-  LPCSTR tokentext;
-  long   actual = 0;
-  long   count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
+  MDLTOKEN savedtoken;
+  LPCSTR   tokentext;
+  long     actual = 0;
+  long     count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
   if (count > 0) {
     data.textureanims.ReserveSpace(count);
   }

@@ -29,10 +29,11 @@
 #include "Ui/WorldFrame.h"
 #include "UIUtil/InputControl.h"
 #include "WowSvcs/WowSvcsClient/ClientConnection.h"
+#include "Object/Object.h"
+#include "DB/DBClient/DBCacheInstances.h"
 #include <MapDefs.h>
 #include <Gxu/IGxuLight.h>
 #include "SoundInterface/SoundInterface.h"
-#include "DB/DBClient/DBCacheInstances.h"
 #include "DB/DBClient/AutoCode/MapRec.h"
 #include "Game/GameTime.h"
 #include "Object/MovementData.h"
@@ -68,9 +69,9 @@ struct CMemCmdItem {
 };
 
 struct CMemCmdDump {
-  DWORDLONG                    m_sumAllocated;
-  DWORDLONG                    m_sumCommitted;
-  DWORDLONG                    m_sumReserved;
+  uint64                       m_sumAllocated;
+  uint64                       m_sumCommitted;
+  uint64                       m_sumReserved;
   TSGrowableArray<CMemCmdItem> m_items;
 
   CMemCmdDump() : m_sumAllocated(0), m_sumCommitted(0), m_sumReserved(0) {
@@ -192,7 +193,7 @@ static BOOL CCommand_DLoc(LPCSTR command, LPCSTR arguments) {
 }
 
 static BOOL CCommand_TargetLoc(LPCSTR, LPCSTR) {
-  static DWORDLONG s_lastTarget;
+  static WOWGUID s_lastTarget = 0;
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   if (player) {
     CGObject_C *target = ClntObjMgrObjectPtr(player->GetLocalTarget(), __FILE__, __LINE__);
@@ -496,12 +497,12 @@ static BOOL CCommand_AttackPlayer(LPCSTR command, LPCSTR arguments) {
 
 static BOOL CCommand_TargetAttack(LPCSTR command, LPCSTR arguments) {
   if (arguments && *arguments) {
-    DWORDLONG victimGUID;
+    WOWGUID victimGUID;
     sscanf(arguments, "%" FMT_I64 "d", &victimGUID);
-    DWORDLONG   activePlayer = ClntObjMgrGetActivePlayer();
+    WOWGUID     activePlayer = ClntObjMgrGetActivePlayer();
     CGPlayer_C *player;
     if (activePlayer && (player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(activePlayer, __FILE__, __LINE__))) != NULL) {
-      DWORDLONG target = player->GetLocalTarget();
+      WOWGUID target = player->GetLocalTarget();
       if (target && ClntObjMgrObjectPtr(target, __FILE__, __LINE__)) {
         CDataStore msg;
         msg.Put(CMSG_MAKEMONSTERATTACKGUID);
@@ -530,7 +531,7 @@ static BOOL CCommand_Save(LPCSTR command, LPCSTR arguments) {
 }
 
 static BOOL CCommand_BindPoint(LPCSTR command, LPCSTR arguments) {
-  DWORDLONG activePlayer = ClntObjMgrGetActivePlayer();
+  WOWGUID activePlayer = ClntObjMgrGetActivePlayer();
   if (activePlayer) {
     CGObject_C *player = ClntObjMgrObjectPtr(activePlayer, __FILE__, __LINE__);
     if (player) {
@@ -640,7 +641,7 @@ static BOOL CCommand_FlagQuestFinish(LPCSTR command, LPCSTR arguments) {
   return TRUE;
 }
 
-static void QueryQuest(const DWORDLONG &questGiver, int questID) {
+static void QueryQuest(const WOWGUID &questGiver, int questID) {
   CDataStore msg;
   msg.Put(CMSG_QUESTGIVER_QUERY_QUEST);
   msg.Put(questGiver);
@@ -649,7 +650,7 @@ static void QueryQuest(const DWORDLONG &questGiver, int questID) {
   ClientServices_Send(&msg);
 }
 
-static void AcceptQuest(const DWORDLONG &questGiver, int questID) {
+static void AcceptQuest(const WOWGUID &questGiver, int questID) {
   CDataStore msg;
   msg.Put(CMSG_QUESTGIVER_ACCEPT_QUEST);
   msg.Put(questGiver);
@@ -658,7 +659,7 @@ static void AcceptQuest(const DWORDLONG &questGiver, int questID) {
   ClientServices_Send(&msg);
 }
 
-static void CompleteQuest(const DWORDLONG &questGiver, int questID) {
+static void CompleteQuest(const WOWGUID &questGiver, int questID) {
   CDataStore msg;
   msg.Put(CMSG_QUESTGIVER_COMPLETE_QUEST);
   msg.Put(questGiver);
@@ -684,7 +685,7 @@ static BOOL CCommand_QuestCommand(LPCSTR command, LPCSTR arguments) {
     return FALSE;
   }
 
-  DWORDLONG questGiver;
+  WOWGUID questGiver;
   sscanf(buffer, "%" FMT_I64 "X", &questGiver);
   SStrTokenize(&arguments, buffer, sizeof(buffer), whitespace, 0);
   if (!buffer[0]) {
@@ -745,12 +746,12 @@ static BOOL CCommand_LootMethod(LPCSTR, LPCSTR args) {
     case 'F':
     case 'f':
       msg.Put((UINT)0);
-      msg.Put((DWORDLONG)0);
+      msg.Put((WOWGUID)0);
       break;
     case 'R':
     case 'r':
       msg.Put((UINT)1);
-      msg.Put((DWORDLONG)0);
+      msg.Put((WOWGUID)0);
       break;
     case 'M':
     case 'm':
@@ -784,7 +785,7 @@ static BOOL CCommand_Reclaim(LPCSTR command, LPCSTR arguments) {
     return FALSE;
   }
 
-  DWORDLONG corpseGUID;
+  WOWGUID corpseGUID;
   sscanf(buffer, "%" FMT_I64 "X", &corpseGUID);
   CDataStore msg;
   msg.Put(CMSG_RECLAIM_CORPSE);
@@ -802,7 +803,7 @@ static BOOL CCommand_BuySpell(LPCSTR command, LPCSTR arguments) {
     ConsoleWrite("Expected trainer.", DEFAULT_COLOR);
     return FALSE;
   }
-  DWORDLONG trainer;
+  WOWGUID trainer;
   sscanf(buffer, "%" FMT_I64 "X", &trainer);
   SStrTokenize(&arguments, buffer, sizeof(buffer), whitespace, 0);
   if (!buffer[0]) {
@@ -827,14 +828,14 @@ static BOOL CCommand_SellItem(LPCSTR command, LPCSTR arguments) {
     ConsoleWrite("Expected merchant.", DEFAULT_COLOR);
     return FALSE;
   }
-  DWORDLONG merchant;
+  WOWGUID merchant;
   sscanf(buffer, "%" FMT_I64 "X", &merchant);
   SStrTokenize(&arguments, buffer, sizeof(buffer), whitespace, 0);
   if (!buffer[0]) {
     ConsoleWrite("Expected item.", DEFAULT_COLOR);
     return FALSE;
   }
-  DWORDLONG item;
+  WOWGUID item;
   sscanf(buffer, "%" FMT_I64 "X", &item);
   BYTE amount = 0;
   SStrTokenize(&arguments, buffer, sizeof(buffer), whitespace, 0);
@@ -859,7 +860,7 @@ static BOOL CCommand_BuyItem(LPCSTR command, LPCSTR arguments) {
     ConsoleWrite("Expected merchant.", DEFAULT_COLOR);
     return FALSE;
   }
-  DWORDLONG merchant;
+  WOWGUID merchant;
   sscanf(buffer, "%" FMT_I64 "X", &merchant);
   SStrTokenize(&arguments, buffer, sizeof(buffer), whitespace, 0);
   if (!buffer[0]) {
@@ -897,7 +898,7 @@ static BOOL CCommand_BuyItemInSlot(LPCSTR command, LPCSTR arguments) {
     ConsoleWrite("Expected merchant.", DEFAULT_COLOR);
     return FALSE;
   }
-  DWORDLONG merchant;
+  WOWGUID merchant;
   sscanf(buffer, "%" FMT_I64 "X", &merchant);
   SStrTokenize(&arguments, buffer, sizeof(buffer), whitespace, 0);
   if (!buffer[0]) {
@@ -910,7 +911,7 @@ static BOOL CCommand_BuyItemInSlot(LPCSTR command, LPCSTR arguments) {
     ConsoleWrite("Expected container.", DEFAULT_COLOR);
     return FALSE;
   }
-  DWORDLONG container;
+  WOWGUID container;
   sscanf(buffer, "%" FMT_I64 "X", &container);
   SStrTokenize(&arguments, buffer, sizeof(buffer), whitespace, 0);
   if (!buffer[0]) {

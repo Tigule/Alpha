@@ -7,7 +7,7 @@
 #include <storm.h>
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadBone(Parser &, MDLDATA &, CMDLStatus *);
   BOOL         WriteBones(const MDLDATA &, TSGrowableArray<char> &, CMDLStatus *);
@@ -24,14 +24,14 @@ static void IAddBoneErrors(TSet &errors) {
 static void IReadGeoAnimId(Parser &parse, UINT *geosetId) {
   LPCSTR     tokentext;
   UTokenData savedvalue;
-  UINT       token = parse.Token(&tokentext, &savedvalue);
+  MDLTOKEN   token = parse.Token(&tokentext, &savedvalue);
   *geosetId = token == MDLTOK_CAPNONE ? (UINT)-1 : parse.ExpectInt(token, tokentext, &savedvalue);
 }
 
 static void IReadGeosetId(Parser &parse, UINT *geosetId) {
   LPCSTR     tokentext;
   UTokenData savedvalue;
-  UINT       token = parse.Token(&tokentext, &savedvalue);
+  MDLTOKEN   token = parse.Token(&tokentext, &savedvalue);
   *geosetId = token == MDLTOK_MULTIPLE ? (UINT)-1 : parse.ExpectInt(token, tokentext, &savedvalue);
 }
 
@@ -44,8 +44,8 @@ BOOL MDL::ReadBone(Parser &parse, MDLDATA &data, CMDLStatus *status) {
   IAddBoneErrors(errors);
   ReadObjectName(parse, bone->name);
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT   token;
+  LPCSTR   tokentext;
+  MDLTOKEN token;
   for (token = parse.Token(&tokentext, 0); token != '}'; token = parse.Token(&tokentext, 0)) {
     if (!token) {
       break;

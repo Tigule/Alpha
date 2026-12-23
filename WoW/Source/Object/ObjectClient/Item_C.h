@@ -1,7 +1,7 @@
 #ifndef WOW_SOURCE_OBJECT_OBJECTCLIENT_ITEM_C_H
 #define WOW_SOURCE_OBJECT_OBJECTCLIENT_ITEM_C_H
 
-#include "Object/ObjectClient/Object_C.h"
+#include "Object_C.h"
 #include "Object/Item.h"
 
 class CGItem_C : public CGObject_C, public CGItem {
@@ -94,7 +94,7 @@ class CGItem_C : public CGObject_C, public CGItem {
   const ItemGroupSoundsRec *m_soundsRec;
 
  public:
-  virtual int    GetPageTextID(void (*func)(int, const DWORDLONG &, LPVOID, bool)) const;
+  virtual int    GetPageTextID(void (*func)(int, const WOWGUID &, LPVOID, bool)) const;
   virtual LPCSTR GetObjectName() const;
 };
 

@@ -5,6 +5,7 @@
 #include "UIUtil/Camera.h"
 #include "UIUtil/InputControl.h"
 #include "UIUtil/Tooltip.h"
+#include "Object/Object.h"
 #include <MapDefs.h>
 #include <WorldClient/World.h>
 #include "Ui/GameUI.h"
@@ -22,14 +23,16 @@ static void FaceDirection(const NTempest::C3Vector &direction, NTempest::C3Vecto
 
   *xprime = direction;
 
-  if (NTempest::CMath::fequal_(xprime->x * xprime->x + xprime->y * xprime->y, 0)) {
+  float xSquared = xprime->x * xprime->x;
+  if (NTempest::CMath::fequal_(xSquared + xprime->y * xprime->y, 0)) {
     yprime->Set(1.0f, 0.0f, 0.0f);
   } else {
     yprime->Set(-xprime->y, xprime->x, 0.0f);
     NTempest::CMath::normalize_(yprime->x, yprime->y);
   }
 
-  *zprime = NTempest::C3Vector(-(yprime->y * xprime->z), xprime->z * yprime->x, yprime->y * xprime->x - xprime->y * yprime->x);
+  float y = yprime->y;
+  *zprime = NTempest::C3Vector(-(y * xprime->z), xprime->z * yprime->x, yprime->y * xprime->x - xprime->y * yprime->x);
 }
 
 static void BuildBillboardMatrix(const NTempest::C3Vector &direction, NTempest::C33Matrix *rotation) {

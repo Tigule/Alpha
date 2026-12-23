@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -27,15 +27,6 @@ namespace NTempest {
   inline void CAaBox::Set(const C3Vector &bottom, const C3Vector &top) {
     b = bottom;
     t = top;
-  }
-
-  inline CAaBox CAaBox::Union(const CAaBox &a, const CAaBox &b) {
-    return CAaBox(C3Vector::Min(a.b, b.b), C3Vector::Max(a.t, b.t));
-  }
-
-  inline CAaBox CAaBox::Unite(const CAaBox &value) {
-    *this = Union(*this, value);
-    return *this;
   }
 
 }

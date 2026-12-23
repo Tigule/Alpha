@@ -5,6 +5,7 @@
 #include "UIUtil/Camera.h"
 #include "UIUtil/InputControl.h"
 #include "UIUtil/Tooltip.h"
+#include "Object/Object.h"
 #include <MapDefs.h>
 #include <WorldClient/World.h>
 #include "Ui/GameUI.h"
@@ -274,9 +275,10 @@ class CGCraftInfo {
 
 extern LPCSTR g_invTypeTokens[];
 
-inline void FrameScriptGetString(char *buf, LPCSTR stringLabel, UINT bufSize) {
+inline BOOL FrameScriptGetString(char *buf, LPCSTR stringLabel, UINT bufSize) {
   LPCSTR text = FrameScript_GetText(stringLabel, -1, GENDER_NOT_APPLICABLE);
   SStrCopy(buf, text, bufSize);
+  return *text != 0;
 }
 
 inline int CGItem::GetNumPetitionSignatures() const {
@@ -293,7 +295,7 @@ inline bool CGGameObject::GetLocked() const {
 
 BOOL Trade_C_GetProposedEnchantment(UINT player, int &spellID, int &slot);
 
-DWORDLONG Script_GetGUIDFromName(LPCSTR name);
+WOWGUID   Script_GetGUIDFromName(LPCSTR name);
 CGUnit_C *Script_GetUnitFromName(LPCSTR name);
 LPCSTR    GetSpellAuraEffectToken(int effectID);
 BOOL      SpellParserParseText(const SpellRec *spell, char *buf, UINT size, BOOL isPet);
@@ -332,35 +334,6 @@ static int CGTooltip_SetBagItem(lua_State *L);
 static int CGTooltip_SetUnit(lua_State *L);
 static int CGTooltip_NumLines(lua_State *L);
 
-static FrameScript_Method CGTooltipMethods[26] = {
-    {        "SetPadding",         CGTooltip_SetPadding},
-    {           "IsOwned",            CGTooltip_IsOwned},
-    {          "SetOwner",           CGTooltip_SetOwner},
-    {        "ClearLines",         CGTooltip_ClearLines},
-    {           "AddLine",            CGTooltip_AddLine},
-    {           "SetText",            CGTooltip_SetText},
-    {        "AppendText",         CGTooltip_AppendText},
-    {           "FadeOut",            CGTooltip_FadeOut},
-    {      "SetHyperlink",       CGTooltip_SetHyperlink},
-    {         "SetAction",          CGTooltip_SetAction},
-    {     "SetPlayerBuff",      CGTooltip_SetPlayerBuff},
-    {          "SetSpell",           CGTooltip_SetSpell},
-    {  "SetInventoryItem",   CGTooltip_SetInventoryItem},
-    {       "SetLootItem",        CGTooltip_SetLootItem},
-    {      "SetQuestItem",       CGTooltip_SetQuestItem},
-    {   "SetQuestLogItem",    CGTooltip_SetQuestLogItem},
-    { "SetTrainerService",  CGTooltip_SetTrainerService},
-    { "SetTradeSkillItem",  CGTooltip_SetTradeSkillItem},
-    {      "SetCraftItem",       CGTooltip_SetCraftItem},
-    {     "SetCraftSpell",      CGTooltip_SetCraftSpell},
-    {   "SetMerchantItem",    CGTooltip_SetMerchantItem},
-    {"SetTradePlayerItem", CGTooltip_SetTradePlayerItem},
-    {"SetTradeTargetItem", CGTooltip_SetTradeTargetItem},
-    {        "SetBagItem",         CGTooltip_SetBagItem},
-    {           "SetUnit",            CGTooltip_SetUnit},
-    {          "NumLines",           CGTooltip_NumLines}
-};
-
 static const float LINE_SPACING = 0.002f;
 static const float COLUMN_SPACING = 0.03f;
 static const float XOFFSET = 0.008f;
@@ -370,10 +343,10 @@ static const float STATUS_BAR_OFFSETY = 0.001f;
 static const float TOOLTIP_FADE_TIME = 2.0f;
 static const float WORDWRAP_MIN_WIDTH = 0.18f;
 
-UINT                             CGTooltip::m_spellID;
-static int                       s_nameOnly;
-static int                       s_showComparison;
-static int                       s_itemsWaiting;
+UINT                             CGTooltip::m_spellID = 0;
+static int                       s_nameOnly = 0;
+static int                       s_showComparison = 0;
+static int                       s_itemsWaiting = 0;
 static NTempest::CImVector       s_defaultColor(0xFFFFD200UL);
 static NTempest::CImVector       s_normalColor(0xFFFFFFFFUL);
 static NTempest::CImVector       s_errorColor(0xFFFF2020UL);
@@ -492,15 +465,15 @@ static void FrameScriptGetSpellString(TOOLTIP_DETAIL detail, LPCSTR stringLabel,
 static void FrameScriptGetEnchantString(TOOLTIP_DETAIL detail, LPCSTR stringLabel, char *buf, UINT bufSize);
 static const SpellEffectNamesRec *GetEffectNameRec(int enumID);
 static const SpellAuraNamesRec *GetAuraNameRec(int enumID);
-static BOOL HealthUpdateHandler(DWORDLONG guid, UINT, UINT, LPCVOID, LPVOID param);
-static void TooltipObjectLockItemStatsCallback(int id, const DWORDLONG &, LPVOID arg, bool granted);
-static void TooltipItemStatsCallback(int id, const DWORDLONG &, LPVOID arg, bool granted);
-static void TooltipItemPetitionCallback(int id, const DWORDLONG &, LPVOID arg, bool granted);
-static void TooltipSpellItemStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
-static void TooltipSpellCreatureStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
-static void TooltipSpellGameObjectStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
-static void TooltipItemCreatorCallback(int id, const DWORDLONG &, LPVOID arg, bool granted);
-static void TooltipCorpseNameCallback(int id, const DWORDLONG &, LPVOID arg, bool granted);
+static BOOL HealthUpdateHandler(WOWGUID guid, UINT, UINT, LPCVOID, LPVOID param);
+static void TooltipObjectLockItemStatsCallback(int id, const WOWGUID &, LPVOID arg, bool granted);
+static void TooltipItemStatsCallback(int id, const WOWGUID &, LPVOID arg, bool granted);
+static void TooltipItemPetitionCallback(int id, const WOWGUID &, LPVOID arg, bool granted);
+static void TooltipSpellItemStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
+static void TooltipSpellCreatureStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
+static void TooltipSpellGameObjectStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
+static void TooltipItemCreatorCallback(int id, const WOWGUID &, LPVOID arg, bool granted);
+static void TooltipCorpseNameCallback(int id, const WOWGUID &, LPVOID arg, bool granted);
 
 CGTooltip::CGTooltip(CSimpleFrame *parent) : CSimpleFrame(parent) {
   m_owner = NULL;
@@ -560,7 +533,7 @@ void CGTooltip::PostLoadXML(const XMLNode *node, CStatus *status) {
   m_statusBar = (CSimpleStatusBar *)SimpleFrameRegistryGetEntry(buf, 0);
 }
 
-BOOL CGTooltip::SetUnit(const DWORDLONG &unit) {
+BOOL CGTooltip::SetUnit(const WOWGUID &unit) {
   if (unit == m_unit) {
     return FALSE;
   }
@@ -678,7 +651,7 @@ BOOL CGTooltip::SetUnit(const DWORDLONG &unit) {
   return FALSE;
 }
 
-static BOOL HealthUpdateHandler(DWORDLONG guid, UINT, UINT, LPCVOID, LPVOID param) {
+static BOOL HealthUpdateHandler(WOWGUID guid, UINT, UINT, LPCVOID, LPVOID param) {
   CSimpleStatusBar *statusbar = (CSimpleStatusBar *)param;
   FATALASSERT(statusbar);
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
@@ -689,17 +662,15 @@ static BOOL HealthUpdateHandler(DWORDLONG guid, UINT, UINT, LPCVOID, LPVOID para
   return TRUE;
 }
 
-void CGTooltip::SetObject(const DWORDLONG &object) {
+void CGTooltip::SetObject(const WOWGUID &object) {
   CGGameObject_C *objectPtr = static_cast<CGGameObject_C *>(ClntObjMgrObjectPtr(object, __FILE__, __LINE__));
-  if (!objectPtr) {
+  if (!objectPtr)
     return;
-  }
 
   m_objectGUID = object;
   ClearLines();
-  if (m_backdrop) {
+  if (m_backdrop)
     m_backdrop->SetVertexColor(s_playerColor);
-  }
   char buf[128];
   char fmt[128];
   CVar *var = CVar::Lookup("showGUIDs");
@@ -718,15 +689,14 @@ void CGTooltip::SetObject(const DWORDLONG &object) {
       int lockSkill = 0;
       objectPtr->IsLocked(&spellID, &spellSkill, &lockSkill, 0, 0);
       if (spellID) {
-        if (spellSkill >= lockSkill + 100) {
+        if (spellSkill >= lockSkill + 100)
           textColor.Set(1.0f, 0.5f, 0.5f, 0.5f);
-        } else if (spellSkill >= lockSkill + 50) {
+        else if (spellSkill >= lockSkill + 50)
           textColor.Set(1.0f, 0.25f, 0.75f, 0.25f);
-        } else if (spellSkill >= lockSkill + 25) {
+        else if (spellSkill >= lockSkill + 25)
           textColor.Set(1.0f, 1.0f, 1.0f, 0.0f);
-        } else if (spellSkill >= lockSkill) {
+        else if (spellSkill >= lockSkill)
           textColor.Set(1.0f, 1.0f, 0.5f, 0.25f);
-        }
       }
     }
     AddLine(FrameScript_GetText("LOCKED", -1, GENDER_NOT_APPLICABLE), textColor, 0);
@@ -734,9 +704,8 @@ void CGTooltip::SetObject(const DWORDLONG &object) {
     switch (lock->m_Type[0]) {
       case 1: {
         const ItemStats_C *item = g_itemDBCache.GetRecord(lock->m_Index[0], objectPtr->GetGUID(), TooltipObjectLockItemStatsCallback, this);
-        if (!item) {
+        if (!item)
           return;
-        }
         SStrPrintf(buf, sizeof(buf), FrameScript_GetText("LOCKED_WITH_ITEM", -1, GENDER_NOT_APPLICABLE), item->m_displayName[0]);
         AddLine(buf, textColor, 0);
         break;
@@ -747,22 +716,20 @@ void CGTooltip::SetObject(const DWORDLONG &object) {
         int lockSkill = 0;
         objectPtr->IsLocked(&spellID, &spellSkill, &lockSkill, 0, 0);
         if (spellID) {
-          if (spellSkill >= lockSkill + 100) {
+          if (spellSkill >= lockSkill + 100)
             textColor.Set(1.0f, 0.5f, 0.5f, 0.5f);
-          } else if (spellSkill >= lockSkill + 50) {
+          else if (spellSkill >= lockSkill + 50)
             textColor.Set(1.0f, 0.25f, 0.75f, 0.25f);
-          } else if (spellSkill >= lockSkill + 25) {
+          else if (spellSkill >= lockSkill + 25)
             textColor.Set(1.0f, 1.0f, 1.0f, 0.0f);
-          } else if (spellSkill >= lockSkill) {
+          else if (spellSkill >= lockSkill)
             textColor.Set(1.0f, 1.0f, 0.5f, 0.25f);
-          } else {
+          else
             textColor = s_errorColor;
-          }
           FrameScriptGetString(fmt, "LOCKED_WITH_SPELL_KNOWN", sizeof(fmt));
         } else {
-          if (objectPtr->GetLocked()) {
+          if (objectPtr->GetLocked())
             break;
-          }
           textColor.Set(1.0f, 1.0f, 0.0f, 0.0f);
           FrameScriptGetString(fmt, "LOCKED_WITH_SPELL", sizeof(fmt));
         }
@@ -783,12 +750,12 @@ void CGTooltip::SetObject(const DWORDLONG &object) {
     msg.Put(object);
     msg.Finalize();
     ClientServices_Send(&msg);
-    m_debugUnit = object;
+    SetDebugUnit(object);
   }
   Show();
 }
 
-static void TooltipObjectLockItemStatsCallback(int id, const DWORDLONG &, LPVOID arg, bool granted) {
+static void TooltipObjectLockItemStatsCallback(int id, const WOWGUID &, LPVOID arg, bool granted) {
   if (granted) {
     CGTooltip *tooltip = (CGTooltip *)arg;
     FATALASSERT(tooltip);
@@ -800,7 +767,7 @@ LPCSTR CGTooltip::GetItemQualityColorString(UINT quality) {
   return quality >= 7 ? "" : s_qualityColorStrings[quality];
 }
 
-void CGTooltip::SetCorpse(const DWORDLONG &corpseGUID) {
+void CGTooltip::SetCorpse(const WOWGUID &corpseGUID) {
   CGCorpse_C *corpse = static_cast<CGCorpse_C *>(ClntObjMgrObjectPtr(corpseGUID, __FILE__, __LINE__));
   if (!corpse) {
     return;
@@ -827,18 +794,18 @@ void CGTooltip::SetCorpse(const DWORDLONG &corpseGUID) {
   }
 }
 
-static void TooltipCorpseNameCallback(int id, const DWORDLONG &, LPVOID arg, bool granted) {
+static void TooltipCorpseNameCallback(int id, const WOWGUID &, LPVOID arg, bool granted) {
   if (granted && arg) {
     CGTooltip *tooltip = CGGameUI::GetGameTooltip();
     FATALASSERT(tooltip);
-    tooltip->SetCorpse(*(const DWORDLONG *)arg);
+    tooltip->SetCorpse(*(const WOWGUID *)arg);
   }
 }
 
 BOOL CGTooltip::SetItem(
     int                      itemID,
-    const DWORDLONG         &refGUID,
-    const DWORDLONG         &itemGUID,
+    const WOWGUID           &refGUID,
+    const WOWGUID           &itemGUID,
     int                      nameOnly,
     int                      showComparison,
     TooltipExtendedItemInfo *info
@@ -1392,7 +1359,7 @@ BOOL CGTooltip::SetItem(
   }
 
   if (itemPtr || info) {
-    DWORDLONG creator = itemPtr ? itemPtr->GetCreator() : info->creator;
+    WOWGUID creator = itemPtr ? itemPtr->GetCreator() : info->creator;
     if (creator) {
       const NameCache *nc = g_nameDBCache.GetRecord(creator, creator, TooltipItemCreatorCallback, &m_itemGUID);
       if (nc) {
@@ -1435,7 +1402,7 @@ BOOL CGTooltip::SetItem(
   return hasCooldown;
 }
 
-static void TooltipItemStatsCallback(int id, const DWORDLONG &, LPVOID arg, bool granted) {
+static void TooltipItemStatsCallback(int id, const WOWGUID &, LPVOID arg, bool granted) {
   if (granted) {
     CGTooltip *tooltip = (CGTooltip *)arg;
     FATALASSERT(tooltip);
@@ -1443,7 +1410,7 @@ static void TooltipItemStatsCallback(int id, const DWORDLONG &, LPVOID arg, bool
   }
 }
 
-static void TooltipItemPetitionCallback(int id, const DWORDLONG &, LPVOID arg, bool granted) {
+static void TooltipItemPetitionCallback(int id, const WOWGUID &, LPVOID arg, bool granted) {
   if (granted) {
     CGTooltip *tooltip = (CGTooltip *)arg;
     FATALASSERT(tooltip);
@@ -1451,11 +1418,11 @@ static void TooltipItemPetitionCallback(int id, const DWORDLONG &, LPVOID arg, b
   }
 }
 
-static void TooltipItemCreatorCallback(int id, const DWORDLONG &, LPVOID arg, bool granted) {
+static void TooltipItemCreatorCallback(int id, const WOWGUID &, LPVOID arg, bool granted) {
   if (granted && arg) {
     CGTooltip *tooltip = CGGameUI::GetGameTooltip();
     FATALASSERT(tooltip);
-    tooltip->SetItem(id, 0, *(const DWORDLONG *)arg, s_nameOnly, s_showComparison, 0);
+    tooltip->SetItem(id, 0, *(const WOWGUID *)arg, s_nameOnly, s_showComparison, 0);
   }
 }
 
@@ -1731,7 +1698,7 @@ BOOL CGTooltip::SetSpell(int spellID, int nameOnly, UINT cooldownTime, BOOL isPe
   return hasCooldown;
 }
 
-static void TooltipSpellItemStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void TooltipSpellItemStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted && arg && *(UINT *)arg == (UINT)guid) {
     if (!s_itemsWaiting || !--s_itemsWaiting) {
       CGTooltip *tooltip = CGGameUI::GetGameTooltip();
@@ -2010,7 +1977,7 @@ static void FrameScriptGetSpellString(    TOOLTIP_DETAIL detail,
   }
 }
 
-static void TooltipSpellCreatureStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void TooltipSpellCreatureStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted && arg && *(UINT *)arg == (UINT)guid) {
     if (!s_itemsWaiting || !--s_itemsWaiting) {
       CGTooltip *tooltip = CGGameUI::GetGameTooltip();
@@ -2020,7 +1987,7 @@ static void TooltipSpellCreatureStatsCallback(int id, const DWORDLONG &guid, LPV
   }
 }
 
-static void TooltipSpellGameObjectStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void TooltipSpellGameObjectStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted && arg && *(UINT *)arg == (UINT)guid) {
     if (!s_itemsWaiting || !--s_itemsWaiting) {
       CGTooltip *tooltip = CGGameUI::GetGameTooltip();
@@ -2651,20 +2618,14 @@ void CGTooltip::GetSpellTargetString(char *buf, UINT bufSize, const SpellRec *sp
 
     if (first) {
       SStrCopy(noun, "<invalid creature type>", sizeof(noun));
+    } else if (FrameScriptGetString(temp, token, sizeof(temp))) {
+      SStrPrintf(noun, sizeof(noun), temp, typeList);
     } else {
-      LPCSTR text = FrameScript_GetText(token, -1, GENDER_NOT_APPLICABLE);
-      SStrCopy(temp, text, sizeof(temp));
-      if (*text) {
-        SStrPrintf(noun, sizeof(noun), temp, typeList);
-      } else {
-        SStrCopy(noun, "ERROR", sizeof(noun));
-      }
+      SStrCopy(noun, "ERROR", sizeof(noun));
     }
   } else {
     SStrPrintf(temp, sizeof(temp), "SPELL_TARGET_TYPE%s%d_DESC", spell->m_targets & 0x400 ? "_DEAD" : "", type);
-    LPCSTR text = FrameScript_GetText(temp, -1, GENDER_NOT_APPLICABLE);
-    SStrCopy(noun, text, sizeof(noun));
-    if (!*text) {
+    if (!FrameScriptGetString(noun, temp, sizeof(noun))) {
       SStrCopy(noun, "ERROR", sizeof(noun));
     }
   }
@@ -2691,7 +2652,7 @@ void CGTooltip::GetSummonedByString(const CGUnit_C *unitPtr, char *string, UINT 
   if (!unitPtr || !string) {
     return;
   }
-  DWORDLONG ownerGUID = 0;
+  WOWGUID ownerGUID = 0;
   UNIT_SUMMON_TYPE summonType = UNIT_SUMMON_MINION;
   if (unitPtr->GetCharmedBy()) {
     ownerGUID = unitPtr->GetCharmedBy();
@@ -2857,42 +2818,44 @@ void CGTooltip::CalculateSize() {
   UINT  i;
 
   for (i = 0; i < m_lines; ++i) {
-    if (!m_wrapLine[i]) {
-      float width = 0.0f;
-      if (m_leftStrings[i]->IsVisible() && m_rightStrings[i]->IsVisible()) {
-        width = COLUMN_SPACING;
-      }
-      if (m_leftStrings[i]->IsVisible()) {
-        width += m_leftStrings[i]->GetWidth();
-      }
-      if (m_rightStrings[i]->IsVisible()) {
-        width += m_rightStrings[i]->GetWidth();
-      }
-      if (frameWidth < width) {
-        frameWidth = width;
-      }
+    if (m_wrapLine[i])
+      continue;
+
+    float width = 0.0f;
+    if (m_leftStrings[i]->IsVisible() && m_rightStrings[i]->IsVisible()) {
+      width = COLUMN_SPACING;
+    }
+    if (m_leftStrings[i]->IsVisible()) {
+      width += m_leftStrings[i]->GetWidth();
+    }
+    if (m_rightStrings[i]->IsVisible()) {
+      width += m_rightStrings[i]->GetWidth();
+    }
+    if (frameWidth < width) {
+      frameWidth = width;
     }
   }
 
   for (i = 0; i < m_lines; ++i) {
-    if (m_wrapLine[i]) {
-      float width = m_leftStrings[i]->GetStringWidth();
-      width = min(width, WORDWRAP_MIN_WIDTH);
-      if (width > frameWidth) {
-        LPCSTR text = m_leftStrings[i]->GetText();
-        UINT   offsets[10];
-        UINT   lines = m_leftStrings[i]->WrapText(text, width, offsets, 10);
-        width = 0.0f;
-        for (UINT j = 0; j < lines; ++j) {
-          float textWidth = m_leftStrings[i]->GetTextWidth(text + offsets[j], (j < lines - 1 ? offsets[j + 1] : SStrLen(text)) - offsets[j]);
-          if (textWidth > width) {
-            width = textWidth;
-          }
+    if (!m_wrapLine[i])
+      continue;
+
+    float width = m_leftStrings[i]->GetStringWidth();
+    width = min(width, WORDWRAP_MIN_WIDTH);
+    if (width > frameWidth) {
+      LPCSTR text = m_leftStrings[i]->GetText();
+      UINT   offsets[10];
+      UINT   lines = m_leftStrings[i]->WrapText(text, width, offsets, 10);
+      width = 0.0f;
+      for (UINT j = 0; j < lines; ++j) {
+        float textWidth = m_leftStrings[i]->GetTextWidth(text + offsets[j], j < lines - 1 ? offsets[j + 1] - offsets[j] : SStrLen(text) - offsets[j]);
+        if (textWidth > width) {
+          width = textWidth;
         }
       }
-      frameWidth = max(frameWidth, width);
-      m_leftStrings[i]->SetWidth(frameWidth);
     }
+    frameWidth = max(frameWidth, width);
+    m_leftStrings[i]->SetWidth(frameWidth);
   }
 
   for (i = 0; i < m_lines; ++i) {
@@ -3071,24 +3034,10 @@ static int CGTooltip_AddLine(lua_State *L) {
   }
 
   if (lua_isnumber(L, argument)) {
-    float r = (float)lua_tonumber(L, argument++);
-    float g = (float)lua_tonumber(L, argument++);
-    float b = (float)lua_tonumber(L, argument++);
-    float a = 1.0f;
-    if (lua_isnumber(L, argument)) {
-      a = (float)lua_tonumber(L, argument++);
-    }
-    leftColor.Set(a, r, g, b);
+    argument = FrameScript_GetColor(L, argument, leftColor);
   }
   if (lua_isnumber(L, argument)) {
-    float r = (float)lua_tonumber(L, argument++);
-    float g = (float)lua_tonumber(L, argument++);
-    float b = (float)lua_tonumber(L, argument++);
-    float a = 1.0f;
-    if (lua_isnumber(L, argument)) {
-      a = (float)lua_tonumber(L, argument++);
-    }
-    rightColor.Set(a, r, g, b);
+    argument = FrameScript_GetColor(L, argument, rightColor);
   }
 
   tooltip->AddLine(leftText, rightText, leftColor, rightColor, 0);
@@ -3470,10 +3419,10 @@ static int CGTooltip_SetMerchantItem(lua_State *L) {
 static int CGTooltip_SetTradePlayerItem(lua_State *L) {
   CGTooltip *tooltip = (CGTooltip *)FrameScript_GetObjectThis(L);
   if (lua_isnumber(L, 2)) {
-    int       index = (int)(lua_tonumber(L, 2) - 1.0);
-    DWORDLONG playerItemGUID;
-    DWORDLONG bagGUID;
-    BYTE      bagSlot;
+    int     index = (int)(lua_tonumber(L, 2) - 1.0);
+    WOWGUID playerItemGUID;
+    WOWGUID bagGUID;
+    BYTE    bagSlot;
     CGTradeInfo::GetPlayerItemInfo(index, playerItemGUID, bagGUID, bagSlot);
     CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(playerItemGUID, __FILE__, __LINE__));
     if (item) {
@@ -3593,7 +3542,7 @@ static int CGTooltip_SetUnit(lua_State *L) {
     luaL_error(L, "Usage: SetUnit(\"unit\")");
     return 0;
   }
-  DWORDLONG target = Script_GetGUIDFromName(lua_tostring(L, 2));
+  WOWGUID target = Script_GetGUIDFromName(lua_tostring(L, 2));
   if (target && tooltip->SetUnit(target)) {
     lua_pushnumber(L, 1.0);
   } else {
@@ -3609,6 +3558,35 @@ static int CGTooltip_NumLines(lua_State *L) {
 }
 
 TSHashTable<FrameScriptObject_Variable, HASHKEY_STR> CGTooltip::s_scriptMethods;
+
+static FrameScript_Method CGTooltipMethods[26] = {
+    {        "SetPadding",         CGTooltip_SetPadding},
+    {           "IsOwned",            CGTooltip_IsOwned},
+    {          "SetOwner",           CGTooltip_SetOwner},
+    {        "ClearLines",         CGTooltip_ClearLines},
+    {           "AddLine",            CGTooltip_AddLine},
+    {           "SetText",            CGTooltip_SetText},
+    {        "AppendText",         CGTooltip_AppendText},
+    {           "FadeOut",            CGTooltip_FadeOut},
+    {      "SetHyperlink",       CGTooltip_SetHyperlink},
+    {         "SetAction",          CGTooltip_SetAction},
+    {     "SetPlayerBuff",      CGTooltip_SetPlayerBuff},
+    {          "SetSpell",           CGTooltip_SetSpell},
+    {  "SetInventoryItem",   CGTooltip_SetInventoryItem},
+    {       "SetLootItem",        CGTooltip_SetLootItem},
+    {      "SetQuestItem",       CGTooltip_SetQuestItem},
+    {   "SetQuestLogItem",    CGTooltip_SetQuestLogItem},
+    { "SetTrainerService",  CGTooltip_SetTrainerService},
+    { "SetTradeSkillItem",  CGTooltip_SetTradeSkillItem},
+    {      "SetCraftItem",       CGTooltip_SetCraftItem},
+    {     "SetCraftSpell",      CGTooltip_SetCraftSpell},
+    {   "SetMerchantItem",    CGTooltip_SetMerchantItem},
+    {"SetTradePlayerItem", CGTooltip_SetTradePlayerItem},
+    {"SetTradeTargetItem", CGTooltip_SetTradeTargetItem},
+    {        "SetBagItem",         CGTooltip_SetBagItem},
+    {           "SetUnit",            CGTooltip_SetUnit},
+    {          "NumLines",           CGTooltip_NumLines}
+};
 
 void CGTooltip::RegisterScriptMethods() {
   FrameScript_Object::FillScriptMethodTable(CGTooltipMethods, 26, s_scriptMethods);

@@ -28,9 +28,6 @@ typedef struct _LOG {
 
 DECLARE_STRICT_HANDLE(HLOCKEDLOG);
 
-static DWORD            lasttime;
-static DWORD            timestrlen;
-static char             timestr[64];
 static CRITICAL_SECTION s_critsect[SLOTS];
 static LOGPTR           s_loghead[SLOTS];
 static HSLOG            s_sequence;
@@ -191,12 +188,15 @@ static void OutputReturn(LOGPTR logptr) {
 }
 
 static void OutputTime(LOGPTR logptr, int show) {
+  if (!logptr->timeStamp)
+    return;
+
+  static DWORD lasttime;
+  static char  timestr[64];
+  static DWORD timestrlen;
+
   SYSTEMTIME     systime;
   register DWORD tick;
-
-  if (!logptr->timeStamp) {
-    return;
-  }
 
   tick = GetTickCount();
   if (tick != lasttime) {

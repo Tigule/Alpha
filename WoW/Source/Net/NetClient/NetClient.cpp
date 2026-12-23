@@ -2,7 +2,7 @@
 #include "NetClient.h"
 
 #include <ctype.h>
-#include <new>
+#include <new.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -143,7 +143,7 @@ static void LogStats() {
   ConsoleWrite(message, DEFAULT_COLOR);
 }
 
-int NetClient::s_clientCount;
+int NetClient::s_clientCount = 0;
 
 NetClient::NetClient() {
   m_netState = NS_UNINITIALIZED;

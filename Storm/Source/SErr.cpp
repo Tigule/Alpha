@@ -60,32 +60,31 @@ static CRITICAL_SECTION                            s_exceptioncritsect;
 static CRITICAL_SECTION                            s_threadscritsec;
 static LONG                                        s_critsectinit = -1;
 static TSListWinHeap<HANDLER, TSGetLink<HANDLER> > s_handlerlist;
-static MSGSRC                                     *s_msgsrchead;
-static DWORD                                       s_lasterror;
-static BOOL                                        s_msgsrcinit;
-static BOOL                                        s_suppress;
+static BOOL                                        s_watchdogrunning = FALSE;
+static LONG                                        s_watchdogpaused = 0;
+static HANDLE                                      s_watchdogevent = NULL;
+static HANDLE                                      s_watchdogthread = NULL;
 static BOOL                                        s_displaying;
 static APPFATINFO                                  s_appFatInfo;
-static char                                        s_logtitle[0x80];
-static SERRLOGCALLBACK                             s_logCallback;
-static char                                        s_logLastFile[MAX_PATH];
+static DWORD                                       s_pingcounter = 0;
+static int                                         s_keysweredown = 0;
+static int                                         s_numthreads = 0;
 static HANDLE                                      s_threads[MAX_ERR_THREADS];
 static DWORD                                       s_threadids[MAX_ERR_THREADS];
-static int                                         s_numthreads;
-static LONG                                        s_watchdogpaused;
-static BOOL                                        s_watchdogrunning;
+static MSGSRC                                     *s_msgsrchead = NULL;
+static BOOL                                        s_msgsrcinit = FALSE;
+static BOOL                                        s_suppress = FALSE;
 static DWORD                                       s_freezeperiod;
 static BOOL                                        s_checkkeyboard;
-static DWORD                                       s_pingcounter;
-static HANDLE                                      s_watchdogevent;
-static HANDLE                                      s_watchdogthread;
-static int                                         s_keysweredown;
+static DWORD                                       s_lasterror = 0;
+static char                                        s_logtitle[0x80] = "";
+static SERRLOGCALLBACK                             s_logCallback = NULL;
+static char                                        s_logLastFile[MAX_PATH] = "";
 static DWORD                                       s_secondsfrozen;
-static int                                         debugmode;
-static int                                         s_noMiniDumps;
-static BOOL                                        checked;
+static int                                         s_noMiniDumps = 0;
+static BOOL                                        checked = FALSE;
+static int                                         debugmode = 0;
 static EXCEPTION_POINTERS                         *s_exceptionPointers;
-static char                                        buffer[0x100];
 
 static DWORD WINAPI WatchdogThreadProc(LPVOID);
 static void         CheckKeyboard();
@@ -132,6 +131,8 @@ static LPCSTR const s_displaystr[] = {
 };
 
 static LPCSTR GetErrorString(UINT id) {
+  static char buffer[0x100];
+
   if (LoadStringA(StormGetInstance(), id + 0x5100, buffer, sizeof(buffer))) {
     return buffer;
   }

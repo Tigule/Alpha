@@ -14,7 +14,7 @@
 void GenerateChairPoints(const NTempest::C44Matrix &matrix, UINT slots, NTempest::C3Vector *out) {
   FATALASSERT(out);
   FATALASSERT(slots);
-  FATALASSERT(slots <= MAX_CHAIR_SLOTS);
+  ASSERT(slots <= MAX_CHAIR_SLOTS);
 
   NTempest::C3Vector currentSitPoint(0.0f, -((slots - 1.0f) * 0.5f), 0.0f);
   const float        sitPointOffset = MAX_SITCHAIR_DISTANCE * 2.0f;

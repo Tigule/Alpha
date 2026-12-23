@@ -6,7 +6,7 @@
 
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadLight(Parser &, MDLDATA &, CMDLStatus *);
   BOOL         WriteLights(const MDLDATA &, TSGrowableArray<char> &, CMDLStatus *);
@@ -28,7 +28,7 @@ static void IAddLightErrors(TSet &errors) {
   errors.Add(MDLTOK_OMNIDIRECTIONAL, 0, 0);
 }
 
-static BOOL IllegalStaticToken(UINT token) {
+static BOOL IllegalStaticToken(MDLTOKEN token) {
   switch (token) {
     case MDLTOK_AMB_COLOR:
     case MDLTOK_AMB_INTENSITY:
@@ -42,7 +42,7 @@ static BOOL IllegalStaticToken(UINT token) {
   }
 }
 
-static void IReadLightKeyFrames(Parser &parse, UINT savedToken, LPCSTR tokenText, MDLLIGHTSECTION *light, UINT version) {
+static void IReadLightKeyFrames(Parser &parse, MDLTOKEN savedToken, LPCSTR tokenText, MDLLIGHTSECTION *light, UINT version) {
   switch (savedToken) {
     case MDLTOK_ATTENUATIONSTART:
       ReadObjectFloatKeyframes(parse, &light->attenstartkeys);
@@ -79,7 +79,7 @@ static void IReadLightKeyFrames(Parser &parse, UINT savedToken, LPCSTR tokenText
   }
 }
 
-static void IReadLightStaticData(Parser &parse, UINT savedToken, LPCSTR tokenText, MDLLIGHTSECTION *light, UINT version) {
+static void IReadLightStaticData(Parser &parse, MDLTOKEN savedToken, LPCSTR tokenText, MDLLIGHTSECTION *light, UINT version) {
   switch (savedToken) {
     case MDLTOK_ATTENUATIONSTART:
       ReadFloatKeyData(parse, &light->staticAttenStart, 1);
@@ -114,7 +114,7 @@ static void IReadLightStaticData(Parser &parse, UINT savedToken, LPCSTR tokenTex
   parse.Expect(',');
 }
 
-static BOOL IReadLightProperties(Parser &parse, UINT savedToken, MDLLIGHTSECTION *light, UINT) {
+static BOOL IReadLightProperties(Parser &parse, MDLTOKEN savedToken, MDLLIGHTSECTION *light, UINT) {
   switch (savedToken) {
     case MDLTOK_AMBIENT:
       light->type = LIGHTTYPE_AMBIENT;
@@ -134,8 +134,8 @@ static BOOL IReadLightProperties(Parser &parse, UINT savedToken, MDLLIGHTSECTION
 
 static void IReadLight(Parser &parse, TSet &errors, NTempest::C3Vector *pivot, MDLLIGHTSECTION *light, CMDLStatus *status, UINT version) {
   parse.Expect('{');
-  LPCSTR tokenText;
-  UINT   token = parse.Token(&tokenText, 0);
+  LPCSTR   tokenText;
+  MDLTOKEN token = parse.Token(&tokenText, 0);
   while (token != '}' && token) {
     int expectAnimation = IExpectAnimation(parse, &token, &tokenText);
     if (!expectAnimation && IllegalStaticToken(token)) {
@@ -170,7 +170,7 @@ BOOL MDL::ReadLight(Parser &parse, MDLDATA &data, CMDLStatus *status) {
 }
 
 static void IWriteLightProperties(const MDLLIGHTSECTION &section, TSGrowableArray<char> &buffer) {
-  UINT token;
+  MDLTOKEN token;
   switch (section.type) {
     case LIGHTTYPE_DIRECT:
       token = MDLTOK_DIRECTIONAL;

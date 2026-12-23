@@ -188,9 +188,9 @@ TSFixedArray<int>    CGSpellBook::m_languageSpells;
 TSGrowableArray<int> CGSpellBook::m_unlockSpells;
 TSGrowableArray<int> CGSpellBook::m_shapeshiftForms;
 int                  CGSpellBook::m_selectedSlot = -1;
-UI_SPELL_TYPE        CGSpellBook::m_selectedType;
-int                  CGSpellBook::m_knowsSpells;
-int                  CGSpellBook::m_knowsPetSpells;
+UI_SPELL_TYPE        CGSpellBook::m_selectedType = PLAYER_SPELL;
+int                  CGSpellBook::m_knowsSpells = 0;
+int                  CGSpellBook::m_knowsPetSpells = 0;
 
 void CGSpellBook::InitializeGame() {
   m_knownSpellBits.SetCount(g_spellDB.GetMaxID() + 1);
@@ -244,32 +244,28 @@ static int __cdecl QSortShapeshiftForms(LPCVOID a, LPCVOID b) {
 
 void CGSpellBook::AddKnownSpell(int spellID, int slot, int learned) {
   const SpellRec *info = g_spellDB.GetRecord(spellID);
-  if (!info) {
+  if (!info)
     return;
-  }
 
   m_knownSpellBits.SetBit(spellID);
 
-  if (info->m_effect[0] == 83) {
+  if (info->m_effect[0] == 83)
     m_duelSpell = spellID;
-  }
-  if (info->m_effect[0] == 84) {
+  if (info->m_effect[0] == 84)
     m_stuckSpell = spellID;
-  }
   if (info->m_effect[0] == 39) {
     FATALASSERT(info->m_effectMiscValue[0] < int(m_languageSpells.Count()));
     m_languageSpells[info->m_effectMiscValue[0]] = spellID;
     CGChat::UpdateLanguages();
   }
-  if (info->m_effect[0] == 33) {
+  if (info->m_effect[0] == 33)
     *m_unlockSpells.New() = spellID;
-  }
 
   UINT i;
   for (i = 0; i < 3; ++i) {
     if (info->m_effectAura[i] == 36) {
       BOOL found = FALSE;
-      UINT count = m_shapeshiftForms.Count();
+      UINT count = GetShapeshiftForms().Count();
       for (i = 0; i < count; ++i) {
         if (m_shapeshiftForms[i] == spellID) {
           found = TRUE;
@@ -286,13 +282,11 @@ void CGSpellBook::AddKnownSpell(int spellID, int slot, int learned) {
     }
   }
 
-  if (info->m_attributes & 0x80) {
+  if (info->m_attributes & 0x80)
     return;
-  }
   if (info->m_attributes & 0x20) {
-    if (learned) {
+    if (learned)
       CGGameUI::DisplayError(GERR_LEARN_RECIPE_S, info->m_name_lang[CURRENT_LANGUAGE]);
-    }
     return;
   }
 
@@ -302,44 +296,46 @@ void CGSpellBook::AddKnownSpell(int spellID, int slot, int learned) {
     CGGameUI::DisplayError(ability ? GERR_LEARN_ABILITY_S : GERR_LEARN_SPELL_S, info->m_name_lang[CURRENT_LANGUAGE]);
   }
 
-  if (info->m_castUI > 0) {
+  if (info->m_castUI > 0)
     return;
-  }
 
-  if (slot < 0) {
-    slot = -slot;
-  }
   int sendSpellSlot;
-  if (!slot || --slot >= MAXIMUM_LEARNED_SPELLS) {
+  if (slot < 0)
+    slot = -slot;
+  if (slot) {
+    --slot;
+    if (slot >= MAXIMUM_LEARNED_SPELLS)
+      sendSpellSlot = 1;
+    else
+      sendSpellSlot = ability ? m_knownAbilities[slot] > 0 : m_knownSpells[slot] > 0;
+  } else
     sendSpellSlot = 1;
-  } else {
-    sendSpellSlot = ability ? m_knownAbilities[slot] > 0 : m_knownSpells[slot] > 0;
-  }
 
   if (sendSpellSlot) {
     slot = 0;
-    if (ability && info->m_effect[0] != 78) {
+    if (ability && info->m_effect[0] != 78)
       slot = 1;
-    }
     for (; slot < MAXIMUM_LEARNED_SPELLS; ++slot) {
-      if ((ability ? m_knownAbilities[slot] : m_knownSpells[slot]) <= 0) {
-        break;
+      if (ability) {
+        if (m_knownAbilities[slot] <= 0)
+          break;
+      } else {
+        if (m_knownSpells[slot] <= 0)
+          break;
       }
     }
-    if (slot >= MAXIMUM_LEARNED_SPELLS) {
+    if (slot >= MAXIMUM_LEARNED_SPELLS)
       return;
-    }
   }
 
-  if (ability) {
+  if (ability)
     m_knownAbilities[slot] = spellID;
-  } else {
+  else {
     m_knownSpells[slot] = spellID;
     ++m_knowsSpells;
   }
-  if (learned) {
+  if (learned)
     UpdateSpells();
-  }
   if (sendSpellSlot) {
     SendSpellSlot(slot, ability ? PLAYER_ABILITY : PLAYER_SPELL);
   }

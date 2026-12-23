@@ -5,6 +5,7 @@
 #include "UIUtil/Camera.h"
 #include "UIUtil/InputControl.h"
 #include "UIUtil/Tooltip.h"
+#include "Object/Object.h"
 #include <MapDefs.h>
 #include <WorldClient/World.h>
 #include "Ui/GameUI.h"
@@ -269,15 +270,6 @@ static int CalculateMaxTraversals(const NTempest::CRect &rect) {
   return ((int)(DEVICE_HEIGHT / (rect.t - rect.b)) + 1) * ((int)(DEVICE_WIDTH / (rect.r - rect.l)) + 1);
 }
 
-typedef NTempest::CRect (*RECTTEST)(SCREENRECTGRIDS, NTempest::CRect);
-static const struct {
-  RECTTEST function;
-} s_testFunctions[4] = {
-    {   TestUp},
-    { TestLeft},
-    {TestRight},
-    { TestDown}
-};
 static const TEST_DIRECTION s_testDirections[9][4] = {
     {  TEST_UP, TEST_RIGHT,  TEST_DOWN,  TEST_LEFT},
     {TEST_LEFT,    TEST_UP, TEST_RIGHT,    TEST_UP},
@@ -288,6 +280,16 @@ static const TEST_DIRECTION s_testDirections[9][4] = {
     {  TEST_UP, TEST_RIGHT,    TEST_UP, TEST_RIGHT},
     {TEST_DOWN,  TEST_LEFT,  TEST_DOWN,  TEST_LEFT},
     {TEST_DOWN, TEST_RIGHT,  TEST_DOWN, TEST_RIGHT}
+};
+
+typedef NTempest::CRect (*RECTTEST)(SCREENRECTGRIDS, NTempest::CRect);
+static const struct {
+  RECTTEST function;
+} s_testFunctions[4] = {
+    {   TestUp},
+    { TestLeft},
+    {TestRight},
+    { TestDown}
 };
 
 static NTempest::CRect FindFreeRect(SCREENRECTGRIDS grid, const NTempest::CRect &rect) {

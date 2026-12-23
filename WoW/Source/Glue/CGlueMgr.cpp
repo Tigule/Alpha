@@ -46,24 +46,23 @@ static const char REGVAL_LASTREALM[10] = "LastRealm";
 
 LPCSTR g_glueBgObjNames[2] = {"CharacterAttachment", "PetAttachment"};
 
-CSimpleTop               *CGlueMgr::m_simpleTop;
-HMODEL                    CGlueMgr::m_cursorModel;
+CSimpleTop               *CGlueMgr::m_simpleTop = NULL;
+HMODEL                    CGlueMgr::m_cursorModel = NULL;
 char                      CGlueMgr::m_currentScreen[64];
-int                       CGlueMgr::m_reload;
-int                       CGlueMgr::m_initialized;
-int                       CGlueMgr::m_suspended;
-int                       CGlueMgr::m_disconnectPending;
-int                       CGlueMgr::m_reconnect;
-CGlueMgr::GLUE_IDLE_STATE CGlueMgr::m_idleState;
-int                       CGlueMgr::m_region;
-WOW_LOCALE                CGlueMgr::m_locale;
-char                      CGlueMgr::m_accountName[64];
-char                      CGlueMgr::m_password[64];
+int                       CGlueMgr::m_reload = 0;
+int                       CGlueMgr::m_initialized = 0;
+int                       CGlueMgr::m_suspended = 0;
+int                       CGlueMgr::m_disconnectPending = 0;
+int                       CGlueMgr::m_reconnect = 0;
+CGlueMgr::GLUE_IDLE_STATE CGlueMgr::m_idleState = IDLE_NONE;
+int                       CGlueMgr::m_region = 0;
+WOW_LOCALE                CGlueMgr::m_locale = LOCALE_en_US;
+char                      CGlueMgr::m_accountName[64] = "";
 UINT                      CGlueMgr::m_queuePosition[3];
 DWORD                     CGlueMgr::m_queueTime[3];
-int                       CGlueMgr::m_estimatedWaitTime;
-CHARACTER_INFO           *CGlueMgr::m_characterInfo;
-static DWORDLONG          s_loginGUID;
+int                       CGlueMgr::m_estimatedWaitTime = 0;
+CHARACTER_INFO           *CGlueMgr::m_characterInfo = NULL;
+static WOWGUID            s_loginGUID = 0;
 
 static void LoadScriptFunctions() {
   RegisterSimpleFrameScriptMethods();
@@ -232,7 +231,7 @@ void CGlueMgr::CreateCharacter(const CHARACTER_CREATE_INFO *info) {
   ClientServices_CharacterCreate(*info);
 }
 
-void CGlueMgr::DeleteCharacter(DWORDLONG guid) {
+void CGlueMgr::DeleteCharacter(WOWGUID guid) {
   if (guid) {
     m_idleState = IDLE_DELETE_CHARACTER;
     FrameScript_SignalEvent(3, "%s", "CANCEL");
@@ -312,7 +311,6 @@ void CGlueMgr::GetRealmList() {
 }
 
 BOOL CGlueMgr::Idle(LPCVOID, LPVOID) {
-  NTempest::C3Vector position;
   WOWCS_OPS          op;
   LPCSTR             msg;
   int                result;
@@ -338,9 +336,9 @@ BOOL CGlueMgr::Idle(LPCVOID, LPVOID) {
     if (errorCode == 27 && m_estimatedWaitTime > 0) {
       char msgBuf[512];
       char timeBuf[256];
-      int  remaining = m_queueTime[0] + m_estimatedWaitTime - OsGetAsyncTimeMs();
+      int  remaining = max(m_queueTime[0] + m_estimatedWaitTime - OsGetAsyncTimeMs(), 0);
 
-      if (remaining && (remaining = m_queueTime[0] + m_estimatedWaitTime - OsGetAsyncTimeMs()) >= 60000) {
+      if (remaining >= 60000) {
         SStrPrintf(timeBuf, sizeof(timeBuf), FrameScript_GetText("QUEUE_TIME_LEFT", -1, GENDER_NOT_APPLICABLE), remaining / 60000);
       } else {
         SStrPrintf(timeBuf, sizeof(timeBuf), FrameScript_GetText("QUEUE_TIME_LEFT_SECONDS", -1, GENDER_NOT_APPLICABLE));
@@ -396,90 +394,98 @@ BOOL CGlueMgr::Idle(LPCVOID, LPVOID) {
 
     if (!result) {
       FrameScript_SignalEvent(3, "%s%s", "OKAY", msg);
-    } else {
       m_idleState = IDLE_NONE;
-      FrameScript_SignalEvent(5);
-      CCharSelectInfo::UpdateCharacterList();
-      return TRUE;
-    }
-  } else if (m_idleState == IDLE_REALM_LIST) {
-    FrameScript_SignalEvent(4, "%s", msg);
-
-    if (!statusComplete) {
       return TRUE;
     }
 
-    if (!result) {
-      FrameScript_SignalEvent(3, "%s%s", "OKAY", msg);
-    } else {
-      ASSERT(op == COP_GET_REALMS);
-      m_idleState = IDLE_NONE;
-      FrameScript_SignalEvent(5);
-      FrameScript_SignalEvent(8);
-      return TRUE;
-    }
-  } else if (m_idleState == IDLE_CREATE_CHARACTER) {
-    FrameScript_SignalEvent(4, "%s", msg);
-
-    if (!statusComplete) {
-      return TRUE;
-    }
-
-    if (!result) {
-      FrameScript_SignalEvent(3, "%s%s", "OKAY", msg);
-    } else {
-      ASSERT(op == COP_CREATE_CHARACTER);
-      m_idleState = IDLE_NONE;
-      FrameScript_SignalEvent(5);
-      FrameScript_SignalEvent(10);
-      SetScreen("charselect");
-      return TRUE;
-    }
-  } else {
-    if (m_idleState == IDLE_DELETE_CHARACTER) {
-      FrameScript_SignalEvent(4, "%s", msg);
-
-      if (!statusComplete) {
-        return TRUE;
-      }
-
-      CCharSelectInfo::SelectCharacter(0);
-      GetCharacterList();
-      return TRUE;
-    }
-
-    if (m_idleState == IDLE_ENTER_WORLD) {
-      if (!DrawingLoadingScreen()) {
-        return TRUE;
-      }
-
-      if (!m_suspended) {
-        s_loginGUID = m_characterInfo->guid;
-        UINT mapID = m_characterInfo->mapID;
-        position = m_characterInfo->position;
-        Suspend();
-        ClientInitializeGame(mapID, position);
-        return TRUE;
-      }
-
-      if (AsyncFileReadIsReading()) {
-        return TRUE;
-      }
-
-      m_idleState = IDLE_NONE;
-      SndInterfaceSetGlueMusic(0);
-      ClientServices_CharacterLogin(s_loginGUID, 0, 0.0f);
-      return TRUE;
-    }
-
-    if (m_idleState == IDLE_WORLD_LOGIN) {
-      FrameScript_SignalEvent(3, "%s%s", "OKAY", msg);
-    }
-
+    m_idleState = IDLE_NONE;
+    FrameScript_SignalEvent(5);
+    CCharSelectInfo::UpdateCharacterList();
     return TRUE;
   }
 
-  m_idleState = IDLE_NONE;
+  if (m_idleState == IDLE_REALM_LIST) {
+    FrameScript_SignalEvent(4, "%s", msg);
+
+    if (!statusComplete) {
+      return TRUE;
+    }
+
+    if (!result) {
+      FrameScript_SignalEvent(3, "%s%s", "OKAY", msg);
+      m_idleState = IDLE_NONE;
+      return TRUE;
+    }
+
+    ASSERT(op == COP_GET_REALMS);
+    m_idleState = IDLE_NONE;
+    FrameScript_SignalEvent(5);
+    FrameScript_SignalEvent(8);
+    return TRUE;
+  }
+
+  if (m_idleState == IDLE_CREATE_CHARACTER) {
+    FrameScript_SignalEvent(4, "%s", msg);
+
+    if (!statusComplete) {
+      return TRUE;
+    }
+
+    if (!result) {
+      FrameScript_SignalEvent(3, "%s%s", "OKAY", msg);
+      m_idleState = IDLE_NONE;
+      return TRUE;
+    }
+
+    ASSERT(op == COP_CREATE_CHARACTER);
+    m_idleState = IDLE_NONE;
+    FrameScript_SignalEvent(5);
+    FrameScript_SignalEvent(10);
+    SetScreen("charselect");
+    return TRUE;
+  }
+
+  if (m_idleState == IDLE_DELETE_CHARACTER) {
+    FrameScript_SignalEvent(4, "%s", msg);
+
+    if (!statusComplete) {
+      return TRUE;
+    }
+
+    CCharSelectInfo::SelectCharacter(0);
+    GetCharacterList();
+    return TRUE;
+  }
+
+  if (m_idleState == IDLE_ENTER_WORLD) {
+    if (!DrawingLoadingScreen()) {
+      return TRUE;
+    }
+
+    if (!m_suspended) {
+      s_loginGUID = m_characterInfo->guid;
+      UINT mapID = m_characterInfo->mapID;
+      NTempest::C3Vector position = m_characterInfo->position;
+      Suspend();
+      ClientInitializeGame(mapID, position);
+      return TRUE;
+    }
+
+    if (AsyncFileReadIsReading()) {
+      return TRUE;
+    }
+
+    m_idleState = IDLE_NONE;
+    SndInterfaceSetGlueMusic(0);
+    ClientServices_CharacterLogin(s_loginGUID, 0, 0.0f);
+    return TRUE;
+  }
+
+  if (m_idleState == IDLE_WORLD_LOGIN) {
+    FrameScript_SignalEvent(3, "%s%s", "OKAY", msg);
+    return TRUE;
+  }
+
   return TRUE;
 }
 

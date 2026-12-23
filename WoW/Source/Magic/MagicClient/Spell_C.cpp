@@ -2,6 +2,7 @@
 #include <Gx/Gx.h>
 #include <MapDefs.h>
 #include "WorldClient/World.h"
+#include "Object/Object.h"
 #include <WowConst.h>
 #include "Ui/LootFrame.h"
 #include "Ui/PartyFrame.h"
@@ -199,13 +200,13 @@ class SpellCast {
   ~SpellCast() {
   }
 
-  DWORDLONG          caster;
-  DWORDLONG          casterUnit;
+  WOWGUID            caster;
+  WOWGUID            casterUnit;
   int                spellID;
   WORD               targets;
-  DWORDLONG          unitTarget;
-  DWORDLONG          itemTarget;
-  DWORDLONG          selectedTarget;
+  WOWGUID            unitTarget;
+  WOWGUID            itemTarget;
+  WOWGUID            selectedTarget;
   NTempest::C3Vector sourceLocation;
   NTempest::C3Vector destLocation;
   float              destFacing;
@@ -214,8 +215,8 @@ class SpellCast {
   UINT               castEndTime;
   int                spellIndex;
   UINT               spellLevel;
-  DWORDLONG          ammoItem;
-  DWORDLONG          reflector;
+  WOWGUID            ammoItem;
+  WOWGUID            reflector;
   char               targetString[128];
   int                overrideRank;
   WORD               flags;
@@ -283,43 +284,43 @@ void SpellVisualsHandleCastStart(int id, const SpellCast &cast, CGUnit_C *caster
 void UnitCombatLogSpellFail(CGUnit_C *caster, int spellID, LPCSTR message);
 void SpellVisualsPlayKit(CGUnit_C *target, UINT id);
 void SpellVisualsHandleSpellStart(
-    int                            spellID,
-    const SpellCast               &cast,
-    CGGameObject_C                *caster,
-    const TSStackArray<DWORDLONG> &targets,
-    bool                           ignoreAreaEffect,
-    bool                           hits
+    int                          spellID,
+    const SpellCast             &cast,
+    CGGameObject_C              *caster,
+    const TSStackArray<WOWGUID> &targets,
+    bool                         ignoreAreaEffect,
+    bool                         hits
 );
 void SpellVisualsHandleSpellStartHits(
-    int                            spellID,
-    const SpellCast               &cast,
-    CGUnit_C                      *caster,
-    const TSStackArray<DWORDLONG> &targets,
-    int                            ammoDisplayID,
-    int                            ammoInventoryType,
-    int                            flags
+    int                          spellID,
+    const SpellCast             &cast,
+    CGUnit_C                    *caster,
+    const TSStackArray<WOWGUID> &targets,
+    int                          ammoDisplayID,
+    int                          ammoInventoryType,
+    int                          flags
 );
 void SpellVisualsHandleSpellStartMisses(
-    int                            spellID,
-    const SpellCast               &cast,
-    CGUnit_C                      *caster,
-    const TSStackArray<DWORDLONG> &targets,
-    TSStackArray<MISS_REASON>     &missReasons,
-    int                            ammoDisplayID,
-    int                            ammoInventoryType,
-    int                            flags
+    int                          spellID,
+    const SpellCast             &cast,
+    CGUnit_C                    *caster,
+    const TSStackArray<WOWGUID> &targets,
+    TSStackArray<MISS_REASON>   &missReasons,
+    int                          ammoDisplayID,
+    int                          ammoInventoryType,
+    int                          flags
 );
-void                       UnitCombatLogCastGo(UINT spellID, DWORDLONG casterUnit, DWORDLONG target);
+void                       UnitCombatLogCastGo(UINT spellID, WOWGUID casterUnit, WOWGUID target);
 void                       UnitEffectPreloadSpellEffects(int spellID);
 const ItemSubClassRec     *SDBItemSubclassGetSubClassRec(UINT classID, UINT subClassID);
 const SkillLineAbilityRec *SpellTableLookupAbility(UINT raceID, UINT classID, UINT spellID);
-DWORDLONG                  Script_GetGUIDFromName(LPCSTR name);
+WOWGUID                    Script_GetGUIDFromName(LPCSTR name);
 
 void                          Spell_C_SpellFailed(int spellID, BYTE reason, int arg1, int arg2);
 static const ItemSubClassRec *FindAnyItemSubclassRec(int classID, UINT subclassMask);
 static LPCSTR                 GetStringReason(BYTE reason);
-static void                   SpellMissingItemCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
-static void                   ItemCheckCooldownCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
+static void                   SpellMissingItemCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
+static void                   ItemCheckCooldownCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
 bool                          Spell_C_HaveSpellTokens(CGPlayer_C *player, const SpellRec *rec, bool report);
 bool                          Spell_C_HaveEquippedSpellItems(CGPlayer_C *player, const SpellRec *rec, bool checkAmmo, bool report);
 static BOOL                   FindAmmoCallback(const CGItem_C *item, LPVOID param);
@@ -331,7 +332,7 @@ static bool                   Spell_C_TargetSpell(CGUnit_C *caster, const SpellR
 static void                   SendCast(SpellCast *cast);
 static bool                   RangeCheckSelected(CGPlayer_C *caster, const SpellRec *srec);
 static bool                   RangeCheck(CGPlayer_C *caster, CGObject_C *target, int spellID);
-static void                   GameObjectStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
+static void                   GameObjectStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
 bool                          Spell_C_HandleSpriteClick(CGObject_C *object);
 static BOOL                   CCommand_Cast(LPCSTR, LPCSTR arguments);
 static BOOL                   CastResultHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *msg);
@@ -340,10 +341,10 @@ static BOOL                   SpellChannelStart(LPVOID, NETMESSAGE, DWORD, CData
 static BOOL                   SpellChannelUpdate(LPVOID, NETMESSAGE, DWORD, CDataStore *msg);
 static BOOL                   SpellAddDynamicTarget(LPVOID, NETMESSAGE, DWORD, CDataStore *msg);
 static BOOL                   SpellStartHandler(LPVOID, NETMESSAGE msgID, DWORD, CDataStore *msg);
-static void                   SpellStart(DWORDLONG casterGUID, DWORDLONG casterUnit, int spellID, CDataStore *msg);
-static void                   SpellGo(const DWORDLONG &casterGUID, const DWORDLONG &casterUnit, int spellID, CDataStore *msg);
+static void                   SpellStart(WOWGUID casterGUID, WOWGUID casterUnit, int spellID, CDataStore *msg);
+static void                   SpellGo(const WOWGUID &casterGUID, const WOWGUID &casterUnit, int spellID, CDataStore *msg);
 static void                   SetItemCooldown(int itemID, int spellID, DWORD startTime, bool needsEvent);
-static void                   ItemStatsCooldownCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
+static void                   ItemStatsCooldownCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
 static BOOL                   SpellFailedHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *msg);
 static BOOL                   PetSpellFailedHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *msg);
 static BOOL                   SpellCooldownHandler(LPVOID, NETMESSAGE, DWORD eventTime, CDataStore *msg);
@@ -368,10 +369,10 @@ static SpellCast                                       s_spellCast;
 static WORD                                            s_needTargets;
 static int                                             s_modalSpellID;
 static int                                             s_savedModalSpellID;
-static DWORDLONG                                       s_modalItemID;
-static DWORDLONG                                       s_savedModalItemID;
+static WOWGUID                                         s_modalItemID;
+static WOWGUID                                         s_savedModalItemID;
 static BYTE                                            s_playerCast;
-static char                                            s_spellTargetString[128];
+static char                                            s_spellTargetString[128] = "";
 static UINT_PTR                                        s_spellWorldModel;
 static float                                           s_spellWorldModelFacing;
 static bool                                            s_spellWorldModelHousing;
@@ -764,7 +765,7 @@ static LPCSTR GetStringReason(BYTE reason) {
   }
 }
 
-static void SpellMissingItemCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void SpellMissingItemCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   BYTE            reason = (DWORD)arg;
   char            message[128];
   char            processedmessage[256];
@@ -821,7 +822,7 @@ void Spell_C_SetCooldownLeft(
           break;
         }
       }
-      FATALASSERT(index < NUM_ITEM_SPELLS);
+      ASSERT(index < NUM_ITEM_SPELLS);
     }
   }
 
@@ -875,7 +876,7 @@ int Spell_C_GetItemCooldown(int itemID, UINT *duration, DWORD *startTime, UINT *
   return 0;
 }
 
-static void ItemCheckCooldownCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void ItemCheckCooldownCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted && Spell_C_GetItemCooldown(id, 0, 0, 0)) {
     CGActionBar::UpdateCooldowns();
     CGSpellBook::UpdateCooldowns();
@@ -1032,7 +1033,7 @@ int Spell_C_GetModalSpell() {
   return s_modalSpellID;
 }
 
-const DWORDLONG &Spell_C_GetModalItem() {
+const WOWGUID &Spell_C_GetModalItem() {
   return s_modalItemID;
 }
 
@@ -1040,11 +1041,11 @@ bool Spell_C_IsModal() {
   return s_modalSpellID != 0;
 }
 
-const DWORDLONG &Spell_C_GetCurrentCaster() {
+const WOWGUID &Spell_C_GetCurrentCaster() {
   return s_spellCast.caster;
 }
 
-const DWORDLONG &Spell_C_GetCurrentTarget() {
+const WOWGUID &Spell_C_GetCurrentTarget() {
   return s_spellCast.unitTarget;
 }
 
@@ -1314,7 +1315,7 @@ bool Spell_C_CastSpell(int spellID, const CGItem_C *item) {
   UnitEffectPreloadSpellEffects(spellID);
   if (!Spell_C_TargetSpell(player, spell)) {
     if (s_needTargets & 0x80) {
-      DWORDLONG target = CGGameUI::GetLockedTarget();
+      WOWGUID target = CGGameUI::GetLockedTarget();
       s_needTargets = 0;
       if (target) {
         Spell_C_SpellFailed(spellID, SPELL_FAILED_BAD_TARGETS, -1, -1);
@@ -1413,7 +1414,7 @@ static bool Spell_C_TargetSpell(CGUnit_C *caster, const SpellRec *srec) {
 }
 
 static void SendCast(SpellCast *cast) {
-  DWORDLONG castingItem = cast->caster != cast->casterUnit ? cast->caster : 0;
+  WOWGUID castingItem = cast->caster != cast->casterUnit ? cast->caster : 0;
 
   if (s_spellWorldModel) {
     CWorld::ObjectDelete(s_spellWorldModel);
@@ -1581,7 +1582,7 @@ static bool RangeCheck(CGPlayer_C *caster, CGObject_C *target, int spellID) {
   return true;
 }
 
-static void GameObjectStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void GameObjectStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if ((int)arg != s_spellCast.spellID) {
     return;
   }
@@ -1624,7 +1625,7 @@ bool Spell_C_HandleSpriteClick(CGObject_C *object) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   FATALASSERT(player);
 
-  DWORDLONG guid = object->GetGUID();
+  WOWGUID guid = object->GetGUID();
   if (guid == s_spellCast.casterUnit) {
     const SpellRec *spell = g_spellDB.GetRecord(s_spellCast.spellID);
     if (spell->m_attributesEx & 0x80000) {
@@ -1980,7 +1981,7 @@ static int Script_SpellCanTargetUnit(lua_State *L) {
     luaL_error(L, "Usage: SpellCanTargetUnit(\"unit\")");
     return 0;
   }
-  DWORDLONG guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+  WOWGUID guid = Script_GetGUIDFromName(lua_tostring(L, 1));
   if (guid) {
     CSpriteClickEvent evt;
     evt.objectGUID = guid;
@@ -1998,7 +1999,7 @@ static int Script_SpellTargetUnit(lua_State *L) {
     luaL_error(L, "Usage: SpellCanTargetUnit(\"unit\")");
     return 0;
   }
-  DWORDLONG guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+  WOWGUID guid = Script_GetGUIDFromName(lua_tostring(L, 1));
   if (guid) {
     CSpriteClickEvent evt;
     evt.objectGUID = guid;
@@ -2170,8 +2171,8 @@ static BOOL CastResultHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
 }
 
 static BOOL SpellDelayed(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  DWORDLONG caster;
-  DWORD     delay;
+  WOWGUID caster;
+  DWORD   delay;
   msg->Get(caster);
   msg->Get(delay);
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(caster, __FILE__, __LINE__));
@@ -2206,8 +2207,8 @@ static BOOL SpellChannelUpdate(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
 }
 
 static BOOL SpellAddDynamicTarget(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  DWORDLONG dynObjGUID;
-  DWORDLONG targetGUID;
+  WOWGUID dynObjGUID;
+  WOWGUID targetGUID;
   msg->Get(dynObjGUID);
   msg->Get(targetGUID);
   ClntObjMgrObjectPtr(dynObjGUID, __FILE__, __LINE__);
@@ -2216,9 +2217,9 @@ static BOOL SpellAddDynamicTarget(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
 }
 
 static BOOL SpellStartHandler(LPVOID, NETMESSAGE msgID, DWORD, CDataStore *msg) {
-  DWORDLONG casterGUID;
-  DWORDLONG casterUnit;
-  int       spellID;
+  WOWGUID casterGUID;
+  WOWGUID casterUnit;
+  int     spellID;
   msg->Get(casterGUID);
   msg->Get(casterUnit);
   msg->Get(spellID);
@@ -2230,13 +2231,13 @@ static BOOL SpellStartHandler(LPVOID, NETMESSAGE msgID, DWORD, CDataStore *msg) 
   return TRUE;
 }
 
-inline void CGGameUI::TargetIfNone(const DWORDLONG &target) {
+inline void CGGameUI::TargetIfNone(const WOWGUID &target) {
   if (!m_lockedTarget) {
     Target(target, 0);
   }
 }
 
-static void SpellStart(DWORDLONG casterGUID, DWORDLONG casterUnit, int spellID, CDataStore *msg) {
+static void SpellStart(WOWGUID casterGUID, WOWGUID casterUnit, int spellID, CDataStore *msg) {
   WORD spellCastFlags;
   UINT castDelay;
   msg->Get(spellCastFlags);
@@ -2280,7 +2281,7 @@ static void SpellStart(DWORDLONG casterGUID, DWORDLONG casterUnit, int spellID, 
       }
     }
   } else {
-    DWORDLONG target;
+    WOWGUID target;
     if ((srec->m_attributes & 0x400000) && (cast.targets & 2) && cast.unitTarget) {
       target = cast.unitTarget;
     } else {
@@ -2295,14 +2296,14 @@ static void SpellStart(DWORDLONG casterGUID, DWORDLONG casterUnit, int spellID, 
   }
 }
 
-static void SpellGo(const DWORDLONG &casterGUID, const DWORDLONG &casterUnit, int spellID, CDataStore *msg) {
+static void SpellGo(const WOWGUID &casterGUID, const WOWGUID &casterUnit, int spellID, CDataStore *msg) {
   WORD spellCastFlags;
   BYTE count;
   msg->Get(spellCastFlags);
   msg->Get(count);
 
-  TSStackArray<DWORDLONG> targets(_alloca(count * sizeof(DWORDLONG)), count, count);
-  UINT                    i;
+  TSStackArray<WOWGUID> targets(_alloca(count * sizeof(WOWGUID)), count, TRUE);
+  UINT                  i;
   for (i = 0; i < count; ++i) {
     msg->Get(targets[i]);
     if (!(spellCastFlags & 1)) {
@@ -2311,8 +2312,8 @@ static void SpellGo(const DWORDLONG &casterGUID, const DWORDLONG &casterUnit, in
   }
 
   msg->Get(count);
-  TSStackArray<DWORDLONG>   missTargets(_alloca(count * sizeof(DWORDLONG)), count, count);
-  TSStackArray<MISS_REASON> missReasons(_alloca(count * sizeof(MISS_REASON)), count, count);
+  TSStackArray<WOWGUID>     missTargets(_alloca(count * sizeof(WOWGUID)), count, TRUE);
+  TSStackArray<MISS_REASON> missReasons(_alloca(count * sizeof(MISS_REASON)), count, TRUE);
   for (i = 0; i < count; ++i) {
     BYTE reason = 0;
     msg->Get(reason);
@@ -2421,7 +2422,7 @@ static void SpellGo(const DWORDLONG &casterGUID, const DWORDLONG &casterUnit, in
     }
   }
 
-  static DWORD s_cleanupTime;
+  static DWORD s_cleanupTime = 0;
   if ((LONG)(currTime - s_cleanupTime) >= 0) {
     s_cleanupTime = currTime + 120000;
     for (i = 0; i < 2; ++i) {
@@ -2441,7 +2442,7 @@ static void SetItemCooldown(int itemID, int spellID, DWORD startTime, bool needs
   cooldown->needsEvent = needsEvent;
 }
 
-static void ItemStatsCooldownCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void ItemStatsCooldownCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   HASHKEY_NONE          key;
   ITEMCOOLDOWNHASHNODE *cooldown = s_itemCooldowns.Ptr(id, key);
   if (!cooldown) {
@@ -2480,9 +2481,9 @@ static void ItemStatsCooldownCallback(int id, const DWORDLONG &guid, LPVOID arg,
 }
 
 static BOOL SpellFailedHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  DWORDLONG casterGUID;
-  int       spellID;
-  BYTE      reason;
+  WOWGUID casterGUID;
+  int     spellID;
+  BYTE    reason;
   msg->Get(casterGUID);
   msg->Get(spellID);
   msg->Get(reason);
@@ -2531,9 +2532,9 @@ static BOOL PetSpellFailedHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
 }
 
 static BOOL SpellCooldownHandler(LPVOID, NETMESSAGE, DWORD eventTime, CDataStore *msg) {
-  int       spellID;
-  DWORDLONG guid;
-  WORD      recoveryTime;
+  int     spellID;
+  WOWGUID guid;
+  WORD    recoveryTime;
   msg->Get(spellID);
   msg->Get(guid);
   msg->Get(recoveryTime);
@@ -2566,8 +2567,8 @@ static BOOL SpellCooldownHandler(LPVOID, NETMESSAGE, DWORD eventTime, CDataStore
 }
 
 static BOOL ItemCooldownHandler(LPVOID, NETMESSAGE, DWORD eventTime, CDataStore *msg) {
-  DWORDLONG itemGUID;
-  int       spellID;
+  WOWGUID itemGUID;
+  int     spellID;
   msg->Get(itemGUID);
   msg->Get(spellID);
 
@@ -2585,8 +2586,8 @@ static BOOL ItemCooldownHandler(LPVOID, NETMESSAGE, DWORD eventTime, CDataStore 
 }
 
 static BOOL CooldownEvent(LPVOID, NETMESSAGE msgID, DWORD timeReceived, CDataStore *msg) {
-  int       spellID;
-  DWORDLONG guid;
+  int     spellID;
+  WOWGUID guid;
   msg->Get(spellID);
   msg->Get(guid);
 
@@ -2630,7 +2631,7 @@ static void Spell_C_ClearCooldowns(BOOL isPet) {
 }
 
 static BOOL CooldownCheat(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  DWORDLONG guid;
+  WOWGUID guid;
   msg->Get(guid);
   if (guid == ClntObjMgrGetActivePlayer()) {
     Spell_C_ClearCooldowns(0);
@@ -2686,8 +2687,8 @@ static BOOL PetTameFailure(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
 }
 
 static BOOL PlaySpellVisualKit(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  DWORDLONG target;
-  UINT      id;
+  WOWGUID target;
+  UINT    id;
   msg->Get(target);
   msg->Get(id);
   CGObject_C *object = ClntObjMgrObjectPtr(target, __FILE__, __LINE__);
@@ -2775,8 +2776,10 @@ static BOOL CCommand_UseSkill(LPCSTR command, LPCSTR arguments) {
 }
 
 static BOOL CCommand_SetSkill(LPCSTR command, LPCSTR arguments) {
+  int level;
+
   if (isdigit(*arguments)) {
-    int level = SStrToInt(arguments);
+    level = SStrToInt(arguments);
     while (*arguments && (isdigit(*arguments) || isspace(*arguments))) {
       ++arguments;
     }

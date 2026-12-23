@@ -38,8 +38,8 @@ static CCritSect         s_critsect;
 static LONG              s_dispatchesinprogress;
 static int               s_modified;
 static TYPEHASHENTRYPTR *s_typehashtable;
-static DWORD             s_typehashtablesize;
-static DWORD             s_typehashtableused;
+static DWORD             s_typehashtablesize = 0;
+static DWORD             s_typehashtableused = 0;
 
 static DWORD ComputeNewTableSize(DWORD currentused) {
   DWORD result = 1;

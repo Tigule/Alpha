@@ -85,13 +85,16 @@ class CGWorldMap {
   static void   RunNearestPortLoc(float x, float y);
   static void   GetPOIPosition(const AreaPOIRec *rec, float &x, float &y);
   static void   GetPortLocPosition(const WorldSafeLocsRec *rec, float &x, float &y);
-  static void   GetPlayerPosition(DWORDLONG guid, float &x, float &y);
+  static void   GetPlayerPosition(WOWGUID guid, float &x, float &y);
   static void   GetBindPosition(float &x, float &y);
   static UINT   GetNumLandmarks() {
     return m_numLandmarks;
   }
   static const WorldMapLandmarkInfo *GetLandmarkInfo(UINT index) {
-    return index < m_numLandmarks ? &m_landmarks[index] : 0;
+    if (index >= m_numLandmarks) {
+      return 0;
+    }
+    return &m_landmarks[index];
   }
 
  private:
@@ -109,7 +112,7 @@ class CGWorldMap {
 
 int                                 CGWorldMap::m_currentContinent = -1;
 int                                 CGWorldMap::m_currentZone = -1;
-UINT                                CGWorldMap::m_numLandmarks;
+UINT                                CGWorldMap::m_numLandmarks = 0;
 TSFixedArray<WorldMapContinentInfo> CGWorldMap::m_continents;
 TSFixedArray<WorldMapLandmarkInfo>  CGWorldMap::m_landmarks;
 
@@ -273,32 +276,30 @@ void CGWorldMap::SetMap(int continent, int zone) {
     m_currentZone = -1;
   } else {
     m_currentContinent = continent;
-    if ((UINT)zone >= m_continents[continent].zoneList.Count()) {
+    if ((UINT)zone >= m_continents[continent].zoneList.Count())
       m_currentZone = -1;
-    } else {
+    else
       m_currentZone = zone;
-    }
   }
 
-  m_numLandmarks = 0;
-
-  UINT numEntries = g_areaPOIDB.GetNumRecords();
   UINT i;
+  m_numLandmarks = 0;
+  UINT numEntries = g_areaPOIDB.GetNumRecords();
   for (i = 0; i < numEntries; ++i) {
     const AreaPOIRec *rec = g_areaPOIDB.GetRecordByIndex(i);
-    float             y = 0.0f;
     float             x = 0.0f;
+    float             y = 0.0f;
     GetPOIPosition(rec, x, y);
-    if (NTempest::CMath::fnotequal_(x, 0.0f) || NTempest::CMath::fnotequal_(y, 0.0f)) {
-      if (m_landmarks.Count() <= m_numLandmarks) {
-        m_landmarks.SetCount(m_landmarks.Count() * 2);
-      }
-      m_landmarks[m_numLandmarks].entryID = rec->m_ID;
-      m_landmarks[m_numLandmarks].x = x;
-      m_landmarks[m_numLandmarks].y = y;
-      m_landmarks[m_numLandmarks].isPortLoc = FALSE;
-      ++m_numLandmarks;
-    }
+    if (NTempest::CMath::fequal_(x, 0.0f) && NTempest::CMath::fequal_(y, 0.0f))
+      continue;
+
+    if (m_landmarks.Count() <= m_numLandmarks)
+      m_landmarks.SetCount(m_landmarks.Count() * 2);
+    m_landmarks[m_numLandmarks].entryID = rec->m_ID;
+    m_landmarks[m_numLandmarks].x = x;
+    m_landmarks[m_numLandmarks].y = y;
+    m_landmarks[m_numLandmarks].isPortLoc = FALSE;
+    ++m_numLandmarks;
   }
 
   numEntries = g_worldSafeLocsDB.GetNumRecords();
@@ -307,16 +308,16 @@ void CGWorldMap::SetMap(int continent, int zone) {
     float                   x = 0.0f;
     float                   y = 0.0f;
     GetPortLocPosition(rec, x, y);
-    if (NTempest::CMath::fnotequal_(x, 0.0f) || NTempest::CMath::fnotequal_(y, 0.0f)) {
-      if (m_landmarks.Count() <= m_numLandmarks) {
-        m_landmarks.SetCount(m_landmarks.Count() * 2);
-      }
-      m_landmarks[m_numLandmarks].entryID = rec->m_ID;
-      m_landmarks[m_numLandmarks].x = x;
-      m_landmarks[m_numLandmarks].y = y;
-      m_landmarks[m_numLandmarks].isPortLoc = TRUE;
-      ++m_numLandmarks;
-    }
+    if (NTempest::CMath::fequal_(x, 0.0f) && NTempest::CMath::fequal_(y, 0.0f))
+      continue;
+
+    if (m_landmarks.Count() <= m_numLandmarks)
+      m_landmarks.SetCount(m_landmarks.Count() * 2);
+    m_landmarks[m_numLandmarks].entryID = rec->m_ID;
+    m_landmarks[m_numLandmarks].x = x;
+    m_landmarks[m_numLandmarks].y = y;
+    m_landmarks[m_numLandmarks].isPortLoc = TRUE;
+    ++m_numLandmarks;
   }
 
   FrameScript_SignalEvent(349);
@@ -543,7 +544,7 @@ void CGWorldMap::RunNearestPortLoc(float x, float y) {
   FrameScript_SignalEvent(356);
 }
 
-void CGWorldMap::GetPlayerPosition(DWORDLONG guid, float &x, float &y) {
+void CGWorldMap::GetPlayerPosition(WOWGUID guid, float &x, float &y) {
   x = 0.0f;
   y = 0.0f;
 
@@ -595,7 +596,7 @@ void CGWorldMap::GetPortLocPosition(const WorldSafeLocsRec *rec, float &x, float
   GetWorldPosition(NTempest::C2Vector(rec->m_locX, rec->m_locY), rec->m_continent, x, y);
 }
 
-DWORDLONG Script_GetGUIDFromName(LPCSTR name);
+WOWGUID Script_GetGUIDFromName(LPCSTR name);
 
 static int Script_GetMapContinents(lua_State *L) {
   UINT count = CGWorldMap::GetNumContinents();
@@ -727,7 +728,7 @@ static int Script_UpdateMapHighlight(lua_State *L) {
         pixHeight = (height << 7) / width;
       }
 
-      int texHeight = pixHeight & 0xFF;
+      UINT texHeight = pixHeight & 0xFF;
       if (texHeight) {
         if (texHeight & (texHeight - 1)) {
           for (UINT bit = 7; bit >= 0; --bit) {
@@ -737,11 +738,11 @@ static int Script_UpdateMapHighlight(lua_State *L) {
             }
           }
         }
-        while ((UINT)(texHeight * 8) < (pixHeight & 0xFF)) {
+        while (texHeight * 8 < (pixHeight & 0xFF)) {
           texHeight *= 2;
         }
         if (pixHeight > 0x100) {
-          texHeight += ((pixHeight >> 8) + 1) << 8;
+          texHeight += ((pixHeight >> 8) + 1) * 256;
         }
       } else {
         texHeight = pixHeight;
@@ -766,20 +767,19 @@ static int Script_UpdateMapHighlight(lua_State *L) {
         }
       } else {
         lua_pushnumber(L, 1.0);
-        lua_pushnumber(L, (double)pixHeight / texHeight);
-        for (UINT i = 0; i < g_worldMapAreaDB.GetNumRecords(); ++i) {
+        lua_pushnumber(L, (float)pixHeight / (float)texHeight);
+        UINT numRecords = g_worldMapAreaDB.GetNumRecords();
+        for (UINT i = 0; i < numRecords; ++i) {
           const WorldMapAreaRec *parent = g_worldMapAreaDB.GetRecordByIndex(i);
           if (parent && !parent->m_areaID && parent->m_mapID == rec->m_mapID) {
-            UINT left = parent->m_leftBoundary;
-            UINT top = parent->m_topBoundary;
-            UINT parentWidth = parent->m_rightBoundary - left + 1;
-            UINT parentHeight = parent->m_bottomBoundary - top + 1;
-            left = rec->m_leftBoundary - left;
-            top = rec->m_topBoundary - top;
-            lua_pushnumber(L, width / (float)parentWidth);
-            lua_pushnumber(L, height / (float)parentHeight);
-            lua_pushnumber(L, left / (float)parentWidth);
-            lua_pushnumber(L, top / (float)parentHeight);
+            UINT parentWidth = parent->m_rightBoundary - parent->m_leftBoundary + 1;
+            UINT parentHeight = parent->m_bottomBoundary - parent->m_topBoundary + 1;
+            UINT left = rec->m_leftBoundary - parent->m_leftBoundary;
+            UINT top = rec->m_topBoundary - parent->m_topBoundary;
+            lua_pushnumber(L, (float)width / (float)parentWidth);
+            lua_pushnumber(L, (float)height / (float)parentHeight);
+            lua_pushnumber(L, (float)left / (float)parentWidth);
+            lua_pushnumber(L, (float)top / (float)parentHeight);
             return 8;
           }
         }
@@ -837,8 +837,7 @@ static int Script_GetMapLandmarkInfo(lua_State *L) {
     luaL_error(L, "Usage: GetMapLandmarkInfo(index)");
     return 0;
   }
-  UINT                        index = (int)lua_tonumber(L, 1) - 1;
-  const WorldMapLandmarkInfo *info = CGWorldMap::GetLandmarkInfo(index);
+  const WorldMapLandmarkInfo *info = CGWorldMap::GetLandmarkInfo((int)lua_tonumber(L, 1) - 1);
   if (info) {
     if (info->isPortLoc) {
       const WorldSafeLocsRec *rec = g_worldSafeLocsDB.GetRecord(info->entryID);

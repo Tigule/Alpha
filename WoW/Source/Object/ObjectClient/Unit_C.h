@@ -3,7 +3,7 @@
 #include <Model/Model.h>
 
 #include "Object/ObjectClient/AnimCompiles.h"
-#include "Object/ObjectClient/Object_C.h"
+#include "Object_C.h"
 #include "Object/MovementData.h"
 #include "Object/Unit.h"
 #include "Object/UnitCombat.h"
@@ -65,7 +65,7 @@ enum SPELL_VISUAL_ATTACHMENT {
 struct MISSILESTRUCT {
   CGUnit_C          *caster;
   UINT               spellID;
-  DWORDLONG          target;
+  WOWGUID            target;
   NTempest::C3Vector startPosition;
   NTempest::C3Vector destination;
   float              speed;
@@ -81,13 +81,13 @@ struct MISSILESTRUCT {
 
 void UnitEffectAddMissile(const MISSILESTRUCT &desc, int durationOffset);
 
-void UnitUpdateMovementAnim(const DWORDLONG &unit);
-BOOL UnitHealthUpdateHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param);
-void OnMoveUpdate(DWORDLONG unit, DWORD eventTime);
+void UnitUpdateMovementAnim(const WOWGUID &unit);
+BOOL UnitHealthUpdateHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param);
+void OnMoveUpdate(WOWGUID unit, DWORD eventTime);
 BOOL MoveHeartBeatHandler(LPCVOID packetData, LPVOID param);
 BOOL OnUnitCombatEvent(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg);
 BOOL Player_C_AppFocusMovementHandler(int focus);
-BOOL OnUpdateInventoryComponent(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param);
+BOOL OnUpdateInventoryComponent(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param);
 
 enum UNITEFFECTSPECIALS {
   SPECIALEFFECT_LOOTART = 0,
@@ -228,6 +228,12 @@ enum BLOODSPURTLOCATION {
   NUM_BLOODSPURTLOCATIONS = 2
 };
 
+enum BLOODSPURTSIZES {
+  BLOODSPURT_SMALL,
+  BLOODSPURT_LARGE,
+  NUM_BLOODSPURTSIZES
+};
+
 enum UNITEFFECTATTACHPPOINT {
   UNITEFFECT_ATTACHBASE = 0,
   UNITEFFECT_ATTACHHEAD = 1,
@@ -351,12 +357,12 @@ struct HTEXCOMPONENT__;
 typedef HTEXCOMPONENT__ *HTEXCOMPONENT;
 struct ACTIVEAURAINFO;
 struct ANIMENDDATA {
-  DWORDLONG       unit;
+  WOWGUID         unit;
   ANIMENUMERATION animID;
 };
 NODEDECL(IMPACTEFFECTDESC) {
-  DWORDLONG                victim;
-  DWORDLONG                attacker;
+  WOWGUID                  victim;
+  WOWGUID                  attacker;
   const SpellVisualKitRec *impactKit;
   int                      spellID;
 
@@ -364,7 +370,7 @@ NODEDECL(IMPACTEFFECTDESC) {
   }
   IMPACTEFFECTDESC(const IMPACTEFFECTDESC &);
   ~IMPACTEFFECTDESC();
-  void Set(DWORDLONG a, DWORDLONG v, const SpellVisualKitRec *i, int s);
+  void Set(WOWGUID a, WOWGUID v, const SpellVisualKitRec *i, int s);
 };
 struct ANIMQUEUENODE;
 struct ATTACKROUNDINFO;
@@ -542,7 +548,7 @@ struct AuraVisual {
   UINT effectID;
   union {
     HMODEL theModel;
-    DWORD_PTR obj;
+    HWORLDOBJECT obj;
   };
 
  public:
@@ -573,12 +579,17 @@ struct AuraVisual {
     flags = visual.flags;
     spellID = visual.spellID;
     effectID = visual.effectID;
-    theModel = visual.theModel;
+    if (visual.flags & 2) {
+      obj = visual.obj;
+      visual.obj = 0;
+    } else {
+      theModel = visual.theModel;
+      visual.theModel = NULL;
+    }
     visual.flags &= ~1;
-    visual.theModel = NULL;
   }
   void SetModel(HMODEL model);
-  void SetWorldObject(DWORD_PTR object);
+  void SetWorldObject(HWORLDOBJECT object);
   void SetPermanent(bool permanent) {
     if (permanent) {
       flags |= 4;
@@ -603,19 +614,19 @@ NODEDECL(ACTIVEAURAINFO) {
 
 
 class CGUnit_C : public CGObject_C, public CGUnit {
-  friend BOOL OnUpdateInventoryComponent(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param);
+  friend BOOL OnUpdateInventoryComponent(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param);
   friend class CGInputControl;
   friend class CGObject_C;
   friend class CGPlayer_C;
   friend struct ACTIVEATTACHMENTINFO;
-  friend BOOL UnitHealthUpdateHandler(DWORDLONG unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param);
+  friend BOOL UnitHealthUpdateHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param);
   friend BOOL OnUnitCombatEvent(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg);
   friend void SetPortraitTexture(CSimpleTexture *texture, const CGUnit_C *unit);
-  friend void CreatureQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
-  friend BOOL UnitModeUpdateHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param);
+  friend void CreatureQueryCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
+  friend BOOL UnitModeUpdateHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param);
   friend BOOL OnQuestUpdate(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg);
-  friend void UnitCombatLogUnitDead(DWORDLONG unit);
-  friend void MovementFixOutOfBoundsUnit(DWORDLONG guid);
+  friend void UnitCombatLogUnitDead(WOWGUID unit);
+  friend void MovementFixOutOfBoundsUnit(WOWGUID guid);
 
  public:
   CGUnit_C(DWORD *storage, DWORD eventTime, CClientObjCreate *init);
@@ -672,23 +683,23 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   virtual void      GetAFKText(char *buffer, int) const { buffer[0] = '\0'; }
   virtual void      GetDNDText(char *buffer, int) const { buffer[0] = '\0'; }
   virtual void      GetGMText(char *buffer, int) const { buffer[0] = '\0'; }
-  int               GetCreatureType() const;
-  void              SetLocalTarget(DWORDLONG target);
-  virtual DWORDLONG GetLocalTarget() const { return m_targetUnit; }
+  int             GetCreatureType() const;
+  void            SetLocalTarget(WOWGUID target);
+  virtual WOWGUID GetLocalTarget() const { return m_targetUnit; }
   void              HandleAnimEvent(LPCSTR eventName, const NTempest::C3Vector &pos);
   void              HandleMountedAnimEvent(LPCSTR eventName, const NTempest::C3Vector &pos);
   virtual void      HandleSpellEventSound() {}
   virtual void      CombatLoggingFlagChanged() {}
-  virtual DWORDLONG GetUnitBeingLooted() const { return 0; }
+  virtual WOWGUID GetUnitBeingLooted() const { return 0; }
   BOOL              CanBeLooted(DWORD currentTime) const;
-  static void       SetActiveMover(const DWORDLONG &guid);
+  static void       SetActiveMover(const WOWGUID &guid);
 
-  static DWORDLONG GetActiveMover() {
+  static WOWGUID GetActiveMover() {
     return m_activeMover;
   }
 
  protected:
-  static DWORDLONG m_activeMover;
+  static WOWGUID m_activeMover;
 
  public:
   virtual NTempest::C3Vector GetPosition() const {
@@ -715,7 +726,7 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   void                       OnStrafeStopLocalNoUpdate(DWORD eventTime);
   void                       OnSetRunModeLocalNoUpdate(DWORD eventTime, int run);
   void                       OnSetFacingLocalNoUpdate(DWORD eventTime, float facing);
-  void                       OnSetFacingGUIDLocalNoUpdate(DWORD eventTime, const DWORDLONG &guid);
+  void                       OnSetFacingGUIDLocalNoUpdate(DWORD eventTime, const WOWGUID &guid);
   void                       OnTeleportLocalNoUpdate(DWORD eventTime, const NTempest::C3Vector &position, float facing);
   void                       OnTeleportNoUpdate(DWORD eventTime, const NTempest::C3Vector &position, float facing);
   void                       OnEnableCollisionLocalNoUpdate(DWORD eventTime);
@@ -754,10 +765,10 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   void GetSwimMatrix(NTempest::C34Matrix *worldMatrix) const;
 
  public:
-  void                OnAttackSwing(DWORDLONG victimGUID, UINT clientTimeStamp);
+  void                OnAttackSwing(WOWGUID victimGUID, UINT clientTimeStamp);
   virtual void        StopAttack();
-  virtual void        OnAttackStart(DWORDLONG victim);
-  virtual void        OnAttackStop(DWORDLONG previousTarget, int nowDead);
+  virtual void        OnAttackStart(WOWGUID victim);
+  virtual void        OnAttackStop(WOWGUID previousTarget, int nowDead);
   virtual void        OnDeath();
   void                SaveQuestAddItemMessage(int killed, int needed);
   void                ProcessQuestItemMessages();
@@ -770,12 +781,12 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   void                AttachResEffectModel();
   void                DetatchResEffectModel();
   void                ShowPlayerXPGained();
-  virtual void        OnGetAttacked(DWORDLONG attacker) {
+  virtual void        OnGetAttacked(WOWGUID attacker) {
   }
-  virtual void        OnBadAttackFacing(DWORDLONG victimGUID);
-  virtual void        OnBadAttackTarget(DWORDLONG victim) {}
-  virtual void        OnBadAttackPosition(DWORDLONG victimGUID, float range);
-  virtual void        OnNotStanding(DWORDLONG victim) {}
+  virtual void        OnBadAttackFacing(WOWGUID victimGUID);
+  virtual void        OnBadAttackTarget(WOWGUID victim) {}
+  virtual void        OnBadAttackPosition(WOWGUID victimGUID, float range);
+  virtual void        OnNotStanding(WOWGUID victim) {}
   void                OnEncounter(AI_REACTION reaction);
   void                QueueBloodSplat(BLOODSPURTLOCATION linkPoint);
   void                HandleBloodPool(UINT currentTime);
@@ -783,7 +794,7 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   const UnitBloodRec *GetBloodRecord();
   void                AddBloodPool();
   void                RemoveBloodPool();
-  virtual void        UnitHit(VICTIMSTATES, DWORDLONG) {}
+  virtual void        UnitHit(VICTIMSTATES, WOWGUID) {}
   void                GetResistanceAndBuffs(int r, int &realResistance, int &effectiveResistance, int &buffPositive, int &buffNegative) const;
   BOOL                IsUnderWater() const;
   void                SetForcedAnimation(LPCSTR string);
@@ -791,10 +802,10 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   void                ForceUpdateBaseAnimation();
   void                SetVictimAnimation(VICTIMSTATES newState, int unitDead, int criticalHit, UINT victimRoundDuration, int processNow);
   bool                QueueVictimAnim(VICTIMSTATES newState, int unitDead, int criticalHit, UINT victimRoundDuration);
-  DWORDLONG IsAttacking() const {
+  WOWGUID IsAttacking() const {
     return m_combat.IsAttacking();
   }
-  DWORDLONG    IsAttackingNow() const;
+  WOWGUID      IsAttackingNow() const;
   void         ClearAttackSent();
   virtual void OnAttackerStateChange(const ATTACKROUNDINFO &roundInfo);
   virtual void HandleMirrorTimerDamage(const MIRRORTIMERDAMAGE &log);
@@ -808,11 +819,11 @@ class CGUnit_C : public CGObject_C, public CGUnit {
  private:
   void PrintAttackSeqErrorMsg(UINT sequence, UINT fallBack) const;
 
-  int       m_questCountKilled;
-  int       m_questCountNeeded;
-  HMODEL    m_resEffectModel;
-  DWORDLONG m_meleeTargetDeathHold;
-  int       m_precastSheatheHoldTimer;
+  int     m_questCountKilled;
+  int     m_questCountNeeded;
+  HMODEL  m_resEffectModel;
+  WOWGUID m_meleeTargetDeathHold;
+  int     m_precastSheatheHoldTimer;
 
  protected:
   virtual BOOL   QueueAnim(ANIMQUEUETYPE type, const ATTACKROUNDINFO *roundInfo);
@@ -829,7 +840,7 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   virtual void PlayUnitSound(UNITSOUNDTYPE soundType, int alwaysPlay) const;
   virtual void PlayFoleySound() const;
   void         PlayParrySound(bool ignoreMainHand, const ATTACKROUNDINFO *roundInfo, const NTempest::C3Vector &position) const;
-  void         PlayImpactSound(DWORDLONG attacker, int criticalHit, COMBATHAND hand) const;
+  void         PlayImpactSound(WOWGUID attacker, int criticalHit, COMBATHAND hand) const;
   void         PlayCustomAttackSound(int sound, const NTempest::C3Vector &position);
   void         SetCustomAttackSound(int sound, const NTempest::C3Vector &position);
   void         PlayDeathThud() const;
@@ -876,11 +887,11 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   void                           StopSpellFizzleTimer(int spellID, BYTE status);
   void                           StopRangedAttackPrecast();
   void                           EndSpellEffects(BYTE status);
-  void                           MaybeSaveChannelSpellTargets(int spellID, const TSStackArray<DWORDLONG> &targets);
+  void                           MaybeSaveChannelSpellTargets(int spellID, const TSStackArray<WOWGUID> &targets);
   bool                           CheckAndReportSpellInhibitFlags(const SpellRec *spell, const CGItem_C *item);
   void                           PendingPrecastInterrupt(int spellID);
   void StoreSpellMissileEffect(
-      const DWORDLONG          &target,
+      const WOWGUID            &target,
       const NTempest::C3Vector &destination,
       float                     speed,
       UINT                      ammoDisplayID,
@@ -973,7 +984,9 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   void               EnableWeaponTrail(const NTempest::CImVector &color, int fadeOutRate, UINT duration);
   BOOL               GetDebugStateInfo(ATTACKROUNDINFO *attackInfo);
   void               SetDebugHitRolls(const ATTACKROUNDINFO &info);
-  void               ClearDebugFlags();
+  void               ClearDebugFlags() {
+    m_hitInformation.attackFlags = 0;
+  }
   void               SetUnitBadFacing();
   BOOL               IsBadFacing();
   BOOL               IsDeathFlagSet() const {
@@ -992,7 +1005,7 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   void AddDeathHold();
   void DelDeathHold();
   UINT GetDeathHolds() const;
-  void AddDamageDone(UINT damage, int normalCombatDamage, UINT flags, DWORDLONG attacker, int spellID);
+  void AddDamageDone(UINT damage, int normalCombatDamage, UINT flags, WOWGUID attacker, int spellID);
   void SpellEventHit();
   bool IsSlotComponented(UINT offset, int ignoreUsingRangedWeapon);
   void ProcessLocalMoveEvent(NETMESSAGE msgId);
@@ -1029,7 +1042,7 @@ class CGUnit_C : public CGObject_C, public CGUnit {
 
  private:
   BOOL SetAttackerAnimation(const ATTACKROUNDINFO *roundInfo, int processNow);
-  void AddDamageTimer(DWORDLONG attacker, VICTIMSTATES state, int unitDead, UINT duration, float delay, int criticalHit, int crushingBlow);
+  void AddDamageTimer(WOWGUID attacker, VICTIMSTATES state, int unitDead, UINT duration, float delay, int criticalHit, int crushingBlow);
 
  public:
   void CheckPendingThrownWeaponReattach(bool force);
@@ -1099,8 +1112,8 @@ class CGUnit_C : public CGObject_C, public CGUnit {
  protected:
   void            SetAuraMirrorHandlers();
   void            UnsetAuraMirrorHandlers();
-  void            SetAuraMirrorHandler(UINT slot, int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID));
-  void            UnsetAuraMirrorHandler(UINT slot, int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID));
+  void            SetAuraMirrorHandler(UINT slot, int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID));
+  void            UnsetAuraMirrorHandler(UINT slot, int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID));
   void            RemoveAuraEffect(UINT slot, int previousSpell);
   void            AddAuraEffect(UINT slot, bool startNow);
   void            RemoveAuraVisual(UNITEFFECTATTACHPPOINT attach);
@@ -1224,9 +1237,9 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   int  PlayNPCSound(NPCSOUNDS sound, UINT index);
   void OnNPCHello();
   void OnNPCGoodbye();
-  void DDADDLOG(DWORDLONG guid, LPCSTR string, LPCSTR file, UINT line);
-  void DDDELLOG(DWORDLONG guid, LPCSTR string, LPCSTR file, UINT line);
-  void DDGENLOG(DWORDLONG guid, LPCSTR string, LPCSTR file, UINT line);
+  void DDADDLOG(WOWGUID guid, LPCSTR string, LPCSTR file, UINT line);
+  void DDDELLOG(WOWGUID guid, LPCSTR string, LPCSTR file, UINT line);
+  void DDGENLOG(WOWGUID guid, LPCSTR string, LPCSTR file, UINT line);
   void DumpGeneralDeathHoldLog(HSLOG handle, TSGrowableArray<char> *stringBuffer) const;
 
  protected:
@@ -1322,8 +1335,8 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   float                               m_savedFacingDeltas[NUM_SAVED_FACING_DELTAS];
   float                               m_forcedDisplayFacing;
   UINT                                m_deathTime;
-  DWORDLONG                           m_lastCombatTarget;
-  DWORDLONG                           m_targetUnit;
+  WOWGUID                             m_lastCombatTarget;
+  WOWGUID                             m_targetUnit;
   UINT                                m_currentBaseAnimState;
   UINT                                m_currentBaseAnim;
   UINT                                m_currentTorsoAnimState;
@@ -1366,8 +1379,12 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   UINT        HairStyleID() const;
   UINT        HairColorID() const;
   UINT        FacialHairID() const;
-  const UINT *GetPreferredGeosets() const;
-  UINT        GetNumPreferredGeosets() const;
+  const UINT *GetPreferredGeosets() const {
+    return m_preferredGeosets;
+  }
+  UINT GetNumPreferredGeosets() const {
+    return sizeof(m_preferredGeosets) / sizeof(m_preferredGeosets[0]);
+  }
   void        InitPreferredGeosets();
   void        InitializeNPCItems();
 
@@ -1382,7 +1399,7 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   void                    UpdateDisplayHealth();
   BOOL                    IsInStandSitTransition();
   BOOL                    IsInSitSleepPosition();
-  virtual UNITAFFILIATION GetGUIDAffiliation(DWORDLONG unit) const;
+  virtual UNITAFFILIATION GetGUIDAffiliation(WOWGUID unit) const;
   virtual int             GetSpellRank(int spellID) const;
   int          GetSpellLevel(int spellID) const {
     return (UINT)GetSpellRank(spellID) / 5;
@@ -1420,7 +1437,7 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   int                        GetWalkStateAnim() const;
   const SpellVisualRec      *GetAppropriateSpellVisual(const SpellRec *spellRec, SpellVisualRec &filled) const;
   SPELLEFFECTDESC           *GetActiveEffect(LIST(SPELLEFFECTDESC) & list);
-  void                       AddHitAnimHolds(int spellID, const TSStackArray<DWORDLONG> &targets);
+  void                       AddHitAnimHolds(int spellID, const TSStackArray<WOWGUID> &targets);
   void                       CheckPendingSpellAnimHits();
   void                       SpellAnimHit(int spellID);
 
@@ -1429,13 +1446,13 @@ class CGUnit_C : public CGObject_C, public CGUnit {
 
   LISTDECL(IMPACTEFFECTDESC, m_impactEffectsDesc);
   LISTDECL(SPELLEFFECTDESC, m_spellEffectLists[11]);
-  NTempest::C3iVector        m_currentEmissive;
-  int                        m_pendingHitSpellID;
-  TSGrowableArray<DWORDLONG> m_pendingHitAnimVictims;
-  int                        m_auraFlags[56];
-  int                        m_walkStateAnim;
-  int                        m_standStateAnim;
-  float                      m_baseRadius;
+  NTempest::C3iVector      m_currentEmissive;
+  int                      m_pendingHitSpellID;
+  TSGrowableArray<WOWGUID> m_pendingHitAnimVictims;
+  int                      m_auraFlags[56];
+  int                      m_walkStateAnim;
+  int                      m_standStateAnim;
+  float                    m_baseRadius;
 
  public:
   static int GetAnimPriority(int state);
@@ -1445,7 +1462,7 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   int  GetSavedChannelSpellID() const {
     return m_savedChannelSpellID;
   }
-  const TSGrowableArray<DWORDLONG> &GetSavedChannelSpellTargets() const {
+  const TSGrowableArray<WOWGUID> &GetSavedChannelSpellTargets() const {
     return m_savedChannelSpellTargets;
   }
   bool IsBeingStalked() const {
@@ -1557,42 +1574,42 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   SHEATHEREASONS  m_deferredSheatheReason;
 
  public:
-  void      ClearTrackingTarget(bool snapToTargetOnClear);
-  void      SaveTrackingTarget(DWORDLONG target, TRACKTYPE type, bool snapToTargetOnClear);
-  DWORDLONG GetTrackingTarget() const;
-  bool      TrackingTargetMoving() const;
-  void      HandleFollowTarget();
-  void      OnMovementInitiated(bool facingOnly);
-  void      OnMoveStartLocal(DWORD eventTime, int forward);
-  void      OnMoveStopLocal(DWORD eventTime);
-  void      OnStrafeStartLocal(DWORD eventTime, int left);
-  void      OnStrafeStopLocal(DWORD eventTime);
-  void      OnTurnStartLocal(DWORD eventTime, int left);
-  void      OnTurnStopLocal(DWORD eventTime);
-  void      OnSetFacingLocal(DWORD eventTime, float facing);
-  void      OnSetRawFacingLocal(DWORD eventTime, float facing);
-  void      OnPitchStartLocal(DWORD eventTime, int up);
-  void      OnPitchStopLocal(DWORD eventTime);
-  void      OnSetPitchLocal(DWORD eventTime, float pitch);
-  void      OnJumpLocal(DWORD eventTime);
-  void      OnSwimStartLocal(DWORD eventTime);
-  void      OnSwimStopLocal(DWORD eventTime);
-  void      OnRunSpeedChangeLocal(DWORD eventTime, NETMESSAGE msgID, float speed);
-  void      OnWalkSpeedChangeLocal(DWORD eventTime, float speed);
-  void      OnSwimSpeedChangeLocal(DWORD eventTime, NETMESSAGE msgID, float speed);
-  void      OnAllSpeedChangeLocal(DWORD eventTime, float speed);
-  void      OnTurnRateChangeLocal(DWORD eventTime, float rate);
-  void      OnSetRunModeLocal(DWORD eventTime, int run);
-  void      ToggleRunModeLocal(DWORD eventTime);
-  bool      IsShapeShifted() const;
-  void      AttackUnit(CGUnit_C *newVictim);
-  void      OnCombatModeTimer();
+  void    ClearTrackingTarget(bool snapToTargetOnClear);
+  void    SaveTrackingTarget(WOWGUID target, TRACKTYPE type, bool snapToTargetOnClear);
+  WOWGUID GetTrackingTarget() const;
+  bool    TrackingTargetMoving() const;
+  void    HandleFollowTarget();
+  void    OnMovementInitiated(bool facingOnly);
+  void    OnMoveStartLocal(DWORD eventTime, int forward);
+  void    OnMoveStopLocal(DWORD eventTime);
+  void    OnStrafeStartLocal(DWORD eventTime, int left);
+  void    OnStrafeStopLocal(DWORD eventTime);
+  void    OnTurnStartLocal(DWORD eventTime, int left);
+  void    OnTurnStopLocal(DWORD eventTime);
+  void    OnSetFacingLocal(DWORD eventTime, float facing);
+  void    OnSetRawFacingLocal(DWORD eventTime, float facing);
+  void    OnPitchStartLocal(DWORD eventTime, int up);
+  void    OnPitchStopLocal(DWORD eventTime);
+  void    OnSetPitchLocal(DWORD eventTime, float pitch);
+  void    OnJumpLocal(DWORD eventTime);
+  void    OnSwimStartLocal(DWORD eventTime);
+  void    OnSwimStopLocal(DWORD eventTime);
+  void    OnRunSpeedChangeLocal(DWORD eventTime, NETMESSAGE msgID, float speed);
+  void    OnWalkSpeedChangeLocal(DWORD eventTime, float speed);
+  void    OnSwimSpeedChangeLocal(DWORD eventTime, NETMESSAGE msgID, float speed);
+  void    OnAllSpeedChangeLocal(DWORD eventTime, float speed);
+  void    OnTurnRateChangeLocal(DWORD eventTime, float rate);
+  void    OnSetRunModeLocal(DWORD eventTime, int run);
+  void    ToggleRunModeLocal(DWORD eventTime);
+  bool    IsShapeShifted() const;
+  void    AttackUnit(CGUnit_C *newVictim);
+  void    OnCombatModeTimer();
 
  protected:
-  int                        m_savedChannelSpellID;
-  TSGrowableArray<DWORDLONG> m_savedChannelSpellTargets;
-  SPELLEFFECTDESC           *m_channelSpellEffect;
-  const SpellRec            *m_shapeShiftPoof;
+  int                      m_savedChannelSpellID;
+  TSGrowableArray<WOWGUID> m_savedChannelSpellTargets;
+  SPELLEFFECTDESC         *m_channelSpellEffect;
+  const SpellRec          *m_shapeShiftPoof;
 
  public:
   void ClearFishingObject();

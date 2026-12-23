@@ -3,7 +3,7 @@
 #include "Model/IModel.h"
 
 #include "MDLFile/MDLTypes.h"
-#include "Services/IParticleMisc.h"
+#include "Services/GfxSingletonManager.h"
 #include "Services/ParticleSystem2.h"
 #include "Services/RibbonEmitter.h"
 

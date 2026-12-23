@@ -118,12 +118,14 @@ class CSimpleFontStringAttributes {
   }
 
   void SetHorizontalAlignment(UINT alignment) {
-    m_styleFlags = (m_styleFlags & ~0x7U) | alignment;
+    m_styleFlags &= ~0x7U;
+    m_styleFlags |= alignment & 0x7;
     m_flags |= FLAG_STYLE_UPDATE;
   }
 
   void SetVerticalAlignment(UINT alignment) {
-    m_styleFlags = (m_styleFlags & ~0x38U) | alignment;
+    m_styleFlags &= ~0x38U;
+    m_styleFlags |= alignment & 0x38;
     m_flags |= FLAG_STYLE_UPDATE;
   }
 
@@ -412,7 +414,13 @@ class CSimpleFontString : public FrameScript_Object, public CSimpleRegion {
   UINT                m_styleFlags;
 
   void ChangeStyleFlags(UINT flags, int set) {
-    SetStyleFlags(set ? (m_styleFlags | flags) : (m_styleFlags & ~flags));
+    UINT styleFlags = m_styleFlags;
+    if (set) {
+      styleFlags |= flags;
+    } else {
+      styleFlags &= ~flags;
+    }
+    SetStyleFlags(styleFlags);
   }
 };
 

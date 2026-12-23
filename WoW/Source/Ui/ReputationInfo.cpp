@@ -36,7 +36,7 @@
 
 void UnitCombatLogFactionChanged(int faction, int delta);
 
-UINT CGReputationInfo::m_numFactions;
+UINT CGReputationInfo::m_numFactions = 0;
 BYTE CGReputationInfo::m_factionFlags[64];
 int  CGReputationInfo::m_factionBase[64];
 int  CGReputationInfo::m_factionStandings[64];
@@ -81,7 +81,7 @@ int CGReputationInfo::FactionToIndex(int faction) {
   const FactionRec *rec = g_factionDB.GetRecord(faction);
   FATALASSERT(rec);
   int index = rec->m_reputationIndex;
-  FATALASSERT((index >= 0) && (index < MAX_REPUTATION_FACTIONS));
+  ASSERT((index >= 0) && (index < MAX_REPUTATION_FACTIONS));
   return index;
 }
 
@@ -97,7 +97,7 @@ void CGReputationInfo::OnInitializeFactions(CDataStore *msg) {
   memset(m_factionSorting, 0, sizeof(m_factionSorting));
   m_numFactions = 0;
   msg->Get(numFactions);
-  FATALASSERT(numFactions == MAX_REPUTATION_FACTIONS);
+  ASSERT(numFactions == MAX_REPUTATION_FACTIONS);
 
   for (int index = 0; index < numFactions; ++index) {
     msg->Get(flags);
@@ -188,7 +188,7 @@ void CGReputationInfo::SetAtWar(int faction, bool state) {
   const FactionRec *rec = g_factionDB.GetRecord(faction);
   FATALASSERT(rec);
   int index = rec->m_reputationIndex;
-  FATALASSERT((index >= 0) && (index < MAX_REPUTATION_FACTIONS));
+  ASSERT((index >= 0) && (index < MAX_REPUTATION_FACTIONS));
   BYTE flags = m_factionFlags[index];
   if (state) {
     flags |= 2;
@@ -209,7 +209,7 @@ bool CGReputationInfo::IsAtWar(int faction) {
 }
 
 void CGReputationInfo::SetFactionStanding(int factionIndex, int standing) {
-  FATALASSERT((factionIndex >= 0) && (factionIndex < MAX_REPUTATION_FACTIONS));
+  ASSERT((factionIndex >= 0) && (factionIndex < MAX_REPUTATION_FACTIONS));
   int delta = standing - m_factionStandings[factionIndex];
   m_factionStandings[factionIndex] = standing;
   UnitCombatLogFactionChanged(IndexToFaction(factionIndex), delta);

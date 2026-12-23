@@ -25,7 +25,7 @@
 
 #include <lua.h>
 
-DWORDLONG CGTabardCreationFrame::m_vendor;
+WOWGUID CGTabardCreationFrame::m_vendor;
 
 void CGTabardCreationFrame::EnterWorld() {
   m_vendor = 0;
@@ -35,7 +35,7 @@ void CGTabardCreationFrame::LeaveWorld() {
   Close();
 }
 
-void CGTabardCreationFrame::Open(const DWORDLONG &vendor) {
+void CGTabardCreationFrame::Open(const WOWGUID &vendor) {
   m_vendor = vendor;
   CGGameUI::SetInteractTarget(vendor, MAX_SHOP_DISTANCE_SQUARED);
   FrameScript_SignalEvent(357);

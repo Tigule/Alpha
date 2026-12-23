@@ -61,14 +61,14 @@ static const float s_cameraOrbitHeight = 8.333333f;
 extern const int g_ITEMTYPEARRAY[];
 void                    SetHandsState(HMODEL model, int itemSlot, int itemInventoryType);
 
-CSimpleModel         *CCharCreateInfo::m_charCustomizeFrame;
+CSimpleModel         *CCharCreateInfo::m_charCustomizeFrame = NULL;
 TSFixedArray<UINT>    CCharCreateInfo::m_factionIndex;
 TSFixedArray<UINT>    CCharCreateInfo::m_raceIndex;
 int                   CCharCreateInfo::m_selectedRace = -1;
 TSGrowableArray<UINT> CCharCreateInfo::m_classIndex;
-int                   CCharCreateInfo::m_selectedClass;
-UINT                  CCharCreateInfo::m_selectedSex;
-float                 CCharCreateInfo::m_charFacing;
+int                   CCharCreateInfo::m_selectedClass = 0;
+UINT                  CCharCreateInfo::m_selectedSex = 0;
+float                 CCharCreateInfo::m_charFacing = 0.0f;
 
 void CHARCREATEINFO::Shutdown() {
   UINT sex;
@@ -145,7 +145,7 @@ static UINT RandomSelection(UINT numChoices) {
 
 void CHARCREATEINFO::UpdateOutfit(int increment, UINT race, UINT sex) {
   FATALASSERT((increment <= 1 ) && (increment >= -1));
-  FATALASSERT(sex < MAX_PLAYER_SEXES);
+  ASSERT(sex < MAX_PLAYER_SEXES);
 
   CustomizationSelections &selection = selections[sex];
   UINT                     numOutfits = CCharCreateInfo::GetNumOutfits(race, selection.classID, sex);
@@ -158,7 +158,7 @@ void CHARCREATEINFO::UpdateOutfit(int increment, UINT race, UINT sex) {
 }
 
 void CHARCREATEINFO::ResetOutfitSelection(UINT raceID, UINT sex) {
-  FATALASSERT(sex < MAX_PLAYER_SEXES);
+  ASSERT(sex < MAX_PLAYER_SEXES);
 
   CustomizationSelections &selection = selections[sex];
   UINT                     numOutfits = CCharCreateInfo::GetNumOutfits(raceID, selection.classID, sex);
@@ -170,12 +170,12 @@ void CHARCREATEINFO::ResetOutfitSelection(UINT raceID, UINT sex) {
 }
 
 void CHARCREATEINFO::CommitGeoset(UINT sex) {
-  FATALASSERT(sex < MAX_PLAYER_SEXES);
+  ASSERT(sex < MAX_PLAYER_SEXES);
   CharCustomizationCommitGeosets(geosetHandle[sex]);
 }
 
 void CHARCREATEINFO::UpdateCharacterInfo(UINT race, UINT sex) {
-  FATALASSERT(sex < MAX_PLAYER_SEXES);
+  ASSERT(sex < MAX_PLAYER_SEXES);
 
   if (!characterModel[sex]) {
     const CreatureModelDataRec *modelInfo = Player_C_GetModelName(race, sex);
@@ -223,7 +223,7 @@ void ReportMissingComponentTextures(UINT race, UINT sex) {
 }
 
 void CHARCREATEINFO::UpdateEquipment(int doNotCommitGeosets, UINT race, UINT sex) {
-  FATALASSERT(sex < MAX_PLAYER_SEXES);
+  ASSERT(sex < MAX_PLAYER_SEXES);
   if (characterModel[sex]) {
     ModelClearAllLinks(characterModel[sex]);
   }
@@ -309,7 +309,7 @@ void CHARCREATEINFO::UpdateEquipment(int doNotCommitGeosets, UINT race, UINT sex
 }
 
 void CHARCREATEINFO::ChangeSkinTexture(int doNotCommitGeosets, UINT race, UINT sex) {
-  FATALASSERT(sex < MAX_PLAYER_SEXES);
+  ASSERT(sex < MAX_PLAYER_SEXES);
 
   if (characterComponent[sex]) {
     HandleClose(characterComponent[sex]);
@@ -325,14 +325,14 @@ void CHARCREATEINFO::ChangeSkinTexture(int doNotCommitGeosets, UINT race, UINT s
 }
 
 void CHARCREATEINFO::ChangeFaceTexture(UINT race, UINT sex) {
-  FATALASSERT(sex < MAX_PLAYER_SEXES);
+  ASSERT(sex < MAX_PLAYER_SEXES);
   if (characterModel[sex] && characterComponent[sex]) {
     CharCustomizationSetFaceTexture(characterModel[sex], characterComponent[sex], race, sex, selections[sex].face, selections[sex].skinColor, 0);
   }
 }
 
 void CHARCREATEINFO::ChangeFacialHairTexture(UINT race, UINT sex) {
-  FATALASSERT(sex < MAX_PLAYER_SEXES);
+  ASSERT(sex < MAX_PLAYER_SEXES);
   if (characterModel[sex] && characterComponent[sex]) {
     CharCustomizationSetFacialTexture(
         characterModel[sex], characterComponent[sex], race, sex, selections[sex].facialStyle, selections[sex].hairColor
@@ -341,7 +341,7 @@ void CHARCREATEINFO::ChangeFacialHairTexture(UINT race, UINT sex) {
 }
 
 void CHARCREATEINFO::ChangeFacialHairGeosets(UINT sex, UINT beardGeoset, UINT sideburnGeoset, UINT moustacheGeoset) {
-  FATALASSERT(sex < MAX_PLAYER_SEXES);
+  ASSERT(sex < MAX_PLAYER_SEXES);
   FATALASSERT(geosetHandle[sex]);
   CharCustomizationShowGeoset(geosetHandle[sex], CHARGEOSET_BEARD, beardGeoset);
   CharCustomizationShowGeoset(geosetHandle[sex], CHARGEOSET_SIDEBURN, sideburnGeoset);
@@ -355,7 +355,7 @@ void CHARCREATEINFO::ChangeScalpHairTexture(UINT race, UINT sex) {
 }
 
 void CHARCREATEINFO::UpdateGeosets(UINT beardGeoset, UINT sideBurnGeoset, UINT moustacheGeoset, UINT sex) {
-  FATALASSERT(sex < MAX_PLAYER_SEXES);
+  ASSERT(sex < MAX_PLAYER_SEXES);
   CharCustomizationInitBaseCharacter(geosetHandle[sex], beardGeoset, sideBurnGeoset, moustacheGeoset, 2);
 }
 
@@ -552,7 +552,7 @@ UINT CCharCreateInfo::GetSelectedClassID() {
 }
 
 void CCharCreateInfo::UpdateAllCharacterInfo(int race, UINT sex) {
-  FATALASSERT(sex < MAX_PLAYER_SEXES);
+  ASSERT(sex < MAX_PLAYER_SEXES);
   InitializeCharacterInfo(sex, 1);
   m_charInfo.CommitTexture(race, sex);
   CommitCurrentGeoset(sex);

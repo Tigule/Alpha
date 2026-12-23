@@ -9,9 +9,6 @@ static _D3DBLEND             s_srcBlend[] = {D3DBLEND_ONE,       D3DBLEND_ONE,  
                                              D3DBLEND_DESTCOLOR, D3DBLEND_DESTCOLOR, D3DBLEND_DESTCOLOR, D3DBLEND_INVSRCALPHA};
 static _D3DBLEND             s_dstBlend[] = {D3DBLEND_ZERO, D3DBLEND_ZERO,     D3DBLEND_INVSRCALPHA, D3DBLEND_ONE,
                                              D3DBLEND_ZERO, D3DBLEND_SRCCOLOR, D3DBLEND_ONE,         D3DBLEND_ONE};
-static _D3DFOGMODE           s_fogStyle[] = {D3DFOG_LINEAR, D3DFOG_EXP, D3DFOG_EXP2};
-static _D3DCMPFUNC           s_cmpFunc[] = {D3DCMP_LESSEQUAL, D3DCMP_EQUAL, D3DCMP_GREATEREQUAL};
-static _D3DCULL              s_cullmode[] = {D3DCULL_NONE, D3DCULL_CW};
 static _D3DTEXTUREFILTERTYPE s_filterModes[][3] = {
     { D3DTEXF_POINT,       D3DTEXF_POINT,   D3DTEXF_NONE},
     {D3DTEXF_LINEAR,      D3DTEXF_LINEAR,   D3DTEXF_NONE},
@@ -22,6 +19,9 @@ static _D3DTEXTUREFILTERTYPE s_filterModes[][3] = {
 static _D3DTEXTUREADDRESS s_wrapModes[] = {D3DTADDRESS_CLAMP, D3DTADDRESS_WRAP};
 static _D3DTEXTUREOP      s_texColorOps[] = {D3DTOP_SELECTARG1, D3DTOP_MODULATE, D3DTOP_BLENDTEXTUREALPHA, D3DTOP_ADD, D3DTOP_MODULATE2X};
 static _D3DTEXTUREOP      s_texAlphaOps[] = {D3DTOP_SELECTARG1, D3DTOP_MODULATE, D3DTOP_SELECTARG2, D3DTOP_ADD, D3DTOP_MODULATE2X};
+static _D3DFOGMODE           s_fogStyle[] = {D3DFOG_LINEAR, D3DFOG_EXP, D3DFOG_EXP2};
+static _D3DCMPFUNC           s_cmpFunc[] = {D3DCMP_LESSEQUAL, D3DCMP_EQUAL, D3DCMP_GREATEREQUAL};
+static _D3DCULL              s_cullmode[] = {D3DCULL_NONE, D3DCULL_CW};
 
 static void SetD3dColor(_D3DCOLORVALUE &dst, const NTempest::CImVector &src, float scale);
 
@@ -465,7 +465,9 @@ void CGxDeviceD3d::ISetTexBlend(UINT tmu, EGxTexBlend blend) {
 
 void CGxDeviceD3d::IRsSendToHw(EGxRenderState which) {
   CGxAppRenderState &state = mAppRenderStates[which];
-  UINT               value = *(UINT *)&state.mValue;
+  int                intVal;
+
+  intVal = 0;
 
   switch (which) {
     case GxRs_PolygonOffset:
@@ -476,10 +478,10 @@ void CGxDeviceD3d::IRsSendToHw(EGxRenderState which) {
     case GxRs_MatDiffuse:
     case GxRs_MatEmissive:
     case GxRs_MatSpecular:
-    case GxRs_MatSpecularExp: {
-      SetD3dColor(mat.Diffuse, *(NTempest::CImVector *)&mAppRenderStates[GxRs_MatDiffuse].mValue, oo255);
-      SetD3dColor(mat.Emissive, *(NTempest::CImVector *)&mAppRenderStates[GxRs_MatEmissive].mValue, oo255);
-      SetD3dColor(mat.Specular, *(NTempest::CImVector *)&mAppRenderStates[GxRs_MatSpecular].mValue, oo255);
+    case GxRs_MatSpecularExp:
+      SetD3dColor(mat.Diffuse, mAppRenderStates[GxRs_MatDiffuse].mValue.GetAsCArgb(), oo255);
+      SetD3dColor(mat.Emissive, mAppRenderStates[GxRs_MatEmissive].mValue.GetAsCArgb(), oo255);
+      SetD3dColor(mat.Specular, mAppRenderStates[GxRs_MatSpecular].mValue.GetAsCArgb(), oo255);
       mat.Ambient = mat.Diffuse;
       mat.Power = mAppRenderStates[GxRs_MatSpecularExp].mValue.GetAsFloat();
       m_d3dDevice->SetMaterial(&mat);
@@ -488,83 +490,99 @@ void CGxDeviceD3d::IRsSendToHw(EGxRenderState which) {
       mAppRenderStates[GxRs_MatSpecular].mDirty = 0;
       mAppRenderStates[GxRs_MatSpecularExp].mDirty = 0;
       break;
-    }
     case GxRs_NormalizeNormals:
-      m_d3dDevice->SetRenderState(D3DRS_NORMALIZENORMALS, value != 0);
+      m_d3dDevice->SetRenderState(D3DRS_NORMALIZENORMALS, state.mValue.GetAsInt() != 0);
       break;
     case GxRs_SceneAmbient:
-      m_d3dDevice->SetRenderState(D3DRS_AMBIENT, value);
+      m_d3dDevice->SetRenderState(D3DRS_AMBIENT, *state.mValue.GetAsCArgb().IV_());
       break;
     case GxRs_Blend:
-      if (value == GxBlend_Opaque || value == GxBlend_AlphaKey) {
+      intVal = state.mValue.GetAsInt();
+      if (intVal == GxBlend_Opaque || intVal == GxBlend_AlphaKey) {
         DsSet(Ds_AlphaBlendEnable, 0);
       } else {
         DsSet(Ds_AlphaBlendEnable, 1);
-        DsSet(Ds_SrcBlend, s_srcBlend[value]);
-        DsSet(Ds_DstBlend, s_dstBlend[value]);
+        DsSet(Ds_SrcBlend, s_srcBlend[intVal]);
+        DsSet(Ds_DstBlend, s_dstBlend[intVal]);
       }
       break;
     case GxRs_AlphaRef:
-      if ((int)value <= 0) {
-        DsSet(Ds_AlphaTestEnable, 0);
-      } else {
-        m_d3dDevice->SetRenderState(D3DRS_ALPHAREF, value);
+      intVal = state.mValue.GetAsInt();
+      if (intVal > 0) {
+        m_d3dDevice->SetRenderState(D3DRS_ALPHAREF, state.mValue.GetAsInt());
         DsSet(Ds_AlphaTestEnable, 1);
+      } else {
+        DsSet(Ds_AlphaTestEnable, 0);
       }
       break;
     case GxRs_FogStyle:
       if ((m_d3dCaps.RasterCaps & D3DPRASTERCAPS_FOGTABLE) && (m_d3dCaps.RasterCaps & D3DPRASTERCAPS_WFOG)) {
-        m_d3dDevice->SetRenderState(D3DRS_FOGTABLEMODE, s_fogStyle[value]);
+        m_d3dDevice->SetRenderState(D3DRS_FOGTABLEMODE, s_fogStyle[state.mValue.GetAsInt()]);
       } else {
-        m_d3dDevice->SetRenderState(D3DRS_FOGVERTEXMODE, s_fogStyle[value]);
+        m_d3dDevice->SetRenderState(D3DRS_FOGVERTEXMODE, s_fogStyle[state.mValue.GetAsInt()]);
       }
       break;
     case GxRs_FogStart:
-      m_d3dDevice->SetRenderState(D3DRS_FOGSTART, value);
+      m_d3dDevice->SetRenderState(D3DRS_FOGSTART, state.mValue.GetAsInt());
       break;
     case GxRs_FogEnd:
-      m_d3dDevice->SetRenderState(D3DRS_FOGEND, value);
+      m_d3dDevice->SetRenderState(D3DRS_FOGEND, state.mValue.GetAsInt());
       break;
     case GxRs_FogDensity:
-      m_d3dDevice->SetRenderState(D3DRS_FOGDENSITY, value);
+      m_d3dDevice->SetRenderState(D3DRS_FOGDENSITY, state.mValue.GetAsInt());
       break;
     case GxRs_FogColor:
-      m_d3dDevice->SetRenderState(D3DRS_FOGCOLOR, value);
+      m_d3dDevice->SetRenderState(D3DRS_FOGCOLOR, *state.mValue.GetAsCArgb().IV_());
       break;
     case GxRs_Lighting:
-      m_d3dDevice->SetRenderState(D3DRS_LIGHTING, (m_appState.m_masterEnables & 1) && value != 0);
+      if (m_appState.m_masterEnables & 1) {
+        intVal = state.mValue.GetAsInt() != 0;
+      }
+      m_d3dDevice->SetRenderState(D3DRS_LIGHTING, intVal);
       break;
     case GxRs_Fog:
-      m_d3dDevice->SetRenderState(D3DRS_FOGENABLE, (m_appState.m_masterEnables & 2) && value != 0);
+      if (m_appState.m_masterEnables & 2) {
+        intVal = state.mValue.GetAsInt() != 0;
+      }
+      m_d3dDevice->SetRenderState(D3DRS_FOGENABLE, intVal);
       break;
     case GxRs_DepthTest:
-    case GxRs_DepthFunc:
-      if ((m_appState.m_masterEnables & 4) && *(UINT *)&mAppRenderStates[GxRs_DepthTest].mValue) {
-        m_d3dDevice->SetRenderState(D3DRS_ZFUNC, s_cmpFunc[*(UINT *)&mAppRenderStates[GxRs_DepthFunc].mValue]);
+    case GxRs_DepthFunc: {
+      DWORD              enabled = m_appState.m_masterEnables & 4;
+      CGxAppRenderState &depthTest = mAppRenderStates[GxRs_DepthTest];
+      if (enabled && depthTest.mValue.GetAsInt()) {
+        m_d3dDevice->SetRenderState(D3DRS_ZFUNC, s_cmpFunc[mAppRenderStates[GxRs_DepthFunc].mValue.GetAsInt()]);
       } else {
         m_d3dDevice->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
       }
       mAppRenderStates[GxRs_DepthTest].mDirty = 0;
       mAppRenderStates[GxRs_DepthFunc].mDirty = 0;
       break;
+    }
     case GxRs_DepthWrite:
-      m_d3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, (m_appState.m_masterEnables & 8) && value != 0);
+      if (m_appState.m_masterEnables & 8) {
+        intVal = state.mValue.GetAsInt() != 0;
+      }
+      m_d3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, intVal);
       break;
     case GxRs_Culling:
-      m_d3dDevice->SetRenderState(D3DRS_CULLMODE, s_cullmode[(m_appState.m_masterEnables & 0x10) && value != 0]);
+      if (m_appState.m_masterEnables & 0x10) {
+        intVal = state.mValue.GetAsInt() != 0;
+      }
+      m_d3dDevice->SetRenderState(D3DRS_CULLMODE, s_cullmode[intVal]);
       break;
     case GxRs_Texture0: ISetTexture(0, (CGxTex *)state.mValue.GetAsPointer()); break;
     case GxRs_Texture1: ISetTexture(1, (CGxTex *)state.mValue.GetAsPointer()); break;
     case GxRs_Texture2: ISetTexture(2, (CGxTex *)state.mValue.GetAsPointer()); break;
     case GxRs_Texture3: ISetTexture(3, (CGxTex *)state.mValue.GetAsPointer()); break;
-    case GxRs_TexBlend0: ISetTexBlend(0, (EGxTexBlend)value); break;
-    case GxRs_TexBlend1: ISetTexBlend(1, (EGxTexBlend)value); break;
-    case GxRs_TexBlend2: ISetTexBlend(2, (EGxTexBlend)value); break;
-    case GxRs_TexBlend3: ISetTexBlend(3, (EGxTexBlend)value); break;
-    case GxRs_TexGen0: ISetTexGen(0, (EGxTexGen)value); break;
-    case GxRs_TexGen1: ISetTexGen(1, (EGxTexGen)value); break;
-    case GxRs_TexGen2: ISetTexGen(2, (EGxTexGen)value); break;
-    case GxRs_TexGen3: ISetTexGen(3, (EGxTexGen)value); break;
+    case GxRs_TexBlend0: ISetTexBlend(0, (EGxTexBlend)state.mValue.GetAsInt()); break;
+    case GxRs_TexBlend1: ISetTexBlend(1, (EGxTexBlend)state.mValue.GetAsInt()); break;
+    case GxRs_TexBlend2: ISetTexBlend(2, (EGxTexBlend)state.mValue.GetAsInt()); break;
+    case GxRs_TexBlend3: ISetTexBlend(3, (EGxTexBlend)state.mValue.GetAsInt()); break;
+    case GxRs_TexGen0: ISetTexGen(0, (EGxTexGen)state.mValue.GetAsInt()); break;
+    case GxRs_TexGen1: ISetTexGen(1, (EGxTexGen)state.mValue.GetAsInt()); break;
+    case GxRs_TexGen2: ISetTexGen(2, (EGxTexGen)state.mValue.GetAsInt()); break;
+    case GxRs_TexGen3: ISetTexGen(3, (EGxTexGen)state.mValue.GetAsInt()); break;
     case GxRs_TexLodBias0: ISetTexLodBias(0, state.mValue.GetAsFloat()); break;
     case GxRs_TexLodBias1: ISetTexLodBias(1, state.mValue.GetAsFloat()); break;
     case GxRs_TexLodBias2: ISetTexLodBias(2, state.mValue.GetAsFloat()); break;

@@ -3,7 +3,7 @@
 #include <storm.h>
 
 namespace MDL {
-  LPCSTR TokenText(UINT token);
+  LPCSTR TokenText(MDLTOKEN token);
 }
 
 void CMDLStatus::FatalDuplicate(LPCSTR found, int lineno) {
@@ -30,7 +30,7 @@ void CMDLStatus::FatalNotFound(LPCSTR expected, int lineno) {
   }
 }
 
-void CMDLStatus::FatalNotFound(UINT what, int lineno) {
+void CMDLStatus::FatalNotFound(MDLTOKEN what, int lineno) {
   FatalNotFound(MDL::TokenText(what), lineno);
 }
 
@@ -50,7 +50,7 @@ void CMDLStatus::FatalExpected(LPCSTR expected, LPCSTR found, int lineno) {
   }
 }
 
-void CMDLStatus::FatalExpected(UINT what, LPCSTR found, int lineno) {
+void CMDLStatus::FatalExpected(MDLTOKEN what, LPCSTR found, int lineno) {
   FatalExpected(MDL::TokenText(what), found, lineno);
 }
 

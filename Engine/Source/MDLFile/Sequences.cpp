@@ -9,7 +9,7 @@
 #include <storm.h>
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadSequences(Parser &parse, MDLDATA &data, CMDLStatus *status);
   BOOL         WriteSequences(const MDLDATA &data, TSGrowableArray<char> &buffer, CMDLStatus *status);
@@ -52,9 +52,9 @@ static void IGeosetBoundsAddErrors(TSet &errors) {
 static void ISkipGeosetBounds(Parser &parse, CMDLStatus *status) {
   CMdlBounds bounds;
   parse.Expect('{');
-  TSet   errors;
-  LPCSTR tokentext;
-  UINT   token = parse.Token(&tokentext, 0);
+  TSet     errors;
+  LPCSTR   tokentext;
+  MDLTOKEN token = parse.Token(&tokentext, 0);
   IGeosetBoundsAddErrors(errors);
   while (token != '}' && token) {
     if (!errors.Check(token)) {
@@ -90,9 +90,9 @@ static void ReadIntRange(Parser &parse, NTempest::CiRange *range) {
 }
 
 static void IReadAnim(const MDLDATA &data, Parser &parse, MDLSEQUENCESSECTION *newseq, CMDLStatus *status) {
-  TSet   errors;
-  LPCSTR tokentext;
-  UINT   token = parse.Token(&tokentext, 0);
+  TSet     errors;
+  LPCSTR   tokentext;
+  MDLTOKEN token = parse.Token(&tokentext, 0);
   IAnimAddErrors(errors);
   for (; token != '}' && token; token = parse.Token(&tokentext, 0)) {
     if (!errors.Check(token)) {
@@ -149,7 +149,7 @@ static void IWriteSequenceFlags(TSGrowableArray<char> &buffer, const MDLSEQUENCE
 }
 
 static UINT IReadOldGlobalSeqs(Parser &parse, MDLDATA &data) {
-  UINT       token;
+  MDLTOKEN   token;
   LPCSTR     tokentext;
   UTokenData value;
   UINT       actual = 0;
@@ -168,7 +168,7 @@ static UINT IReadOldGlobalSeqs(Parser &parse, MDLDATA &data) {
 }
 
 static UINT IReadGlobalSeqs(Parser &parse, MDLDATA &data) {
-  UINT       token;
+  MDLTOKEN   token;
   LPCSTR     tokentext;
   UTokenData value;
   UINT       actual = 0;
@@ -199,7 +199,7 @@ static void IWriteSequence(const MDLSEQUENCESSECTION &times, TSGrowableArray<cha
 }
 
 BOOL MDL::ReadSequences(Parser &parse, MDLDATA &data, CMDLStatus *status) {
-  UINT       savedtoken;
+  MDLTOKEN   savedtoken;
   LPCSTR     tokentext;
   UTokenData value;
   long       actual = 0;
@@ -238,7 +238,7 @@ BOOL MDL::WriteSequences(const MDLDATA &data, TSGrowableArray<char> &buffer, CMD
 }
 
 BOOL MDL::ReadGlobalSequences(Parser &parse, MDLDATA &data, CMDLStatus *) {
-  UINT       savedtoken;
+  MDLTOKEN   savedtoken;
   LPCSTR     tokentext;
   UTokenData value;
   long       count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);

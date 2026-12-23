@@ -48,51 +48,51 @@ bool Spell_C_HandleSpriteClick(CGObject_C *object);
 void Spell_C_StopTargeting();
 void SetPortraitTexture(CSimpleTexture *texture, LPCSTR textureFile);
 
-DWORDLONG CGContainerInfo::m_containers[10];
+WOWGUID CGContainerInfo::m_containers[10];
 
-static BOOL UpdateContainerContents(DWORDLONG guid, UINT offset, UINT, LPCVOID prevValue, LPVOID) {
+static BOOL UpdateContainerContents(WOWGUID guid, UINT offset, UINT, LPCVOID prevValue, LPVOID) {
   CGContainerInfo::UpdateContents(guid);
   CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
   if (object) {
-    UINT      slot = (offset - 8) / 8;
-    CGBag_C  *bag = object->GetBag();
-    DWORDLONG item = bag->GetItem(slot);
-    if (*(const DWORDLONG *)prevValue != item) {
+    UINT     slot = (offset - 8) / 8;
+    CGBag_C *bag = object->GetBag();
+    WOWGUID  item = bag->GetItem(slot);
+    if (*(const WOWGUID *)prevValue != item) {
       CGGameUI::UnlockItem(item);
     }
   }
   return TRUE;
 }
 
-static BOOL UpdateInvContents(DWORDLONG guid, UINT offset, UINT, LPCVOID prevValue, LPVOID) {
+static BOOL UpdateInvContents(WOWGUID guid, UINT offset, UINT, LPCVOID prevValue, LPVOID) {
   CGContainerInfo::UpdateContents(guid);
   CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
   if (!object) {
     return TRUE;
   }
 
-  offset /= sizeof(DWORDLONG);
-  DWORDLONG item = ((CGPlayer_C *)object)->CGPlayer_C::GetBag()->GetItem(offset);
-  if (*(const DWORDLONG *)prevValue != item) {
+  offset /= sizeof(WOWGUID);
+  WOWGUID item = ((CGPlayer_C *)object)->CGPlayer_C::GetBag()->GetItem(offset);
+  if (*(const WOWGUID *)prevValue != item) {
     CGGameUI::UnlockItem(item);
   }
   return TRUE;
 }
 
-static BOOL InvUpdateHandler(DWORDLONG, UINT, UINT, LPCVOID, LPVOID) {
+static BOOL InvUpdateHandler(WOWGUID, UINT, UINT, LPCVOID, LPVOID) {
   CGContainerInfo::UpdateContainers();
   return TRUE;
 }
 
 void CGContainerInfo::EnterWorld() {
-  DWORDLONG player = ClntObjMgrGetActivePlayer();
-  ClntObjMgrSetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + INVSLOT_BAG0 * sizeof(DWORDLONG), NUM_BAG_SLOTS * sizeof(DWORDLONG), InvUpdateHandler, 0, HANDLER_PRIORITY_NORMAL);
+  WOWGUID player = ClntObjMgrGetActivePlayer();
+  ClntObjMgrSetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + INVSLOT_BAG0 * sizeof(WOWGUID), NUM_BAG_SLOTS * sizeof(WOWGUID), InvUpdateHandler, 0, HANDLER_PRIORITY_NORMAL);
   for (int slot = BACKPACK_FIRST; slot <= BACKPACK_LAST; ++slot) {
     player = ClntObjMgrGetActivePlayer();
-    ClntObjMgrSetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + slot * sizeof(DWORDLONG), sizeof(DWORDLONG), UpdateInvContents, 0, HANDLER_PRIORITY_NORMAL);
+    ClntObjMgrSetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + slot * sizeof(WOWGUID), sizeof(WOWGUID), UpdateInvContents, 0, HANDLER_PRIORITY_NORMAL);
   }
   player = ClntObjMgrGetActivePlayer();
-  ClntObjMgrSetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + BANKBAG_FIRST * sizeof(DWORDLONG), NUM_BANKBAG_SLOTS * sizeof(DWORDLONG), InvUpdateHandler, 0, HANDLER_PRIORITY_NORMAL);
+  ClntObjMgrSetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + BANKBAG_FIRST * sizeof(WOWGUID), NUM_BANKBAG_SLOTS * sizeof(WOWGUID), InvUpdateHandler, 0, HANDLER_PRIORITY_NORMAL);
   m_containers[0] = 0;
   memcpy(&m_containers[1], &m_containers[0], sizeof(m_containers) - sizeof(m_containers[0]));
   UpdateContainers();
@@ -105,22 +105,22 @@ void CGContainerInfo::LeaveWorld() {
       if (object) {
         int slots = object->GetBag()->NumSlots();
         for (int item = 0; item < slots; ++item) {
-          ClntObjMgrUnsetObjMirrorHandler(m_containers[i], CGContainer_C::OffsetOf(ID_CONTAINER) + offsetof(CGContainerData, m_slots) + item * sizeof(DWORDLONG), UpdateContainerContents, 0);
+          ClntObjMgrUnsetObjMirrorHandler(m_containers[i], CGContainer_C::OffsetOf(ID_CONTAINER) + offsetof(CGContainerData, m_slots) + item * sizeof(WOWGUID), UpdateContainerContents, 0);
         }
       }
       FrameScript_SignalEvent(306, "%d", i + 1);
     }
   }
 
-  DWORDLONG player;
+  WOWGUID player;
   for (int slot = BACKPACK_FIRST; slot <= BACKPACK_LAST; ++slot) {
     player = ClntObjMgrGetActivePlayer();
-    ClntObjMgrUnsetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + slot * sizeof(DWORDLONG), UpdateInvContents, 0);
+    ClntObjMgrUnsetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + slot * sizeof(WOWGUID), UpdateInvContents, 0);
   }
   player = ClntObjMgrGetActivePlayer();
-  ClntObjMgrUnsetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + INVSLOT_BAG0 * sizeof(DWORDLONG), InvUpdateHandler, 0);
+  ClntObjMgrUnsetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + INVSLOT_BAG0 * sizeof(WOWGUID), InvUpdateHandler, 0);
   player = ClntObjMgrGetActivePlayer();
-  ClntObjMgrUnsetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + BANKBAG_FIRST * sizeof(DWORDLONG), InvUpdateHandler, 0);
+  ClntObjMgrUnsetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + BANKBAG_FIRST * sizeof(WOWGUID), InvUpdateHandler, 0);
 }
 
 void CGContainerInfo::UpdateContainers() {
@@ -131,8 +131,8 @@ void CGContainerInfo::UpdateContainers() {
 
   CGBag_C *inventory = object->CGPlayer_C::GetBag();
   for (int index = 0; index < sizeof(m_containers) / sizeof(m_containers[0]); ++index) {
-    UINT      slot = index < NUM_BAG_SLOTS ? INVSLOT_BAG0 + index : BANKBAG_FIRST + index - NUM_BAG_SLOTS;
-    DWORDLONG container = inventory->GetItem(slot);
+    UINT    slot = index < NUM_BAG_SLOTS ? INVSLOT_BAG0 + index : BANKBAG_FIRST + index - NUM_BAG_SLOTS;
+    WOWGUID container = inventory->GetItem(slot);
     if (container == m_containers[index]) {
       continue;
     }
@@ -143,7 +143,7 @@ void CGContainerInfo::UpdateContainers() {
         CGBag_C *oldBag = oldObject->GetBag();
         int slots = oldBag->NumSlots();
         for (int item = 0; item < slots; ++item) {
-          ClntObjMgrUnsetObjMirrorHandler(m_containers[index], CGContainer_C::OffsetOf(ID_CONTAINER) + offsetof(CGContainerData, m_slots) + item * sizeof(DWORDLONG), UpdateContainerContents, 0);
+          ClntObjMgrUnsetObjMirrorHandler(m_containers[index], CGContainer_C::OffsetOf(ID_CONTAINER) + offsetof(CGContainerData, m_slots) + item * sizeof(WOWGUID), UpdateContainerContents, 0);
         }
       }
       FrameScript_SignalEvent(306, "%d", index + 1);
@@ -155,7 +155,7 @@ void CGContainerInfo::UpdateContainers() {
         CGBag_C *newBag = newObject->GetBag();
         int slots = newBag->NumSlots();
         for (int item = 0; item < slots; ++item) {
-          ClntObjMgrSetObjMirrorHandler(container, CGContainer_C::OffsetOf(ID_CONTAINER) + offsetof(CGContainerData, m_slots) + item * sizeof(DWORDLONG), sizeof(DWORDLONG), UpdateContainerContents, 0, HANDLER_PRIORITY_NORMAL);
+          ClntObjMgrSetObjMirrorHandler(container, CGContainer_C::OffsetOf(ID_CONTAINER) + offsetof(CGContainerData, m_slots) + item * sizeof(WOWGUID), sizeof(WOWGUID), UpdateContainerContents, 0, HANDLER_PRIORITY_NORMAL);
         }
       }
     }
@@ -163,7 +163,7 @@ void CGContainerInfo::UpdateContainers() {
   }
 }
 
-void CGContainerInfo::UpdateContents(DWORDLONG guid) {
+void CGContainerInfo::UpdateContents(WOWGUID guid) {
   CGActionBar::UpdateUsable();
   if (guid == ClntObjMgrGetActivePlayer()) {
     FrameScript_SignalEvent(305, "%d", 0);
@@ -181,7 +181,7 @@ void CGContainerInfo::UpdateCooldowns() {
   FrameScript_SignalEvent(307);
 }
 
-void CGContainerInfo::OpenContainer(DWORDLONG container) {
+void CGContainerInfo::OpenContainer(WOWGUID container) {
   if (container == ClntObjMgrGetActivePlayer()) {
     FrameScript_SignalEvent(304, "%d", 0);
     return;
@@ -194,7 +194,7 @@ void CGContainerInfo::OpenContainer(DWORDLONG container) {
   }
 }
 
-void CGContainerInfo::UpdateItem(DWORDLONG item) {
+void CGContainerInfo::UpdateItem(WOWGUID item) {
   CGItem_C *itemPtr = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(item, __FILE__, __LINE__));
   if (itemPtr) {
     if (itemPtr->GetOwner() == ClntObjMgrGetActivePlayer()) {
@@ -367,12 +367,12 @@ static int Script_PickupContainerItem(lua_State *L) {
     return 0;
   }
 
-  int       index = (int)lua_tonumber(L, 1) - 1;
-  DWORDLONG container;
-  CGBag_C  *bag;
+  int      index = (int)lua_tonumber(L, 1) - 1;
+  WOWGUID  containerGUID;
+  CGBag_C *bag;
   if (index == -1) {
-    container = player->GetGUID();
     bag = player->CGPlayer_C::GetBag();
+    containerGUID = player->GetGUID();
   } else {
     if (index < 0 || index >= 10) {
       return 0;
@@ -382,7 +382,7 @@ static int Script_PickupContainerItem(lua_State *L) {
       return 0;
     }
     bag = object->GetBag();
-    container = object->GetGUID();
+    containerGUID = object->GetGUID();
   }
   if (!bag) {
     return 0;
@@ -395,57 +395,62 @@ static int Script_PickupContainerItem(lua_State *L) {
   if (slot < 0 || slot >= (int)bag->NumSlots()) {
     return 0;
   }
-  DWORDLONG cursorItem;
-  DWORDLONG cursorContainer;
-  UINT      cursorSlot;
-  CGGameUI::GetCursorItem(cursorItem, cursorContainer, cursorSlot);
+  WOWGUID cursorItem;
+  WOWGUID cursorItemContainer;
+  UINT    cursorItemSlot;
+  CGGameUI::GetCursorItem(cursorItem, cursorItemContainer, cursorItemSlot);
   UINT virtualItem;
   UINT virtualSlot;
   CGGameUI::GetCursorVirtualItem(virtualItem, virtualSlot);
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(bag->GetItem(slot), __FILE__, __LINE__));
-  DWORDLONG itemGUID = item ? item->GetGUID() : 0;
+  WOWGUID   itemGUID = item ? item->GetGUID() : 0;
 
-  if (cursorItem) {
-    if (cursorItem == itemGUID) {
-      CGGameUI::ClearCursor(1);
-    } else if (CGGameUI::GetCursorStackSplit()) {
-      player->SplitItem(cursorItem, cursorContainer, cursorSlot, container, slot, CGGameUI::GetCursorStackSplit());
-      CGGameUI::ClearCursor(0);
-    } else if ((!itemGUID || cursorContainer) && (!item || !item->IsLocked())) {
-      CGGameUI::LockItem(itemGUID);
-      player->SwapItems(cursorItem, cursorContainer, cursorSlot, container, slot, 0);
-      CGGameUI::ClearCursor(0);
+  if (!cursorItem && !virtualItem) {
+    if (!item || item->IsLocked()) {
+      return 0;
     }
-    return 0;
-  }
-
-  if (!virtualItem) {
-    if (item && !item->IsLocked()) {
-      if (Spell_C_IsTargeting() && Spell_C_CanTargetItems()) {
-        Spell_C_HandleSpriteClick(item);
-      } else if (CGPlayer_C::IsGiftWrapping()) {
-        player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-        if (player) {
-          player->GiftWrap(item);
-        }
-      } else {
-        CGGameUI::SetCursorItem(itemGUID, container, slot, 1, 0);
-        CGGameUI::LockItem(itemGUID);
+    if (Spell_C_IsTargeting() && Spell_C_CanTargetItems()) {
+      Spell_C_HandleSpriteClick(item);
+    } else if (CGPlayer_C::IsGiftWrapping()) {
+      player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
+      if (player) {
+        player->GiftWrap(item);
       }
+    } else {
+      CGGameUI::SetCursorItem(itemGUID, containerGUID, slot, 1, 0);
+      CGGameUI::LockItem(itemGUID);
     }
-    return 0;
-  }
-
-  if (CGGameUI::GetCursorType() == UICURSOR_LOOT) {
-    player->PutLootInSlot(container, slot, virtualSlot);
-    CGGameUI::ClearCursor(1);
-  } else if (CGGameUI::GetCursorType() == UICURSOR_MERCHANT) {
-    if (CGMerchantInfo::GetMerchant()) {
-      const VendorItem *vendorItem = CGMerchantInfo::GetItem(virtualSlot);
-      CGPlayer_C::XBuyItemInSlot(CGMerchantInfo::GetMerchant(), vendorItem->m_itemType, 1, container, slot);
+  } else if (cursorItem) {
+    if (itemGUID == cursorItem) {
       CGGameUI::ClearCursor(1);
+      return 0;
     }
+
+    int split = CGGameUI::GetCursorStackSplit();
+    if (split) {
+      player->SplitItem(cursorItem, cursorItemContainer, cursorItemSlot, containerGUID, slot, split);
+      CGGameUI::ClearCursor(0);
+      return 0;
+    }
+
+    if (itemGUID && !cursorItemContainer) {
+      return 0;
+    }
+    if (item && item->IsLocked()) {
+      return 0;
+    }
+    CGGameUI::LockItem(itemGUID);
+    player->SwapItems(cursorItem, cursorItemContainer, cursorItemSlot, containerGUID, slot, 0);
+    CGGameUI::ClearCursor(0);
   } else {
+    if (CGGameUI::GetCursorType() == UICURSOR_LOOT) {
+      player->PutLootInSlot(containerGUID, slot, virtualSlot);
+    } else if (CGGameUI::GetCursorType() == UICURSOR_MERCHANT) {
+      if (!CGMerchantInfo::GetMerchant()) {
+        return 0;
+      }
+      CGPlayer_C::XBuyItemInSlot(CGMerchantInfo::GetMerchant(), CGMerchantInfo::GetItem(virtualSlot)->m_itemType, 1, containerGUID, slot);
+    }
     CGGameUI::ClearCursor(1);
   }
   return 0;
@@ -461,12 +466,12 @@ static int Script_SplitContainerItem(lua_State *L) {
     return 0;
   }
 
-  int       index = (int)lua_tonumber(L, 1) - 1;
-  DWORDLONG container;
-  CGBag_C  *bag;
+  int      index = (int)lua_tonumber(L, 1) - 1;
+  WOWGUID  containerGUID;
+  CGBag_C *bag;
   if (index == -1) {
-    container = player->GetGUID();
     bag = player->CGPlayer_C::GetBag();
+    containerGUID = player->GetGUID();
   } else {
     if (index < 0 || index >= 10) {
       return 0;
@@ -476,7 +481,7 @@ static int Script_SplitContainerItem(lua_State *L) {
       return 0;
     }
     bag = object->GetBag();
-    container = object->GetGUID();
+    containerGUID = object->GetGUID();
   }
   if (!bag) {
     return 0;
@@ -490,7 +495,7 @@ static int Script_SplitContainerItem(lua_State *L) {
     return 0;
   }
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(bag->GetItem(slot), __FILE__, __LINE__));
-  DWORDLONG itemGUID = item ? item->GetGUID() : 0;
+  WOWGUID   itemGUID = item ? item->GetGUID() : 0;
   if (!item || item->IsLocked()) {
     return 0;
   }
@@ -501,10 +506,12 @@ static int Script_SplitContainerItem(lua_State *L) {
   CGGameUI::ClearCursor(1);
   Spell_C_StopTargeting();
   if (split == item->GetStackCount()) {
-    CGGameUI::SetCursorItem(itemGUID, container, slot, 1, 0);
-  } else {
-    CGGameUI::SetCursorItem(itemGUID, container, slot, 1, split);
+    CGGameUI::SetCursorItem(itemGUID, containerGUID, slot, 1, 0);
+    CGGameUI::LockItem(itemGUID);
+    return 0;
   }
+
+  CGGameUI::SetCursorItem(itemGUID, containerGUID, slot, 1, split);
   CGGameUI::LockItem(itemGUID);
   return 0;
 }
@@ -522,9 +529,9 @@ static int Script_UseContainerItem(lua_State *L) {
     return 0;
   }
 
-  int       index = (int)lua_tonumber(L, 1) - 1;
-  DWORDLONG container;
-  CGBag_C  *bag;
+  int      index = (int)lua_tonumber(L, 1) - 1;
+  WOWGUID  container;
+  CGBag_C *bag;
   if (index == -1) {
     bag = player->CGPlayer_C::GetBag();
     container = player->GetGUID();
@@ -552,7 +559,7 @@ static int Script_UseContainerItem(lua_State *L) {
   }
   CGGameUI::ClearCursor(1);
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(bag->GetItem(slot), __FILE__, __LINE__));
-  DWORDLONG itemGUID = item ? item->GetGUID() : 0;
+  WOWGUID   itemGUID = item ? item->GetGUID() : 0;
   if (!item || item->IsLocked()) {
     return 0;
   }
@@ -627,7 +634,7 @@ static int Script_SetBagPortaitTexture(lua_State *L) {
     return 0;
   }
   texture->SetTexture(0);
-  DWORDLONG container = CGContainerInfo::GetContainer(index);
+  WOWGUID   container = CGContainerInfo::GetContainer(index);
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(container, __FILE__, __LINE__));
   if (item) {
     LPCSTR path = ClientDBStringLookup(SLOOKUP_INVENTORYICONPATH);

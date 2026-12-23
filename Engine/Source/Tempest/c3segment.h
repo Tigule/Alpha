@@ -23,7 +23,7 @@ namespace NTempest {
       return end - start;
     }
     C3Vector Point(float distance) const {
-      return Direction() * distance + start;
+      return start + Direction() * distance;
     }
     CAaBox   AaBox() const;
   };

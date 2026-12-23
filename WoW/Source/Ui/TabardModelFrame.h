@@ -29,7 +29,7 @@ class CGTabardModelFrame : public CGCharacterModelBase {
   void CycleVariation(UINT index, int delta);
 
   int GetVariation(UINT index) {
-    FATALASSERT(index < TABARDVARS_NUMVARS);
+    ASSERT(index < TABARDVARS_NUMVARS);
     return m_variations[index];
   }
 

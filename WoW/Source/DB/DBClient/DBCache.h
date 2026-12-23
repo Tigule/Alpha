@@ -4,6 +4,7 @@
 #include <stpl.h>
 
 #include "WowServices/WDataStore.h"
+#include <WowConst.h>
 
 class CDataStore;
 class CGContainer_C;
@@ -29,11 +30,11 @@ class HASHKEY_INT {
   }
 };
 
-typedef void (*DBCACHECALLBACKPROC)(int result, const DWORDLONG &guid, LPVOID arg, bool haveData);
+typedef void (*DBCACHECALLBACKPROC)(int result, const WOWGUID &guid, LPVOID arg, bool haveData);
 
 NODEDECL(DBCACHECALLBACK) {
   DBCACHECALLBACKPROC m_callback;
-  DWORDLONG           m_guid;
+  WOWGUID             m_guid;
   LPVOID              m_cbArg;
 };
 
@@ -66,7 +67,7 @@ class DBCache {
   DBCache(const DBCache<RECORD, KEY, HASHKEY> &cache);
   ~DBCache();
 
-  const RECORD *GetRecord(KEY id, const DWORDLONG &guid, DBCACHECALLBACKPROC cb, LPVOID cbArg);
+  const RECORD *GetRecord(KEY id, const WOWGUID &guid, DBCACHECALLBACKPROC cb, LPVOID cbArg);
   void          VerifyPack(CGContainer_C *container, DBCACHECALLBACKPROC callback, LPVOID arg);
   void          VerifyCache(CGPlayer_C *player, DBCACHECALLBACKPROC callback, LPVOID arg);
   void          AddItem(RECORD *item, KEY key);

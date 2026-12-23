@@ -4,7 +4,7 @@
 #include <WorldClient/World.h>
 #include "Net/NetClient/NetClient.h"
 #include <Frame/CSimpleTop.h>
-#include "Object/ObjectClient/Unit_C.h"
+#include "Unit_C.h"
 #include "ObjectMgrClient/ObjectMgrClient.h"
 #include "SoundInterface/SoundInterface.h"
 #include "UIUtil/InputControl.h"
@@ -115,8 +115,8 @@ struct TradeSkillSubClassInfo;
 struct CraftInfo;
 struct CraftSkillLineInfo;
 struct PetitionSignerInfo {
-  DWORDLONG guid;
-  int       choice;
+  WOWGUID guid;
+  int     choice;
 };
 class CGBuffDesc {
   friend class CGBuffBar;
@@ -285,28 +285,28 @@ class CGBuffBar {
 
 class CGBankInfo {
  public:
-  static void      EnterWorld();
-  static void      LeaveWorld();
-  static void      OpenBank(const DWORDLONG &guid);
-  static void      CloseBank();
-  static void      OnCloseBank();
-  static void      PickupItem(int slot, BOOL isBag, int slotIsButtonID);
-  static void      SplitItem(int slot, int split);
-  static DWORDLONG GetBanker() {
+  static void    EnterWorld();
+  static void    LeaveWorld();
+  static void    OpenBank(const WOWGUID &guid);
+  static void    CloseBank();
+  static void    OnCloseBank();
+  static void    PickupItem(int slot, BOOL isBag, int slotIsButtonID);
+  static void    SplitItem(int slot, int split);
+  static WOWGUID GetBanker() {
     return m_unit;
   }
-  static DWORDLONG m_unit;
+  static WOWGUID m_unit;
 };
 
 class CGPetitionInfo {
  public:
   static void EnterWorld();
   static void LeaveWorld();
-  static void SetPetition(DWORDLONG petition, int petitionID);
-  static DWORDLONG GetPetition() {
+  static void SetPetition(WOWGUID petition, int petitionID);
+  static WOWGUID GetPetition() {
     return m_petitionGUID;
   }
-  static void SetSignatures(BYTE count, DWORDLONG *signers, int *choices);
+  static void SetSignatures(BYTE count, WOWGUID *signers, int *choices);
   static UINT GetNumSignatures() {
     return m_numSignatures;
   }
@@ -323,7 +323,7 @@ class CGPetitionInfo {
   static void ClearSignatures();
 
  protected:
-  static DWORDLONG                           m_petitionGUID;
+  static WOWGUID                             m_petitionGUID;
   static int                                 m_petitionID;
   static TSGrowableArray<PetitionSignerInfo> m_signatures;
   static UINT                                m_numSignatures;
@@ -336,11 +336,11 @@ void                       UnitDebugCombatLogOnEnable(int enable);
 int                        InvSlotToObjAttachSlot(int invSlot);
 
 struct ITEMSWAP {
-  DWORDLONG bagA;
-  DWORDLONG bagB;
-  int       slotA;
-  int       slotB;
-  int       pendingID;
+  WOWGUID bagA;
+  WOWGUID bagB;
+  int     slotA;
+  int     slotB;
+  int     pendingID;
 
   ITEMSWAP() {
     Clear();
@@ -380,12 +380,12 @@ struct ITEMEXPIRATION : public TSHashObject<ITEMEXPIRATION, CHashKeyGUID> {
 };
 
 NODEDECL(DEFERREDDAMAGE) {
-  int       normal;
-  UINT      flags;
-  UINT      damage;
-  DWORDLONG victim;
+  int     normal;
+  UINT    flags;
+  UINT    damage;
+  WOWGUID victim;
 
-  void Set(int normalCombatDamage, UINT damageFlags, UINT damageAmount, DWORDLONG victimGUID) {
+  void Set(int normalCombatDamage, UINT damageFlags, UINT damageAmount, WOWGUID victimGUID) {
     normal = normalCombatDamage;
     flags = damageFlags;
     damage = damageAmount;
@@ -394,11 +394,11 @@ NODEDECL(DEFERREDDAMAGE) {
 };
 
 NODEDECL(DEFERREDSPELLMISS) {
-  DWORDLONG   victim;
+  WOWGUID     victim;
   MISS_REASON reason;
   int         spellID;
 
-  void Set(DWORDLONG victimGUID, MISS_REASON missReason, int missedSpellID) {
+  void Set(WOWGUID victimGUID, MISS_REASON missReason, int missedSpellID) {
     victim = victimGUID;
     reason = missReason;
     spellID = missedSpellID;
@@ -432,9 +432,7 @@ static TSCArray<int, 120>                  s_initialButtons;
 static GAME_ERROR_TYPE s_tabardErrors[7] = {GERR_GUILDEMBLEM_SUCCESS,       GERR_GUILDEMBLEM_INVALID_TABARD_COLORS, GERR_GUILDEMBLEM_NOGUILD,
                                             GERR_GUILDEMBLEM_COLORSPRESENT, GERR_GUILDEMBLEM_NOTGUILDMASTER,        GERR_GUILDEMBLEM_NOTENOUGHMONEY,
                                             GERR_GUILDEMBLEM_INVALIDVENDOR};
-static PetitionVendorItem        petitionList[10];
 static VendorItem                s_lastVendorList[128];
-static int                       currentAreaTrigger;
 static UINT                      s_tempCombatModeCooldown = 1000;
 static UINT                      s_attackBreakTimer;
 static int                       s_bindSaved;
@@ -442,19 +440,21 @@ static NTempest::C3Vector        s_bindPosition;
 static UINT                      s_bindZoneID;
 static TSFixedArray<UINT>        s_weaponSubclassSpells;
 static UINT                      s_defenseSkillID;
-static DWORDLONG                 s_lastVendorListReceived;
-DWORDLONG                        s_lastTrainerRequest;
-DWORDLONG                        s_giftWrapItem;
-static DWORDLONG                 s_lastBinderID;
+static WOWGUID                 s_lastVendorListReceived;
+static WOWGUID                 s_lastBinderID = 0;
+static int                       s_loginCinematicID = 0;
+static WOWGUID                 s_resurrectOffer = 0;
+static UINT                      s_numLootItems = 0;
+WOWGUID                        s_giftWrapItem = 0;
+WOWGUID                        s_lastTrainerRequest = 0;
 static int                       s_lastQuestList[32];
 static int                       s_lastQuestListType[32];
 static int                       s_lastQuestLevel[32];
-static DWORDLONG                 s_lastQuestGiverListRevieved;
+static WOWGUID                 s_lastQuestGiverListRevieved;
 static UINT                      s_combatModeTimer;
 static CVar                     *s_namePlateRenderOwn;
 static float                     s_attackBreakDistanceSquared = 100.0f;
 static UINT                      s_playerProficiencies[16];
-static DWORDLONG                 s_resurrectOffer;
 static const UINT                s_hands[NUMHANDS] = {INVSLOT_MAINHAND, INVSLOT_OFFHAND};
 static const int                 s_clearLinkPointFlags[2][4] = {
     {26, 31, 32, -1},
@@ -470,117 +470,6 @@ void CGPlayer_C::SetBaseAnimState(UINT newState) {
   if (GetGUID() == ClntObjMgrGetActivePlayer() && oldState != newState && IsSitStandSleepTransition(newState) != IsSitStandSleepTransition(oldState))
   {
     CGInputControl::GetActive()->UpdatePlayer(OsGetAsyncTimeMs());
-  }
-}
-
-void CGPlayer_C::SetEmoteState(UINT emoteID) {
-  CDataStore msg;
-  msg.Put(CMSG_EMOTE);
-  msg.Put((int)emoteID);
-  msg.Finalize();
-  ClientServices_Send(&msg);
-}
-
-int CGPlayer_C::GetSpellCastingTime(int spellID) const {
-  const SpellRec *srec = g_spellDB.GetRecord(spellID);
-  if (!srec) {
-    return 0;
-  }
-  const SpellCastTimesRec *castTime = g_spellCastTimesDB.GetRecord(srec->m_castingTimeIndex);
-  if (!castTime) {
-    return 0;
-  }
-  int baseCastingTime = castTime->m_base;
-  int timePerLevel = castTime->m_perLevel;
-  UINT rank = this->GetSpellRank(spellID);
-  int  result = max((int)(baseCastingTime + timePerLevel * (rank / 5)), castTime->m_minimum);
-  if (result > 0 && m_unit->modCastingSpeed) {
-    result += m_unit->modCastingSpeed * result / 100;
-  }
-  if (srec->m_attributes & 2) {
-    CGItem_C *rangedItem = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(m_inventory.GetItem(INVSLOT_RANGED), __FILE__, __LINE__));
-    if (rangedItem) {
-      const ItemStats_C *stats = g_itemDBCache.GetRecord(rangedItem->GetEntryID(), GetGUID(), 0, 0);
-      if (stats) {
-        result += stats->m_delay;
-      }
-    }
-  }
-  return result > 0 ? result : 0;
-}
-
-void CGPlayer_C::CleanupUnitArtwork(int playerModelChanged, BOOL wasPlayerModel) {
-  CGUnit_C::CleanupUnitArtwork(playerModelChanged, wasPlayerModel);
-}
-
-void CGPlayer_C::ReinitializeUnitArtwork() {
-  CGUnit_C::ReinitializeUnitArtwork();
-  FATALASSERT(!m_texComponent);
-  FATALASSERT(!m_geosetHandle);
-  for (UINT attachment = 0; attachment < 36; ++attachment) {
-    if (attachment >= 5 && (attachment <= 6 || attachment == 11)) {
-      for (UINT component = 0; component < NUM_INVENTORY_SLOTS; ++component) {
-        if (m_components[component][attachment]) {
-          AddAttachment(m_model, attachment, m_components[component][attachment], 1.0f);
-        }
-      }
-    } else {
-      for (UINT component = 0; component < NUM_INVENTORY_SLOTS; ++component) {
-        if (m_components[component][attachment]) {
-          ModelAddLink(m_model, attachment, m_components[component][attachment], 1.0f);
-        }
-      }
-    }
-  }
-  if (m_unit->weaponMode == WEAPONMODE_SHEATHEDMODE) {
-    for (UINT hand = 0; hand < 2; ++hand) {
-      if (ClntObjMgrObjectPtr(m_inventory.GetItem(s_hands[hand]), __FILE__, __LINE__)) {
-        SheatheObjComponent(s_hands[hand], 1);
-      }
-    }
-  }
-  InitComponents();
-  if (m_geosetHandle) {
-    CharCustomizationCommitItemGeosets(m_geosetHandle, 0, m_paperDollModel);
-    Animate();
-  }
-}
-
-void CGPlayer_C::PostReinitializeArtwork() {
-  CGUnit_C::PostReinitializeArtwork();
-  if (!m_texComponent) {
-    return;
-  }
-  for (UINT slot = 0; slot < NUM_INVENTORY_SLOTS; ++slot) {
-    if (m_texComponentInfo[slot].m_displayID && m_texComponentInfo[slot].m_inventoryType) {
-      CStatus status;
-      TexComponentAdd(
-          &status,
-          GetSex(),
-          m_texComponent,
-          g_itemDisplayInfoDB.GetRecord(m_texComponentInfo[slot].m_displayID),
-          m_texComponentInfo[slot].m_inventoryType,
-          1
-      );
-      if (!status.IsEmpty()) {
-        char buffer[512];
-        status.GetErrorStr(buffer, sizeof(buffer), STATUS_INFO);
-        NTempest::C3Vector pos = GetPosition();
-        FATALERROR(("Player: 0x%I64X(%s)(%g,%g,%g): %s", GetGUID(), GetUnitName(), pos.x, pos.y, pos.z, buffer));
-      }
-      CharCustomizationAddItemGeosets(
-          m_geosetHandle,
-          g_itemDisplayInfoDB.GetRecord(m_texComponentInfo[slot].m_displayID),
-          m_texComponentInfo[slot].m_inventoryType,
-          m_texComponent,
-          GetRace(),
-          1
-      );
-    }
-  }
-  CGItem_C *head = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(GetBag()->GetItem(0), __FILE__, __LINE__));
-  if (head) {
-    HeadGeosetHideCharGeosets(m_geosetHandle, g_itemDisplayInfoDB.GetRecord(head->GetDisplayID()), GetRace(), m_preferredGeosets, NUM_CHARGEOSETS);
   }
 }
 
@@ -639,7 +528,6 @@ static LISTDECL(DEFERREDSPELLMISS, s_deferredSpellMiss);
 static TInstanceAllocator<DEFERREDDAMAGE>    s_freeDeferedDamage(100);
 static TInstanceAllocator<DEFERREDSPELLMISS> s_freeDeferredSpellMiss(100);
 static TSGrowableArray<ITEMSWAP>             s_pendingSwaps;
-static int                                   s_loginCinematicID;
 static const int                             CHARACTER_POINTS_PER_LEVEL[2] = {10, 1};
 static const int                             CHARACTER_POINTS_PER_BONUS[2] = {0, 1};
 static const int                             LEVELS_PER_CHARACTER_POINT_BONUS[2] = {1, 5};
@@ -648,16 +536,14 @@ static const int                             CHARACTER_POINT_BONUS_PER_THRESHOLD
 static UINT                                  s_areaTriggerCheck_TimerEvent;
 static int                                   s_enableDeathHoldLog;
 static int                                   s_renderPlayer;
-static UINT                                  s_numLootItems = 0;
 #define MAX_LOOT_ITEMS 16
 #define MAX_UNIT_SKILL_LINES 64
 
 static LootItem                              s_lootItems[MAX_LOOT_ITEMS];
-static int                                   s_questFailedReason;
 CVar                                        *g_combatModeMaxDistance;
 
 void UnitCombatLogSetActivePlayer(const CGPlayer_C *playerPtr);
-void UnitCombatLogSpellMissed(UINT missReason, UINT spellID, DWORDLONG caster, DWORDLONG victim);
+void UnitCombatLogSpellMissed(UINT missReason, UINT spellID, WOWGUID caster, WOWGUID victim);
 
 enum CURSORANIMATIONS {
   POINT_CURSOR = 0,
@@ -702,7 +588,7 @@ void                   PlayerInitializeSounds();
 void                   PlayerShutdownSounds();
 const ItemSubClassRec *SDBItemSubclassGetSubClassRec(UINT classID, UINT subClassID);
 int                    SheatheTypeToSheathePoint(int sheatheType, int invSlot);
-void                   Script_SendUnitSignal(const DWORDLONG &guid, int signal);
+void                   Script_SendUnitSignal(const WOWGUID &guid, int signal);
 UINT                   Trade_C_GetPlayerTradeGold();
 void                   Trade_C_RemoveMoney(UINT money);
 
@@ -754,17 +640,6 @@ void        BotClientAddKnownSpell(CGPlayer_C *player, int spellID);
 static BOOL BootMeHandler(LPCSTR command, LPCSTR arguments);
 static BOOL RepopPlayerHandler(LPCSTR command, LPCSTR arguments);
 static BOOL WhoCommandHandler(LPCSTR command, LPCSTR arguments);
-void CGPlayer_C::XBuyItemInSlot(DWORDLONG merchant, UINT itemID, BYTE quantity, DWORDLONG container, BYTE slot) {
-  CDataStore buyMsg;
-  buyMsg.Put(CMSG_BUY_ITEM_IN_SLOT);
-  buyMsg.Put(merchant);
-  buyMsg.Put(itemID);
-  buyMsg.Put(container);
-  buyMsg.Put(slot);
-  buyMsg.Put(quantity);
-  buyMsg.Finalize();
-  ClientServices_Send(&buyMsg);
-}
 
 static BOOL BuyCommandHandler(LPCSTR command, LPCSTR arguments);
 static BOOL UndressMeHandler(LPCSTR command, LPCSTR arguments);
@@ -801,7 +676,7 @@ static BOOL CountWeaponItemSubclasses(int *number);
 static BOOL FindFirstSetBit(UINT field, int *whichBitSet);
 static void InitializeWeaponSubclassSpells();
 
-static BOOL PlayerAttackBreakHandler(LPCVOID data, DWORDLONG guid, LPVOID param) {
+static BOOL PlayerAttackBreakHandler(LPCVOID data, WOWGUID guid, LPVOID param) {
   if (ClntObjMgrGetPlayerType() != PLAYER_BOT) {
     FATALASSERT(s_attackBreakTimer);
     s_attackBreakTimer = 0;
@@ -821,7 +696,7 @@ static BOOL PlayerAttackBreakHandler(LPCVOID data, DWORDLONG guid, LPVOID param)
   return TRUE;
 }
 
-static BOOL PlayerCombatModeHandler(LPCVOID data, DWORDLONG guid, LPVOID param) {
+static BOOL PlayerCombatModeHandler(LPCVOID data, WOWGUID guid, LPVOID param) {
   s_combatModeTimer = 0;
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unit) {
@@ -830,15 +705,18 @@ static BOOL PlayerCombatModeHandler(LPCVOID data, DWORDLONG guid, LPVOID param) 
   return TRUE;
 }
 
+void CGPlayer_C::KillExitCombatModeSheatheTimer() {
+}
+
 BOOL Player_C_ZoneUpdateHandler(LPCVOID eventData, LPVOID arg) {
-  static int ticks;
+  static int ticks = 0;
 
   if (++ticks < 10) {
     return TRUE;
   }
 
   ticks -= 10;
-  DWORDLONG   guid = ClntObjMgrGetActivePlayer();
+  WOWGUID     guid = ClntObjMgrGetActivePlayer();
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (player) {
     AreaListRegisterLocation(player->GetPosition(), ClntObjMgrGetMapID(), player->GetWorldObject());
@@ -862,7 +740,7 @@ static BOOL WhoCommandHandler(LPCSTR command, LPCSTR arguments) {
 
 
 
-static void RandomRollNameQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void RandomRollNameQueryCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   char            buf[256];
   RandomRollInfo *info = (RandomRollInfo *)arg;
   FATALASSERT(arg);
@@ -880,12 +758,12 @@ static void RandomRollNameQueryCallback(int id, const DWORDLONG &guid, LPVOID ar
   delete info;
 }
 
-static BOOL BankInvHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL BankInvHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (player) {
     offset /= 8;
-    DWORDLONG currGuid = player->Inventory()->GetItem(offset);
-    if (*(const DWORDLONG *)prevValue != currGuid) {
+    WOWGUID currGuid = player->Inventory()->GetItem(offset);
+    if (*(const WOWGUID *)prevValue != currGuid) {
       CGGameUI::UnlockItem(currGuid);
     }
     FrameScript_SignalEvent(326);
@@ -937,9 +815,9 @@ static BOOL OnPlayerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
         msg->Get(level);
       }
 
-      DWORDLONG item1;
-      DWORDLONG item2;
-      BYTE      containerBSlot;
+      WOWGUID item1;
+      WOWGUID item2;
+      BYTE    containerBSlot;
       msg->Get(item1);
       msg->Get(item2);
       msg->Get(containerBSlot);
@@ -985,15 +863,15 @@ static BOOL OnPlayerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
     }
 
     case SMSG_OPEN_CONTAINER: {
-      DWORDLONG container;
+      WOWGUID container;
       msg->Get(container);
       CGContainerInfo::OpenContainer(container);
       return TRUE;
     }
 
     case SMSG_HEALSPELL_ON_PLAYERS_PET: {
-      DWORDLONG petGUID;
-      int       amount;
+      WOWGUID petGUID;
+      int     amount;
       msg->Get(petGUID);
       msg->Get(amount);
       CGGameUI::ShowHealingFeedback(petGUID, amount);
@@ -1016,7 +894,9 @@ static BOOL OnPlayerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
       char string[256];
       msg->Get(mapID);
       msg->Get(areaID);
-      if (AreaListGetName(mapID, (areaID >> 16) & 0xFFFF, areaID & 0xFFFF, buf, sizeof(buf), 0)) {
+      UINT area = (areaID >> 16) & 0xFFFF;
+      UINT subArea = areaID & 0xFFFF;
+      if (AreaListGetName(mapID, area, subArea, buf, sizeof(buf), 0)) {
         SStrPrintf(string, sizeof(string), FrameScript_GetText("BIND_ZONE_DISPLAY", -1, GENDER_NOT_APPLICABLE), buf);
         CGChat::AddChatMessage(string, SLASH_CMD_SYSTEM, 0, 0, 0, 0, 0);
       }
@@ -1050,11 +930,11 @@ static BOOL OnPlayerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
     }
 
     case SMSG_ITEM_PUSH_RESULT: {
-      DWORDLONG player;
-      int       pushed;
-      int       displayText;
-      BYTE      slot;
-      int       itemID;
+      WOWGUID player;
+      int     pushed;
+      int     displayText;
+      BYTE    slot;
+      int     itemID;
       msg->Get(player);
       msg->Get(pushed);
       msg->Get(displayText);
@@ -1085,7 +965,7 @@ static BOOL OnPlayerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
     }
 
     case SMSG_DEATH_NOTIFY: {
-      DWORDLONG unit;
+      WOWGUID unit;
       msg->Get(unit);
       CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
       if (player) {
@@ -1100,7 +980,7 @@ static BOOL OnPlayerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
 
     case SMSG_PLAYERBOUND: {
       static const UINT DEATHBINDSOUNDID = 1141;
-      DWORDLONG         binderID;
+      WOWGUID           binderID;
       msg->Get(binderID);
       s_lastBinderID = binderID;
       SndInterfacePlaySound(DEATHBINDSOUNDID, -1);
@@ -1113,7 +993,7 @@ static BOOL OnPlayerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
       return TRUE;
 
     case SMSG_SHOW_BANK: {
-      DWORDLONG guid;
+      WOWGUID guid;
       msg->Get(guid);
       CGBankInfo::OpenBank(guid);
       return TRUE;
@@ -1167,7 +1047,7 @@ static BOOL OnPlayerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
     }
 
     case MSG_MINIMAP_PING: {
-      DWORDLONG          sender;
+      WOWGUID            sender;
       NTempest::C2Vector pos;
       msg->Get(sender);
       msg->Get(pos.x);
@@ -1177,8 +1057,8 @@ static BOOL OnPlayerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
     }
 
     case SMSG_PLAYER_MACRO: {
-      DWORDLONG player;
-      int       category;
+      WOWGUID player;
+      int     category;
       msg->Get(player);
       msg->Get(category);
       CGPlayer_C *playerPtr = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(player, __FILE__, __LINE__));
@@ -1204,11 +1084,11 @@ static BOOL OnPlayerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
     }
 
     case MSG_RANDOM_ROLL: {
-      int       min;
-      DWORDLONG sender;
-      int       max;
-      int       result;
-      char      buf[256];
+      int     min;
+      WOWGUID sender;
+      int     max;
+      int     result;
+      char    buf[256];
       msg->Get(min);
       msg->Get(max);
       msg->Get(result);
@@ -1250,7 +1130,7 @@ static void ShowForceActionFlags(UINT flags[]) {
 static BOOL OnItemEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
   FATALASSERT(msg);
 
-  DWORDLONG itemGUID;
+  WOWGUID itemGUID;
   msg->Get(itemGUID);
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(itemGUID, __FILE__, __LINE__));
 
@@ -1288,7 +1168,7 @@ static BOOL OnItemEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *m
 }
 
 static BOOL OnNpcPetitionEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  DWORDLONG activePlayer = ClntObjMgrGetActivePlayer();
+  WOWGUID activePlayer = ClntObjMgrGetActivePlayer();
   if (!activePlayer) {
     return FALSE;
   }
@@ -1313,8 +1193,8 @@ static BOOL OnNpcPetitionEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataS
 }
 
 static BOOL HandlePartyMemberStats(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  DWORDLONG guid;
-  int       maxPower;
+  WOWGUID guid;
+  int     maxPower;
   msg->Get(guid);
 
   CGPartyInfo::RemoteStats *stats = CGPartyInfo::GetRemoteStats(guid);
@@ -1345,7 +1225,7 @@ static BOOL HandlePartyMemberStats(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
 }
 
 static BOOL OnVendorEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  DWORDLONG activePlayer = ClntObjMgrGetActivePlayer();
+  WOWGUID activePlayer = ClntObjMgrGetActivePlayer();
   if (!activePlayer) {
     return FALSE;
   }
@@ -1392,7 +1272,7 @@ static BOOL OnFactionUpdate(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStor
 }
 
 static BOOL OnQuestGiverEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  DWORDLONG activePlayer = ClntObjMgrGetActivePlayer();
+  WOWGUID activePlayer = ClntObjMgrGetActivePlayer();
   if (!activePlayer) {
     return FALSE;
   }
@@ -1458,7 +1338,7 @@ static BOOL OnQuestItemLoot(const QuestCache *quest, int itemID, int quantity) {
   return FALSE;
 }
 
-static void QuestLootQuestQueryCallback(int id, const DWORDLONG &, LPVOID arg, bool granted) {
+static void QuestLootQuestQueryCallback(int id, const WOWGUID &, LPVOID arg, bool granted) {
   int *item = (int *)arg;
   if (granted) {
     OnQuestItemLoot(g_questDBCache.GetRecord(id, 0, 0, 0), item[0], item[1]);
@@ -1496,10 +1376,10 @@ static BOOL OnQuestUpdate(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
       return TRUE;
 
     case SMSG_QUESTUPDATE_ADD_KILL: {
-      int       numNeeded;
-      int       numKilled;
-      int       monsterID;
-      DWORDLONG monsterGUID;
+      int     numNeeded;
+      int     numKilled;
+      int     monsterID;
+      WOWGUID monsterGUID;
       msg->Get(monsterID);
       msg->Get(numKilled);
       msg->Get(numNeeded);
@@ -1568,9 +1448,9 @@ static BOOL OnQuestUpdate(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
 }
 
 static BOOL OnQuestConfirm(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  char      questTitle[1024];
-  DWORDLONG initiatedBy;
-  int       questID;
+  char    questTitle[1024];
+  WOWGUID initiatedBy;
+  int     questID;
 
   if (msgId == SMSG_QUEST_CONFIRM_ACCEPT) {
     msg->Get(questID);
@@ -1582,7 +1462,7 @@ static BOOL OnQuestConfirm(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore
 }
 
 static BOOL OnTrainerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  DWORDLONG activePlayer = ClntObjMgrGetActivePlayer();
+  WOWGUID activePlayer = ClntObjMgrGetActivePlayer();
   if (!activePlayer) {
     return FALSE;
   }
@@ -1594,9 +1474,9 @@ static BOOL OnTrainerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore
 
   switch (msgId) {
     case SMSG_TRAINER_BUY_FAILED: {
-      DWORDLONG trainer;
-      int       spellID;
-      int       reason;
+      WOWGUID trainer;
+      int     spellID;
+      int     reason;
       msg->Get(trainer);
       msg->Get(spellID);
       msg->Get(reason);
@@ -1745,8 +1625,8 @@ static BOOL OnActionButtons(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
 }
 
 static BOOL OnPetSpells(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  DWORDLONG petGUID;
-  DWORD     timelimit;
+  WOWGUID petGUID;
+  DWORD   timelimit;
 
   CGPetInfo::ClearActions();
   timelimit = 0;
@@ -1803,8 +1683,8 @@ static BOOL OnPetSpells(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
 }
 
 static BOOL OnPlayEmote(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  DWORDLONG guid;
-  int       emoteID;
+  WOWGUID guid;
+  int     emoteID;
 
   msg->Get(emoteID);
   msg->Get(guid);
@@ -1923,12 +1803,12 @@ static BOOL OnGroupCommandResult(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDat
 }
 
 static BOOL OnGroupList(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  DWORDLONG oldMembers[5];
-  UINT      i;
-  UINT      count;
-  BOOL      isLeader;
-  DWORDLONG newMembers[5];
-  BOOL      wasInGroup;
+  WOWGUID oldMembers[5];
+  UINT    i;
+  UINT    count;
+  BOOL    isLeader;
+  WOWGUID newMembers[5];
+  BOOL    wasInGroup;
 
   msg->Get(count);
   wasInGroup = FALSE;
@@ -1946,9 +1826,9 @@ static BOOL OnGroupList(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *m
   CGGameUI::RemoveAllPartyMembers();
 
   for (i = 0; i < count; ++i) {
-    DWORDLONG guid;
-    BYTE      connected;
-    char      string[32];
+    WOWGUID guid;
+    BYTE    connected;
+    char    string[32];
     msg->GetString(string, sizeof(string));
     ConsoleWrite(string, DEFAULT_COLOR);
     msg->Get(guid);
@@ -2004,8 +1884,8 @@ static BOOL OnGroupList(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *m
   }
 
   if (count > 0) {
-    BYTE      lootMethod;
-    DWORDLONG lootMaster;
+    BYTE    lootMethod;
+    WOWGUID lootMaster;
     msg->Get(lootMethod);
     msg->Get(lootMaster);
     CGGameUI::SetLootMethod((LOOT_METHOD)lootMethod, lootMaster);
@@ -2104,7 +1984,7 @@ static BOOL OnGuildRoster(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
 }
 
 static BOOL OnGuildEmblemActivate(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  DWORDLONG vendor;
+  WOWGUID vendor;
   msg->Get(vendor);
   CGTabardCreationFrame::Open(vendor);
   return TRUE;
@@ -2258,7 +2138,7 @@ static void Player_C_RegisterGuildUpdate(UINT guildID) {
   *s_guildIDs.New() = guildID;
 }
 
-static void GuildCallback(int guildID, const DWORDLONG &, LPVOID, bool granted) {
+static void GuildCallback(int guildID, const WOWGUID &, LPVOID, bool granted) {
   if (granted) {
     Player_C_RegisterGuildUpdate(guildID);
   }
@@ -2332,8 +2212,8 @@ BOOL CGPlayer_C::OnVendorInventory(CDataStore *msg) {
     s_lastVendorList[index].m_muid = 0;
   }
 
-  DWORDLONG vendorGuid;
-  BYTE      count;
+  WOWGUID vendorGuid;
+  BYTE    count;
   msg->Get(vendorGuid);
   msg->Get(count);
   FATALASSERT(count <= 128);
@@ -2380,7 +2260,7 @@ BOOL CGPlayer_C::OnVendorInventory(CDataStore *msg) {
 BOOL CGPlayer_C::OnQuestGiverListQuests(CDataStore *msg) {
   char                initialText[8][64];
   char                greetText[256];
-  DWORDLONG           questGiverGuid;
+  WOWGUID             questGiverGuid;
   QUESTGIVEREMOTENODE node;
 
   {
@@ -2442,21 +2322,21 @@ BOOL CGPlayer_C::OnQuestGiverInvalidQuest(CDataStore *msg) {
 }
 
 BOOL CGPlayer_C::OnQuestGiverSendQuest(CDataStore *msg) {
-  char      questText[1024];
-  char      logDescription[512];
-  char      questTitle[64];
-  int       chooseRewardQty[6];
-  int       rewardItemQty[4];
-  int       chooseRewardDispID[6];
-  int       chooseReward[6];
-  int       rewardItem[4];
-  int       rewardItemDispID[4];
-  int       rewardMoney;
-  int       questID;
-  int       autoLaunched;
-  DWORDLONG questGiverGuid;
-  int       rewardItemCount;
-  int       chooseRewardCount;
+  char    questText[1024];
+  char    logDescription[512];
+  char    questTitle[64];
+  int     chooseRewardQty[6];
+  int     rewardItemQty[4];
+  int     chooseRewardDispID[6];
+  int     chooseReward[6];
+  int     rewardItem[4];
+  int     rewardItemDispID[4];
+  int     rewardMoney;
+  int     questID;
+  int     autoLaunched;
+  WOWGUID questGiverGuid;
+  int     rewardItemCount;
+  int     chooseRewardCount;
 
   msg->Get(questGiverGuid);
   msg->Get(questID);
@@ -2488,7 +2368,7 @@ BOOL CGPlayer_C::OnQuestGiverSendQuest(CDataStore *msg) {
   {
     int numEmotes;
     msg->Get(numEmotes);
-    TSStackArray<QUESTGIVEREMOTENODE> emotes(_alloca(numEmotes * sizeof(QUESTGIVEREMOTENODE)), numEmotes, numEmotes);
+    TSStackArray<QUESTGIVEREMOTENODE> emotes(_alloca(numEmotes * sizeof(QUESTGIVEREMOTENODE)), numEmotes, TRUE);
     for (index = 0; index < numEmotes; ++index) {
       msg->Get(emotes[index].emoteID);
       msg->Get(emotes[index].delay);
@@ -2521,7 +2401,7 @@ BOOL CGPlayer_C::OnQuestGiverRequestItems(CDataStore *msg) {
   int                 autoLaunched;
   int                 maskmatch;
   QUESTGIVEREMOTENODE node;
-  DWORDLONG           questGiverGuid;
+  WOWGUID             questGiverGuid;
   int                 itemCount;
 
   msg->Get(questGiverGuid);
@@ -2555,20 +2435,20 @@ BOOL CGPlayer_C::OnQuestGiverRequestItems(CDataStore *msg) {
 }
 
 BOOL CGPlayer_C::OnQuestGiverChooseReward(CDataStore *msg) {
-  char      questText[1024];
-  char      questTitle[64];
-  int       chooseRewardQty[6];
-  int       rewardItemQty[4];
-  int       chooseRewardDispID[6];
-  int       chooseReward[6];
-  int       rewardItem[4];
-  int       rewardItemDispID[4];
-  int       rewardMoney;
-  int       questID;
-  int       autoLaunched;
-  DWORDLONG questGiverGuid;
-  int       rewardItemCount;
-  int       chooseRewardCount;
+  char    questText[1024];
+  char    questTitle[64];
+  int     chooseRewardQty[6];
+  int     rewardItemQty[4];
+  int     chooseRewardDispID[6];
+  int     chooseReward[6];
+  int     rewardItem[4];
+  int     rewardItemDispID[4];
+  int     rewardMoney;
+  int     questID;
+  int     autoLaunched;
+  WOWGUID questGiverGuid;
+  int     rewardItemCount;
+  int     chooseRewardCount;
 
   msg->Get(questGiverGuid);
   msg->Get(questID);
@@ -2581,7 +2461,7 @@ BOOL CGPlayer_C::OnQuestGiverChooseReward(CDataStore *msg) {
     int emoteCount;
     msg->Get(emoteCount);
 
-    TSStackArray<QUESTGIVEREMOTENODE> emotes(_alloca(emoteCount * sizeof(QUESTGIVEREMOTENODE)), emoteCount, emoteCount);
+    TSStackArray<QUESTGIVEREMOTENODE> emotes(_alloca(emoteCount * sizeof(QUESTGIVEREMOTENODE)), emoteCount, TRUE);
     for (index = 0; index < emoteCount; ++index) {
       msg->Get(emotes[index].delay);
       msg->Get(emotes[index].emoteID);
@@ -2620,7 +2500,7 @@ BOOL CGPlayer_C::OnQuestGiverChooseReward(CDataStore *msg) {
   return TRUE;
 }
 
-static void QuestCompleteCallback(int id, const DWORDLONG &, LPVOID, bool granted) {
+static void QuestCompleteCallback(int id, const WOWGUID &, LPVOID, bool granted) {
   if (!granted) {
     return;
   }
@@ -2641,7 +2521,7 @@ static void QuestCompleteCallback(int id, const DWORDLONG &, LPVOID, bool grante
   }
 }
 
-static void QuestRewardItemCallback(int id, const DWORDLONG &, LPVOID, bool granted) {
+static void QuestRewardItemCallback(int id, const WOWGUID &, LPVOID, bool granted) {
   if (!granted) {
     return;
   }
@@ -2728,7 +2608,9 @@ BOOL CGPlayer_C::OnQuestGiverQuestComplete(CDataStore *msg) {
   return TRUE;
 }
 
-static void QuestFailedCallback(int id, const DWORDLONG &, LPVOID, bool granted) {
+static int s_questFailedReason = 0;
+
+static void QuestFailedCallback(int id, const WOWGUID &, LPVOID, bool granted) {
   if (!granted) {
     return;
   }
@@ -2780,8 +2662,8 @@ BOOL CGPlayer_C::OnQuestGiverQuestFailed(CDataStore *msg) {
 }
 
 BOOL CGPlayer_C::OnQuestGiverStatus(CDataStore *msg) {
-  DWORDLONG questGiverGuid;
-  int       hasquest;
+  WOWGUID questGiverGuid;
+  int     hasquest;
   msg->Get(questGiverGuid);
   msg->Get(hasquest);
 
@@ -2794,29 +2676,29 @@ BOOL CGPlayer_C::OnQuestGiverStatus(CDataStore *msg) {
 }
 
 BOOL CGPlayer_C::OnTrainerList(CDataStore *msg) {
-  char      greeting[512];
-  int      *reqAbilities[3];
-  BYTE     *pointCosts[2];
-  DWORDLONG trainerGUID;
-  int       trainerType;
-  UINT      count;
+  char    greeting[512];
+  int    *reqAbilities[3];
+  BYTE   *pointCosts[2];
+  WOWGUID trainerGUID;
+  int     trainerType;
+  UINT    count;
 
   msg->Get(trainerGUID);
   msg->Get(trainerType);
   msg->Get(count);
 
-  TSStackArray<int>  spellID(_alloca(count * sizeof(int)), count, count);
-  TSStackArray<BYTE> usable(_alloca(count * sizeof(BYTE)), count, count);
-  TSStackArray<UINT> moneyCost(_alloca(count * sizeof(UINT)), count, count);
-  TSStackArray<BYTE> pointCost0(_alloca(count * sizeof(BYTE)), count, count);
-  TSStackArray<BYTE> pointCost1(_alloca(count * sizeof(BYTE)), count, count);
-  TSStackArray<BYTE> reqLevel(_alloca(count * sizeof(BYTE)), count, count);
-  TSStackArray<UINT> reqSkillLine(_alloca(count * sizeof(UINT)), count, count);
-  TSStackArray<UINT> reqSkillRank(_alloca(count * sizeof(UINT)), count, count);
-  TSStackArray<UINT> reqSkillStep(_alloca(count * sizeof(UINT)), count, count);
-  TSStackArray<int>  reqAbility0(_alloca(count * sizeof(int)), count, count);
-  TSStackArray<int>  reqAbility1(_alloca(count * sizeof(int)), count, count);
-  TSStackArray<int>  reqAbility2(_alloca(count * sizeof(int)), count, count);
+  TSStackArray<int>  spellID(_alloca(count * sizeof(int)), count, TRUE);
+  TSStackArray<BYTE> usable(_alloca(count * sizeof(BYTE)), count, TRUE);
+  TSStackArray<UINT> moneyCost(_alloca(count * sizeof(UINT)), count, TRUE);
+  TSStackArray<BYTE> pointCost0(_alloca(count * sizeof(BYTE)), count, TRUE);
+  TSStackArray<BYTE> pointCost1(_alloca(count * sizeof(BYTE)), count, TRUE);
+  TSStackArray<BYTE> reqLevel(_alloca(count * sizeof(BYTE)), count, TRUE);
+  TSStackArray<UINT> reqSkillLine(_alloca(count * sizeof(UINT)), count, TRUE);
+  TSStackArray<UINT> reqSkillRank(_alloca(count * sizeof(UINT)), count, TRUE);
+  TSStackArray<UINT> reqSkillStep(_alloca(count * sizeof(UINT)), count, TRUE);
+  TSStackArray<int>  reqAbility0(_alloca(count * sizeof(int)), count, TRUE);
+  TSStackArray<int>  reqAbility1(_alloca(count * sizeof(int)), count, TRUE);
+  TSStackArray<int>  reqAbility2(_alloca(count * sizeof(int)), count, TRUE);
 
   for (UINT index = 0; index < count; ++index) {
     msg->Get(spellID[index]);
@@ -2840,22 +2722,24 @@ BOOL CGPlayer_C::OnTrainerList(CDataStore *msg) {
   reqAbilities[1] = reqAbility1.Ptr();
   reqAbilities[2] = reqAbility2.Ptr();
 
-  if (trainerGUID == s_lastTrainerRequest) {
-    CGClassTrainer::SetTrainer(trainerGUID, (TRAINER_TYPE)trainerType);
-    CGClassTrainer::AddServices(
-        count, spellID.Ptr(), moneyCost.Ptr(), pointCosts, reqLevel.Ptr(), reqSkillLine.Ptr(), reqSkillRank.Ptr(), reqSkillStep.Ptr(), reqAbilities,
-        usable.Ptr(), greeting
-    );
+  if (trainerGUID != s_lastTrainerRequest) {
+    return TRUE;
   }
+
+  CGClassTrainer::SetTrainer(trainerGUID, (TRAINER_TYPE)trainerType);
+  CGClassTrainer::AddServices(
+      count, spellID.Ptr(), moneyCost.Ptr(), pointCosts, reqLevel.Ptr(), reqSkillLine.Ptr(), reqSkillRank.Ptr(), reqSkillStep.Ptr(), reqAbilities,
+      usable.Ptr(), greeting
+  );
   return TRUE;
 }
 
 BOOL CGPlayer_C::OnBuyFailed(CDataStore *msg) {
-  char      buf[256];
-  DWORDLONG vendorGUID;
-  UINT      muid;
-  BYTE      quantity;
-  BYTE      reason;
+  char    buf[256];
+  WOWGUID vendorGUID;
+  UINT    muid;
+  BYTE    quantity;
+  BYTE    reason;
 
   msg->Get(vendorGUID);
   msg->Get(muid);
@@ -2917,9 +2801,9 @@ BOOL CGPlayer_C::OnBuyFailed(CDataStore *msg) {
 }
 
 BOOL CGPlayer_C::OnBuySucceeded(CDataStore *msg) {
-  DWORDLONG vendorGUID;
-  int       newQuantity;
-  DWORD     muid;
+  WOWGUID vendorGUID;
+  int     newQuantity;
+  DWORD   muid;
   msg->Get(vendorGUID);
   msg->Get(muid);
   msg->Get(newQuantity);
@@ -2936,9 +2820,9 @@ BOOL CGPlayer_C::OnBuySucceeded(CDataStore *msg) {
 }
 
 BOOL CGPlayer_C::OnSellResponse(CDataStore *msg) {
-  DWORDLONG vendorGUID;
-  DWORDLONG itemGUID;
-  BYTE      reason;
+  WOWGUID vendorGUID;
+  WOWGUID itemGUID;
+  BYTE    reason;
   msg->Get(vendorGUID);
   msg->Get(itemGUID);
   msg->Get(reason);
@@ -2969,7 +2853,7 @@ BOOL CGPlayer_C::OnSellResponse(CDataStore *msg) {
   return TRUE;
 }
 
-static BOOL GuildIDUpdateHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL GuildIDUpdateHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (player) {
     player->OnGuildChanged();
@@ -2977,7 +2861,7 @@ static BOOL GuildIDUpdateHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVOI
   return TRUE;
 }
 
-static BOOL DuelTeamUpdateHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL DuelTeamUpdateHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (player) {
     player->UpdatePlayerName();
@@ -2986,20 +2870,17 @@ static BOOL DuelTeamUpdateHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVO
   return TRUE;
 }
 
-void CGPlayer_C::KillExitCombatModeSheatheTimer() {
-}
-
-static BOOL OnUpdateInventoryComponent(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL OnUpdateInventoryComponent(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (!player) {
     return TRUE;
   }
 
-  UINT      slot = offset >> 3;
-  DWORDLONG currGuid = player->CGPlayer_C::GetBag()->GetItem(slot);
+  offset >>= 3;
+  WOWGUID currGuid = player->CGPlayer_C::GetBag()->GetItem(offset);
   ConsolePrintf("Removed item, added item: %016I64X", currGuid);
 
-  if (*(const DWORDLONG *)prevValue == currGuid) {
+  if (*(const WOWGUID *)prevValue == currGuid) {
     return TRUE;
   }
 
@@ -3007,7 +2888,7 @@ static BOOL OnUpdateInventoryComponent(DWORDLONG guid, UINT offset, UINT bytes, 
   CGCraftInfo::RefreshList();
   CGQuestLog::Update(0);
 
-  CGItem_C *oldItem = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(*(const DWORDLONG *)prevValue, __FILE__, __LINE__));
+  CGItem_C *oldItem = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(*(const WOWGUID *)prevValue, __FILE__, __LINE__));
   CGItem_C *newItem = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(currGuid, __FILE__, __LINE__));
 
   if (oldItem) {
@@ -3017,75 +2898,67 @@ static BOOL OnUpdateInventoryComponent(DWORDLONG guid, UINT offset, UINT bytes, 
     CGActionBar::UpdateItem(newItem->GetEntryID());
   }
 
-  if (player->IsSlotComponented(slot, 0)) {
-    if (player->m_unit->weaponMode == WEAPONMODE_NORMALMODE && ((1 << slot) & 0x18000)) {
+  if (player->IsSlotComponented(offset, 0)) {
+    if (player->m_unit->weaponMode == WEAPONMODE_NORMALMODE && ((1 << offset) & 0x18000)) {
       bool defer = false;
 
-      bool startAnim = true;
-      bool both = false;
-
-      if (*(const DWORDLONG *)prevValue && currGuid) {
-        if (slot == INVSLOT_MAINHAND) {
-          if (*(const DWORDLONG *)prevValue == player->CGPlayer_C::GetBag()->GetItem(INVSLOT_OFFHAND)) {
-            both = true;
-          }
-        } else if (slot == INVSLOT_OFFHAND) {
-          if (currGuid == player->CGPlayer_C::GetBag()->GetItem(INVSLOT_MAINHAND)) {
-            startAnim = false;
-          }
+      if (*(const WOWGUID *)prevValue && currGuid &&
+          ((offset == INVSLOT_MAINHAND && *(const WOWGUID *)prevValue == player->CGPlayer_C::GetBag()->GetItem(INVSLOT_OFFHAND)) ||
+           (offset == INVSLOT_OFFHAND && currGuid == player->CGPlayer_C::GetBag()->GetItem(INVSLOT_MAINHAND))))
+      {
+        if (offset == INVSLOT_MAINHAND) {
+          player->m_animFlags |= 0x800;
+          player->StartSheatheAnim(INVSLOT_MAINHAND, 1, 1);
+          defer = true;
         }
-      }
-
-      if (both) {
-        player->m_animFlags |= 0x800;
-        player->StartSheatheAnim(INVSLOT_MAINHAND, 1, 1);
-        defer = true;
-      } else if (startAnim) {
+      } else {
         int hip = 0;
-        if ((oldItem && newItem && ((1 << oldItem->GetSheatheType()) & 0x88) && ((1 << newItem->GetSheatheType()) & 0x88)) ||
-            (oldItem && ((1 << oldItem->GetSheatheType()) & 0x88)) || (newItem && ((1 << newItem->GetSheatheType()) & 0x88)))
-        {
+        if (oldItem && newItem && ((1 << oldItem->GetSheatheType()) & 0x88) && ((1 << newItem->GetSheatheType()) & 0x88)) {
+          hip = 1;
+        } else if (oldItem && ((1 << oldItem->GetSheatheType()) & 0x88)) {
+          hip = 1;
+        } else if (newItem && ((1 << newItem->GetSheatheType()) & 0x88)) {
           hip = 1;
         }
         player->m_animFlags |= 0x800;
-        player->StartSheatheAnim((INVENTORY_SLOTS)slot, hip, 0);
+        player->StartSheatheAnim((INVENTORY_SLOTS)offset, hip, 0);
         defer = true;
       }
 
-      player->RemoveComponent(slot, newItem == NULL, defer, false);
+      player->RemoveComponent(offset, newItem == NULL, defer, false);
       if (newItem) {
-        player->AttachObjComponent(currGuid, slot, defer, false, SheatheTypeToSheathePoint(newItem->GetSheatheType(), slot));
-        player->AddComponent(newItem->GetDisplayID(), newItem->GetInventoryType(), slot, 1);
+        player->AttachObjComponent(currGuid, offset, defer, false, SheatheTypeToSheathePoint(newItem->GetSheatheType(), offset));
+        player->AddComponent(newItem->GetDisplayID(), newItem->GetInventoryType(), offset, 1);
       }
     } else {
-      if (*(const DWORDLONG *)prevValue) {
-        player->RemoveComponent(slot, newItem == NULL, false, true);
+      if (*(const WOWGUID *)prevValue) {
+        player->RemoveComponent(offset, newItem == NULL, false, true);
       }
 
       if (newItem) {
-        if ((1 << slot) & 0x18000) {
+        if ((1 << offset) & 0x18000) {
           HMODEL charModel = player->GetCharacterModel(0);
           FATALASSERT(charModel);
 
           for (UINT hand = 0; hand < NUMHANDS; ++hand) {
-            if (slot == s_hands[hand]) {
-              DWORDLONG itemGUID = player->CGPlayer_C::GetBag()->GetItem(s_hands[hand]);
-              FATALASSERT(static_cast<CGItem_C *>(ClntObjMgrObjectPtr(itemGUID, __FILE__, __LINE__)) == newItem);
+            if (offset == s_hands[hand]) {
+              WOWGUID itemGUID = player->CGPlayer_C::GetBag()->GetItem(s_hands[hand]);
+              FATALASSERT(static_cast<CGItem_C *>(ClntObjMgrObjectPtr(itemGUID,__FILE__,__LINE__)) == newItem);
               for (UINT link = 0; link < 4; ++link) {
                 if (s_clearLinkPointFlags[hand][link] != -1) {
                   ModelClearLink(charModel, s_clearLinkPointFlags[hand][link]);
                 }
               }
 
-              player->AttachObjComponent(currGuid, slot, false, true, SheatheTypeToSheathePoint(newItem->GetSheatheType(), s_hands[hand]));
-              player->AddComponent(newItem->GetDisplayID(), newItem->GetInventoryType(), slot, 1);
+              player->AttachObjComponent(currGuid, offset, false, true, SheatheTypeToSheathePoint(newItem->GetSheatheType(), s_hands[hand]));
+              player->AddComponent(newItem->GetDisplayID(), newItem->GetInventoryType(), offset, 1);
             }
           }
 
           HandleClose(charModel);
         } else {
-          player->AttachObjComponent(currGuid, slot, false, false, -1);
-          player->AddComponent(newItem->GetDisplayID(), newItem->GetInventoryType(), slot, 1);
+          player->AttachObjComponent(currGuid, offset, false, false, -1);
+          player->AddComponent(newItem->GetDisplayID(), newItem->GetInventoryType(), offset, 1);
         }
       }
 
@@ -3096,24 +2969,24 @@ static BOOL OnUpdateInventoryComponent(DWORDLONG guid, UINT offset, UINT bytes, 
     }
   }
 
-  if (slot == INVSLOT_RANGED) {
-    if (player->m_unit->weaponMode != WEAPONMODE_RANGEDMODE) {
-      return TRUE;
-    }
-    if (!newItem) {
-      player->SetWeaponMode(WEAPONMODE_NORMALMODE);
-    }
-
-    int spellID = Spell_C_GetTargettingSpell();
-    if (player->m_castingSpell || spellID) {
-      const SpellRec *spell = g_spellDB.GetRecord(spellID ? spellID : player->m_castingSpell);
-      if (spell && (spell->m_attributes & 2)) {
-        Spell_C_CancelSpell(true, true, SPELL_FAILED_ERROR);
-      }
-    }
+  if (offset == INVSLOT_RANGED && player->m_unit->weaponMode != WEAPONMODE_RANGEDMODE) {
+    return TRUE;
   }
 
-  if (slot == INVSLOT_RANGED || slot == INVSLOT_MAINHAND || slot == INVSLOT_OFFHAND) {
+  if (offset == INVSLOT_MAINHAND || offset == INVSLOT_OFFHAND || offset == INVSLOT_RANGED) {
+    if (offset == INVSLOT_RANGED) {
+      if (!newItem) {
+        player->SetWeaponMode(WEAPONMODE_NORMALMODE);
+      }
+      int spellID = Spell_C_GetTargettingSpell();
+      if (player->m_castingSpell || spellID) {
+        const SpellRec *spell = g_spellDB.GetRecord(spellID ? spellID : player->m_castingSpell);
+        if (spell && (spell->m_attributes & 2)) {
+          Spell_C_CancelSpell(true, true, SPELL_FAILED_ERROR);
+        }
+      }
+    }
+
     UINT oldReadySequence = player->GetReadySequence();
     player->DetermineReadySequence(false);
     if (oldReadySequence != player->GetReadySequence()) {
@@ -3121,17 +2994,17 @@ static BOOL OnUpdateInventoryComponent(DWORDLONG guid, UINT offset, UINT bytes, 
     }
   }
 
-  if (slot == INVSLOT_MAINHAND) {
+  if (offset == INVSLOT_MAINHAND) {
     player->CheckWeaponDefenseRankChange(COMBAT_MAINHAND);
     CGSpellBook::UpdateSpells();
-  } else if (slot == INVSLOT_OFFHAND) {
+  } else if (offset == INVSLOT_OFFHAND) {
     player->CheckWeaponDefenseRankChange(COMBAT_OFFHAND);
   }
 
   return TRUE;
 }
 
-static BOOL OnUpdateMoney(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL OnUpdateMoney(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   SndInterfacePlayInterfaceSound("LOOTWINDOWCOINSOUND");
   CGClassTrainer::RefreshList();
   UINT tradeGold = Trade_C_GetPlayerTradeGold();
@@ -3144,7 +3017,7 @@ static BOOL OnUpdateMoney(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevV
   return TRUE;
 }
 
-static void QuestAcceptedCallback(int id, const DWORDLONG &, LPVOID, bool granted) {
+static void QuestAcceptedCallback(int id, const WOWGUID &, LPVOID, bool granted) {
   if (granted) {
     const QuestCache *quest = g_questDBCache.GetRecord(id, 0, 0, 0);
     if (quest) {
@@ -3153,7 +3026,7 @@ static void QuestAcceptedCallback(int id, const DWORDLONG &, LPVOID, bool grante
   }
 }
 
-static BOOL OnUpdateQuest(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL OnUpdateQuest(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (player) {
     if (player->GetGUID() == ClntObjMgrGetActivePlayer()) {
@@ -3176,14 +3049,14 @@ static BOOL OnUpdateQuest(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevV
   return TRUE;
 }
 
-static BOOL OnUpdateShapeshiftForm(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL OnUpdateShapeshiftForm(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGSpellBook::UpdateSelection();
   CGActionBar::UpdateSelection();
   CGActionBar::UpdateBonusBar();
   return TRUE;
 }
 
-static BOOL OnUpdatePlayerFlags(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL OnUpdatePlayerFlags(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (player) {
     player->PlayerFlagsChanged(*(const BYTE *)prevValue);
@@ -3191,7 +3064,7 @@ static BOOL OnUpdatePlayerFlags(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID
   return TRUE;
 }
 
-static void GuildTimestampChanged(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void GuildTimestampChanged(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted) {
     CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
     if (player) {
@@ -3200,7 +3073,7 @@ static void GuildTimestampChanged(int id, const DWORDLONG &guid, LPVOID arg, boo
   }
 }
 
-static BOOL OnUpdateGuild(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL OnUpdateGuild(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (player) {
     g_guildInfoCache.Invalidate(player->GetGuildID());
@@ -3209,18 +3082,18 @@ static BOOL OnUpdateGuild(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevV
   return TRUE;
 }
 
-static BOOL CharmChangeHandler(DWORDLONG unit, UINT, UINT, LPCVOID, LPVOID) {
+static BOOL CharmChangeHandler(WOWGUID unit, UINT, UINT, LPCVOID, LPVOID) {
   CGPlayer_C *playerPtr = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   CGGameUI::OnClientControlChanged(playerPtr->IsClientControlled());
   CGInputControl::GetActive()->UpdatePlayer(OsGetAsyncTimeMs());
   return TRUE;
 }
 
-static BOOL PetChangeHandler(DWORDLONG unit, UINT, UINT, LPCVOID oldValue, LPVOID) {
+static BOOL PetChangeHandler(WOWGUID unit, UINT, UINT, LPCVOID oldValue, LPVOID) {
   CGPlayer_C *playerPtr = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   for (int i = 0; i < 2; ++i) {
-    DWORDLONG oldGUID = ((const DWORDLONG *)oldValue)[i];
-    DWORDLONG newGUID = i == 0 ? playerPtr->GetCharm() : playerPtr->GetSummon();
+    WOWGUID oldGUID = ((const WOWGUID *)oldValue)[i];
+    WOWGUID newGUID = i == 0 ? playerPtr->GetCharm() : playerPtr->GetSummon();
     if (oldGUID != newGUID) {
       CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(oldGUID, __FILE__, __LINE__));
       if (unitPtr) {
@@ -3236,7 +3109,7 @@ static BOOL PetChangeHandler(DWORDLONG unit, UINT, UINT, LPCVOID oldValue, LPVOI
   return TRUE;
 }
 
-static BOOL FarsightChangeHandler(DWORDLONG unit, UINT, UINT, LPCVOID oldValue, LPVOID) {
+static BOOL FarsightChangeHandler(WOWGUID unit, UINT, UINT, LPCVOID oldValue, LPVOID) {
   FATALASSERT(unit == CGPlayer_C::GetActive());
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (player) {
@@ -3250,11 +3123,11 @@ static BOOL FarsightChangeHandler(DWORDLONG unit, UINT, UINT, LPCVOID oldValue, 
   return TRUE;
 }
 
-static BOOL SkillRankChangeHandler(DWORDLONG player, UINT offset, UINT, LPCVOID oldValue, LPVOID) {
+static BOOL SkillRankChangeHandler(WOWGUID player, UINT offset, UINT, LPCVOID oldValue, LPVOID) {
   WORD        oldRank = *(const WORD *)oldValue;
   CGPlayer_C *playerPtr = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(player, __FILE__, __LINE__));
   offset = (offset - 602) / 12;
-  FATALASSERT(offset < MAX_UNIT_SKILL_LINES);
+  ASSERT(offset < MAX_UNIT_SKILL_LINES);
   if (playerPtr && playerPtr->GetMirrorSkillRank(offset) != oldRank) {
     playerPtr->CheckWeaponDefenseRankChange();
     ConsolePrintf("Skill %d increased from %d to %d", playerPtr->GetMirrorSkillID(offset), oldRank, playerPtr->GetMirrorSkillRank(offset));
@@ -3273,13 +3146,13 @@ static BOOL SkillRankChangeHandler(DWORDLONG player, UINT offset, UINT, LPCVOID 
   return TRUE;
 }
 
-static BOOL SkillMaxRankChangeHandler(DWORDLONG player, UINT offset, UINT, LPCVOID, LPVOID) {
+static BOOL SkillMaxRankChangeHandler(WOWGUID player, UINT offset, UINT, LPCVOID, LPVOID) {
   CGClassTrainer::RefreshList();
   CGTradeSkillInfo::RefreshList(0);
   return TRUE;
 }
 
-static BOOL SkillModifierChangeHandler(DWORDLONG player, UINT offset, UINT, LPCVOID, LPVOID) {
+static BOOL SkillModifierChangeHandler(WOWGUID player, UINT offset, UINT, LPCVOID, LPVOID) {
   CGPlayer_C *playerPtr = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(player, __FILE__, __LINE__));
   if (playerPtr) {
     playerPtr->CheckWeaponDefenseRankChange();
@@ -3341,12 +3214,12 @@ static BOOL SetLocalPlayerInGame(LPCVOID eventData, LPVOID param) {
   return TRUE;
 }
 
-void CGPlayer_C::SetInventoryMirrorHandler(UINT slot, int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID)) {
-  ClntObjMgrSetObjMirrorHandler(GetGUID(), CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + slot * sizeof(DWORDLONG), sizeof(DWORDLONG), handler, 0, HANDLER_PRIORITY_HIGH);
+void CGPlayer_C::SetInventoryMirrorHandler(UINT slot, int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID)) {
+  ClntObjMgrSetObjMirrorHandler(GetGUID(), CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + slot * sizeof(WOWGUID), sizeof(WOWGUID), handler, 0, HANDLER_PRIORITY_HIGH);
 }
 
-void CGPlayer_C::UnsetInventoryMirrorHandler(UINT slot, int (*handler)(DWORDLONG, UINT, UINT, LPCVOID, LPVOID)) {
-  ClntObjMgrUnsetObjMirrorHandler(GetGUID(), CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + slot * sizeof(DWORDLONG), handler, 0);
+void CGPlayer_C::UnsetInventoryMirrorHandler(UINT slot, int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID)) {
+  ClntObjMgrUnsetObjMirrorHandler(GetGUID(), CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + slot * sizeof(WOWGUID), handler, 0);
 }
 
 void CGPlayer_C::SetPlayerMirrorHandlers() {
@@ -3375,56 +3248,14 @@ void CGPlayer_C::UnsetPlayerMirrorHandlers() {
   ClntObjMgrUnsetObjMirrorHandler(GetGUID(), OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, guildTimeStamp), OnUpdateGuild, 0);
 }
 
-BOOL CGPlayer_C::ShouldRender(DWORD worldStatus) {
-  if (s_renderPlayer || GetGUID() != ClntObjMgrGetActivePlayer()) {
-    return CGUnit_C::ShouldRender(worldStatus);
-  }
-
-  ModelProcessEvents(GetObjectModel(), GetPosition(), GetFacing(), NTempest::C3Vector(0.0f, 0.0f, 1.0f), 1.0f);
-  UpdatePlayerNameWorldText();
-  ObjectSetNotRendering();
-  return FALSE;
-}
-
-BOOL CGPlayer_C::ShouldRenderUnitName(UINT mode) const {
-  if ((IsStealthed() || IsInvisible()) && CGGameUI::GetLockedTarget() != GetGUID()) {
-    return FALSE;
-  }
-  if (GetGUID() == ClntObjMgrGetActivePlayer() && !s_namePlateRenderOwn->GetInt()) {
-    return FALSE;
-  }
-  switch (mode) {
-    case 0:
-      return FALSE;
-    case 1:
-      return CGGameUI::GetLockedTarget() == GetGUID();
-    case 2:
-      return IsA(ID_PLAYER) || CGGameUI::GetLockedTarget() == GetGUID();
-    case 3:
-      return TRUE;
-  }
-  return FALSE;
-}
-
-void CGPlayer_C::CommitTexture(int force) {
-  char    errorString[512];
-  CStatus status;
-  TexComponentCommitSections(&status, m_texComponent, force);
-  if (!status.IsEmpty()) {
-    status.GetErrorStr(errorString, sizeof(errorString), STATUS_INFO);
-    NTempest::C3Vector pos = GetPosition();
-    FATALERROR(("playerguid:  0x%I64X(%s) (%g,%g,%g): %s", GetGUID(), GetUnitName(), pos.x, pos.y, pos.z, errorString));
-  }
-}
-
 void CGPlayer_C::SetActiveMirrorHandlers() {
   UINT component;
 
-  for (component = BANKGENERIC_FIRST * sizeof(DWORDLONG); component <= BANKGENERIC_LAST * sizeof(DWORDLONG); component += sizeof(DWORDLONG)) {
-    ClntObjMgrSetObjMirrorHandler(GetGUID(), OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + component, sizeof(DWORDLONG), BankInvHandler, 0, HANDLER_PRIORITY_NORMAL);
+  for (component = BANKGENERIC_FIRST * sizeof(WOWGUID); component <= BANKGENERIC_LAST * sizeof(WOWGUID); component += sizeof(WOWGUID)) {
+    ClntObjMgrSetObjMirrorHandler(GetGUID(), OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + component, sizeof(WOWGUID), BankInvHandler, 0, HANDLER_PRIORITY_NORMAL);
   }
-  for (component = BANKBAG_FIRST * sizeof(DWORDLONG); component <= BANKBAG_LAST * sizeof(DWORDLONG); component += sizeof(DWORDLONG)) {
-    ClntObjMgrSetObjMirrorHandler(GetGUID(), OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + component, sizeof(DWORDLONG), BankInvHandler, 0, HANDLER_PRIORITY_NORMAL);
+  for (component = BANKBAG_FIRST * sizeof(WOWGUID); component <= BANKBAG_LAST * sizeof(WOWGUID); component += sizeof(WOWGUID)) {
+    ClntObjMgrSetObjMirrorHandler(GetGUID(), OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + component, sizeof(WOWGUID), BankInvHandler, 0, HANDLER_PRIORITY_NORMAL);
   }
   for (component = 0; component < sizeof(((CGPlayerData *)0)->questLog); component += sizeof(CQuestLogData)) {
     ClntObjMgrSetObjMirrorHandler(GetGUID(), OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, questLog) + component, sizeof(CQuestLogData), OnUpdateQuest, 0, HANDLER_PRIORITY_NORMAL);
@@ -3446,10 +3277,10 @@ void CGPlayer_C::SetActiveMirrorHandlers() {
 void CGPlayer_C::UnsetActiveMirrorHandlers() {
   UINT component;
 
-  for (component = BANKGENERIC_FIRST * sizeof(DWORDLONG); component <= BANKGENERIC_LAST * sizeof(DWORDLONG); component += sizeof(DWORDLONG)) {
+  for (component = BANKGENERIC_FIRST * sizeof(WOWGUID); component <= BANKGENERIC_LAST * sizeof(WOWGUID); component += sizeof(WOWGUID)) {
     ClntObjMgrUnsetObjMirrorHandler(GetGUID(), OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + component, BankInvHandler, 0);
   }
-  for (component = BANKBAG_FIRST * sizeof(DWORDLONG); component <= BANKBAG_LAST * sizeof(DWORDLONG); component += sizeof(DWORDLONG)) {
+  for (component = BANKBAG_FIRST * sizeof(WOWGUID); component <= BANKBAG_LAST * sizeof(WOWGUID); component += sizeof(WOWGUID)) {
     ClntObjMgrUnsetObjMirrorHandler(GetGUID(), OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + component, BankInvHandler, 0);
   }
   for (component = 0; component < sizeof(((CGPlayerData *)0)->questLog); component += sizeof(CQuestLogData)) {
@@ -3472,7 +3303,7 @@ void CGPlayer_C::UnsetActiveMirrorHandlers() {
 void CGPlayer_C::PostInit(const CClientObjCreate &init) {
   DWORD     time1;
   CGItem_C *itemptr;
-  DWORDLONG item;
+  WOWGUID   item;
   bool      sheathe;
   int       linkPoint;
 
@@ -3561,21 +3392,7 @@ void CGPlayer_C::PostReenable() {
   CGGameUI::EnablePartyMember(GetGUID(), 1);
 }
 
-void CGPlayer_C::OnMount() {
-  CGObject_C *object = ClntObjMgrObjectPtr(CGGameUI::GetLockedTarget(), __FILE__, __LINE__);
-  if (object) {
-    object->UpdatePlayerName();
-  }
-}
-
-void CGPlayer_C::OnDismount() {
-  CGObject_C *object = ClntObjMgrObjectPtr(CGGameUI::GetLockedTarget(), __FILE__, __LINE__);
-  if (object) {
-    object->UpdatePlayerName();
-  }
-}
-
-void CGPlayer_C::InspectPlayer(const DWORDLONG &guid) {
+void CGPlayer_C::InspectPlayer(const WOWGUID &guid) {
   if (!guid) {
     return;
   }
@@ -3758,17 +3575,6 @@ void CGPlayer_C::AddComponent(int displayID, UINT inventoryType, int slot, int c
   CGUnit_C::m_flags &= ~0x100u;
 }
 
-void CGPlayer_C::TalkToTrainer(const DWORDLONG &trainerUnit) {
-  s_lastTrainerRequest = trainerUnit;
-  CGClassTrainer::SetTrainer(0, TRAINER_TYPE_GENERAL);
-
-  CDataStore hello;
-  hello.Put(CMSG_TRAINER_LIST);
-  hello.Put(trainerUnit);
-  hello.Finalize();
-  ClientServices_Send(&hello);
-}
-
 BOOL CGPlayer_C::LootUnit(CGUnit_C *unit) {
   if (CanLoot(unit) && unit->CanBeLooted(OsGetAsyncTimeMs()) && !(m_move.GetMoveFlags() & (MOVEFLAG_MOTION_MASK | MOVEFLAG_FALLING))) {
     CGGameUI::CloseLoot(1, 0);
@@ -3785,8 +3591,8 @@ BOOL CGPlayer_C::LootUnit(CGUnit_C *unit) {
   return TRUE;
 }
 
-void CGPlayer_C::ShopFromMerchant(const DWORDLONG &merchant) {
-  DWORDLONG cursorItem = CGGameUI::GetCursorItem();
+void CGPlayer_C::ShopFromMerchant(const WOWGUID &merchant) {
+  WOWGUID cursorItem = CGGameUI::GetCursorItem();
   if (cursorItem) {
     SellItem(merchant, cursorItem, 0);
     CGGameUI::SetCursorItem(0, 0, 0, 0, 0);
@@ -3813,7 +3619,7 @@ BOOL CGPlayer_C::IsQuestUnit(CGUnit_C *unit) {
   return FALSE;
 }
 
-void CGPlayer_C::TalkToQuestUnit(const DWORDLONG &unit) {
+void CGPlayer_C::TalkToQuestUnit(const WOWGUID &unit) {
   CDataStore hello;
   hello.Put(CMSG_QUESTGIVER_HELLO);
   hello.Put(unit);
@@ -3821,16 +3627,18 @@ void CGPlayer_C::TalkToQuestUnit(const DWORDLONG &unit) {
   ClientServices_Send(&hello);
 }
 
-BOOL CGPlayer_C::QueryTaxiNodes(const DWORDLONG &unit) {
-  CDataStore msg;
-  msg.Put(CMSG_TAXIQUERYAVAILABLENODES);
-  msg.Put(unit);
-  msg.Finalize();
-  ClientServices_Send(&msg);
-  return TRUE;
+void CGPlayer_C::TalkToTrainer(const WOWGUID &trainerUnit) {
+  s_lastTrainerRequest = trainerUnit;
+  CGClassTrainer::SetTrainer(0, TRAINER_TYPE_GENERAL);
+
+  CDataStore hello;
+  hello.Put(CMSG_TRAINER_LIST);
+  hello.Put(trainerUnit);
+  hello.Finalize();
+  ClientServices_Send(&hello);
 }
 
-void CGPlayer_C::TalkToBinder(const DWORDLONG &binder) {
+void CGPlayer_C::TalkToBinder(const WOWGUID &binder) {
   if (s_lastBinderID && binder == s_lastBinderID) {
     CGGameUI::DisplayError(GERR_DEATHBINDALREADYBOUND);
     return;
@@ -3843,7 +3651,7 @@ void CGPlayer_C::TalkToBinder(const DWORDLONG &binder) {
   ClientServices_Send(&hello);
 }
 
-void CGPlayer_C::TalkToBanker(const DWORDLONG &banker) {
+void CGPlayer_C::TalkToBanker(const WOWGUID &banker) {
   CDataStore hello;
   hello.Put(CMSG_BANKER_ACTIVATE);
   hello.Put(banker);
@@ -3851,7 +3659,7 @@ void CGPlayer_C::TalkToBanker(const DWORDLONG &banker) {
   ClientServices_Send(&hello);
 }
 
-void CGPlayer_C::TalkToNpcPetition(const DWORDLONG &vendor) {
+void CGPlayer_C::TalkToNpcPetition(const WOWGUID &vendor) {
   CDataStore hello;
   hello.Put(CMSG_PETITION_SHOWLIST);
   hello.Put(vendor);
@@ -3859,7 +3667,7 @@ void CGPlayer_C::TalkToNpcPetition(const DWORDLONG &vendor) {
   ClientServices_Send(&hello);
 }
 
-void CGPlayer_C::TalkToTabardVendor(const DWORDLONG &tabardUnit) {
+void CGPlayer_C::TalkToTabardVendor(const WOWGUID &tabardUnit) {
   if (CGTabardCreationFrame::GetVendor() == tabardUnit) {
     return;
   }
@@ -3876,9 +3684,9 @@ BOOL CGPlayer_C::OnTerrainClick(const CTerrainClickEvent &) {
     return FALSE;
   }
 
-  DWORDLONG cursorItem;
-  DWORDLONG cursorItemPack;
-  UINT      cursorSlot;
+  WOWGUID cursorItem;
+  WOWGUID cursorItemPack;
+  UINT    cursorSlot;
   CGGameUI::GetCursorItem(cursorItem, cursorItemPack, cursorSlot);
   CGGameUI::ClearCursor(0);
 
@@ -3896,14 +3704,17 @@ BOOL CGPlayer_C::OnTerrainClick(const CTerrainClickEvent &) {
   return TRUE;
 }
 
-void CGPlayer_C::OnObjectDestruct(DWORDLONG guid) {
+void CGPlayer_C::OnUnitDeath(WOWGUID) {
+}
+
+void CGPlayer_C::OnObjectDestruct(WOWGUID guid) {
   if (m_targetUnit == guid) {
     CGGameUI::ClearTarget(guid, 1);
     SetLocalTarget(0);
   }
 }
 
-void CGPlayer_C::SaveTabard(int eStyle, int eColor, int bStyle, int bColor, int bg, DWORDLONG vendor) const {
+void CGPlayer_C::SaveTabard(int eStyle, int eColor, int bStyle, int bColor, int bg, WOWGUID vendor) const {
   if (eStyle >= 0 && eColor >= 0 && bStyle >= 0 && bColor >= 0 && bg >= 0 && eStyle < 42 && eColor < 4 && bStyle < 2 && bColor < 4 && bg < 19) {
     const GuildStats_C *guild = g_guildInfoCache.GetRecord(GetGuildID(), 0, 0, 0);
     if (!guild) {
@@ -3985,6 +3796,42 @@ bool CGPlayer_C::OnGuildChanged() {
   return true;
 }
 
+void CGPlayer_C::GuildInfoLoaded(const TSGrowableArray<UINT> &guildList) {
+  if (!m_plyr->guildID) {
+    return;
+  }
+
+  for (UINT index = guildList.Count(); index;) {
+    if (guildList[--index] == m_plyr->guildID) {
+      OnGuildChanged();
+      return;
+    }
+  }
+}
+
+void CGPlayer_C::OnAttackStart(WOWGUID victim) {
+  CGUnit_C::OnAttackStart(victim);
+  m_flags = (m_flags & ~0x30u) | 0x10;
+
+  if (GetGUID() == ClntObjMgrGetActivePlayer() && ClntObjMgrGetPlayerType() != PLAYER_BOT) {
+    if (s_attackBreakTimer) {
+      ClientKillTimer(s_attackBreakTimer, (CLIENTTIMERHANDLER)PlayerAttackBreakHandler, "PlayerAttackBreakHandler");
+    }
+    s_attackBreakTimer = ClientSetTimer(500, PlayerAttackBreakHandler, GetGUID(), ClntObjMgrGetCurrent());
+  }
+}
+
+void CGPlayer_C::OnAttackStop(WOWGUID previousTarget, int nowDead) {
+  m_flags &= ~0x30u;
+  if (GetGUID() == ClntObjMgrGetActivePlayer() && ClntObjMgrGetPlayerType() != PLAYER_BOT) {
+    if (s_attackBreakTimer) {
+      ClientKillTimer(s_attackBreakTimer, (CLIENTTIMERHANDLER)PlayerAttackBreakHandler, "PlayerAttackBreakHandler");
+    }
+    s_attackBreakTimer = 0;
+  }
+  CGUnit_C::OnAttackStop(previousTarget, nowDead);
+}
+
 BOOL CGPlayer_C::CanEngageTarget(const CGUnit_C *unitPtr) {
   FATALASSERT(unitPtr);
   if ((GetPosition() - unitPtr->GetPosition()).SquaredMag() >= 10.45f * 10.45f) {
@@ -3992,6 +3839,14 @@ BOOL CGPlayer_C::CanEngageTarget(const CGUnit_C *unitPtr) {
     return FALSE;
   }
   return TRUE;
+}
+
+void CGPlayer_C::OnBadAttackTarget(WOWGUID) {
+  SetCombatMode(0);
+}
+
+void CGPlayer_C::OnNotStanding(WOWGUID) {
+  CGGameUI::DisplayError(GERR_CANTATTACK_NOTSTANDING);
 }
 
 void CGPlayer_C::HandleRepopRequest() {
@@ -4019,7 +3874,7 @@ BOOL CGPlayer_C::SwapInventorySlots(int slotA, int slotB) {
   return TRUE;
 }
 
-static void SwapItemsStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void SwapItemsStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   const ItemStats_C *stats = g_itemDBCache.GetRecord(id, 0, 0, 0);
   CGPlayer_C        *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   UINT               count = s_pendingSwaps.Count();
@@ -4055,7 +3910,7 @@ static UINT FindEmptySwapIndex() {
   return index;
 }
 
-void CGPlayer_C::SwapItems(DWORDLONG cursorItem, DWORDLONG cursorContainer, int cursorSlot, DWORDLONG containerB, int slotB, int force) {
+void CGPlayer_C::SwapItems(WOWGUID cursorItem, WOWGUID cursorContainer, int cursorSlot, WOWGUID containerB, int slotB, int force) {
   FATALASSERT(cursorSlot <= 0xff);
   FATALASSERT(slotB <= 0xff);
 
@@ -4070,7 +3925,7 @@ void CGPlayer_C::SwapItems(DWORDLONG cursorItem, DWORDLONG cursorContainer, int 
     int cursorIsInv = cursorContainer == GetGUID() && cursorSlot < NUM_INVENTORY_SLOTS;
     int destinationEquipped = containerB == GetGUID() && slotB < NUM_INVENTORY_SLOTS;
     if ((!cursorIsInv && destinationEquipped) || (cursorIsInv && !destinationEquipped)) {
-      DWORDLONG   equipContainer = cursorIsInv ? containerB : cursorContainer;
+      WOWGUID     equipContainer = cursorIsInv ? containerB : cursorContainer;
       UINT        equipSlot = cursorIsInv ? slotB : cursorSlot;
       CGObject_C *containerObject = ClntObjMgrObjectPtr(equipContainer, __FILE__, __LINE__);
       if (!containerObject || !containerObject->GetBag()) {
@@ -4126,7 +3981,7 @@ void CGPlayer_C::SwapItems(DWORDLONG cursorItem, DWORDLONG cursorContainer, int 
   CGGameUI::ClearCursor(0);
 }
 
-void CGPlayer_C::SplitItem(DWORDLONG cursorItem, DWORDLONG cursorContainer, int cursorSlot, DWORDLONG containerB, int slotB, int quantity) {
+void CGPlayer_C::SplitItem(WOWGUID cursorItem, WOWGUID cursorContainer, int cursorSlot, WOWGUID containerB, int slotB, int quantity) {
   FATALASSERT(cursorSlot <= 0xff);
   FATALASSERT(slotB <= 0xff);
   FATALASSERT(quantity <= 0xff);
@@ -4148,7 +4003,7 @@ void CGPlayer_C::SplitItem(DWORDLONG cursorItem, DWORDLONG cursorContainer, int 
   }
 }
 
-void CGPlayer_C::DropItemInCursor(DWORDLONG cursorItem, DWORDLONG cursorItemPack, UINT cursorSlot) {
+void CGPlayer_C::DropItemInCursor(WOWGUID cursorItem, WOWGUID cursorItemPack, UINT cursorSlot) {
   if (!ClntObjMgrObjectPtr(cursorItem, __FILE__, __LINE__)) {
     return;
   }
@@ -4163,7 +4018,7 @@ void CGPlayer_C::DropItemInCursor(DWORDLONG cursorItem, DWORDLONG cursorItemPack
   ClientServices_Send(&msg);
 }
 
-void CGPlayer_C::AutoStoreItemInBag(DWORDLONG cursorItem, DWORDLONG cursorContainer, int cursorSlot, DWORDLONG containerB, int ignoreOwnershipRules) {
+void CGPlayer_C::AutoStoreItemInBag(WOWGUID cursorItem, WOWGUID cursorContainer, int cursorSlot, WOWGUID containerB, int ignoreOwnershipRules) {
   FATALASSERT(cursorSlot <= 0xff);
   CDataStore msg;
   if (cursorContainer) {
@@ -4182,7 +4037,7 @@ void CGPlayer_C::AutoStoreItemInBag(DWORDLONG cursorItem, DWORDLONG cursorContai
   ClientServices_Send(&msg);
 }
 
-BYTE CGPlayer_C::FindSlotIndex(DWORDLONG obj) {
+BYTE CGPlayer_C::FindSlotIndex(WOWGUID obj) {
   for (BYTE slot = 0; slot < m_inventory.NumSlots(); ++slot) {
     if (m_inventory.GetItem(slot) == obj) {
       return slot;
@@ -4201,20 +4056,7 @@ BOOL CGPlayer_C::HasEquipped(int classID, int subclassID) {
   return FALSE;
 }
 
-BYTE CGPlayer_C::FindItemSlot(DWORDLONG containerGUID, CGItem_C *item) {
-  CGObject_C *container = ClntObjMgrObjectPtr(containerGUID, __FILE__, __LINE__);
-  FATALASSERT(container->GetBag());
-
-  BYTE slot = 0;
-  for (; slot < container->GetBag()->NumSlots(); ++slot) {
-    if (container->GetBag()->GetItem(slot) == item->GetGUID()) {
-      return slot;
-    }
-  }
-  return 0xFF;
-}
-
-static void AutoEquipStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void AutoEquipStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted) {
     if (g_itemDBCache.GetRecord(id, 0, 0, 0)) {
       CGObject_C *item = ClntObjMgrObjectPtr(CGGameUI::GetCursorItem(), __FILE__, __LINE__);
@@ -4229,9 +4071,9 @@ static void AutoEquipStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bo
 }
 
 void CGPlayer_C::AutoEquipCursorItem(int force) {
-  DWORDLONG cursorItem;
-  DWORDLONG cursorItemPack;
-  UINT      cursorItemSlot;
+  WOWGUID cursorItem;
+  WOWGUID cursorItemPack;
+  UINT    cursorItemSlot;
   CGGameUI::GetCursorItem(cursorItem, cursorItemPack, cursorItemSlot);
   if (!cursorItem) {
     return;
@@ -4281,10 +4123,10 @@ void CGPlayer_C::AutoEquipCursorItem(int force) {
   CGGameUI::ClearCursor(0);
 }
 
-void CGPlayer_C::AutoEquipItem(DWORDLONG container, UINT slot, int force) {
+void CGPlayer_C::AutoEquipItem(WOWGUID container, UINT slot, int force) {
   CGObject_C *containerObject = ClntObjMgrObjectPtr(container, __FILE__, __LINE__);
   if (containerObject && containerObject->GetBag()) {
-    DWORDLONG item = containerObject->GetBag()->GetItem(slot);
+    WOWGUID item = containerObject->GetBag()->GetItem(slot);
     if (item) {
       CGGameUI::SetCursorItem(item, container, slot, 1, 0);
       AutoEquipCursorItem(force);
@@ -4292,20 +4134,20 @@ void CGPlayer_C::AutoEquipItem(DWORDLONG container, UINT slot, int force) {
   }
 }
 
-void CGPlayer_C::PutLootInSlot(DWORDLONG container, BYTE containerSlot, BYTE lootSlot) {
+void CGPlayer_C::AutoStoreLootItem(BYTE slot) {
+  CDataStore msg;
+  msg.Put(CMSG_AUTOSTORE_LOOT_ITEM);
+  msg.Put(slot);
+  msg.Finalize();
+  ClientServices_Send(&msg);
+}
+
+void CGPlayer_C::PutLootInSlot(WOWGUID container, BYTE containerSlot, BYTE lootSlot) {
   CDataStore msg;
   msg.Put(CMSG_STORE_LOOT_IN_SLOT);
   msg.Put(FindSlotIndex(container));
   msg.Put(containerSlot);
   msg.Put(lootSlot);
-  msg.Finalize();
-  ClientServices_Send(&msg);
-}
-
-void CGPlayer_C::AutoStoreLootItem(BYTE slot) {
-  CDataStore msg;
-  msg.Put(CMSG_AUTOSTORE_LOOT_ITEM);
-  msg.Put(slot);
   msg.Finalize();
   ClientServices_Send(&msg);
 }
@@ -4331,7 +4173,7 @@ void CGPlayer_C::ClearPendingEquip(UINT index, int equip) {
   }
 }
 void CGPlayer_C::TogglePlayerBounds() {
-  static int  boundsPresent;
+  static int  boundsPresent = 0;
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   HMODEL      model = player->GetCharacterModel(0);
   if (model) {
@@ -4345,7 +4187,7 @@ void CGPlayer_C::TogglePlayerBounds() {
   }
 }
 
-void CGPlayer_C::SellItem(DWORDLONG merchant, DWORDLONG item, UINT amount) {
+void CGPlayer_C::SellItem(WOWGUID merchant, WOWGUID item, UINT amount) {
   CDataStore sellMsg;
   sellMsg.Put(CMSG_SELL_ITEM);
   sellMsg.Put(merchant);
@@ -4394,13 +4236,25 @@ UINT CGPlayer_C::GetProficiency(BYTE type) {
   return type < 16 ? s_playerProficiencies[type] : 0;
 }
 
-void CGPlayer_C::XBuyItem(DWORDLONG merchant, UINT itemID, BYTE quantity, bool autoEquip) {
+void CGPlayer_C::XBuyItem(WOWGUID merchant, UINT itemID, BYTE quantity, bool autoEquip) {
   CDataStore buyMsg;
   buyMsg.Put(CMSG_BUY_ITEM);
   buyMsg.Put(merchant);
   buyMsg.Put(itemID);
   buyMsg.Put(quantity);
   buyMsg.Put((BYTE)autoEquip);
+  buyMsg.Finalize();
+  ClientServices_Send(&buyMsg);
+}
+
+void CGPlayer_C::XBuyItemInSlot(WOWGUID merchant, UINT itemID, BYTE quantity, WOWGUID container, BYTE slot) {
+  CDataStore buyMsg;
+  buyMsg.Put(CMSG_BUY_ITEM_IN_SLOT);
+  buyMsg.Put(merchant);
+  buyMsg.Put(itemID);
+  buyMsg.Put(container);
+  buyMsg.Put(slot);
+  buyMsg.Put(quantity);
   buyMsg.Finalize();
   ClientServices_Send(&buyMsg);
 }
@@ -4447,8 +4301,7 @@ static BOOL CCommand_LevelUp(LPCSTR command, LPCSTR arguments) {
 }
 
 static BOOL CCommand_SetFaction(LPCSTR command, LPCSTR arguments) {
-  int        level;
-  int        i;
+  int level;
 
   if (isdigit(*arguments) || *arguments == '-') {
     level = SStrToInt(arguments);
@@ -4457,7 +4310,7 @@ static BOOL CCommand_SetFaction(LPCSTR command, LPCSTR arguments) {
     }
 
     int factionID = 0;
-    for (i = 0; i < g_factionDB.GetNumRecords(); ++i) {
+    for (int i = 0; i < g_factionDB.GetNumRecords(); ++i) {
       const FactionRec *candidate = g_factionDB.GetRecordByIndex(i);
       if (candidate->m_reputationIndex >= 0) {
         if (!SStrCmpI(candidate->m_name_lang[0], arguments, SStrLen(arguments))) {
@@ -4560,7 +4413,7 @@ static BOOL CCommand_DeclineRes(LPCSTR, LPCSTR) {
 }
 
 static BOOL CCommand_ForceMonsterAnim(LPCSTR, LPCSTR arguments) {
-  DWORDLONG lockedTarget = CGGameUI::GetLockedTarget();
+  WOWGUID   lockedTarget = CGGameUI::GetLockedTarget();
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(lockedTarget, __FILE__, __LINE__));
   if (unit) {
     unit->SetForcedAnimation(arguments);
@@ -4571,7 +4424,7 @@ static BOOL CCommand_ForceMonsterAnim(LPCSTR, LPCSTR arguments) {
 }
 
 static BOOL CCommand_ResetMonsterAnim(LPCSTR, LPCSTR) {
-  DWORDLONG lockedTarget = CGGameUI::GetLockedTarget();
+  WOWGUID   lockedTarget = CGGameUI::GetLockedTarget();
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(lockedTarget, __FILE__, __LINE__));
   if (unit) {
     unit->ResetForcedAnimation();
@@ -4579,7 +4432,7 @@ static BOOL CCommand_ResetMonsterAnim(LPCSTR, LPCSTR) {
   return TRUE;
 }
 
-static BOOL DumpDeathLogEnumHandler(DWORDLONG object, LPVOID param) {
+static BOOL DumpDeathLogEnumHandler(WOWGUID object, LPVOID param) {
   ASSERT(param);
   CGObject_C *objectPtr = ClntObjMgrObjectPtr(object, __FILE__, __LINE__);
   if (objectPtr && objectPtr->IsA(ID_UNIT)) {
@@ -4751,7 +4604,7 @@ static BOOL OnProficiency(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
   return TRUE;
 }
 
-static void ResurrectNameQueryCallback(int id, const DWORDLONG &guid, LPVOID, bool) {
+static void ResurrectNameQueryCallback(int id, const WOWGUID &guid, LPVOID, bool) {
   const NameCache *name = g_nameDBCache.GetRecord(s_resurrectOffer, s_resurrectOffer, 0, 0);
   if (name) {
     CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
@@ -4764,7 +4617,7 @@ static void ResurrectNameQueryCallback(int id, const DWORDLONG &guid, LPVOID, bo
 }
 
 static BOOL OnResurrectRequest(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  DWORDLONG guid;
+  WOWGUID guid;
   msg->Get(guid);
   s_resurrectOffer = guid;
 
@@ -4780,7 +4633,7 @@ static BOOL OnResurrectRequest(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
 }
 
 static BOOL OnInspectNotify(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  DWORDLONG guid;
+  WOWGUID guid;
   msg->Get(guid);
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unit) {
@@ -4789,7 +4642,7 @@ static BOOL OnInspectNotify(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
   return TRUE;
 }
 
-void CGPlayer_C::UpdateQuestStatus(const DWORDLONG &guid) {
+void CGPlayer_C::UpdateQuestStatus(const WOWGUID &guid) {
   CDataStore msg;
   msg.Put(CMSG_QUESTGIVER_STATUS_QUERY);
   msg.Put(guid);
@@ -4816,6 +4669,8 @@ static BOOL OnCancelCombat(LPVOID, NETMESSAGE, DWORD, CDataStore *) {
   }
   return TRUE;
 }
+
+static int currentAreaTrigger = 0;
 
 static BOOL AreaTriggerCheck(LPCVOID eventData, LPVOID arg) {
   CGPlayer_C *playerPtr = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
@@ -5180,7 +5035,7 @@ BOOL Player_C_AppFocusMovementHandler(int focus) {
   }
 
   DWORD       eventTime = OsGetAsyncTimeMs();
-  DWORDLONG   guid = ClntObjMgrGetActivePlayer();
+  WOWGUID     guid = ClntObjMgrGetActivePlayer();
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (player) {
     if (player->IsClientControlled()) {
@@ -5352,7 +5207,7 @@ void CGPlayer_C::LeaveGroup() {
   ClientServices_Send(&msg);
 }
 
-void CGPlayer_C::SetLootMethod(LOOT_METHOD method, DWORDLONG master) {
+void CGPlayer_C::SetLootMethod(LOOT_METHOD method, WOWGUID master) {
   CDataStore msg;
   msg.Put(CMSG_LOOT_METHOD);
   msg.Put((UINT)method);
@@ -5380,6 +5235,55 @@ void CGPlayer_C::DeleteWornItems() const {
   msg.Put(CMSG_UNDRESSPLAYER);
   msg.Finalize();
   ClientServices_Send(&msg);
+}
+
+void CGPlayer_C::OnDeath() {
+  CGUnit_C::OnDeath();
+  if (GetGUID() != ClntObjMgrGetActivePlayer()) {
+    if (CGGameUI::IsPartyMember(GetGUID())) {
+      CGGameUI::DisplayError(GERR_PLAYER_DIED_S, GetUnitName());
+    }
+  } else {
+    CGGameUI::Target(0, 0);
+    CGGameUI::ClearInteractTarget(CGGameUI::GetInteractTarget());
+    CGGameUI::CloseLoot(1, 0);
+    CGPlayer_C::UpdateQuestStatusAll();
+    if (IsOnTaxi()) {
+      HandleRepopRequest();
+    }
+  }
+}
+
+void CGPlayer_C::OnDeathAnimate() {
+  CGUnit_C::OnDeathAnimate();
+  CheckKillerFeedback();
+  WOWGUID guid = GetGUID();
+  if (guid == ClntObjMgrGetActivePlayer() && !m_move.IsFalling()) {
+    CGGameUI::UpdateActivePlayer();
+  }
+}
+
+void CGPlayer_C::Disable(int shutdown) {
+  CGGameUI::EnablePartyMember(GetGUID(), 0);
+  UnsetPlayerMirrorHandlers();
+  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
+    UnsetActiveMirrorHandlers();
+  }
+  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
+    CGGameUI::LeaveWorld();
+  }
+  CGUnit_C::Disable(shutdown);
+}
+
+void CGPlayer_C::Reenable() {
+  CGUnit_C::Reenable();
+  SetPlayerMirrorHandlers();
+  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
+    SetActiveMirrorHandlers();
+  }
+  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
+    CGGameUI::EnterWorld();
+  }
 }
 
 void CGPlayer_C::AddKnownSpell(int spellID, int slot, int learned, int addToBook) {
@@ -5468,7 +5372,7 @@ void CGPlayer_C::DelKnownSpell(int spellID) {
   CGActionBar::RemoveSpell(spellID);
 }
 
-ITEMEXPIRATION *CGPlayer_C::GetPendingItemExpirationNode(const DWORDLONG &itemGUID) {
+ITEMEXPIRATION *CGPlayer_C::GetPendingItemExpirationNode(const WOWGUID &itemGUID) {
   ITEMEXPIRATION *itemNode = s_pendingItemExpirations.Ptr((UINT)itemGUID, CHashKeyGUID(itemGUID));
   if (!itemNode) {
     itemNode = s_pendingItemExpirations.New((UINT)itemGUID, CHashKeyGUID(itemGUID), 0, 0);
@@ -5480,7 +5384,7 @@ ITEMEXPIRATION *CGPlayer_C::GetPendingItemExpirationNode(const DWORDLONG &itemGU
   return itemNode;
 }
 
-void CGPlayer_C::UpdatePendingItemExpiration(const DWORDLONG &itemGUID) {
+void CGPlayer_C::UpdatePendingItemExpiration(const WOWGUID &itemGUID) {
   ITEMEXPIRATION *itemNode = s_pendingItemExpirations.Ptr((UINT)itemGUID, CHashKeyGUID(itemGUID));
   if (itemNode) {
     CGItem_C *itemPtr = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(itemGUID, __FILE__, __LINE__));
@@ -5528,6 +5432,17 @@ int CGPlayer_C::GetSkillIndex(int skillID) const {
   return index == 64 ? -1 : (int)index;
 }
 
+bool CGPlayer_C::GetExpandedSkillRank(int skillID, int &rank, int &modifier) const {
+  int index = GetSkillIndex(skillID);
+  if (index < 0) {
+    return false;
+  }
+
+  rank = m_plyr->skillInfo[index].m_skillRank;
+  modifier = m_plyr->skillInfo[index].m_skillModifier;
+  return true;
+}
+
 int CGPlayer_C::GetSkillRank(int skillID) const {
   int index = GetSkillIndex(skillID);
   if (index >= 0) {
@@ -5539,26 +5454,6 @@ int CGPlayer_C::GetSkillRank(int skillID) const {
   return 0;
 }
 
-int CGPlayer_C::ValidateSlot(UINT slotID, DWORDLONG cursorItem) {
-  CGObject_C *object = ClntObjMgrObjectPtr(cursorItem, __FILE__, __LINE__);
-  if (!object) {
-    return 0;
-  }
-
-  if (object->IsA(ID_CONTAINER) && !(slotID >= 19 && slotID <= 22) && !(slotID >= 63 && slotID <= 68) && object->GetBag()->NumItems()) {
-    return 0;
-  }
-  return ((CGItem_C *)object)->CanGoInSlot(slotID);
-}
-
-UNITAFFILIATION CGPlayer_C::GetGUIDAffiliation(DWORDLONG unit) const {
-  UNITAFFILIATION affiliation = CGUnit_C::GetGUIDAffiliation(unit);
-  if (affiliation == AFFILIATION_OTHER) {
-    affiliation = CGGameUI::IsPartyMember(unit) ? AFFILIATION_PARTYMEMBER : AFFILIATION_OTHER;
-  }
-  return affiliation;
-}
-
 void CGPlayer_C::CheckWeaponDefenseRankChange(COMBATHAND) const {
   FrameScript_SignalEvent(0x136, "%s", "player");
 }
@@ -5566,14 +5461,6 @@ void CGPlayer_C::CheckWeaponDefenseRankChange(COMBATHAND) const {
 void CGPlayer_C::CheckWeaponDefenseRankChange() const {
   CheckWeaponRankChange();
   CheckDefenseRankChange();
-}
-
-void CGPlayer_C::CheckWeaponRankChange() const {
-  FrameScript_SignalEvent(0x136, "%s", "player");
-}
-
-void CGPlayer_C::CheckDefenseRankChange() const {
-  FrameScript_SignalEvent(0x137, "%s", "player");
 }
 
 int CGPlayer_C::GetSpellRank(int spellID) const {
@@ -5611,37 +5498,27 @@ int CGPlayer_C::GetSpellRank(int spellID) const {
   return rank;
 }
 
-int CGPlayer_C::GetWeaponSpell(COMBATHAND hand) const {
-  if (hand >= NUMHANDS) {
-    return 0;
-  }
-
-  const VirtualItemInfo *item = GetVirtualItem(g_monsterHands[hand], 0);
-  UINT                   subclass;
-  if (!item) {
-    subclass = ClientDBGetUnarmedWeapon();
-  } else {
-    if (item->m_classID != 2) {
-      return 0;
-    }
-    subclass = item->m_subclassID;
-  }
-
-  if (subclass < s_weaponSubclassSpells.Count()) {
-    return s_weaponSubclassSpells.Ptr()[subclass];
-  }
-  return 0;
-}
-
 UINT CGPlayer_C::GetNewContinentID() {
   return ClntObjMgrGetMapID();
 }
 
-void CGPlayer_C::MoveItem(DWORDLONG item, DWORDLONG itemContainer, UINT slot, DWORDLONG newContainer, UINT newSlot) {
+void CGPlayer_C::MoveItem(WOWGUID item, WOWGUID itemContainer, UINT slot, WOWGUID newContainer, UINT newSlot) {
+}
+
+int CGPlayer_C::ValidateSlot(UINT slotID, WOWGUID cursorItem) {
+  CGObject_C *object = ClntObjMgrObjectPtr(cursorItem, __FILE__, __LINE__);
+  if (!object) {
+    return 0;
+  }
+
+  if (object->IsA(ID_CONTAINER) && !(slotID >= 19 && slotID <= 22) && !(slotID >= 63 && slotID <= 68) && object->GetBag()->NumItems()) {
+    return 0;
+  }
+  return ((CGItem_C *)object)->CanGoInSlot(slotID);
 }
 
 BOOL CGPlayer_C::OnAttackBreakHandler() {
-  DWORDLONG target = m_combat.IsAttacking();
+  WOWGUID target = m_combat.IsAttacking();
   if (!target) {
     return FALSE;
   }
@@ -5661,6 +5538,20 @@ BOOL CGPlayer_C::OnAttackBreakHandler() {
   }
 
   return TRUE;
+}
+
+void CGPlayer_C::OnAttackerStateChange(const ATTACKROUNDINFO &roundInfo) {
+  if (roundInfo.attacker == ClntObjMgrGetActivePlayer()) {
+    m_flags |= 0x20;
+  }
+  CGUnit_C::OnAttackerStateChange(roundInfo);
+}
+
+void CGPlayer_C::HandleMirrorTimerDamage(const MIRRORTIMERDAMAGE &log) {
+  CGUnit_C::HandleMirrorTimerDamage(log);
+  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
+    CGGameUI::ShowCombatFeedback(log);
+  }
 }
 
 void CGPlayer_C::LootMoney() {
@@ -5700,7 +5591,7 @@ BOOL CGPlayer_C::CanUseItem(const ItemStats *stats, GAME_ERROR_TYPE &reason) {
   return TRUE;
 }
 
-void CGPlayer_C::QueryQuest(const DWORDLONG &questGiver, int questID) {
+void CGPlayer_C::QueryQuest(const WOWGUID &questGiver, int questID) {
   CDataStore msg;
   msg.Put(CMSG_QUESTGIVER_QUERY_QUEST);
   msg.Put(questGiver);
@@ -5709,7 +5600,7 @@ void CGPlayer_C::QueryQuest(const DWORDLONG &questGiver, int questID) {
   ClientServices_Send(&msg);
 }
 
-void CGPlayer_C::AcceptQuest(const DWORDLONG &questGiver, int questID) {
+void CGPlayer_C::AcceptQuest(const WOWGUID &questGiver, int questID) {
   CDataStore msg;
   msg.Put(CMSG_QUESTGIVER_ACCEPT_QUEST);
   msg.Put(questGiver);
@@ -5718,7 +5609,7 @@ void CGPlayer_C::AcceptQuest(const DWORDLONG &questGiver, int questID) {
   ClientServices_Send(&msg);
 }
 
-void CGPlayer_C::CompleteQuest(const DWORDLONG &questGiver, int questID) {
+void CGPlayer_C::CompleteQuest(const WOWGUID &questGiver, int questID) {
   CDataStore msg;
   msg.Put(CMSG_QUESTGIVER_COMPLETE_QUEST);
   msg.Put(questGiver);
@@ -5727,7 +5618,7 @@ void CGPlayer_C::CompleteQuest(const DWORDLONG &questGiver, int questID) {
   ClientServices_Send(&msg);
 }
 
-void CGPlayer_C::GiveQuestItems(const DWORDLONG &questGiver, int questID) {
+void CGPlayer_C::GiveQuestItems(const WOWGUID &questGiver, int questID) {
   CDataStore msg;
   msg.Put(CMSG_QUESTGIVER_REQUEST_REWARD);
   msg.Put(questGiver);
@@ -5736,7 +5627,7 @@ void CGPlayer_C::GiveQuestItems(const DWORDLONG &questGiver, int questID) {
   ClientServices_Send(&msg);
 }
 
-void CGPlayer_C::GetQuestReward(const DWORDLONG &questGiver, int questID, int itemChoice) {
+void CGPlayer_C::GetQuestReward(const WOWGUID &questGiver, int questID, int itemChoice) {
   CDataStore msg;
   msg.Put(CMSG_QUESTGIVER_CHOOSE_REWARD);
   msg.Put(questGiver);
@@ -5746,7 +5637,7 @@ void CGPlayer_C::GetQuestReward(const DWORDLONG &questGiver, int questID, int it
   ClientServices_Send(&msg);
 }
 
-void CGPlayer_C::CancelQuest(const DWORDLONG &questGiver) {
+void CGPlayer_C::CancelQuest(const WOWGUID &questGiver) {
   CDataStore msg;
   msg.Put(CMSG_QUESTGIVER_CANCEL);
   msg.Put(questGiver);
@@ -5771,7 +5662,7 @@ void CGPlayer_C::QuestLogSwapQuest(int entry1, int entry2) {
   ClientServices_Send(&msg);
 }
 
-void CGPlayer_C::TrainerBuySpell(const DWORDLONG &trainer, int spellID) {
+void CGPlayer_C::TrainerBuySpell(const WOWGUID &trainer, int spellID) {
   CDataStore msg;
   msg.Put(CMSG_TRAINER_BUY_SPELL);
   msg.Put(trainer);
@@ -5780,7 +5671,7 @@ void CGPlayer_C::TrainerBuySpell(const DWORDLONG &trainer, int spellID) {
   ClientServices_Send(&msg);
 }
 
-static BOOL QuestUpdateProc(DWORDLONG guid, LPVOID) {
+static BOOL QuestUpdateProc(WOWGUID guid, LPVOID) {
   CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
   if (object) {
     CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
@@ -5810,7 +5701,7 @@ void CGPlayer_C::UpdateTaxiStatus(CGUnit_C *unit) {
   }
 }
 
-static BOOL TaxiUpdateProc(DWORDLONG guid, LPVOID param) {
+static BOOL TaxiUpdateProc(WOWGUID guid, LPVOID param) {
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unit && unit->IsA(ID_UNIT) && (unit->GetUnitNPCFlags() & 4)) {
     CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
@@ -5835,7 +5726,7 @@ void CGPlayer_C::UpdateBindStatus(CGUnit_C *unit) {
   }
 }
 
-static BOOL BindUpdateProc(DWORDLONG guid, LPVOID param) {
+static BOOL BindUpdateProc(WOWGUID guid, LPVOID param) {
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unit && unit->IsA(ID_UNIT) && (unit->GetUnitNPCFlags() & 0x10)) {
     CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
@@ -5859,13 +5750,13 @@ void CGPlayer_C::TrySheathingWeapon() {
   }
 }
 
-void CGPlayer_C::OnItemDelete(DWORDLONG item, DWORDLONG listener) {
+void CGPlayer_C::OnItemDelete(WOWGUID item, WOWGUID listener) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(listener, __FILE__, __LINE__));
   FATALASSERT(player);
   player->OnItemDelete(item);
 }
 
-void CGPlayer_C::OnItemDelete(DWORDLONG item) {
+void CGPlayer_C::OnItemDelete(WOWGUID item) {
   FATALASSERT(item);
   int slot = m_inventory.GetIndexOfObject(item);
   if (slot != -1 && IsSlotComponented(slot, 1)) {
@@ -5892,7 +5783,7 @@ void CGPlayer_C::ToggleSheathe(bool ignoreAnim) {
 }
 
 BOOL CGPlayer_C::OnLootResponse(UINT eventTime, CDataStore *msg) {
-  DWORDLONG   objectGUID;
+  WOWGUID     objectGUID;
   UINT        coins;
   BYTE        accquired;
   CGObject_C *lootobject;
@@ -5971,17 +5862,17 @@ BOOL CGPlayer_C::OnLootResponse(UINT eventTime, CDataStore *msg) {
 }
 
 UINT CGPlayer_C::GetLootItem(UINT slot) {
-  FATALASSERT(slot < MAX_LOOT_ITEMS);
+  ASSERT(slot < MAX_LOOT_ITEMS);
   return s_lootItems[slot].m_itemID;
 }
 
 UINT CGPlayer_C::GetLootItemDisplayID(UINT slot) {
-  FATALASSERT(slot < MAX_LOOT_ITEMS);
+  ASSERT(slot < MAX_LOOT_ITEMS);
   return s_lootItems[slot].m_displayID;
 }
 
 UINT CGPlayer_C::GetLootItemQuantity(UINT slot) {
-  FATALASSERT(slot < MAX_LOOT_ITEMS);
+  ASSERT(slot < MAX_LOOT_ITEMS);
   return s_lootItems[slot].m_quantity;
 }
 
@@ -6036,11 +5927,11 @@ BOOL CGPlayer_C::OnLootClearMoney(CDataStore *msg) {
 }
 
 BOOL CGPlayer_C::OnLootItemNotify(CDataStore *msg) {
-  char      itemName[64];
-  DWORDLONG player;
-  int       displayID;
-  BYTE      pushed;
-  BYTE      slot;
+  char    itemName[64];
+  WOWGUID player;
+  int     displayID;
+  BYTE    pushed;
+  BYTE    slot;
   msg->Get(player);
   msg->Get(pushed);
   msg->Get(slot);
@@ -6050,8 +5941,8 @@ BOOL CGPlayer_C::OnLootItemNotify(CDataStore *msg) {
 }
 
 BOOL CGPlayer_C::OnLootReleaseResponse(CDataStore *msg) {
-  DWORDLONG packGUID;
-  BYTE      success;
+  WOWGUID packGUID;
+  BYTE    success;
   msg->Get(packGUID);
   msg->Get(success);
   if (success && packGUID == m_lootingUnit) {
@@ -6080,7 +5971,7 @@ void CGPlayer_C::ReadItem(BYTE packSlot, BYTE slot) {
   ClientServices_Send(&msg);
 }
 
-void CGPlayer_C::ReadItem(DWORDLONG containerGUID, BYTE slot) {
+void CGPlayer_C::ReadItem(WOWGUID containerGUID, BYTE slot) {
   typedef void (CGPlayer_C::*ReadPackItemProc)(BYTE, BYTE);
   ReadPackItemProc readPackItem = &CGPlayer_C::ReadItem;
 
@@ -6090,7 +5981,7 @@ void CGPlayer_C::ReadItem(DWORDLONG containerGUID, BYTE slot) {
   }
 
   for (UINT packSlot = 19; packSlot < 23; ++packSlot) {
-    DWORDLONG item = m_inventory.GetItem(packSlot);
+    WOWGUID item = m_inventory.GetItem(packSlot);
     if (item == containerGUID) {
       (this->*readPackItem)(packSlot, slot);
       return;
@@ -6112,7 +6003,7 @@ UINT CGPlayer_C::GetPlayerAnimState() {
         GetAnimPriority(m_currentBaseAnimState) <= GetAnimPriority(ANIM_STATE_LOOTBEGIN) &&
         GetAnimPriority(m_currentTorsoAnimState) <= GetAnimPriority(ANIM_STATE_LOOTBEGIN))
     {
-      DWORDLONG   lootTarget = m_lootingUnit ? m_lootingUnit : m_lootingUnitSent;
+      WOWGUID     lootTarget = m_lootingUnit ? m_lootingUnit : m_lootingUnitSent;
       CGObject_C *object = ClntObjMgrObjectPtr(lootTarget, __FILE__, __LINE__);
       if (!object || !object->IsA(ID_ITEM)) {
         return ANIM_STATE_LOOTBEGIN;
@@ -6127,7 +6018,7 @@ UINT CGPlayer_C::GetPlayerAnimState() {
   return 0;
 }
 
-void CGPlayer_C::AttachObjComponent(DWORDLONG item, UINT slot, bool defer, bool sheathe, int sheatheAttachmentSlot) {
+void CGPlayer_C::AttachObjComponent(WOWGUID item, UINT slot, bool defer, bool sheathe, int sheatheAttachmentSlot) {
   CGItem_C *itemptr = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(item, __FILE__, __LINE__));
   if (!itemptr || !((1 << slot) & 0x38005)) {
     return;
@@ -6148,14 +6039,6 @@ void CGPlayer_C::AttachObjComponent(DWORDLONG item, UINT slot, bool defer, bool 
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
   if (worldFrame && GetGUID() == ClntObjMgrGetActivePlayer()) {
     worldFrame->RefreshPlayerAlpha();
-  }
-}
-
-void CGPlayer_C::SetTorsoAnimState(UINT newState) {
-  UINT oldState = m_currentTorsoAnimState;
-  CGUnit_C::SetTorsoAnimState(newState);
-  if (oldState != newState && (m_handAnim[COMBAT_MAINHAND] != RESET_ANIMATION_INDICES0 || m_handAnim[COMBAT_OFFHAND] != RESET_ANIMATION_INDICES0)) {
-    HandleSheatheAnimEvent(1, 1);
   }
 }
 
@@ -6277,8 +6160,8 @@ UINT Player_C_GetDisplayId(UINT race, UINT sex) {
 }
 
 void CGPlayer_C::ReadItemResult(NETMESSAGE msgID, CDataStore *msg) {
-  DWORDLONG item;
-  BYTE      subcode;
+  WOWGUID item;
+  BYTE    subcode;
 
   msg->Get(item);
   if (msgID == SMSG_READ_ITEM_OK) {
@@ -6347,29 +6230,6 @@ CGPlayer_C::~CGPlayer_C() {
   }
 }
 
-void CGPlayer_C::Disable(int shutdown) {
-  CGGameUI::EnablePartyMember(GetGUID(), 0);
-  UnsetPlayerMirrorHandlers();
-  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
-    UnsetActiveMirrorHandlers();
-  }
-  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
-    CGGameUI::LeaveWorld();
-  }
-  CGUnit_C::Disable(shutdown);
-}
-
-void CGPlayer_C::Reenable() {
-  CGUnit_C::Reenable();
-  SetPlayerMirrorHandlers();
-  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
-    SetActiveMirrorHandlers();
-  }
-  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
-    CGGameUI::EnterWorld();
-  }
-}
-
 void CGPlayer_C::HandleMountResult(UINT result) {
   if (result < 11) {
     CGGameUI::DisplayError(s_mountResultGameErrors[result]);
@@ -6389,9 +6249,9 @@ float CGPlayer_C::GetMountScale() const {
   return rec->m_MountScale;
 }
 
-UINT CGPlayer_C::GetDefaultLanguage() {
-  const ChrRacesRec *rec = g_chrRacesDB.GetRecord(GetRace());
-  return rec ? rec->m_BaseLanguage : 0;
+bool CGPlayer_C::CanBeMounted() {
+  bool allowed;
+  return IsOnTaxi() || !CWorld::QueryMountAllowed(m_worldObject, allowed) || allowed;
 }
 
 BOOL CGPlayer_C::GetLanguageSkill(UINT language, UINT &skill) {
@@ -6422,6 +6282,11 @@ BOOL CGPlayer_C::GetLanguageSkill(UINT language, UINT &skill) {
   return FALSE;
 }
 
+UINT CGPlayer_C::GetDefaultLanguage() {
+  const ChrRacesRec *rec = g_chrRacesDB.GetRecord(GetRace());
+  return rec ? rec->m_BaseLanguage : 0;
+}
+
 BOOL Player_C_TogglePlayerRender() {
   s_renderPlayer = !s_renderPlayer;
   return s_renderPlayer;
@@ -6433,8 +6298,106 @@ int Player_C_SetPlayerRender(int enable) {
   return previous;
 }
 
+BOOL CGPlayer_C::ShouldRender(DWORD worldStatus) {
+  if (s_renderPlayer || GetGUID() != ClntObjMgrGetActivePlayer()) {
+    return CGUnit_C::ShouldRender(worldStatus);
+  }
+
+  ModelProcessEvents(GetObjectModel(), GetPosition(), GetFacing(), NTempest::C3Vector(0.0f, 0.0f, 1.0f), 1.0f);
+  UpdatePlayerNameWorldText();
+  ObjectSetNotRendering();
+  return FALSE;
+}
+
+void CGPlayer_C::CommitTexture(int force) {
+  char    errorString[512];
+  CStatus status;
+  TexComponentCommitSections(&status, m_texComponent, force);
+  if (!status.IsEmpty()) {
+    status.GetErrorStr(errorString, sizeof(errorString), STATUS_INFO);
+    NTempest::C3Vector pos = GetPosition();
+    FATALERROR(("playerguid:  0x%I64X(%s) (%g,%g,%g): %s", GetGUID(), GetUnitName(), pos.x, pos.y, pos.z, errorString));
+  }
+}
+
+void CGPlayer_C::PreAnimate(CGWorldFrame *worldFrame) {
+  FATALASSERT(worldFrame);
+  if (s_guildIDs.Count()) {
+    GuildInfoLoaded(s_guildIDs);
+  }
+  CGUnit_C::PreAnimate(worldFrame);
+}
+
 void Player_C_ClearGuildIDs() {
   s_guildIDs.Clear();
+}
+
+void CGPlayer_C::OnMount() {
+  CGObject_C *object = ClntObjMgrObjectPtr(CGGameUI::GetLockedTarget(), __FILE__, __LINE__);
+  if (object) {
+    object->UpdatePlayerName();
+  }
+}
+
+void CGPlayer_C::OnDismount() {
+  CGObject_C *object = ClntObjMgrObjectPtr(CGGameUI::GetLockedTarget(), __FILE__, __LINE__);
+  if (object) {
+    object->UpdatePlayerName();
+  }
+}
+
+BOOL CGPlayer_C::ShouldRenderUnitName(UINT mode) const {
+  if ((IsStealthed() || IsInvisible()) && CGGameUI::GetLockedTarget() != GetGUID()) {
+    return FALSE;
+  }
+  if (GetGUID() == ClntObjMgrGetActivePlayer() && !s_namePlateRenderOwn->GetInt()) {
+    return FALSE;
+  }
+  switch (mode) {
+    case 0:
+      return FALSE;
+    case 1:
+      return CGGameUI::GetLockedTarget() == GetGUID();
+    case 2:
+      return IsA(ID_PLAYER) || CGGameUI::GetLockedTarget() == GetGUID();
+    case 3:
+      return TRUE;
+  }
+  return FALSE;
+}
+
+UINT CGPlayer_C::UpdateUnitNameString(UINT localPlayerFlags, UINT otherUnitsFlags, char *buffer, UINT bufferSize) const {
+  if (ClntObjMgrGetActivePlayer() == GetGUID()) {
+    return CGUnit_C::UpdateUnitNameString(localPlayerFlags, localPlayerFlags, buffer, bufferSize);
+  }
+  return CGUnit_C::UpdateUnitNameString(otherUnitsFlags, otherUnitsFlags, buffer, bufferSize);
+}
+
+void CGPlayer_C::GetAFKText(char *buffer, int size) const {
+  if (m_plyr->playerFlags & 4) {
+    LPCSTR text = FrameScript_GetText("CHAT_FLAG_AFK", -1, GENDER_NOT_APPLICABLE);
+    SStrCopy(buffer, text, size);
+  } else {
+    buffer[0] = '\0';
+  }
+}
+
+void CGPlayer_C::GetDNDText(char *buffer, int size) const {
+  if (m_plyr->playerFlags & 8) {
+    LPCSTR text = FrameScript_GetText("CHAT_FLAG_DND", -1, GENDER_NOT_APPLICABLE);
+    SStrCopy(buffer, text, size);
+  } else {
+    buffer[0] = '\0';
+  }
+}
+
+void CGPlayer_C::GetGMText(char *buffer, int size) const {
+  if (m_plyr->playerFlags & 0x10) {
+    LPCSTR text = FrameScript_GetText("CHAT_FLAG_GM", -1, GENDER_NOT_APPLICABLE);
+    SStrCopy(buffer, text, size);
+  } else {
+    buffer[0] = '\0';
+  }
 }
 
 inline float CGUnit::GetPowerPercent(POWER_TYPE powerType) const {
@@ -6521,7 +6484,7 @@ BOOL CGPlayer_C::OnAttackIconPressed() {
     return FALSE;
   }
 
-  DWORDLONG target = CGGameUI::GetLockedTarget();
+  WOWGUID target = CGGameUI::GetLockedTarget();
   if (m_flags & 0x400) {
     SetCombatMode(0);
     return FALSE;
@@ -6583,11 +6546,11 @@ void CGPlayer_C::KillCombatModeTimer() {
   }
 }
 
-static BOOL GuildIDUpdateHandler(DWORDLONG, UINT, UINT, LPCVOID, LPVOID);
-static BOOL DuelTeamUpdateHandler(DWORDLONG, UINT, UINT, LPCVOID, LPVOID);
-static BOOL        OnUpdateInventoryComponent(DWORDLONG, UINT, UINT, LPCVOID, LPVOID);
-static BOOL OnUpdatePlayerFlags(DWORDLONG, UINT, UINT, LPCVOID, LPVOID);
-static BOOL OnUpdateGuild(DWORDLONG, UINT, UINT, LPCVOID, LPVOID);
+static BOOL GuildIDUpdateHandler(WOWGUID, UINT, UINT, LPCVOID, LPVOID);
+static BOOL DuelTeamUpdateHandler(WOWGUID, UINT, UINT, LPCVOID, LPVOID);
+static BOOL        OnUpdateInventoryComponent(WOWGUID, UINT, UINT, LPCVOID, LPVOID);
+static BOOL OnUpdatePlayerFlags(WOWGUID, UINT, UINT, LPCVOID, LPVOID);
+static BOOL OnUpdateGuild(WOWGUID, UINT, UINT, LPCVOID, LPVOID);
 
 void CGPlayer_C::ResetCombatModeTimer(int newCombat) {
   if (!s_combatModeTimer) {
@@ -6602,8 +6565,8 @@ UINT CGPlayer_C::GetCombatModeTimerInterval() const {
 }
 
 void CGPlayer_C::OnTaxiNodeStatus(CDataStore *msg) {
-  DWORDLONG taxiGUID;
-  BYTE      status;
+  WOWGUID taxiGUID;
+  BYTE    status;
   msg->Get(taxiGUID);
   msg->Get(status);
 
@@ -6618,11 +6581,11 @@ void CGPlayer_C::OnTaxiNodeStatus(CDataStore *msg) {
 }
 
 void CGPlayer_C::ShowTaxiNodes(CDataStore *msg) {
-  UINT      currentNode = 0;
-  DWORDLONG unit = 0;
-  LONGLONG  known;
-  LONGLONG  flag;
-  UINT      showWindow;
+  UINT     currentNode = 0;
+  WOWGUID  unit = 0;
+  LONGLONG known;
+  LONGLONG flag;
+  UINT     showWindow;
 
   msg->Get(showWindow);
   if (showWindow) {
@@ -6655,7 +6618,16 @@ void CGPlayer_C::ShowTaxiNodes(CDataStore *msg) {
   }
 }
 
-void CGPlayer_C::StartTaxi(DWORDLONG vendor, UINT startNode, UINT destNode) {
+BOOL CGPlayer_C::QueryTaxiNodes(const WOWGUID &unit) {
+  CDataStore msg;
+  msg.Put(CMSG_TAXIQUERYAVAILABLENODES);
+  msg.Put(unit);
+  msg.Finalize();
+  ClientServices_Send(&msg);
+  return TRUE;
+}
+
+void CGPlayer_C::StartTaxi(WOWGUID vendor, UINT startNode, UINT destNode) {
   CDataStore msg;
   msg.Put(CMSG_ACTIVATETAXI);
   msg.Put(vendor);
@@ -6675,14 +6647,117 @@ void CGPlayer_C::HandleActivateTaxiReply(UINT code) {
   }
 }
 
-DWORDLONG CGPlayer_C::GetLocalTarget() const {
-  DWORDLONG lockedTarget = CGGameUI::GetLockedTarget();
+WOWGUID CGPlayer_C::GetLocalTarget() const {
+  WOWGUID lockedTarget = CGGameUI::GetLockedTarget();
 
   if (lockedTarget && lockedTarget == m_combat.IsAttacking()) {
     return lockedTarget;
   }
 
   return m_targetUnit;
+}
+
+void CGPlayer_C::OnBadAttackFacing(WOWGUID victim) {
+  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
+    if (!(m_flags & 0x40)) {
+      char buf[128];
+      LPCSTR text = FrameScript_GetText("ERR_WRONG_DIRECTION_FOR_ATTACK", -1, GENDER_NOT_APPLICABLE);
+      SStrCopy(buf, text, sizeof(buf));
+      CGGameUI::DisplayError(GERR_BADATTACKFACING);
+      m_flags |= 0x40;
+    }
+  } else {
+    CGUnit_C::OnBadAttackFacing(victim);
+  }
+}
+
+void CGPlayer_C::OnBadAttackPosition(WOWGUID victim, float range) {
+  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
+    if (!(m_flags & 0x80)) {
+      char buf[128];
+      LPCSTR text = FrameScript_GetText("ERR_TOO_FAR_TO_ATTACK", -1, GENDER_NOT_APPLICABLE);
+      SStrCopy(buf, text, sizeof(buf));
+      CGGameUI::DisplayError(GERR_BADATTACKPOS);
+      m_flags |= 0x80;
+    }
+  } else {
+    CGUnit_C::OnBadAttackPosition(victim, range);
+  }
+}
+
+void CGPlayer_C::CleanupUnitArtwork(int playerModelChanged, BOOL wasPlayerModel) {
+  CGUnit_C::CleanupUnitArtwork(playerModelChanged, wasPlayerModel);
+}
+
+void CGPlayer_C::ReinitializeUnitArtwork() {
+  CGUnit_C::ReinitializeUnitArtwork();
+  FATALASSERT(!m_texComponent);
+  FATALASSERT(!m_geosetHandle);
+  for (UINT attachment = 0; attachment < 36; ++attachment) {
+    if (attachment >= 5 && (attachment <= 6 || attachment == 11)) {
+      for (UINT component = 0; component < NUM_INVENTORY_SLOTS; ++component) {
+        if (m_components[component][attachment]) {
+          AddAttachment(m_model, attachment, m_components[component][attachment], 1.0f);
+        }
+      }
+    } else {
+      for (UINT component = 0; component < NUM_INVENTORY_SLOTS; ++component) {
+        if (m_components[component][attachment]) {
+          ModelAddLink(m_model, attachment, m_components[component][attachment], 1.0f);
+        }
+      }
+    }
+  }
+  if (m_unit->weaponMode == WEAPONMODE_SHEATHEDMODE) {
+    for (UINT hand = 0; hand < 2; ++hand) {
+      if (ClntObjMgrObjectPtr(m_inventory.GetItem(s_hands[hand]), __FILE__, __LINE__)) {
+        SheatheObjComponent(s_hands[hand], 1);
+      }
+    }
+  }
+  InitComponents();
+  if (m_geosetHandle) {
+    CharCustomizationCommitItemGeosets(m_geosetHandle, 0, m_paperDollModel);
+    Animate();
+  }
+}
+
+void CGPlayer_C::PostReinitializeArtwork() {
+  CGUnit_C::PostReinitializeArtwork();
+  if (!m_texComponent) {
+    return;
+  }
+  for (UINT slot = 0; slot < NUM_INVENTORY_SLOTS; ++slot) {
+    if (m_texComponentInfo[slot].m_displayID && m_texComponentInfo[slot].m_inventoryType) {
+      CStatus status;
+      TexComponentAdd(
+          &status,
+          GetSex(),
+          m_texComponent,
+          g_itemDisplayInfoDB.GetRecord(m_texComponentInfo[slot].m_displayID),
+          m_texComponentInfo[slot].m_inventoryType,
+          1
+      );
+      if (!status.IsEmpty()) {
+        char buffer[512];
+        status.GetErrorStr(buffer, sizeof(buffer), STATUS_INFO);
+        NTempest::C3Vector pos = GetPosition();
+        FATALERROR(("Player: 0x%I64X(%s)(%g,%g,%g): %s", GetGUID(), GetUnitName(), pos.x, pos.y, pos.z, buffer));
+      }
+      CharCustomizationAddItemGeosets(
+          m_geosetHandle,
+          g_itemDisplayInfoDB.GetRecord(m_texComponentInfo[slot].m_displayID),
+          m_texComponentInfo[slot].m_inventoryType,
+          m_texComponent,
+          GetRace(),
+          1
+      );
+    }
+  }
+  CGItem_C *head = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(GetBag()->GetItem(0), __FILE__, __LINE__));
+  if (head) {
+    HeadGeosetHideCharGeosets(m_geosetHandle, g_itemDisplayInfoDB.GetRecord(head->GetDisplayID()), GetRace(), m_preferredGeosets, NUM_CHARGEOSETS);
+  }
 }
 
 BOOL CGPlayer_C::DeathBindDistanceCompare(const NTempest::C3Vector &bindStonePosition) {
@@ -6705,21 +6780,58 @@ const NTempest::C3Vector &CGPlayer_C::GetBindPoint() {
   return s_bindPosition;
 }
 
+void CGPlayer_C::ChangeStandState(UINT standState) {
+  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
+    CGUnit_C::ChangeStandState(standState);
+  }
+}
+
+void CGPlayer_C::OnStandStateChanged(UINT, UINT newState) {
+  if (GetGUID() != ClntObjMgrGetActivePlayer()) {
+    return;
+  }
+
+  if (!newState) {
+    FrameScript_SignalEvent(259);
+  } else {
+    FrameScript_SignalEvent(260);
+    if (IsLooting()) {
+      CGGameUI::CloseLoot(1, 1);
+    }
+    if (m_flags & 0x400) {
+      SetCombatMode(0);
+    }
+  }
+}
+
+void CGPlayer_C::SetTorsoAnimState(UINT newState) {
+  UINT oldState = m_currentTorsoAnimState;
+  CGUnit_C::SetTorsoAnimState(newState);
+  if (oldState != newState && (m_handAnim[COMBAT_MAINHAND] != RESET_ANIMATION_INDICES0 || m_handAnim[COMBAT_OFFHAND] != RESET_ANIMATION_INDICES0)) {
+    HandleSheatheAnimEvent(1, 1);
+  }
+}
+
+void CGPlayer_C::SetEmoteState(UINT emoteID) {
+  CDataStore msg;
+  msg.Put(CMSG_EMOTE);
+  msg.Put((int)emoteID);
+  msg.Finalize();
+  ClientServices_Send(&msg);
+}
+
+void CGPlayer_C::OnLootGameObject(const WOWGUID &gameObject, bool lootAnim) {
+  m_lootingUnitSent = gameObject;
+  if (lootAnim && m_currentTorsoAnimState != ANIM_STATE_SPELLPRECAST) {
+    UpdateBaseAnimation(ANIM_STATE_LOOTBEGIN, 0);
+  }
+}
+
 void CGPlayer_C::OnSpellFailed(const SpellRec *spellRec, UINT reason) {
   ClearTrackingTarget(0);
   if (spellRec && (spellRec->m_ID != (UINT)m_castingSpell || reason != SPELL_FAILED_SPELL_IN_PROGRESS) && (spellRec->m_attributes & 2)) {
     DetermineReadySequence(0);
     UpdateBaseAnimation(0);
-  }
-}
-
-void CGPlayer_C::PlayMacroSound(int category) const {
-  if (category < 12) {
-    CDataStore msg;
-    msg.Put(CMSG_PLAYER_MACRO);
-    msg.Put(category);
-    msg.Finalize();
-    ClientServices_Send(&msg);
   }
 }
 
@@ -6769,7 +6881,82 @@ void CGPlayer_C::UseSoulstone() const {
   }
 }
 
-void CGPlayer_C::SaveDeathMessage(DWORDLONG guid) {
+void CGPlayer_C::FixComponenting(CGItem_C *item) {
+  for (int slot = 0; slot < NUM_INVENTORY_SLOTS; ++slot) {
+    if (m_inventory.GetItem(slot) != item->GetGUID() || !((1 << slot) & 0x783FD)) {
+      continue;
+    }
+
+    if (slot == INVSLOT_RANGED) {
+      AttachObjComponent(item->GetGUID(), INVSLOT_RANGED, 0, 0, -1);
+      SetSheatheReason(SHEATHE_RANGED, m_unit->weaponMode == WEAPONMODE_RANGEDMODE, 1);
+      continue;
+    }
+
+    if (!IsSlotComponented(slot, 1)) {
+      continue;
+    }
+
+    int linkPoint = -1;
+    if ((1 << slot) & 0x18000) {
+      linkPoint = SheatheTypeToSheathePoint(item->GetSheatheType(), slot);
+    }
+
+    AttachObjComponent(item->GetGUID(), slot, 0, m_unit->weaponMode == WEAPONMODE_SHEATHEDMODE, linkPoint);
+    AddComponent(item->GetDisplayID(), item->GetInventoryType(), slot, 0);
+
+    const ItemDisplayInfoRec *displayInfo = g_itemDisplayInfoDB.GetRecord(item->GetDisplayID());
+    if (displayInfo) {
+      CharCustomizationAddItemGeosets(m_geosetHandle, displayInfo, item->GetInventoryType(), m_texComponent, m_unit->race, 1);
+    }
+  }
+
+  DecrementPendingItemStats();
+}
+
+void CGPlayer_C::IncrementPendingItemStats() {
+  ++m_pendingItemStats;
+}
+
+void CGPlayer_C::DecrementPendingItemStats() {
+  if (--m_pendingItemStats <= 0) {
+    m_pendingItemStats = 0;
+    if (m_geosetHandle) {
+      CharCustomizationCommitItemGeosets(m_geosetHandle, 1);
+      CharCustomizationCommitGeosets(m_geosetHandle);
+    }
+  }
+
+  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
+    CGGameUI::UpdateActivePlayer();
+    FrameScript_SignalEvent(183, "%s", "player");
+  }
+}
+
+void CGPlayer_C::ItemReceived(const ItemStats *stats) const {
+  if (!stats || GetGUID() != ClntObjMgrGetActivePlayer()) {
+    return;
+  }
+
+  for (UINT spellIndex = 0; spellIndex < 5; ++spellIndex) {
+    if (!stats->m_spellID[spellIndex]) {
+      continue;
+    }
+    const SpellRec *spell = g_spellDB.GetRecord(stats->m_spellID[spellIndex]);
+    if (!spell || stats->m_spellTrigger[spellIndex]) {
+      continue;
+    }
+
+    for (UINT effectIndex = 0; effectIndex < 3; ++effectIndex) {
+      if (spell->m_effect[effectIndex] == 18 && (spell->m_implicitTargetA[effectIndex] == 1 || spell->m_implicitTargetB[effectIndex] == 1)) {
+        FrameScript_SignalEvent(308);
+        return;
+      }
+    }
+  }
+}
+
+void CGPlayer_C::SaveDeathMessage(WOWGUID guid) {
   m_lastKillerGUID = guid;
   CheckKillerFeedback();
 }
@@ -6784,8 +6971,86 @@ void CGPlayer_C::CheckKillerFeedback() {
   }
 }
 
+void CGPlayer_C::CombatLoggingFlagChanged() {
+  UnitDebugCombatLogOnEnable(m_unit->flags & 0x2000000);
+}
+
+UNITAFFILIATION CGPlayer_C::GetGUIDAffiliation(WOWGUID unit) const {
+  UNITAFFILIATION affiliation = CGUnit_C::GetGUIDAffiliation(unit);
+  if (affiliation == AFFILIATION_OTHER) {
+    affiliation = CGGameUI::IsPartyMember(unit) ? AFFILIATION_PARTYMEMBER : AFFILIATION_OTHER;
+  }
+  return affiliation;
+}
+
+void CGPlayer_C::CheckWeaponRankChange() const {
+  FrameScript_SignalEvent(0x136, "%s", "player");
+}
+
+void CGPlayer_C::CheckDefenseRankChange() const {
+  FrameScript_SignalEvent(0x137, "%s", "player");
+}
+
+int CGPlayer_C::GetWeaponSpell(COMBATHAND hand) const {
+  if (hand >= NUMHANDS) {
+    return 0;
+  }
+
+  const VirtualItemInfo *item = GetVirtualItem(g_monsterHands[hand], 0);
+  UINT                   subclass;
+  if (!item) {
+    subclass = ClientDBGetUnarmedWeapon();
+  } else {
+    if (item->m_classID != 2) {
+      return 0;
+    }
+    subclass = item->m_subclassID;
+  }
+
+  if (subclass < s_weaponSubclassSpells.Count()) {
+    return s_weaponSubclassSpells.Ptr()[subclass];
+  }
+  return 0;
+}
+
+bool CGPlayer_C::GetDefenseSkillRank(int &base, int &modifier) const {
+  modifier = 0;
+  base = 0;
+
+  const SkillLineAbilityRec *ability = SpellTableLookupAbility(m_unit->race, m_unit->classId, s_defenseSkillID);
+  return ability && ability->m_spell == (int)s_defenseSkillID && GetExpandedSkillRank(ability->m_skillLine, base, modifier);
+}
+
+bool CGPlayer_C::GetAttackSkillRank(int hand, int &base, int &modifier) const {
+  modifier = 0;
+  base = 0;
+
+  int                        weaponSpell = GetWeaponSpell((COMBATHAND)hand);
+  const SkillLineAbilityRec *ability = SpellTableLookupAbility(m_unit->race, m_unit->classId, weaponSpell);
+  return ability && ability->m_spell == weaponSpell && GetExpandedSkillRank(ability->m_skillLine, base, modifier);
+}
+
+void CGPlayer_C::OnLevelChange() {
+  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
+    CGSpellBook::UpdateSpells();
+    CGClassTrainer::RefreshList();
+    UpdateQuestStatusAll();
+  }
+  CGUnit_C::OnLevelChange();
+}
+
+void CGPlayer_C::PlayMacroSound(int category) const {
+  if (category < 12) {
+    CDataStore msg;
+    msg.Put(CMSG_PLAYER_MACRO);
+    msg.Put(category);
+    msg.Finalize();
+    ClientServices_Send(&msg);
+  }
+}
+
 bool CGPlayer_C::GetPackAndSlot(CGItem_C *item, BYTE &packSlot, BYTE &slot) {
-  DWORDLONG containerGUID = item->m_item->m_containedIn;
+  WOWGUID containerGUID = item->m_item->m_containedIn;
   if (containerGUID == GetGUID()) {
     packSlot = 0xFF;
     slot = FindSlotIndex(item->GetGUID());
@@ -6838,7 +7103,7 @@ void CGPlayer_C::OpenWrappedItem(CGItem_C *item) {
   ClientServices_Send(&msg);
 }
 
-BOOL CGPlayer_C::InviteToGroup(DWORDLONG target) {
+BOOL CGPlayer_C::InviteToGroup(WOWGUID target) {
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(target, __FILE__, __LINE__));
   if (!unit) {
     return FALSE;
@@ -6855,7 +7120,7 @@ void CGPlayer_C::InviteToGroup(LPCSTR target) {
   ClientServices_Send(&msg);
 }
 
-BOOL CGPlayer_C::Uninvite(DWORDLONG target) {
+BOOL CGPlayer_C::Uninvite(WOWGUID target) {
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(target, __FILE__, __LINE__));
   if (!unit) {
     CDataStore msg;
@@ -6877,7 +7142,7 @@ void CGPlayer_C::Uninvite(LPCSTR target) {
   ClientServices_Send(&msg);
 }
 
-BOOL CGPlayer_C::SetNewLeader(DWORDLONG target) {
+BOOL CGPlayer_C::SetNewLeader(WOWGUID target) {
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(target, __FILE__, __LINE__));
   LPCSTR name;
   if (unit) {
@@ -6906,7 +7171,7 @@ BOOL CGPlayer_C::ReportBagItemSubtypeMismatch(BYTE bagSlot) const {
     return FALSE;
   }
 
-  DWORDLONG itemGUID = m_inventory.GetItem(bagSlot);
+  WOWGUID   itemGUID = m_inventory.GetItem(bagSlot);
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(itemGUID, __FILE__, __LINE__));
   if (!item || item->GetClassID() != 11) {
     return FALSE;
@@ -6922,16 +7187,16 @@ BOOL CGPlayer_C::ReportBagItemSubtypeMismatch(BYTE bagSlot) const {
 }
 
 BOOL CGPlayer_C::OnSplitMoneyNotify(CDataStore *msg) {
-  char      string[128];
-  char      buf[128];
-  char      totalMoneyBuf[64];
-  char      shareMoneyBuf[64];
-  char      coinName[32];
-  int       totalcoins[3];
-  int       sharecoins[3];
-  UINT      share;
-  DWORDLONG player;
-  UINT      total;
+  char    string[128];
+  char    buf[128];
+  char    totalMoneyBuf[64];
+  char    shareMoneyBuf[64];
+  char    coinName[32];
+  int     totalcoins[3];
+  int     sharecoins[3];
+  UINT    share;
+  WOWGUID player;
+  UINT    total;
 
   msg->Get(player);
   msg->Get(total);
@@ -6992,6 +7257,12 @@ BOOL CGPlayer_C::OnSplitMoneyNotify(CDataStore *msg) {
   return TRUE;
 }
 
+void CGPlayer_C::UnitHit(VICTIMSTATES state, WOWGUID attacker) {
+  if (state && GetGUID() == ClntObjMgrGetActivePlayer() && !CGGameUI::GetLockedTarget()) {
+    CGGameUI::Target(attacker, 0);
+  }
+}
+
 void CGPlayer_C::StartGiftWrap(CGItem_C *wrapper) {
   s_giftWrapItem = wrapper->GetGUID();
   CGGameUI::LockItem(s_giftWrapItem);
@@ -7006,6 +7277,19 @@ void CGPlayer_C::CancelGiftWrap() {
 
 bool CGPlayer_C::IsGiftWrapping() {
   return s_giftWrapItem != 0;
+}
+
+BYTE CGPlayer_C::FindItemSlot(WOWGUID containerGUID, CGItem_C *item) {
+  CGObject_C *container = ClntObjMgrObjectPtr(containerGUID, __FILE__, __LINE__);
+  FATALASSERT(container->GetBag());
+
+  BYTE slot = 0;
+  for (; slot < container->GetBag()->NumSlots(); ++slot) {
+    if (container->GetBag()->GetItem(slot) == item->GetGUID()) {
+      return slot;
+    }
+  }
+  return 0xFF;
 }
 
 void CGPlayer_C::GiftWrap(CGItem_C *item) {
@@ -7056,6 +7340,34 @@ void CGPlayer_C::BotMove(DWORD now, NTempest::C3Vector *points, int count, DWORD
 
 int CGPlayer_C::BotSpline() {
   return ((CMovement &)m_move).IsSpline();
+}
+
+int CGPlayer_C::GetSpellCastingTime(int spellID) const {
+  const SpellRec *srec = g_spellDB.GetRecord(spellID);
+  if (!srec) {
+    return 0;
+  }
+  const SpellCastTimesRec *castTime = g_spellCastTimesDB.GetRecord(srec->m_castingTimeIndex);
+  if (!castTime) {
+    return 0;
+  }
+  int baseCastingTime = castTime->m_base;
+  int timePerLevel = castTime->m_perLevel;
+  UINT rank = this->GetSpellRank(spellID);
+  int  result = max((int)(baseCastingTime + timePerLevel * (rank / 5)), castTime->m_minimum);
+  if (result > 0 && m_unit->modCastingSpeed) {
+    result += m_unit->modCastingSpeed * result / 100;
+  }
+  if (srec->m_attributes & 2) {
+    CGItem_C *rangedItem = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(m_inventory.GetItem(INVSLOT_RANGED), __FILE__, __LINE__));
+    if (rangedItem) {
+      const ItemStats_C *stats = g_itemDBCache.GetRecord(rangedItem->GetEntryID(), GetGUID(), 0, 0);
+      if (stats) {
+        result += stats->m_delay;
+      }
+    }
+  }
+  return result > 0 ? result : 0;
 }
 
 void CGPlayer_C::StartSheatheAnim(INVENTORY_SLOTS slot, int hip, int both) {
@@ -7127,9 +7439,25 @@ CGUnit_C *CGPlayer_C::GetPossessedUnit() {
   return NULL;
 }
 
+void CGPlayer_C::PlayerFlagsChanged(BYTE oldFlags) {
+  if (((oldFlags ^ m_plyr->playerFlags) & 0x10) == 0) {
+    return;
+  }
+
+  TriggerPlayerNameUpdate();
+  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
+    if (m_plyr->playerFlags & 0x10) {
+      ConsolePrintf("Showing GM label to users");
+    } else {
+      ConsolePrintf("Not showing GM label to users");
+    }
+  }
+}
+
 BOOL CGPlayer_C::OnPetitionShowList(CDataStore *msg) {
-  DWORDLONG petitionNpcGUID;
-  BYTE      count = 0;
+  static PetitionVendorItem petitionList[10];
+  WOWGUID                   petitionNpcGUID;
+  BYTE                      count = 0;
   msg->Get(petitionNpcGUID);
   msg->Get(count);
 
@@ -7149,465 +7477,13 @@ BOOL CGPlayer_C::OnPetitionShowList(CDataStore *msg) {
   return TRUE;
 }
 
-void CGPlayer_C::BuyPetition(const DWORDLONG &petitionUnit, CGPetition *petition) {
+void CGPlayer_C::BuyPetition(const WOWGUID &petitionUnit, CGPetition *petition) {
   CDataStore msg;
   msg.Put(CMSG_PETITION_BUY);
   msg.Put(petitionUnit);
   petition->Pack(&msg);
   msg.Finalize();
   ClientServices_Send(&msg);
-}
-
-BOOL CGPlayer_C::OnPetitionShowSignatures(CDataStore *msg) {
-  DWORDLONG itemGUID;
-  DWORDLONG ownerGUID;
-  int       petitionID;
-  BYTE      count;
-  BYTE      i;
-
-  msg->Get(itemGUID);
-  msg->Get(ownerGUID);
-  msg->Get(petitionID);
-  msg->Get(count);
-
-  TSStackArray<DWORDLONG> signers(_alloca(sizeof(DWORDLONG) * count), count, count);
-  TSStackArray<int>       choices(_alloca(sizeof(int) * count), count, count);
-  for (i = 0; i < count; ++i) {
-    msg->Get(signers[i]);
-    msg->Get(choices[i]);
-  }
-
-  if (!g_friendList->IsIgnored(ownerGUID)) {
-    CGPetitionInfo::SetPetition(itemGUID, petitionID);
-    CGPetitionInfo::SetSignatures(count, signers.Ptr(), choices.Ptr());
-  }
-  return TRUE;
-}
-
-void CGPlayer_C::RequestPetitionSignatures(DWORDLONG item) {
-  if (!item) {
-    return;
-  }
-  CDataStore msg;
-  msg.Put(CMSG_PETITION_SHOW_SIGNATURES);
-  msg.Put(item);
-  msg.Finalize();
-  ClientServices_Send(&msg);
-}
-
-BOOL CGPlayer_C::OnSignedResults(CDataStore *msg) {
-  PETITION_ERROR results;
-  msg->Get(*(int *)&results);
-  if (results == PETITION_SUCCESS) {
-    CGGameUI::DisplayError(GERR_PETITION_SIGNED);
-    FrameScript_SignalEvent(374);
-  } else if (results == PETITION_ALREADY_SIGNED) {
-    CGGameUI::DisplayError(GERR_PETITION_ALREADY_SIGNED);
-  } else if (results == PETITION_ALREADY_IN_GUILD) {
-    CGGameUI::DisplayError(GERR_PETITION_IN_GUILD);
-  } else if (results == PETITION_CHARTER_CREATOR) {
-    CGGameUI::DisplayError(GERR_PETITION_CREATOR);
-  } else {
-    ConsoleWrite("Petition error", DEFAULT_COLOR);
-  }
-  return TRUE;
-}
-
-BOOL CGPlayer_C::OnTurnInPetitionResults(CDataStore *msg) {
-  PETITION_ERROR results;
-  msg->Get(*(int *)&results);
-  if (results == PETITION_SUCCESS) {
-    FrameScript_SignalEvent(362);
-  } else if (results == PETITION_ALREADY_IN_GUILD) {
-    CGGameUI::DisplayError(GERR_PETITION_IN_GUILD);
-  } else if (results == PETITION_NOT_ENOUGH_SIGNATURES) {
-    CGGameUI::DisplayError(GERR_PETITION_NOT_ENOUGH_SIGNATURES);
-  } else {
-    ConsoleWrite("Petition error", DEFAULT_COLOR);
-  }
-  return TRUE;
-}
-
-static void GuildCharterTurnInCallback(int, const DWORDLONG &, LPVOID, bool granted) {
-  if (granted) {
-    CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-    if (player) {
-      player->TurnInGuildCharter();
-    }
-  }
-}
-
-void CGPlayer_C::TurnInGuildCharter() {
-  CGItem_C *item = NULL;
-  int       found = 0;
-  UINT      j;
-
-  UINT index;
-  for (index = 23; index <= 38; ++index) {
-    DWORDLONG guid = m_inventory.GetItem(index);
-    if (guid) {
-      item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
-      if (item && item->GetItemStaticFlag(ITEM_FLAG_PETITION)) {
-        const CGPetition *petition = g_petitionCache.GetRecord(item->GetPetitionID(), guid, GuildCharterTurnInCallback, 0);
-        if (!petition) {
-          return;
-        }
-        if (petition->m_flags & 1) {
-          goto turn_in;
-        }
-      }
-    }
-  }
-
-  for (index = 19; index <= 22; ++index) {
-    CGObject_C *container = ClntObjMgrObjectPtr(m_inventory.GetItem(index), __FILE__, __LINE__);
-    if (container) {
-      for (j = 0; j < container->GetBag()->NumSlots(); ++j) {
-        DWORDLONG guid = container->GetBag()->GetItem(index);
-        if (guid) {
-          item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
-          if (item && item->GetItemStaticFlag(ITEM_FLAG_PETITION)) {
-            const CGPetition *petition = g_petitionCache.GetRecord(item->GetPetitionID(), guid, GuildCharterTurnInCallback, 0);
-            if (!petition) {
-              return;
-            }
-            if (petition->m_flags & 1) {
-              found = 1;
-              break;
-            }
-          }
-        }
-      }
-    }
-  }
-
-  if (!found) {
-    CGGameUI::DisplayError(GERR_NO_GUILD_CHARTER);
-    return;
-  }
-
-turn_in:
-  CDataStore msg;
-  msg.Put(CMSG_TURN_IN_PETITION);
-  msg.Put(item->GetGUID());
-  msg.Finalize();
-  ClientServices_Send(&msg);
-}
-
-void CGPlayer_C::SendTextEmote(const EmotesTextRec *rec, const DWORDLONG &target) const {
-  if (!rec) {
-    return;
-  }
-
-  const EmotesRec *emote = g_emotesDB.GetRecord(rec->m_emoteID);
-  if (emote && (emote->m_EmoteFlags & 0x4000) && ((m_move.GetMoveFlags() & MOVEFLAG_FALLING) || (m_move.GetMoveFlags() & (MOVEFLAG_MOVE_MASK | MOVEFLAG_TURN_MASK)))) {
-    CGGameUI::DisplayError(GERR_NOEMOTEWHILERUNNING);
-    return;
-  }
-
-  CDataStore msg;
-  msg.Put(CMSG_TEXT_EMOTE);
-  msg.Put(rec->m_ID);
-  msg.Put(target);
-  msg.Finalize();
-  ClientServices_Send(&msg);
-}
-
-void CGPlayer_C::AddDeferredDamage(int normal, UINT flags, UINT damage, DWORDLONG victim) {
-  DEFERREDDAMAGE *deferred = s_freeDeferedDamage.Get(0);
-  deferred->Set(normal, flags, damage, victim);
-  s_deferredDamage.LinkNode(deferred, LIST_TAIL, 0);
-}
-
-void CGPlayer_C::AddDeferredSpellMiss(DWORDLONG victim, MISS_REASON reason, int spellID) {
-  DEFERREDSPELLMISS *deferred = s_freeDeferredSpellMiss.Get(0);
-  deferred->Set(victim, reason, spellID);
-  s_deferredSpellMiss.LinkNode(deferred, LIST_TAIL, 0);
-}
-
-void CGPlayer_C::ProcessDeferredDamage() {
-  SAFEITERATELIST(DEFERREDDAMAGE, s_deferredDamage, node)
-  {
-    CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(node->victim, __FILE__, __LINE__));
-    if (unit) {
-      if (node->flags & 2) {
-        unit->AddWorldText(WORLDTEXTMISS_ABSORBED);
-      } else if (node->damage && (node->flags & 1)) {
-        unit->AddWorldCritText(node->damage, node->normal);
-      } else if (node->damage) {
-        unit->AddWorldDamageText(node->damage, node->normal);
-      }
-      node->Unlink();
-      s_freeDeferedDamage.Put(node);
-    }
-  }
-}
-
-void CGPlayer_C::ProcessDeferredSpellMiss() {
-  SAFEITERATELIST(DEFERREDSPELLMISS, s_deferredSpellMiss, node)
-  {
-    CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(node->victim, __FILE__, __LINE__));
-    if (unit) {
-      unit->AddWorldText(node->reason);
-      UnitCombatLogSpellMissed(node->reason, node->spellID, GetActive(), node->victim);
-      node->Unlink();
-      s_freeDeferredSpellMiss.Put(node);
-    }
-  }
-}
-
-void CGPlayer_C::OnLootGameObject(const DWORDLONG &gameObject, bool lootAnim) {
-  m_lootingUnitSent = gameObject;
-  if (lootAnim && m_currentTorsoAnimState != ANIM_STATE_SPELLPRECAST) {
-    UpdateBaseAnimation(ANIM_STATE_LOOTBEGIN, 0);
-  }
-}
-void CGPlayer_C::GetAFKText(char *buffer, int size) const {
-  if (m_plyr->playerFlags & 4) {
-    LPCSTR text = FrameScript_GetText("CHAT_FLAG_AFK", -1, GENDER_NOT_APPLICABLE);
-    SStrCopy(buffer, text, size);
-  } else {
-    buffer[0] = '\0';
-  }
-}
-
-void CGPlayer_C::GetDNDText(char *buffer, int size) const {
-  if (m_plyr->playerFlags & 8) {
-    LPCSTR text = FrameScript_GetText("CHAT_FLAG_DND", -1, GENDER_NOT_APPLICABLE);
-    SStrCopy(buffer, text, size);
-  } else {
-    buffer[0] = '\0';
-  }
-}
-
-void CGPlayer_C::GetGMText(char *buffer, int size) const {
-  if (m_plyr->playerFlags & 0x10) {
-    LPCSTR text = FrameScript_GetText("CHAT_FLAG_GM", -1, GENDER_NOT_APPLICABLE);
-    SStrCopy(buffer, text, size);
-  } else {
-    buffer[0] = '\0';
-  }
-}
-
-void CGPlayer_C::GuildInfoLoaded(const TSGrowableArray<UINT> &guildList) {
-  if (!m_plyr->guildID) {
-    return;
-  }
-
-  for (UINT index = guildList.Count(); index;) {
-    if (guildList[--index] == m_plyr->guildID) {
-      OnGuildChanged();
-      return;
-    }
-  }
-}
-
-void CGPlayer_C::PreAnimate(CGWorldFrame *worldFrame) {
-  FATALASSERT(worldFrame);
-  if (s_guildIDs.Count()) {
-    GuildInfoLoaded(s_guildIDs);
-  }
-  CGUnit_C::PreAnimate(worldFrame);
-}
-
-UINT CGPlayer_C::UpdateUnitNameString(UINT localPlayerFlags, UINT otherUnitsFlags, char *buffer, UINT bufferSize) const {
-  if (ClntObjMgrGetActivePlayer() == GetGUID()) {
-    return CGUnit_C::UpdateUnitNameString(localPlayerFlags, localPlayerFlags, buffer, bufferSize);
-  }
-  return CGUnit_C::UpdateUnitNameString(otherUnitsFlags, otherUnitsFlags, buffer, bufferSize);
-}
-
-bool CGPlayer_C::GetExpandedSkillRank(int skillID, int &rank, int &modifier) const {
-  int index = GetSkillIndex(skillID);
-  if (index < 0) {
-    return false;
-  }
-
-  rank = m_plyr->skillInfo[index].m_skillRank;
-  modifier = m_plyr->skillInfo[index].m_skillModifier;
-  return true;
-}
-
-bool CGPlayer_C::GetDefenseSkillRank(int &base, int &modifier) const {
-  modifier = 0;
-  base = 0;
-
-  const SkillLineAbilityRec *ability = SpellTableLookupAbility(m_unit->race, m_unit->classId, s_defenseSkillID);
-  return ability && ability->m_spell == (int)s_defenseSkillID && GetExpandedSkillRank(ability->m_skillLine, base, modifier);
-}
-
-bool CGPlayer_C::GetAttackSkillRank(int hand, int &base, int &modifier) const {
-  modifier = 0;
-  base = 0;
-
-  int                        weaponSpell = GetWeaponSpell((COMBATHAND)hand);
-  const SkillLineAbilityRec *ability = SpellTableLookupAbility(m_unit->race, m_unit->classId, weaponSpell);
-  return ability && ability->m_spell == weaponSpell && GetExpandedSkillRank(ability->m_skillLine, base, modifier);
-}
-
-void CGPlayer_C::CombatLoggingFlagChanged() {
-  UnitDebugCombatLogOnEnable(m_unit->flags & 0x2000000);
-}
-
-void CGPlayer_C::PlayerFlagsChanged(BYTE oldFlags) {
-  if (((oldFlags ^ m_plyr->playerFlags) & 0x10) == 0) {
-    return;
-  }
-
-  TriggerPlayerNameUpdate();
-  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
-    if (m_plyr->playerFlags & 0x10) {
-      ConsolePrintf("Showing GM label to users");
-    } else {
-      ConsolePrintf("Not showing GM label to users");
-    }
-  }
-}
-
-void CGPlayer_C::OnDeath() {
-  CGUnit_C::OnDeath();
-  if (GetGUID() != ClntObjMgrGetActivePlayer()) {
-    if (CGGameUI::IsPartyMember(GetGUID())) {
-      CGGameUI::DisplayError(GERR_PLAYER_DIED_S, GetUnitName());
-    }
-  } else {
-    CGGameUI::Target(0, 0);
-    CGGameUI::ClearInteractTarget(CGGameUI::GetInteractTarget());
-    CGGameUI::CloseLoot(1, 0);
-    CGPlayer_C::UpdateQuestStatusAll();
-    if (IsOnTaxi()) {
-      HandleRepopRequest();
-    }
-  }
-}
-
-void CGPlayer_C::OnDeathAnimate() {
-  CGUnit_C::OnDeathAnimate();
-  CheckKillerFeedback();
-  DWORDLONG guid = GetGUID();
-  if (guid == ClntObjMgrGetActivePlayer() && !m_move.IsFalling()) {
-    CGGameUI::UpdateActivePlayer();
-  }
-}
-
-void CGPlayer_C::OnUnitDeath(DWORDLONG) {
-}
-
-void CGPlayer_C::OnAttackStart(DWORDLONG victim) {
-  CGUnit_C::OnAttackStart(victim);
-  m_flags = (m_flags & ~0x30u) | 0x10;
-
-  if (GetGUID() == ClntObjMgrGetActivePlayer() && ClntObjMgrGetPlayerType() != PLAYER_BOT) {
-    if (s_attackBreakTimer) {
-      ClientKillTimer(s_attackBreakTimer, (CLIENTTIMERHANDLER)PlayerAttackBreakHandler, "PlayerAttackBreakHandler");
-    }
-    s_attackBreakTimer = ClientSetTimer(500, PlayerAttackBreakHandler, GetGUID(), ClntObjMgrGetCurrent());
-  }
-}
-
-void CGPlayer_C::OnAttackStop(DWORDLONG previousTarget, int nowDead) {
-  m_flags &= ~0x30u;
-  if (GetGUID() == ClntObjMgrGetActivePlayer() && ClntObjMgrGetPlayerType() != PLAYER_BOT) {
-    if (s_attackBreakTimer) {
-      ClientKillTimer(s_attackBreakTimer, (CLIENTTIMERHANDLER)PlayerAttackBreakHandler, "PlayerAttackBreakHandler");
-    }
-    s_attackBreakTimer = 0;
-  }
-  CGUnit_C::OnAttackStop(previousTarget, nowDead);
-}
-
-void CGPlayer_C::OnBadAttackFacing(DWORDLONG victim) {
-  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
-    if (!(m_flags & 0x40)) {
-      char buf[128];
-      LPCSTR text = FrameScript_GetText("ERR_WRONG_DIRECTION_FOR_ATTACK", -1, GENDER_NOT_APPLICABLE);
-      SStrCopy(buf, text, sizeof(buf));
-      CGGameUI::DisplayError(GERR_BADATTACKFACING);
-      m_flags |= 0x40;
-    }
-  } else {
-    CGUnit_C::OnBadAttackFacing(victim);
-  }
-}
-
-void CGPlayer_C::OnBadAttackPosition(DWORDLONG victim, float range) {
-  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
-    if (!(m_flags & 0x80)) {
-      char buf[128];
-      LPCSTR text = FrameScript_GetText("ERR_TOO_FAR_TO_ATTACK", -1, GENDER_NOT_APPLICABLE);
-      SStrCopy(buf, text, sizeof(buf));
-      CGGameUI::DisplayError(GERR_BADATTACKPOS);
-      m_flags |= 0x80;
-    }
-  } else {
-    CGUnit_C::OnBadAttackPosition(victim, range);
-  }
-}
-
-void CGPlayer_C::OnBadAttackTarget(DWORDLONG) {
-  SetCombatMode(0);
-}
-
-void CGPlayer_C::OnNotStanding(DWORDLONG) {
-  CGGameUI::DisplayError(GERR_CANTATTACK_NOTSTANDING);
-}
-
-void CGPlayer_C::UnitHit(VICTIMSTATES state, DWORDLONG attacker) {
-  if (state && GetGUID() == ClntObjMgrGetActivePlayer() && !CGGameUI::GetLockedTarget()) {
-    CGGameUI::Target(attacker, 0);
-  }
-}
-
-void CGPlayer_C::OnAttackerStateChange(const ATTACKROUNDINFO &roundInfo) {
-  if (roundInfo.attacker == ClntObjMgrGetActivePlayer()) {
-    m_flags |= 0x20;
-  }
-  CGUnit_C::OnAttackerStateChange(roundInfo);
-}
-
-void CGPlayer_C::HandleMirrorTimerDamage(const MIRRORTIMERDAMAGE &log) {
-  CGUnit_C::HandleMirrorTimerDamage(log);
-  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
-    CGGameUI::ShowCombatFeedback(log);
-  }
-}
-
-bool CGPlayer_C::CanBeMounted() {
-  bool allowed;
-  return IsOnTaxi() || !CWorld::QueryMountAllowed(m_worldObject, allowed) || allowed;
-}
-
-void CGPlayer_C::ChangeStandState(UINT standState) {
-  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
-    CGUnit_C::ChangeStandState(standState);
-  }
-}
-
-void CGPlayer_C::OnStandStateChanged(UINT, UINT newState) {
-  if (GetGUID() != ClntObjMgrGetActivePlayer()) {
-    return;
-  }
-
-  if (!newState) {
-    FrameScript_SignalEvent(259);
-  } else {
-    FrameScript_SignalEvent(260);
-    if (IsLooting()) {
-      CGGameUI::CloseLoot(1, 1);
-    }
-    if (m_flags & 0x400) {
-      SetCombatMode(0);
-    }
-  }
-}
-
-void CGPlayer_C::OnLevelChange() {
-  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
-    CGSpellBook::UpdateSpells();
-    CGClassTrainer::RefreshList();
-    UpdateQuestStatusAll();
-  }
-  CGUnit_C::OnLevelChange();
 }
 
 void CGPlayer_C::UpdateObjComponentVisuals(const CGItem_C *itemPtr, const ItemEnchantment *enchantments, int num) {
@@ -7734,77 +7610,200 @@ void CGPlayer_C::SetItemVisuals(ACTIVEATTACHMENTINFO *info, const ItemVisualsRec
   }
 }
 
-void CGPlayer_C::IncrementPendingItemStats() {
-  ++m_pendingItemStats;
+BOOL CGPlayer_C::OnPetitionShowSignatures(CDataStore *msg) {
+  WOWGUID itemGUID;
+  WOWGUID ownerGUID;
+  int     petitionID;
+  BYTE    count;
+  BYTE    i;
+
+  msg->Get(itemGUID);
+  msg->Get(ownerGUID);
+  msg->Get(petitionID);
+  msg->Get(count);
+
+  TSStackArray<WOWGUID> signers(_alloca(sizeof(WOWGUID) * count), count, TRUE);
+  TSStackArray<int>     choices(_alloca(sizeof(int) * count), count, TRUE);
+  for (i = 0; i < count; ++i) {
+    msg->Get(signers[i]);
+    msg->Get(choices[i]);
+  }
+
+  if (!g_friendList->IsIgnored(ownerGUID)) {
+    CGPetitionInfo::SetPetition(itemGUID, petitionID);
+    CGPetitionInfo::SetSignatures(count, signers.Ptr(), choices.Ptr());
+  }
+  return TRUE;
 }
 
-void CGPlayer_C::DecrementPendingItemStats() {
-  if (--m_pendingItemStats <= 0) {
-    m_pendingItemStats = 0;
-    if (m_geosetHandle) {
-      CharCustomizationCommitItemGeosets(m_geosetHandle, 1);
-      CharCustomizationCommitGeosets(m_geosetHandle);
+void CGPlayer_C::RequestPetitionSignatures(WOWGUID item) {
+  if (!item) {
+    return;
+  }
+  CDataStore msg;
+  msg.Put(CMSG_PETITION_SHOW_SIGNATURES);
+  msg.Put(item);
+  msg.Finalize();
+  ClientServices_Send(&msg);
+}
+
+BOOL CGPlayer_C::OnSignedResults(CDataStore *msg) {
+  PETITION_ERROR results;
+  msg->Get(*(int *)&results);
+  if (results == PETITION_SUCCESS) {
+    CGGameUI::DisplayError(GERR_PETITION_SIGNED);
+    FrameScript_SignalEvent(374);
+  } else if (results == PETITION_ALREADY_SIGNED) {
+    CGGameUI::DisplayError(GERR_PETITION_ALREADY_SIGNED);
+  } else if (results == PETITION_ALREADY_IN_GUILD) {
+    CGGameUI::DisplayError(GERR_PETITION_IN_GUILD);
+  } else if (results == PETITION_CHARTER_CREATOR) {
+    CGGameUI::DisplayError(GERR_PETITION_CREATOR);
+  } else {
+    ConsoleWrite("Petition error", DEFAULT_COLOR);
+  }
+  return TRUE;
+}
+
+BOOL CGPlayer_C::OnTurnInPetitionResults(CDataStore *msg) {
+  PETITION_ERROR results;
+  msg->Get(*(int *)&results);
+  if (results == PETITION_SUCCESS) {
+    FrameScript_SignalEvent(362);
+  } else if (results == PETITION_ALREADY_IN_GUILD) {
+    CGGameUI::DisplayError(GERR_PETITION_IN_GUILD);
+  } else if (results == PETITION_NOT_ENOUGH_SIGNATURES) {
+    CGGameUI::DisplayError(GERR_PETITION_NOT_ENOUGH_SIGNATURES);
+  } else {
+    ConsoleWrite("Petition error", DEFAULT_COLOR);
+  }
+  return TRUE;
+}
+
+static void GuildCharterTurnInCallback(int, const WOWGUID &, LPVOID, bool granted) {
+  if (granted) {
+    CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
+    if (player) {
+      player->TurnInGuildCharter();
+    }
+  }
+}
+
+void CGPlayer_C::TurnInGuildCharter() {
+  CGItem_C *item = NULL;
+  int       found = 0;
+  UINT      j;
+
+  UINT index;
+  for (index = 23; index <= 38; ++index) {
+    WOWGUID guid = m_inventory.GetItem(index);
+    if (guid) {
+      item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
+      if (item && item->GetItemStaticFlag(ITEM_FLAG_PETITION)) {
+        const CGPetition *petition = g_petitionCache.GetRecord(item->GetPetitionID(), guid, GuildCharterTurnInCallback, 0);
+        if (!petition) {
+          return;
+        }
+        if (petition->m_flags & 1) {
+          goto turn_in;
+        }
+      }
     }
   }
 
-  if (GetGUID() == ClntObjMgrGetActivePlayer()) {
-    CGGameUI::UpdateActivePlayer();
-    FrameScript_SignalEvent(183, "%s", "player");
-  }
-}
-
-void CGPlayer_C::FixComponenting(CGItem_C *item) {
-  for (int slot = 0; slot < NUM_INVENTORY_SLOTS; ++slot) {
-    if (m_inventory.GetItem(slot) != item->GetGUID() || !((1 << slot) & 0x783FD)) {
-      continue;
-    }
-
-    if (slot == INVSLOT_RANGED) {
-      AttachObjComponent(item->GetGUID(), INVSLOT_RANGED, 0, 0, -1);
-      SetSheatheReason(SHEATHE_RANGED, m_unit->weaponMode == WEAPONMODE_RANGEDMODE, 1);
-      continue;
-    }
-
-    if (!IsSlotComponented(slot, 1)) {
-      continue;
-    }
-
-    int linkPoint = -1;
-    if ((1 << slot) & 0x18000) {
-      linkPoint = SheatheTypeToSheathePoint(item->GetSheatheType(), slot);
-    }
-
-    AttachObjComponent(item->GetGUID(), slot, 0, m_unit->weaponMode == WEAPONMODE_SHEATHEDMODE, linkPoint);
-    AddComponent(item->GetDisplayID(), item->GetInventoryType(), slot, 0);
-
-    const ItemDisplayInfoRec *displayInfo = g_itemDisplayInfoDB.GetRecord(item->GetDisplayID());
-    if (displayInfo) {
-      CharCustomizationAddItemGeosets(m_geosetHandle, displayInfo, item->GetInventoryType(), m_texComponent, m_unit->race, 1);
+  for (index = 19; index <= 22; ++index) {
+    CGObject_C *container = ClntObjMgrObjectPtr(m_inventory.GetItem(index), __FILE__, __LINE__);
+    if (container) {
+      for (j = 0; j < container->GetBag()->NumSlots(); ++j) {
+        WOWGUID guid = container->GetBag()->GetItem(index);
+        if (guid) {
+          item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
+          if (item && item->GetItemStaticFlag(ITEM_FLAG_PETITION)) {
+            const CGPetition *petition = g_petitionCache.GetRecord(item->GetPetitionID(), guid, GuildCharterTurnInCallback, 0);
+            if (!petition) {
+              return;
+            }
+            if (petition->m_flags & 1) {
+              found = 1;
+              break;
+            }
+          }
+        }
+      }
     }
   }
 
-  DecrementPendingItemStats();
-}
-
-void CGPlayer_C::ItemReceived(const ItemStats *stats) const {
-  if (!stats || GetGUID() != ClntObjMgrGetActivePlayer()) {
+  if (!found) {
+    CGGameUI::DisplayError(GERR_NO_GUILD_CHARTER);
     return;
   }
 
-  for (UINT spellIndex = 0; spellIndex < 5; ++spellIndex) {
-    if (!stats->m_spellID[spellIndex]) {
-      continue;
-    }
-    const SpellRec *spell = g_spellDB.GetRecord(stats->m_spellID[spellIndex]);
-    if (!spell || stats->m_spellTrigger[spellIndex]) {
-      continue;
-    }
+turn_in:
+  CDataStore msg;
+  msg.Put(CMSG_TURN_IN_PETITION);
+  msg.Put(item->GetGUID());
+  msg.Finalize();
+  ClientServices_Send(&msg);
+}
 
-    for (UINT effectIndex = 0; effectIndex < 3; ++effectIndex) {
-      if (spell->m_effect[effectIndex] == 18 && (spell->m_implicitTargetA[effectIndex] == 1 || spell->m_implicitTargetB[effectIndex] == 1)) {
-        FrameScript_SignalEvent(308);
-        return;
+void CGPlayer_C::SendTextEmote(const EmotesTextRec *rec, const WOWGUID &target) const {
+  if (!rec) {
+    return;
+  }
+
+  const EmotesRec *emote = g_emotesDB.GetRecord(rec->m_emoteID);
+  if (emote && (emote->m_EmoteFlags & 0x4000) && ((m_move.GetMoveFlags() & MOVEFLAG_FALLING) || (m_move.GetMoveFlags() & (MOVEFLAG_MOVE_MASK | MOVEFLAG_TURN_MASK)))) {
+    CGGameUI::DisplayError(GERR_NOEMOTEWHILERUNNING);
+    return;
+  }
+
+  CDataStore msg;
+  msg.Put(CMSG_TEXT_EMOTE);
+  msg.Put(rec->m_ID);
+  msg.Put(target);
+  msg.Finalize();
+  ClientServices_Send(&msg);
+}
+
+void CGPlayer_C::AddDeferredDamage(int normal, UINT flags, UINT damage, WOWGUID victim) {
+  DEFERREDDAMAGE *deferred = s_freeDeferedDamage.Get(0);
+  deferred->Set(normal, flags, damage, victim);
+  s_deferredDamage.LinkNode(deferred, LIST_TAIL, 0);
+}
+
+void CGPlayer_C::AddDeferredSpellMiss(WOWGUID victim, MISS_REASON reason, int spellID) {
+  DEFERREDSPELLMISS *deferred = s_freeDeferredSpellMiss.Get(0);
+  deferred->Set(victim, reason, spellID);
+  s_deferredSpellMiss.LinkNode(deferred, LIST_TAIL, 0);
+}
+
+void CGPlayer_C::ProcessDeferredDamage() {
+  SAFEITERATELIST(DEFERREDDAMAGE, s_deferredDamage, node)
+  {
+    CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(node->victim, __FILE__, __LINE__));
+    if (unit) {
+      if (node->flags & 2) {
+        unit->AddWorldText(WORLDTEXTMISS_ABSORBED);
+      } else if (node->damage && (node->flags & 1)) {
+        unit->AddWorldCritText(node->damage, node->normal);
+      } else if (node->damage) {
+        unit->AddWorldDamageText(node->damage, node->normal);
       }
+      node->Unlink();
+      s_freeDeferedDamage.Put(node);
+    }
+  }
+}
+
+void CGPlayer_C::ProcessDeferredSpellMiss() {
+  SAFEITERATELIST(DEFERREDSPELLMISS, s_deferredSpellMiss, node)
+  {
+    CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(node->victim, __FILE__, __LINE__));
+    if (unit) {
+      unit->AddWorldText(node->reason);
+      UnitCombatLogSpellMissed(node->reason, node->spellID, GetActive(), node->victim);
+      node->Unlink();
+      s_freeDeferredSpellMiss.Put(node);
     }
   }
 }

@@ -538,8 +538,6 @@ DWORD_PTR CGxDeviceD3d::DeviceWindow() {
 }
 
 void CGxDeviceD3d::DeviceReadPixels(NTempest::CiRect &rect, TSGrowableArray<NTempest::CImVector> &pixels) {
-  _D3DSURFACE_DESC   desc;
-  _D3DLOCKED_RECT    r;
   int                width;
   IDirect3DSurface9 *bb;
 
@@ -549,69 +547,69 @@ void CGxDeviceD3d::DeviceReadPixels(NTempest::CiRect &rect, TSGrowableArray<NTem
   int height = rect.b - rect.t;
   pixels.SetCount(height * width);
 
-  if (m_d3dDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb) < 0) {
-    return;
-  }
+  if (m_d3dDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb) >= 0) {
+    _D3DSURFACE_DESC desc;
+    bb->GetDesc(&desc);
 
-  bb->GetDesc(&desc);
-
-  if (bb->LockRect(&r, 0, D3DLOCK_READONLY | D3DLOCK_NOSYSLOCK) >= 0) {
-    switch (desc.Format) {
-      case D3DFMT_A8R8G8B8:
-      case D3DFMT_X8R8G8B8: {
-        BYTE *dst = (BYTE *)pixels.Ptr();
-        for (int y = height; y; --y) {
-          memcpy(dst, r.pBits, width * sizeof(NTempest::CImVector));
-          r.pBits = (BYTE *)r.pBits + r.Pitch;
-          dst += width * sizeof(NTempest::CImVector);
-        }
-        break;
-      }
-
-      case D3DFMT_R5G6B5: {
-        BYTE *dst = (BYTE *)pixels.Ptr();
-        for (int y = height; y; --y) {
-          WORD *src = (WORD *)r.pBits;
-          for (int x = width; x; --x) {
-            dst[3] = 0xFF;
-            dst[2] = (*src >> 8) & 0xF8;
-            dst[1] = (*src >> 3) & 0xFC;
-            dst[0] = *src << 3;
-            dst += 4;
-            ++src;
+    _D3DLOCKED_RECT r;
+    if (bb->LockRect(&r, 0, D3DLOCK_READONLY | D3DLOCK_NOSYSLOCK) >= 0) {
+      switch (desc.Format) {
+        case D3DFMT_A8R8G8B8:
+        case D3DFMT_X8R8G8B8: {
+          BYTE *dst = (BYTE *)pixels.Ptr();
+          for (int y = height; y; --y) {
+            memcpy(dst, r.pBits, width * sizeof(NTempest::CImVector));
+            r.pBits = (BYTE *)r.pBits + r.Pitch;
+            dst += width * sizeof(NTempest::CImVector);
           }
-          r.pBits = (BYTE *)r.pBits + r.Pitch;
+          break;
         }
-        break;
-      }
 
-      case D3DFMT_X1R5G5B5:
-      case D3DFMT_A1R5G5B5: {
-        BYTE *dst = (BYTE *)pixels.Ptr();
-        for (int y = height; y; --y) {
-          WORD *src = (WORD *)r.pBits;
-          for (int x = width; x; --x) {
-            dst[3] = 0xFF;
-            dst[2] = (*src >> 7) & 0xF8;
-            dst[1] = (*src >> 2) & 0xF8;
-            dst[0] = *src << 3;
-            dst += 4;
-            ++src;
+        case D3DFMT_R5G6B5: {
+          BYTE *dst = (BYTE *)pixels.Ptr();
+          for (int y = height; y; --y) {
+            WORD *src = (WORD *)r.pBits;
+            for (int x = width; x; --x) {
+              dst[3] = 0xFF;
+              dst[2] = (*src >> 8) & 0xF8;
+              dst[1] = (*src >> 3) & 0xFC;
+              dst[0] = *src << 3;
+              dst += 4;
+              ++src;
+            }
+            r.pBits = (BYTE *)r.pBits + r.Pitch;
           }
-          r.pBits = (BYTE *)r.pBits + r.Pitch;
+          break;
         }
-        break;
+
+        case D3DFMT_X1R5G5B5:
+        case D3DFMT_A1R5G5B5: {
+          BYTE *dst = (BYTE *)pixels.Ptr();
+          for (int y = height; y; --y) {
+            WORD *src = (WORD *)r.pBits;
+            for (int x = width; x; --x) {
+              dst[3] = 0xFF;
+              dst[2] = (*src >> 7) & 0xF8;
+              dst[1] = (*src >> 2) & 0xF8;
+              dst[0] = *src << 3;
+              dst += 4;
+              ++src;
+            }
+            r.pBits = (BYTE *)r.pBits + r.Pitch;
+          }
+          break;
+        }
+
+        default:
+          memset(pixels.Ptr(), 0xFF, height * width * sizeof(NTempest::CImVector));
+          break;
       }
 
-      default:
-        memset(pixels.Ptr(), 0xFF, height * width * sizeof(NTempest::CImVector));
-        break;
+      bb->UnlockRect();
     }
 
-    bb->UnlockRect();
+    bb->Release();
   }
-
-  bb->Release();
 }
 
 void CGxDeviceD3d::DeviceReadDepths(NTempest::CiRect &rect, TSGrowableArray<float> &depths) {

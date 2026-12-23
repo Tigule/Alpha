@@ -48,7 +48,7 @@ static int Script_TaxiNodeGetType(lua_State *L);
 
 static LPCSTR s_taxiNodeNames[4] = {"NONE", "CURRENT", "REACHABLE", "DISTANT"};
 
-DWORDLONG              CGTaxiMap::m_unit;
+WOWGUID                CGTaxiMap::m_unit;
 UINT                   CGTaxiMap::m_startNode;
 TSCArray<TaxiNode, 64> CGTaxiMap::m_nodes;
 
@@ -66,7 +66,7 @@ void CGTaxiMap::LeaveWorld() {
   CloseMap();
 }
 
-void CGTaxiMap::SetupMap(const DWORDLONG &unit, UINT node, LONGLONG destNodes, LONGLONG knownNodes, const NTempest::CRect &visibleArea) {
+void CGTaxiMap::SetupMap(const WOWGUID &unit, UINT node, LONGLONG destNodes, LONGLONG knownNodes, const NTempest::CRect &visibleArea) {
   VALIDATE2VOID(unit);
   if (m_unit) {
     if (m_unit == unit) {
@@ -90,16 +90,16 @@ void CGTaxiMap::SetupMap(const DWORDLONG &unit, UINT node, LONGLONG destNodes, L
 
   UINT count = 0;
   m_nodes.SetCount(64);
-  for (UINT nodeID = 1; nodeID <= 64; ++nodeID) {
-    const TaxiNodesRec *taxiNode = g_taxiNodesDB.GetRecord(nodeID);
-    if (taxiNode && taxiNode->m_ContinentID == currentNode->m_ContinentID && (destNodes & ((LONGLONG)1 << (taxiNode->m_ID - 1))) &&
-        taxiNode->m_X <= visibleArea.r && taxiNode->m_X >= visibleArea.l && taxiNode->m_Y <= visibleArea.b && taxiNode->m_Y >= visibleArea.t)
-    {
-      TaxiNode &out = m_nodes[count++];
-      out.id = taxiNode->m_ID;
-      out.offsetx = (visibleArea.b - taxiNode->m_Y) / (visibleArea.r - visibleArea.l);
-      out.offsety = (taxiNode->m_X - visibleArea.l) / (visibleArea.b - visibleArea.t);
-    }
+  for (UINT i = 0; i < 64; ++i) {
+    const TaxiNodesRec *taxiNode = g_taxiNodesDB.GetRecord(i + 1);
+    if (!taxiNode || taxiNode->m_ContinentID != currentNode->m_ContinentID || !(destNodes & ((LONGLONG)1 << (taxiNode->m_ID - 1))))
+      continue;
+    if (taxiNode->m_X > visibleArea.r || taxiNode->m_X < visibleArea.l || taxiNode->m_Y > visibleArea.b || taxiNode->m_Y < visibleArea.t)
+      continue;
+    TaxiNode &out = m_nodes[count++];
+    out.id = taxiNode->m_ID;
+    out.offsetx = (visibleArea.b - taxiNode->m_Y) / (visibleArea.r - visibleArea.l);
+    out.offsety = (taxiNode->m_X - visibleArea.l) / (visibleArea.b - visibleArea.t);
   }
   m_nodes.SetCount(count);
   FrameScript_SignalEvent(283);

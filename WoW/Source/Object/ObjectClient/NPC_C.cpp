@@ -30,13 +30,13 @@
 #include <Base/CDataStore.h>
 #include <Services/SysMessage.h>
 
-static int       s_questQueriesPending;
-static int       s_questRewardQueriesPending;
-static BYTE      s_numQuestsOffered = 0;
-static DWORDLONG s_npcGUID;
-static int       s_pendingNPCQuest = 0;
+static int     s_questQueriesPending = 0;
+static int     s_questRewardQueriesPending = 0;
+static BYTE    s_numQuestsOffered = 0;
+static WOWGUID s_npcGUID;
+static int     s_pendingNPCQuest = 0;
 
-void NPC_C_OfferItem(DWORDLONG npc, DWORDLONG itemGUID) {
+void NPC_C_OfferItem(WOWGUID npc, WOWGUID itemGUID) {
   CDataStore msg;
   msg.Put(CMSG_NPC_OFFER_ITEM);
   msg.Put(npc);
@@ -46,7 +46,7 @@ void NPC_C_OfferItem(DWORDLONG npc, DWORDLONG itemGUID) {
 }
 
 static BOOL NPCResponseHandler(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  DWORDLONG npcGUID;
+  WOWGUID npcGUID;
   msg->Get(npcGUID);
   if (npcGUID) {
     s_npcGUID = npcGUID;

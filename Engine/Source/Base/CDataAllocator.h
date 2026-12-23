@@ -46,15 +46,13 @@ class TInstanceAllocator : protected CDataAllocator {
   TInstanceAllocator(DWORD dataPerBlock) : CDataAllocator(sizeof(T), dataPerBlock) {
   }
 
-  __forceinline void Clear() {
+  void Clear() {
     CDataAllocator::Clear(typeid(T).INTERNALRAWNAME(), SERR_LINECODE_OBJECT);
   }
 
-  __forceinline T *Get(int zero) {
+  T *Get(int zero) {
     T *data = (T *)CDataAllocator::GetData(zero, typeid(T).INTERNALRAWNAME(), SERR_LINECODE_OBJECT);
-    if (data) {
-      new (data) T;
-    }
+    new (data) T;
     return data;
   }
 
@@ -78,7 +76,7 @@ class TLockedInstanceAllocator : protected TInstanceAllocator<T> {
   }
   TLockedInstanceAllocator(const TLockedInstanceAllocator &);
 
-  __forceinline void Clear() {
+  void Clear() {
     TInstanceAllocator<T>::Clear();
   }
 

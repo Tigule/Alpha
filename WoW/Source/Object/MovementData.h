@@ -70,7 +70,7 @@ struct CRedirect {
 
   NTempest::C3Vector hitPoint;
   NTempest::C3Vector surfaceNorm[2];
-  DWORDLONG          gameObjHit;
+  WOWGUID            gameObjHit;
   BYTE               flags;
 };
 
@@ -98,13 +98,13 @@ namespace NTempest {
   class C4Plane;
 }  // namespace NTempest
 
-void  OnPendingMoveStateChange(DWORDLONG unit, int msgId, DWORD eventTime);
-void  OnCollideRedirected(DWORDLONG unit, DWORD eventTime);
-void  OnCollideStuck(DWORDLONG unit, DWORD eventTime);
-void  OnCollideFallLand(DWORDLONG unit, DWORD eventTime);
-void  OnCollideFalling(DWORDLONG unit, DWORD eventTime);
-void  UnitNotifyStopped(const DWORDLONG &guid, bool moveComplete);
-BOOL  UnitGetObjectPosition(const DWORDLONG &guid, NTempest::C3Vector *position);
+void  OnPendingMoveStateChange(WOWGUID unit, int msgId, DWORD eventTime);
+void  OnCollideRedirected(WOWGUID unit, DWORD eventTime);
+void  OnCollideStuck(WOWGUID unit, DWORD eventTime);
+void  OnCollideFallLand(WOWGUID unit, DWORD eventTime);
+void  OnCollideFalling(WOWGUID unit, DWORD eventTime);
+void  UnitNotifyStopped(const WOWGUID &guid, bool moveComplete);
+BOOL  UnitGetObjectPosition(const WOWGUID &guid, NTempest::C3Vector *position);
 float UnitCalculateFacingTo(const NTempest::C3Vector &position, const NTempest::C3Vector &destination);
 enum FACET_COLOR {
   FACET_UNTESTED = 0,
@@ -123,9 +123,9 @@ extern TSGrowableArray<WORD>                g_debugNormalIndices;
 extern TSGrowableArray<NTempest::C3Vector>  g_debugBoxVerts;
 extern TSGrowableArray<NTempest::CImVector> g_debugVertColors;
 
-void CollisionInfoSetWatchGUID(const DWORDLONG &guid);
+void CollisionInfoSetWatchGUID(const WOWGUID &guid);
 void CollisionInfoReset();
-void CollisionInfoSetFaces(const DWORDLONG &guid, const TSGrowableArray<NTempest::CFacet> &faces);
+void CollisionInfoSetFaces(const WOWGUID &guid, const TSGrowableArray<NTempest::CFacet> &faces);
 void CollisionInfoColorFace(UINT faceId, FACET_COLOR color);
 void CollisionInfoSetFallBox(const NTempest::C3Vector &position, float boxHalfDepth, float boxHeight);
 void CollisionInfoAddBox(const NTempest::C3Vector &boxMin, const NTempest::C3Vector &boxMax);
@@ -197,8 +197,8 @@ class CPlayerMoveQueue {
 
 class CMovementData {
  public:
-  CMovementData(const NTempest::C3Vector &position, float facing, const DWORDLONG &guid);
-  CMovementData(const DWORDLONG &guid) : m_guid(guid), m_spline(NULL) {
+  CMovementData(const NTempest::C3Vector &position, float facing, const WOWGUID &guid);
+  CMovementData(const WOWGUID &guid) : m_guid(guid), m_spline(NULL) {
   }
   ~CMovementData();
   NTempest::C3Vector GetPosition(const NTempest::C3Vector &position) const;
@@ -236,7 +236,7 @@ class CMovementData {
   UINT  GetMoveFlags() const {
     return m_moveFlags;
   }
-  DWORDLONG GetGUID() const {
+  WOWGUID GetGUID() const {
     return m_guid;
   }
   BOOL IsInMotion() const {
@@ -356,7 +356,7 @@ class CMovementData {
   void RemoveFromMoversList();
   void SetWaterSurfaceElevation(float elevation);
 
-  friend void OnMoveUpdate(DWORDLONG unit, DWORD eventTime);
+  friend void OnMoveUpdate(WOWGUID unit, DWORD eventTime);
   friend class CGUnit;
   friend class CGUnit_C;
   friend class CGPlayer_C;
@@ -369,8 +369,8 @@ class CMovementData {
 
   LINKDECLEX(CMovementData, moveLink);
   LINKDECLEX(CMovementData, transportLink);
-  int  SetTransport(DWORDLONG guid);
-  BOOL ForceSetTransport(DWORDLONG guid);
+  int  SetTransport(WOWGUID guid);
+  BOOL ForceSetTransport(WOWGUID guid);
 
  protected:
   BOOL IsLocalPlayer();
@@ -381,8 +381,8 @@ class CMovementData {
   float              m_facing;
   float              m_pitch;
   NTempest::C3Vector m_groundNormal;
-  const DWORDLONG   &m_guid;
-  DWORDLONG          m_transportGUID;
+  const WOWGUID     &m_guid;
+  WOWGUID            m_transportGUID;
   UINT               m_moveFlags;
   NTempest::C3Vector m_anchorPosition;
   float              m_anchorFacing;
@@ -441,7 +441,7 @@ struct CMovementGlobals {
 
 class CMovement : public CMovementData {
  public:
-  CMovement(const DWORDLONG &guid) : CMovementData(guid) {
+  CMovement(const WOWGUID &guid) : CMovementData(guid) {
   }
   BOOL SetCollisionBox(const NTempest::CAaBox &box, float scale);
   static void StartLogging();
@@ -527,7 +527,7 @@ class CMovement : public CMovementData {
   }
   void OnSpline(DWORD eventTime, const NTempest::C3Vector *points, UINT count, DWORD duration, UINT flags);
   void OnSplineDoneFace(const NTempest::C3Vector &spot);
-  void OnSplineDoneFace(const DWORDLONG &guid);
+  void OnSplineDoneFace(const WOWGUID &guid);
   void OnSplineDoneFace(float facing);
   void SetServerInitData(float const runSpeed, float const walkSpeed, float const swimSpeed, float const turnRate);
   void GetUpdateInfo(CClientMoveUpdate *init) const;
@@ -607,13 +607,13 @@ class CMovement : public CMovementData {
   UINT Slide(UINT fallenSoFar, UINT timeIncrement);
   UINT Swim(DWORD eventTime, UINT timeToMove, const NTempest::C3Vector &moveWanted, const NTempest::C3Vector &unitMoveWanted);
   float ExtrudeSlideBoxDownHill(const NTempest::C3Vector &unitMove, float distanceWanted, CRedirect *hitInfo);
-  float ExtrudeProjectileBoxUpHill(const NTempest::C3Vector &unitMove, float distanceWanted, DWORDLONG *gameObjHit);
+  float ExtrudeProjectileBoxUpHill(const NTempest::C3Vector &unitMove, float distanceWanted, WOWGUID *gameObjHit);
   float ExtrudeProjectileBoxDownHill(
       DWORD                     timeStamp,
       const NTempest::C3Vector &unitMove,
       float                     distanceWanted,
       const NTempest::C2Vector &unitMoveWanted,
-      DWORDLONG                *gameObjHit
+      WOWGUID                  *gameObjHit
   );
   float ExtrudeFlyBoxUp(const NTempest::C3Vector &unitMove, const NTempest::C3Vector &unitMoveWanted, float distanceWanted);
   float ExtrudeFlyBoxDown(const NTempest::C3Vector &unitMove, const NTempest::C3Vector &unitMoveWanted, float distanceWanted);
@@ -701,7 +701,7 @@ class CMovement : public CMovementData {
   void ExtrudeDownPosXFacet(float distance, NTempest::C4Plane sides[], NTempest::C4Plane *startPlane);
   void ExtrudeDownNegYFacet(float distance, NTempest::C4Plane sides[], NTempest::C4Plane *startPlane);
   void ExtrudeDownPosYFacet(float distance, NTempest::C4Plane sides[], NTempest::C4Plane *startPlane);
-  float FindGroundDistanceBelow(float distanceToFall, DWORDLONG *gameObjHit);
+  float FindGroundDistanceBelow(float distanceToFall, WOWGUID *gameObjHit);
   float FindCeilingDistanceAbove(float distanceToJump);
   BOOL IsTooLow(const NTempest::C3Vector &position, DWORD moveStartTime, CWalkableSurface *surface, float distanceMoved, float currSpeedInv);
   float CalcFallSurfaceProjection(
@@ -775,21 +775,21 @@ void   MovementUnlockMoversList(int fromWriting);
 void   MovementDestroy();
 void   MovementInitialize(LPCSTR logFileName, bool needLocalHeap);
 BOOL   MovementIdleMoveUnits(LPCVOID packetData, LPVOID param);
-LPVOID MovementTryLock(DWORDLONG guid);
+LPVOID MovementTryLock(WOWGUID guid);
 void   MovementUnlock(LPVOID obj);
 void   MovementUpdateProxMap(LPVOID obj);
 void   MovementMoveTransports(DWORD eventTime, float elapsed);
 
-void               MovementGetTransportMtx(DWORDLONG transportGUID, NTempest::C34Matrix *transportMtx);
-NTempest::C3Vector MovementGetTransportVector(DWORDLONG transportGUID);
-float              MovementGetTransportFacing(DWORDLONG transportGUID);
-int                MovementInsideTransport(DWORDLONG transportGUID, const NTempest::C3Vector &position);
-void               MovementAddToTransport(CMovementData *mover, DWORDLONG transportGUID);
-void               MovementFixUpMoveHistory(DWORDLONG mover, const NTempest::C34Matrix &fixup);
-void               MovementUpdateCameraYaw(DWORDLONG transportGUID);
-int                MovementGameObjIsTransport(DWORDLONG transportGUID);
-void               MovementNotifyZoneMgr(DWORDLONG guid);
-void               MovementFixOutOfBoundsUnit(DWORDLONG guid);
+void               MovementGetTransportMtx(WOWGUID transportGUID, NTempest::C34Matrix *transportMtx);
+NTempest::C3Vector MovementGetTransportVector(WOWGUID transportGUID);
+float              MovementGetTransportFacing(WOWGUID transportGUID);
+int                MovementInsideTransport(WOWGUID transportGUID, const NTempest::C3Vector &position);
+void               MovementAddToTransport(CMovementData *mover, WOWGUID transportGUID);
+void               MovementFixUpMoveHistory(WOWGUID mover, const NTempest::C34Matrix &fixup);
+void               MovementUpdateCameraYaw(WOWGUID transportGUID);
+int                MovementGameObjIsTransport(WOWGUID transportGUID);
+void               MovementNotifyZoneMgr(WOWGUID guid);
+void               MovementFixOutOfBoundsUnit(WOWGUID guid);
 void               MovementSetGravityRate(float metersPerSecSqd);
 void               MovementSetTerminalVelocity(float metersPerSec);
 float              MovementGetTerminalVelocity();

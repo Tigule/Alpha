@@ -5,7 +5,7 @@
 #include "Base/MsgBuffer.h"
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
 
   BOOL ReadHelper(Parser &parse, MDLDATA &data, CMDLStatus *status) {
@@ -17,8 +17,8 @@ namespace MDL {
     ReadObjectName(parse, helper->name);
     parse.Expect('{');
 
-    LPCSTR tokenText;
-    UINT   token = parse.Token(&tokenText, 0);
+    LPCSTR   tokenText;
+    MDLTOKEN token = parse.Token(&tokenText, 0);
     while (token != '}' && token) {
       if (!errors.Check(token)) {
         parse.FatalDuplicate(tokenText);

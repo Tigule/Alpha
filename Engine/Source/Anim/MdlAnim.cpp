@@ -1,5 +1,5 @@
 #include "Base/Base.h"
-#include "Anim/AnimInternal.h"
+#include "AnimInternal.h"
 #include "MDLFile/MDLTypes.h"
 #include "Base/Status.h"
 
@@ -861,8 +861,7 @@ static BOOL AnimBuild(const MDLDATA &data, CAnim *unique, UINT flags) {
   AnimAddTextureAnim(unique, shared, data.textureanims, forceType);
   MaterialHandlerAnim(shared, data.materials, forceType);
 
-  UINT               numObjects = data.objects.Count();
-  TSStackArray<UINT> idConversion(_alloca(numObjects * sizeof(UINT)), numObjects, data.objects.Count());
+  TSStackArray<UINT> idConversion(_alloca(data.objects.Count() * sizeof(UINT)), data.objects.Count(), TRUE);
   AnimBuildObjectIdTranslation(data, flags, &idConversion);
   IAnimCreateObjects(shared, data, flags, idConversion);
   BuildHierarchy(shared, data, idConversion);
@@ -886,26 +885,28 @@ HANIM AnimCreate(const MDLDATA &data, UINT flags, CStatus *status) {
     }
   }
 
-  UINT objectCounts[NUM_OBJ_TYPES];
-  objectCounts[OBJ_TYPE_BONE] = data.bones.Count();
+  UINT numBones = data.bones.Count();
   if (flags & 1) {
-    objectCounts[OBJ_TYPE_BONE] += data.hitTestShapes.Count();
+    numBones += data.hitTestShapes.Count();
   }
+
+  UINT objectCounts[NUM_OBJ_TYPES];
   objectCounts[OBJ_TYPE_HELPER] = data.helpers.Count();
   objectCounts[OBJ_TYPE_LIGHT] = (flags & 2) ? 0 : data.lights.Count();
   objectCounts[OBJ_TYPE_MODEL] = data.attachments.Count();
+  objectCounts[OBJ_TYPE_BONE] = numBones;
   objectCounts[OBJ_TYPE_EMITTER2] = data.particleEmitters2.Count();
   objectCounts[OBJ_TYPE_RIBBON] = data.ribbonEmitters.Count();
   objectCounts[OBJ_TYPE_EVENT] = data.events.Count();
 
+  UINT   numObjects = data.objects.Count();
   CAnim *unique = AnimCreate(objectCounts, data.geosetAnims.Count(), data.cameras.Count(), animatedLayers);
-  if (AnimBuild(data, unique, flags)) {
-    HANIM anim = CREATEHANDLE(HANIM, unique);
-    if (anim) {
-      return anim;
-    }
-    delete unique;
-  }
+  if (!AnimBuild(data, unique, flags))
+    return NULL;
+  HANIM anim = CREATEHANDLE(HANIM, unique);
+  if (anim)
+    return anim;
+  delete unique;
   return NULL;
 }
 

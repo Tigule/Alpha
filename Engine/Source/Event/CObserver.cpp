@@ -200,36 +200,40 @@ EventReg::~EventReg() {
 }
 
 void EventReg::RegisterCallback(EVENTCALLBACK callback, LPVOID param) {
-  {
-    ITERATELIST(EVENTCALLBACKREG, callbackList, pCallbackReg) {
-      if (pCallbackReg->callback == callback) {
-        pCallbackReg->callback = callback;
-        pCallbackReg->param = param;
-        return;
-      }
+  EVENTCALLBACKREG *pCallbackReg = NULL;
+
+  ITERATELIST(EVENTCALLBACKREG, callbackList, pReg) {
+    if (pReg->callback == callback) {
+      pCallbackReg = pReg;
+      break;
     }
   }
 
-  EVENTCALLBACKREG *pCallbackReg = s_callbackRegAllocator.Get(0);
-  callbackList.LinkNode(pCallbackReg, LIST_TAIL, 0);
+  if (!pCallbackReg) {
+    pCallbackReg = s_callbackRegAllocator.Get(0);
+    callbackList.LinkNode(pCallbackReg, LIST_TAIL, 0);
+  }
+
   ASSERT(pCallbackReg);
   pCallbackReg->callback = callback;
   pCallbackReg->param = param;
 }
 
 void EventReg::RegisterEvent(int expectedEventId, CObserver *pObserver) {
-  {
-    ITERATELIST(EVENTDISPATCHREG, dispatchList, pDispatchReg) {
-      if (pDispatchReg->pObserver.m_ptr == pObserver) {
-        pDispatchReg->pObserver = pObserver;
-        pDispatchReg->expectedEventId = expectedEventId;
-        return;
-      }
+  EVENTDISPATCHREG *pDispatchReg = NULL;
+
+  ITERATELIST(EVENTDISPATCHREG, dispatchList, pReg) {
+    if (pReg->pObserver.m_ptr == pObserver) {
+      pDispatchReg = pReg;
+      break;
     }
   }
 
-  EVENTDISPATCHREG *pDispatchReg = s_dispatchRegAllocator.Get(0);
-  dispatchList.LinkNode(pDispatchReg, LIST_TAIL, 0);
+  if (!pDispatchReg) {
+    pDispatchReg = s_dispatchRegAllocator.Get(0);
+    dispatchList.LinkNode(pDispatchReg, LIST_TAIL, 0);
+  }
+
   ASSERT(pDispatchReg);
   pDispatchReg->pObserver = pObserver;
   pDispatchReg->expectedEventId = expectedEventId;

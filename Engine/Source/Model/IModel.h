@@ -451,6 +451,7 @@ class CModelComplex : public CModelBase {
 };
 
 inline BOOL AttachmentIsEnabled(CModelComplex *modelptr, UINT index) {
+  ASSERT(modelptr);
   if (modelptr->m_anim) {
     if (modelptr->m_attachmentFlags[index] & 1) {
       return modelptr->m_attachmentFlags[index] & 2;

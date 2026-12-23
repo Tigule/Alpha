@@ -9,6 +9,8 @@
 #include "Os/W32/Debugging.h"
 #include <stdio.h>
 
+typedef DWORD OSWAIT;
+
 #define OSWAIT_OBJECT_0 WAIT_OBJECT_0
 #define OSWAIT_TIMEOUT  WAIT_TIMEOUT
 
@@ -39,7 +41,7 @@ void AsyncFileReadInitialize() {
 }
 
 static UINT APIENTRY AsyncFileReadThread(LPVOID param) {
-  DWORD waitResult;
+  OSWAIT waitResult;
 
   PropSelectContext(s_propContext);
 

@@ -4,6 +4,13 @@
 #include <gl/gl.h>
 #include <gl/glu.h>
 
+template <class T>
+inline void TSSwap(T &a, T &b) {
+  T temp = a;
+  a = b;
+  b = temp;
+}
+
 const UINT CGxDeviceOpenGl::kNullTmu = 0xFFFFFFFF;
 
 static EGxBufWriteFreq freqOrder[3] = {GxBWF_Dynamic, GxBWF_Low, GxBWF_Medium};
@@ -43,41 +50,44 @@ CGxDeviceOpenGl::~CGxDeviceOpenGl() {
 }
 
 void CGxDeviceOpenGl::DeviceReadPixels(NTempest::CiRect &rect, TSGrowableArray<NTempest::CImVector> &pixels) {
-  NTempest::CImVector *src1;
-
   ClampRectToWindow(rect);
 
-  pixels.SetCount((rect.r - rect.l) * (rect.b - rect.t));
   int width = rect.r - rect.l;
+  int height = rect.b - rect.t;
+  pixels.SetCount(width * height);
 
-  glReadPixels(rect.l, (int)DeviceCurWindow().b - rect.b, width, rect.b - rect.t, GL_BGRA_EXT, GL_UNSIGNED_BYTE, pixels.Ptr());
+  const NTempest::CRect &window = DeviceCurWindow();
+  glReadPixels(rect.l, (int)window.b - rect.b, width, height, GL_BGRA_EXT, GL_UNSIGNED_BYTE, pixels.Ptr());
 
-  src1 = pixels.Ptr() + width * (rect.b - rect.t - 1);
-  for (NTempest::CImVector *src2 = pixels.Ptr(); src2 < src1; src2 += width, src1 -= width) {
+  NTempest::CImVector *src2 = pixels.Ptr();
+  NTempest::CImVector *src1 = pixels.Ptr() + width * (height - 1);
+  for (UINT row = height / 2; row; --row) {
     for (int x = 0; x < width; ++x) {
-      NTempest::CImVector value = src2[x];
-      src2[x] = src1[x];
-      src1[x] = value;
+      TSSwap(src2[x], src1[x]);
     }
+    src2 += width;
+    src1 -= width;
   }
 }
 
 void CGxDeviceOpenGl::DeviceReadDepths(NTempest::CiRect &rect, TSGrowableArray<float> &depths) {
-  float *src1;
-
   ClampRectToWindow(rect);
 
-  depths.SetCount((rect.r - rect.l) * (rect.b - rect.t));
+  int width = rect.r - rect.l;
+  int height = rect.b - rect.t;
+  depths.SetCount(width * height);
 
-  glReadPixels(rect.l, (int)DeviceCurWindow().b - rect.b, rect.r - rect.l, rect.b - rect.t, GL_DEPTH_COMPONENT, GL_FLOAT, depths.Ptr());
+  const NTempest::CRect &window = DeviceCurWindow();
+  glReadPixels(rect.l, (int)window.b - rect.b, width, height, GL_DEPTH_COMPONENT, GL_FLOAT, depths.Ptr());
 
-  src1 = depths.Ptr() + (rect.r - rect.l) * (rect.b - rect.t - 1);
-  for (float *src2 = depths.Ptr(); src2 < src1; src2 += rect.r - rect.l, src1 -= rect.r - rect.l) {
-    for (int x = 0; x < rect.r - rect.l; ++x) {
-      float value = src2[x];
-      src2[x] = src1[x];
-      src1[x] = value;
+  float *src2 = depths.Ptr();
+  float *src1 = depths.Ptr() + width * (height - 1);
+  for (UINT row = height / 2; row; --row) {
+    for (int x = 0; x < width; ++x) {
+      TSSwap(src2[x], src1[x]);
     }
+    src2 += width;
+    src1 -= width;
   }
 }
 

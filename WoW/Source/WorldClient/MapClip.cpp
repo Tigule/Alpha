@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -41,8 +41,7 @@ void CMapChunk::UpdateClipBuffer() {
   vertex = 0;
   index = indexList;
   while (vertex < 9) {
-    *index++ = start;
-    start += 17 * step;
+    *index++ = vertex * 17 + start;
     vertex += step;
   }
   CWorldScene::ClipBufferUpdate(vertexList, indexList, cnt, corner);

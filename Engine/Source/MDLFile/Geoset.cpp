@@ -9,7 +9,7 @@
 
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadGeoset(Parser &, MDLDATA &, CMDLStatus *);
   BOOL         WriteGeosets(const MDLDATA &, TSGrowableArray<char> &, CMDLStatus *);
@@ -43,10 +43,10 @@ static void IGeosetAnimAddErrors(TSet &errors) {
 }
 
 void ReadVertices(Parser &parse, LPCSTR title, TSGrowableArray<NTempest::C3Vector> *vertices) {
-  UINT   savedtoken;
-  LPCSTR tokentext;
-  long   actual = 0;
-  long   count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
+  MDLTOKEN savedtoken;
+  LPCSTR   tokentext;
+  long     actual = 0;
+  long     count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
   if (count > 0) {
     vertices->ReserveSpace(count);
   }
@@ -71,11 +71,29 @@ void ReadVertices(Parser &parse, LPCSTR title, TSGrowableArray<NTempest::C3Vecto
   }
 }
 
+void SetVertexGroupIndices(const TSGrowableArray<UINT> &groupVertexCounts, MDLGEOSETSECTION *geoset) {
+  geoset->vertGroupIndices.SetCount(geoset->vertices.Count());
+  UINT numGroups = groupVertexCounts.Count();
+  if (numGroups < 2) {
+    geoset->vertGroupIndices.Zero();
+    return;
+  }
+  const UINT *vertCount = groupVertexCounts.Ptr();
+  BYTE       *groupId = geoset->vertGroupIndices.Ptr();
+  for (UINT i = 0; i < numGroups; ++i, ++vertCount) {
+    UINT count = *vertCount;
+    if (count) {
+      memset(groupId, i, count);
+      groupId += count;
+    }
+  }
+}
+
 static void IReadTVertices(Parser &parse, TSGrowableArray<NTempest::C2Vector> *texcoords) {
-  UINT   savedtoken;
-  LPCSTR tokentext;
-  long   actual = 0;
-  long   count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
+  MDLTOKEN savedtoken;
+  LPCSTR   tokentext;
+  long     actual = 0;
+  long     count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
   if (count > 0) {
     texcoords->ReserveSpace(count);
   }
@@ -98,7 +116,7 @@ static void IReadTVertices(Parser &parse, TSGrowableArray<NTempest::C2Vector> *t
 }
 
 static void ISkipDuplicates(Parser &parse) {
-  UINT       savedtoken;
+  MDLTOKEN   savedtoken;
   LPCSTR     tokentext;
   UTokenData savedvalue;
   parse.GetOptionalInt(&savedtoken, &tokentext, 0);
@@ -114,9 +132,9 @@ static void ISkipDuplicates(Parser &parse) {
 static UINT IVertexList(Parser &parse, TSGrowableArray<WORD> *vertlist) {
   FATALASSERT(vertlist);
   vertlist->New()[0] = parse.ExpectInt();
-  UINT   entries = 1;
-  LPCSTR tokentext;
-  UINT   token = parse.Token(&tokentext, 0);
+  UINT     entries = 1;
+  LPCSTR   tokentext;
+  MDLTOKEN token = parse.Token(&tokentext, 0);
   while (token == ',') {
     vertlist->New()[0] = parse.ExpectInt();
     ++entries;
@@ -174,29 +192,11 @@ BOOL ReadBinC3VectorSection(
   return TRUE;
 }
 
-void SetVertexGroupIndices(const TSGrowableArray<UINT> &groupVertexCounts, MDLGEOSETSECTION *geoset) {
-  geoset->vertGroupIndices.SetCount(geoset->vertices.Count());
-  UINT numGroups = groupVertexCounts.Count();
-  if (numGroups < 2) {
-    geoset->vertGroupIndices.Zero();
-    return;
-  }
-  const UINT *vertCount = groupVertexCounts.Ptr();
-  BYTE       *groupId = geoset->vertGroupIndices.Ptr();
-  for (UINT i = 0; i < numGroups; ++i, ++vertCount) {
-    UINT count = *vertCount;
-    if (count) {
-      memset(groupId, i, count);
-      groupId += count;
-    }
-  }
-}
-
 static UINT IPrimitives(Parser &parse, MDLPRIMITIVES *primitives, long *entries, BYTE type, int (*IsInvalid)(UINT), LPCSTR errorText) {
   UINT primsAdded = 0;
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT   token = parse.Token(&tokentext, 0);
+  LPCSTR   tokentext;
+  MDLTOKEN token = parse.Token(&tokentext, 0);
   while (token == '{') {
     UINT count = IVertexListSet(parse, primitives, type);
     if (IsInvalid(count)) {
@@ -267,7 +267,7 @@ static UINT IQuadStrip(Parser &parse, MDLPRIMITIVES *primitives, long *entries) 
 }
 
 static void IReadPrimitives(Parser &parse, MDLPRIMITIVES *primitives) {
-  UINT       savedtoken;
+  MDLTOKEN   savedtoken;
   LPCSTR     tokentext;
   UTokenData savedvalue;
   long       actualVerts = 0;
@@ -334,8 +334,8 @@ static void IReadMatrices(Parser &parse, UINT *mtxCount, TSGrowableArray<UINT> *
   parse.Expect('{');
   *matrixIdList->New() = parse.ExpectInt();
   ++*mtxCount;
-  LPCSTR tokentext;
-  UINT   token = parse.Token(&tokentext, 0);
+  LPCSTR   tokentext;
+  MDLTOKEN token = parse.Token(&tokentext, 0);
   while (token == ',') {
     *matrixIdList->New() = parse.ExpectInt();
     ++*mtxCount;
@@ -351,8 +351,8 @@ static void IReadGroup(Parser &parse, MDLGEOSETSECTION *geoset, long *numMatrice
   UINT *vertexCount = groupVertexCounts->New();
   UINT *matrixCount = geoset->groupMatrixCounts.New();
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT   token = parse.Token(&tokentext, 0);
+  LPCSTR   tokentext;
+  MDLTOKEN token = parse.Token(&tokentext, 0);
   while (token != '}' && token) {
     if (!errors.Check(token)) {
       parse.FatalDuplicate(tokentext);
@@ -377,7 +377,7 @@ static void IReadGroup(Parser &parse, MDLGEOSETSECTION *geoset, long *numMatrice
 }
 
 static void IReadGroups(Parser &parse, MDLGEOSETSECTION *geoset, CMDLStatus *status) {
-  UINT       savedtoken;
+  MDLTOKEN   savedtoken;
   long       actualGroups;
   long       estGroups;
   LPCSTR     tokentext;
@@ -453,7 +453,7 @@ static void IReadVertexGroupIds(Parser &parse, MDLGEOSETSECTION *geoset) {
   parse.Expect('{');
   LPCSTR     tokentext;
   UTokenData savedvalue;
-  UINT       token = parse.Token(&tokentext, &savedvalue);
+  MDLTOKEN   token = parse.Token(&tokentext, &savedvalue);
   while (token == MDLTOK_LONG) {
     *geoset->vertGroupIndices.New() = savedvalue.cVal;
     parse.Expect(',');
@@ -480,9 +480,9 @@ static void IAnimBoundsAddErrors(TSet &errors) {
 
 static void IReadAnimBounds(Parser &parse, CMdlBounds *bounds, CMDLStatus *status) {
   parse.Expect('{');
-  TSet   errors;
-  LPCSTR tokentext;
-  UINT   token = parse.Token(&tokentext, 0);
+  TSet     errors;
+  LPCSTR   tokentext;
+  MDLTOKEN token = parse.Token(&tokentext, 0);
   IAnimBoundsAddErrors(errors);
   while (token != '}' && token) {
     if (!errors.Check(token)) {
@@ -543,7 +543,7 @@ static BOOL IReadColor(Parser &parse, int expectanimation, MDLGEOSETANIMSECTION 
   return TRUE;
 }
 
-static BOOL IllegalStaticToken(UINT token) {
+static BOOL IllegalStaticToken(MDLTOKEN token) {
   switch (token) {
     case MDLTOK_ALPHA:
     case MDLTOK_COLOR:
@@ -554,7 +554,7 @@ static BOOL IllegalStaticToken(UINT token) {
   }
 }
 
-static BOOL IReadGeosetAnim(Parser &parse, UINT savedtoken, LPCSTR tokentext, TSet *errors, MDLGEOSETANIMSECTION *geoAnim) {
+static BOOL IReadGeosetAnim(Parser &parse, MDLTOKEN savedtoken, LPCSTR tokentext, TSet *errors, MDLGEOSETANIMSECTION *geoAnim) {
   int expectanimation = 0;
   if (geoAnim) {
     expectanimation = IExpectAnimation(parse, &savedtoken, &tokentext);
@@ -744,7 +744,7 @@ BOOL MDL::ReadGeoset(Parser &parse, MDLDATA &data, CMDLStatus *status) {
   geoset->seqBounds.ReserveSpace(data.sequences.Count());
   IGeosetAddErrors(errors);
   parse.Expect('{');
-  UINT token;
+  MDLTOKEN token;
   for (token = parse.Token(&tokentext, 0); token != '}' && token; token = parse.Token(&tokentext, 0)) {
     if (IReadGeosetAnim(parse, token, tokentext, &errors, geoAnim)) {
       continue;
@@ -824,8 +824,8 @@ BOOL MDL::ReadGeosetAnim(Parser &parse, MDLDATA &data, CMDLStatus *status) {
   section->geosetId = data.geosetAnims.Count() - 1;
   IGeosetAnimAddErrors(errors);
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT   token = parse.Token(&tokentext, 0);
+  LPCSTR   tokentext;
+  MDLTOKEN token = parse.Token(&tokentext, 0);
   while (token != '}' && token) {
     if (!IReadGeosetAnim(parse, token, tokentext, &errors, section)) {
       switch (token) {

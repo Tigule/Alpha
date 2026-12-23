@@ -18,11 +18,11 @@ enum TOOLTIP_DETAIL {
 };
 
 struct TooltipExtendedItemInfo {
-  int       enchantment[5];
-  UINT      enchantmentExpiration[5];
-  UINT      cooldownTime;
-  int       proposedEnchantment;
-  DWORDLONG creator;
+  int     enchantment[5];
+  UINT    enchantmentExpiration[5];
+  UINT    cooldownTime;
+  int     proposedEnchantment;
+  WOWGUID creator;
 };
 
 enum TOOLTIP_ANCHORPOINT {
@@ -65,25 +65,25 @@ class CGTooltip : public CSimpleFrame {
   void AppendText(LPCSTR text);
   void SetTooltipPadding(float right);
   void CalculateSize();
-  BOOL SetUnit(const DWORDLONG &unit);
-  void SetObject(const DWORDLONG &object);
-  BOOL SetItem(int itemID, const DWORDLONG &refGUID, const DWORDLONG &itemGUID, int nameOnly, int showComparison, TooltipExtendedItemInfo *info);
+  BOOL SetUnit(const WOWGUID &unit);
+  void SetObject(const WOWGUID &object);
+  BOOL SetItem(int itemID, const WOWGUID &refGUID, const WOWGUID &itemGUID, int nameOnly, int showComparison, TooltipExtendedItemInfo *info);
   BOOL SetSpell(int spellID, int nameOnly, UINT cooldownTime, BOOL isPet);
   void SetBuff(int spellID, BYTE flags);
-  void SetCorpse(const DWORDLONG &corpseGUID);
-  const DWORDLONG &GetObjectGUID() const {
+  void SetCorpse(const WOWGUID &corpseGUID);
+  const WOWGUID &GetObjectGUID() const {
     return m_objectGUID;
   }
   int GetItem() const {
     return m_itemID;
   }
-  const DWORDLONG &GetItemGUID() const {
+  const WOWGUID &GetItemGUID() const {
     return m_itemGUID;
   }
-  void SetDebugUnit(const DWORDLONG &unit) {
+  void SetDebugUnit(const WOWGUID &unit) {
     m_debugUnit = unit;
   }
-  const DWORDLONG &GetDebugUnit() const {
+  const WOWGUID &GetDebugUnit() const {
     return m_debugUnit;
   }
   void FadeOut();
@@ -101,7 +101,7 @@ class CGTooltip : public CSimpleFrame {
   static void RegisterScriptMethods();
   static void UnregisterScriptMethods();
 
-  DWORDLONG GetUnit() {
+  WOWGUID GetUnit() {
     return m_unit;
   }
 
@@ -120,11 +120,11 @@ class CGTooltip : public CSimpleFrame {
   TSFixedArray<CSimpleFontString *> m_rightStrings;
   TSFixedArray<int>                 m_wrapLine;
   CSimpleStatusBar                 *m_statusBar;
-  DWORDLONG                         m_unit;
-  DWORDLONG                         m_objectGUID;
-  DWORDLONG                         m_debugUnit;
-  DWORDLONG                         m_itemGUID;
-  DWORDLONG                         m_corpseGUID;
+  WOWGUID                           m_unit;
+  WOWGUID                           m_objectGUID;
+  WOWGUID                           m_debugUnit;
+  WOWGUID                           m_itemGUID;
+  WOWGUID                           m_corpseGUID;
   UINT                              m_itemID;
   static UINT                       m_spellID;
   BOOL                              m_fading;

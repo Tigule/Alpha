@@ -15,7 +15,7 @@
 
 typedef struct HIMC__ *HIMC;
 static HIMC s_IMC;
-static int  s_IMEActive;
+static int  s_IMEActive = 0;
 
 OS_IME_LANGUAGEMODE OsIMEGetLanguageMode() {
   HWND wnd = (HWND)OsGuiGetWindow(0);
@@ -118,8 +118,9 @@ BOOL OsIMEGetClauseInfo(UINT &clauseLeft, UINT &clauseRight, UINT &cursorPos) {
 
   UINT cursorLen = MultiByteToWideChar(codepage, MB_PRECOMPOSED, string, cursor, 0, 0);
   length = MultiByteToWideChar(codepage, MB_PRECOMPOSED, string, clauses[currentClause], 0, 0);
+  UINT clauseSize = clauses[currentClause + 1] - clauses[currentClause];
   UINT clauseLen =
-      MultiByteToWideChar(codepage, MB_PRECOMPOSED, string, clauses[currentClause + 1] - clauses[currentClause], 0, 0);
+      MultiByteToWideChar(codepage, MB_PRECOMPOSED, string, clauseSize, 0, 0);
   SMemFree(clauses, __FILE__, __LINE__, 0);
   clauseLeft = length;
   clauseRight = length + clauseLen;

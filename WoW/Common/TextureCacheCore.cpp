@@ -5,6 +5,7 @@
 #include "UIUtil/Camera.h"
 #include "UIUtil/InputControl.h"
 #include "UIUtil/Tooltip.h"
+#include "Object/Object.h"
 #include <MapDefs.h>
 #include <WorldClient/World.h>
 #include "Ui/GameUI.h"
@@ -14,7 +15,7 @@
 #include <Base/Status.h>
 #include <Os/OsTime.h>
 
-#include <new>
+#include <new.h>
 #include <stpl.h>
 
 enum CACHEMODE {
@@ -77,39 +78,41 @@ void CACHEOBJECT::PurgeTextureCache() {
 
   switch (m_cacheMode) {
     case CACHEMODE_SIZE:
-      curr = m_LRUList.Tail();
-      while (curr && m_currentCacheSize > m_cacheSize) {
-        next = m_LRUList.Prev(curr);
-
-        if (!curr->IsInUse()) {
-          m_currentCacheSize -= curr->m_size;
-          ASSERT(curr->m_selfReference);
-          HandleClose(curr->m_selfReference);
-        }
-
+      next = m_LRUList.Tail();
+      while (TRUE) {
         curr = next;
+        if (!curr || m_currentCacheSize <= m_cacheSize)
+          break;
+        next = m_LRUList.Prev(curr);
+        if (curr->IsInUse())
+          continue;
+
+        m_currentCacheSize -= curr->m_size;
+        ASSERT(curr->m_selfReference);
+        HandleClose(curr->m_selfReference);
       }
       break;
 
     case CACHEMODE_ENTRIES: {
       UINT entriesFound;
 
-      curr = m_LRUList.Head();
+      next = m_LRUList.Head();
       entriesFound = 0;
-      while (curr && m_currentCacheSize > m_cacheSize) {
-        next = m_LRUList.Next(curr);
-
-        if (!curr->IsInUse()) {
-          if (entriesFound >= m_cacheEntries) {
-            m_currentCacheSize -= curr->m_size;
-            ASSERT(curr->m_selfReference);
-            HandleClose(curr->m_selfReference);
-          } else {
-            ++entriesFound;
-          }
-        }
-
+      while (TRUE) {
         curr = next;
+        if (!curr || m_currentCacheSize <= m_cacheSize)
+          break;
+        next = m_LRUList.Next(curr);
+        if (curr->IsInUse())
+          continue;
+
+        if (entriesFound >= m_cacheEntries) {
+          m_currentCacheSize -= curr->m_size;
+          ASSERT(curr->m_selfReference);
+          HandleClose(curr->m_selfReference);
+        } else {
+          ++entriesFound;
+        }
       }
       break;
     }
@@ -117,18 +120,21 @@ void CACHEOBJECT::PurgeTextureCache() {
     case CACHEMODE_TIME: {
       UINT currentTime;
 
-      curr = m_LRUList.Head();
+      next = m_LRUList.Head();
       currentTime = OsGetAsyncTimeMs();
-      while (curr && m_currentCacheSize > m_cacheSize) {
+      while (TRUE) {
+        curr = next;
+        if (!curr || m_currentCacheSize <= m_cacheSize)
+          break;
         next = m_LRUList.Next(curr);
+        if (curr->IsInUse())
+          continue;
 
-        if (!curr->IsInUse() && currentTime >= curr->m_expireTime) {
+        if (currentTime >= curr->m_expireTime) {
           m_currentCacheSize -= curr->m_size;
           ASSERT(curr->m_selfReference);
           HandleClose(curr->m_selfReference);
         }
-
-        curr = next;
       }
       break;
     }

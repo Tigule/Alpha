@@ -31,7 +31,9 @@ class FrameScript_Object {
   FrameScript_Object(lua_State *state);
   virtual ~FrameScript_Object();
 
-  virtual LPCSTR GetName() const;
+  virtual LPCSTR GetName() const {
+    return NULL;
+  }
 
   void RegisterScriptObject(LPCSTR name);
   void UnregisterScriptObject(LPCSTR name);

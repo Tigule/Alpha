@@ -51,8 +51,8 @@
 
 extern CVar *g_combatModeMaxDistance;
 
-void UnitCombatLogShowXPGained(const DWORDLONG &victim, int xp);
-void UnitCombatLogXPGain(const DWORDLONG &victim, CDataStore *msg, UINT count);
+void UnitCombatLogShowXPGained(const WOWGUID &victim, int xp);
+void UnitCombatLogXPGain(const WOWGUID &victim, CDataStore *msg, UINT count);
 void UnitCombatLog(const ATTACKROUNDINFO &roundInfo);
 void UnitCombatLog(const SPELLLOG &log);
 void UnitCombatLog(const SPELLMISSLOG &log);
@@ -119,7 +119,7 @@ static const struct {
 
 void UnitEffectOneShot(
     UNITEFFECTSPECIALS        effectNumber,
-    DWORDLONG                 target,
+    WOWGUID                   target,
     const NTempest::C3Vector *attachPos,
     float                     facing,
     float                     scale,
@@ -144,9 +144,8 @@ static UINT FindAnimation(UINT ID) {
 }
 
 static void LoadAnimKitTable() {
-  UINT count = g_attackAnimKitsDB.GetNumRecords();
-  while (count) {
-    const AttackAnimKitsRec *rec = g_attackAnimKitsDB.GetRecordByIndex(--count);
+  for (UINT count = g_attackAnimKitsDB.GetNumRecords(); count--;) {
+    const AttackAnimKitsRec *rec = g_attackAnimKitsDB.GetRecordByIndex(count);
     FATALASSERT(rec);
     FATALASSERT(rec->m_AnimTypeID >= 0);
     FATALASSERT(rec->m_AnimFrequency >= 0);
@@ -162,188 +161,6 @@ static void LoadAnimKitTable() {
     chance->seq = FindAnimation(rec->m_AnimTypeID);
     kit->chancesArray[whichHand].total += rec->m_AnimFrequency;
   }
-}
-
-void ATTACKROUNDINFO::PI(CDataStore &msg, int debug) const {
-}
-
-void ATTACKROUNDINFO::UI(CDataStore &msg) {
-  msg.Get(flags);
-  msg.Get(attacker);
-  msg.Get(victim);
-  msg.Get(dmg.totalDamage);
-
-  int  d;
-  BYTE c;
-  msg.Get(c);
-  for (d = 0; d < c; ++d) {
-    msg.Get(dmg.damageType[d]);
-    msg.Get(dmg.damageFloat[d]);
-    msg.Get(dmg.damage[d]);
-    msg.Get(dmg.absorbed[d]);
-  }
-
-  msg.Get((UINT &)newVictimState);
-  msg.Get(victimRoundDuration);
-  msg.Get(spellDamageAdded);
-  msg.Get(spellAddedDamage);
-
-  if (flags & 0x200) {
-    msg.Get(dualWieldHitRollFloat);
-    msg.Get(dualWieldHitRollNeededFloat);
-  }
-
-  if (flags & 0x2000) {
-    msg.Get(armorReduction);
-    msg.Get(hitRollFloat);
-    msg.Get(hitRollNeededFloat);
-    msg.Get(critRollFloat);
-    msg.Get(critRollNeededFloat);
-    msg.Get(dodgeRollFloat);
-    msg.Get(dodgeRollNeededFloat);
-    msg.Get(parryRollFloat);
-    msg.Get(parryRollNeededFloat);
-    msg.Get(blockRollFloat);
-    msg.Get(blockRollNeededFloat);
-    msg.Get(delayTime);
-    for (d = 0; d < 5; ++d) {
-      msg.Get(dmg.minDamage[d]);
-      msg.Get(dmg.maxDamage[d]);
-    }
-    msg.Get(netDamageMultiplier);
-    msg.Get(scaledDamage);
-    msg.Get(scaledArmorReduction);
-    msg.Get(maxDamageReduction);
-    msg.Get(stunRollFloat);
-    msg.Get(stunRollNeededFloat);
-    msg.Get(DPSScaler);
-    msg.Get(modDamageTaken);
-    msg.Get(modDamageDone);
-    msg.Get(sinceLastSwing);
-  }
-
-  msg.Get(procSpell);
-  FATALASSERT(attacker);
-  FATALASSERT(victim);
-}
-
-void SPELLLOG::PI(CDataStore &msg, int debug) const {
-}
-
-void SPELLLOG::UI(CDataStore &msg) {
-  msg.Get(flags);
-  if (flags & 0x200) {
-    msg.Get(attacker);
-    msg.Get(victim);
-    msg.Get(spellID);
-    FATALASSERT(attacker);
-    return;
-  }
-
-  msg.Get(attacker);
-  msg.Get(victim);
-  msg.Get(spellID);
-  msg.Get(dmg.totalDamage);
-  msg.Get(dmg.damageFloat[0]);
-  msg.Get(dmg.damageType[0]);
-  msg.Get(dmg.damage[0]);
-  msg.Get(dmg.absorbed[0]);
-  if (flags & 0x20) {
-    msg.Get(dmg.minDamage[0]);
-    msg.Get(dmg.maxDamage[0]);
-    msg.Get(netDamageMultiplier);
-    msg.Get(scaledDamage);
-    msg.Get(critRollNeededFloat);
-    msg.Get(critRollFloat);
-    msg.Get(maxDamageReduction);
-    msg.Get(scaledArmorReduction);
-    msg.Get(auraEffectID);
-    msg.Get(hitRollNeededFloat);
-    msg.Get(hitRollFloat);
-    msg.Get(damageType);
-    msg.Get(resistanceCoefficient);
-  }
-  FATALASSERT(attacker);
-  FATALASSERT(victim);
-}
-
-void SPELLMISSLOG::PI(CDataStore &msg, int debug) const {
-}
-
-void SPELLMISSLOG::UI(CDataStore &msg) {
-  msg.Get(flags);
-  msg.Get(attacker);
-  msg.Get(victim);
-  msg.Get(spellID);
-  msg.Get(reason);
-  FATALASSERT(attacker);
-  if (flags & 8) {
-    msg.Get(hitRoll);
-    msg.Get(hitRollNeeded);
-    msg.Get(dodgeRoll);
-    msg.Get(dodgeRollNeeded);
-    msg.Get(parryRoll);
-    msg.Get(parryRollNeeded);
-    msg.Get(blockRoll);
-    msg.Get(blockRollNeeded);
-    FATALASSERT(victim);
-  }
-}
-
-void RESISTLOG::PI(CDataStore &msg, int debug) const {
-}
-
-void RESISTLOG::UI(CDataStore &msg) {
-  msg.Get(attacker);
-  msg.Get(victim);
-  msg.Get(spell);
-  msg.Get(resistRollNeeded);
-  msg.Get(resistRoll);
-  msg.Get(flags);
-  msg.Get(castLevel);
-  FATALASSERT(attacker);
-  FATALASSERT(victim);
-}
-
-void ENCHANTMENTLOG::PI(CDataStore &msg, int debug) const {
-}
-
-void ENCHANTMENTLOG::UI(CDataStore &msg) {
-  msg.Get(flags);
-  msg.Get(attacker);
-  if (!(flags & 1)) {
-    msg.Get(victim);
-    FATALASSERT(victim);
-  }
-  msg.Get(enchantment);
-  msg.Get(itemID);
-  FATALASSERT(attacker);
-}
-
-void ENVIRONMENTALDAMAGE::PI(CDataStore &msg, int debug) const {
-}
-
-void ENVIRONMENTALDAMAGE::UI(CDataStore &msg) {
-  msg.Get(victim);
-  msg.Get(school);
-  msg.Get(amount);
-}
-
-void MIRRORTIMERDAMAGE::PI(CDataStore &msg, int debug) const {
-}
-
-void MIRRORTIMERDAMAGE::UI(CDataStore &msg) {
-  msg.Get(victim);
-  msg.Get(damage);
-  msg.Get(amount);
-}
-
-void PARTYKILLLOG::PI(CDataStore &msg, int debug) const {
-}
-
-void PARTYKILLLOG::UI(CDataStore &msg) {
-  msg.Get(killer);
-  msg.Get(victim);
 }
 
 inline void CGUnit_C::ClearAttackSent() {
@@ -386,8 +203,8 @@ static BOOL OnUnitCombatEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataSt
     }
 
     case SMSG_LOG_XPGAIN: {
-      DWORDLONG guid;
-      UINT      count;
+      WOWGUID guid;
+      UINT    count;
       msg->Get(guid);
       msg->Get(count);
       UnitCombatLogXPGain(guid, msg, count);
@@ -424,8 +241,8 @@ static BOOL OnUnitCombatEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataSt
     }
 
     case SMSG_ATTACKSTART: {
-      DWORDLONG attacker;
-      DWORDLONG victim;
+      WOWGUID attacker;
+      WOWGUID victim;
       msg->Get(attacker);
       msg->Get(victim);
       CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(attacker, __FILE__, __LINE__));
@@ -439,9 +256,9 @@ static BOOL OnUnitCombatEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataSt
     }
 
     case SMSG_ATTACKSTOP: {
-      DWORDLONG attacker;
-      DWORDLONG victim;
-      UINT      nowDead;
+      WOWGUID attacker;
+      WOWGUID victim;
+      UINT    nowDead;
       msg->Get(attacker);
       msg->Get(victim);
       msg->Get(nowDead);
@@ -463,7 +280,7 @@ static BOOL OnUnitCombatEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataSt
 
       unit->ClearAttackSent();
       unit->OnAttackerStateChange(attackInfo);
-      unit->m_hitInformation.attackFlags = 0;
+      unit->ClearDebugFlags();
       unit->SetDebugHitRolls(attackInfo);
       UnitCombatLog(attackInfo);
       break;
@@ -474,8 +291,8 @@ static BOOL OnUnitCombatEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataSt
     case SMSG_ATTACKSWING_NOTSTANDING:
     case SMSG_ATTACKSWING_DEADTARGET:
     case SMSG_ATTACKSWING_CANT_ATTACK: {
-      DWORDLONG attacker;
-      DWORDLONG victim;
+      WOWGUID attacker;
+      WOWGUID victim;
       msg->Get(attacker);
       msg->Get(victim);
 
@@ -507,12 +324,12 @@ static BOOL OnUnitCombatEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataSt
 }
 
 static BOOL OnUnitDamageDone(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  DWORDLONG attacker;
-  DWORDLONG guid;
-  int       damage;
-  int       normalCombatDamage;
-  UINT      flags;
-  int       spellID;
+  WOWGUID attacker;
+  WOWGUID guid;
+  int     damage;
+  int     normalCombatDamage;
+  UINT    flags;
+  int     spellID;
 
   msg->Get(guid);
   msg->Get(damage);
@@ -533,10 +350,10 @@ static BOOL OnUnitDamageDone(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataSto
 static BOOL OnUnitDamageTaken(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg);
 
 static BOOL OnUnitDamageTaken(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  DWORDLONG guid;
-  UINT      flags;
-  BYTE      damageClass;
-  int       damage;
+  WOWGUID guid;
+  UINT    flags;
+  BYTE    damageClass;
+  int     damage;
 
   msg->Get(guid);
   msg->Get(damageClass);
@@ -988,8 +805,8 @@ void CGUnit_C::HandleCombatAnimEvent(LPCSTR eventName, DWORD value, const NTempe
   }
 }
 
-void CGUnit_C::OnAttackSwing(DWORDLONG victimGUID, UINT clientTimeStamp) {
-  DWORDLONG attacking = m_combat.IsAttacking();
+void CGUnit_C::OnAttackSwing(WOWGUID victimGUID, UINT clientTimeStamp) {
+  WOWGUID attacking = m_combat.IsAttacking();
   if (m_combat.StopBeenSent() || (!attacking && !m_combat.AttackBeenSent())) {
     CDataStore msg;
     msg.Put(CMSG_ATTACKSWING);
@@ -1000,11 +817,11 @@ void CGUnit_C::OnAttackSwing(DWORDLONG victimGUID, UINT clientTimeStamp) {
   }
 }
 
-void CGUnit_C::OnAttackStart(DWORDLONG victim) {
+void CGUnit_C::OnAttackStart(WOWGUID victim) {
   FATALASSERT(victim);
 
   m_combat.SetAttacking(victim);
-  m_hitInformation.attackFlags = 0;
+  ClearDebugFlags();
 
   CGUnit_C *victimPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(victim, __FILE__, __LINE__));
   if (victimPtr) {
@@ -1012,8 +829,8 @@ void CGUnit_C::OnAttackStart(DWORDLONG victim) {
   }
 }
 
-void CGUnit_C::OnAttackStop(DWORDLONG previousTarget, int nowDead) {
-  m_hitInformation.attackFlags = 0;
+void CGUnit_C::OnAttackStop(WOWGUID previousTarget, int nowDead) {
+  ClearDebugFlags();
   m_combat.ClearAttackSent();
   m_combat.StopAttack();
 
@@ -1021,7 +838,7 @@ void CGUnit_C::OnAttackStop(DWORDLONG previousTarget, int nowDead) {
     UpdateBaseAnimation(0);
   }
 
-  m_hitInformation.attackFlags = 0;
+  ClearDebugFlags();
   if (previousTarget && nowDead) {
     CGUnit_C *victimPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(previousTarget, __FILE__, __LINE__));
     if (victimPtr) {
@@ -1031,14 +848,14 @@ void CGUnit_C::OnAttackStop(DWORDLONG previousTarget, int nowDead) {
   }
 }
 
-inline void CGGameUI::TargetIfNone(const DWORDLONG &target) {
+inline void CGGameUI::TargetIfNone(const WOWGUID &target) {
   if (!m_lockedTarget) {
     Target(target, 0);
   }
 }
 
 void CGUnit_C::OnAttackerStateChange(const ATTACKROUNDINFO &roundInfo) {
-  m_hitInformation.attackFlags = 0;
+  ClearDebugFlags();
 
   CGUnit_C *victimPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(roundInfo.victim, __FILE__, __LINE__));
   if (victimPtr) {
@@ -1174,7 +991,7 @@ void CGUnit_C::DoVictimFeedback(const ATTACKROUNDINFO *roundInfo, int showAnimat
 
 void CGUnit_C::ShowWorldText(const ATTACKROUNDINFO *roundInfo) {
   static int COMBATSWINGIGNORES = (1 << VS_DODGE) | (1 << VS_PARRY) | (1 << VS_BLOCK) | (1 << VS_EVADE) | (1 << VS_IMMUNE);
-  DWORDLONG activePlayer = ClntObjMgrGetActivePlayer();
+  WOWGUID activePlayer = ClntObjMgrGetActivePlayer();
   if (activePlayer != roundInfo->attacker) {
     return;
   }
@@ -1232,14 +1049,14 @@ void CGUnit_C::ShowBloodSpurt(CGUnit_C *attacker, int crushingBlow) {
   const UnitBloodRec *bloodRec = GetBloodRecord();
   if (attacker && bloodRec) {
     BLOODSPURTLOCATION linkPoint = DetermineBloodLinkPoint(attacker);
+    BLOODSPURTSIZES    bloodSize = crushingBlow ? BLOODSPURT_LARGE : BLOODSPURT_SMALL;
     int                effectID;
-    crushingBlow = crushingBlow != 0;
     switch (linkPoint) {
       case BLOODSPURT_BACK:
-        effectID = bloodRec->m_CombatBloodSpurtBack[crushingBlow];
+        effectID = bloodRec->m_CombatBloodSpurtBack[bloodSize];
         break;
       default:
-        effectID = bloodRec->m_CombatBloodSpurtFront[crushingBlow];
+        effectID = bloodRec->m_CombatBloodSpurtFront[bloodSize];
         break;
     }
 
@@ -1256,7 +1073,8 @@ BLOODSPURTLOCATION CGUnit_C::DetermineBloodLinkPoint(CGUnit_C *attacker) {
 
   NTempest::C3Vector toAttacker = attacker->GetPosition() - GetPosition();
   float facing = GetDisplayFacing();
-  return NTempest::CMath::sin_(facing) * toAttacker.y + NTempest::CMath::cos_(facing) * toAttacker.x < 0.0f ? BLOODSPURT_BACK : BLOODSPURT_FRONT;
+  return NTempest::C2Vector::Dot(NTempest::C2Vector(NTempest::CMath::cos_(facing), NTempest::CMath::sin_(facing)), toAttacker) < 0.0f ? BLOODSPURT_BACK
+                                                                                                                                     : BLOODSPURT_FRONT;
 }
 
 void CGUnit_C::OnDeathAnimate() {
@@ -1462,12 +1280,186 @@ void CGUnit_C::PlayDeathThudCameraShake() const {
   }
 }
 
+void ATTACKROUNDINFO::PI(CDataStore &msg, int debug) const {
+}
+
+void ATTACKROUNDINFO::UI(CDataStore &msg) {
+  msg.Get(flags);
+  msg.Get(attacker);
+  msg.Get(victim);
+  msg.Get(dmg.totalDamage);
+
+  int  d;
+  BYTE c;
+  msg.Get(c);
+  for (d = 0; d < c; ++d) {
+    msg.Get(dmg.damageType[d]);
+    msg.Get(dmg.damageFloat[d]);
+    msg.Get(dmg.damage[d]);
+    msg.Get(dmg.absorbed[d]);
+  }
+
+  msg.Get((UINT &)newVictimState);
+  msg.Get(victimRoundDuration);
+  msg.Get(spellDamageAdded);
+  msg.Get(spellAddedDamage);
+
+  if (flags & 0x200) {
+    msg.Get(dualWieldHitRollFloat);
+    msg.Get(dualWieldHitRollNeededFloat);
+  }
+
+  if (flags & 0x2000) {
+    msg.Get(armorReduction);
+    msg.Get(hitRollFloat);
+    msg.Get(hitRollNeededFloat);
+    msg.Get(critRollFloat);
+    msg.Get(critRollNeededFloat);
+    msg.Get(dodgeRollFloat);
+    msg.Get(dodgeRollNeededFloat);
+    msg.Get(parryRollFloat);
+    msg.Get(parryRollNeededFloat);
+    msg.Get(blockRollFloat);
+    msg.Get(blockRollNeededFloat);
+    msg.Get(delayTime);
+    for (d = 0; d < 5; ++d) {
+      msg.Get(dmg.minDamage[d]);
+      msg.Get(dmg.maxDamage[d]);
+    }
+    msg.Get(netDamageMultiplier);
+    msg.Get(scaledDamage);
+    msg.Get(scaledArmorReduction);
+    msg.Get(maxDamageReduction);
+    msg.Get(stunRollFloat);
+    msg.Get(stunRollNeededFloat);
+    msg.Get(DPSScaler);
+    msg.Get(modDamageTaken);
+    msg.Get(modDamageDone);
+    msg.Get(sinceLastSwing);
+  }
+
+  msg.Get(procSpell);
+  FATALASSERT(attacker);
+  FATALASSERT(victim);
+}
+
+void SPELLLOG::PI(CDataStore &msg, int debug) const {
+}
+
+void SPELLLOG::UI(CDataStore &msg) {
+  msg.Get(flags);
+  if (flags & 0x200) {
+    msg.Get(attacker);
+    msg.Get(victim);
+    msg.Get(spellID);
+    FATALASSERT(attacker);
+    return;
+  }
+
+  msg.Get(attacker);
+  msg.Get(victim);
+  msg.Get(spellID);
+  msg.Get(dmg.totalDamage);
+  msg.Get(dmg.damageFloat[0]);
+  msg.Get(dmg.damageType[0]);
+  msg.Get(dmg.damage[0]);
+  msg.Get(dmg.absorbed[0]);
+  if (flags & 0x20) {
+    msg.Get(dmg.minDamage[0]);
+    msg.Get(dmg.maxDamage[0]);
+    msg.Get(netDamageMultiplier);
+    msg.Get(scaledDamage);
+    msg.Get(critRollNeededFloat);
+    msg.Get(critRollFloat);
+    msg.Get(maxDamageReduction);
+    msg.Get(scaledArmorReduction);
+    msg.Get(auraEffectID);
+    msg.Get(hitRollNeededFloat);
+    msg.Get(hitRollFloat);
+    msg.Get(damageType);
+    msg.Get(resistanceCoefficient);
+  }
+  FATALASSERT(attacker);
+  FATALASSERT(victim);
+}
+
+void SPELLMISSLOG::PI(CDataStore &msg, int debug) const {
+}
+
+void SPELLMISSLOG::UI(CDataStore &msg) {
+  msg.Get(flags);
+  msg.Get(attacker);
+  msg.Get(victim);
+  msg.Get(spellID);
+  msg.Get(reason);
+  FATALASSERT(attacker);
+  if (flags & 8) {
+    msg.Get(hitRoll);
+    msg.Get(hitRollNeeded);
+    msg.Get(dodgeRoll);
+    msg.Get(dodgeRollNeeded);
+    msg.Get(parryRoll);
+    msg.Get(parryRollNeeded);
+    msg.Get(blockRoll);
+    msg.Get(blockRollNeeded);
+    FATALASSERT(victim);
+  }
+}
+
+void RESISTLOG::PI(CDataStore &msg, int debug) const {
+}
+
+void RESISTLOG::UI(CDataStore &msg) {
+  msg.Get(attacker);
+  msg.Get(victim);
+  msg.Get(spell);
+  msg.Get(resistRollNeeded);
+  msg.Get(resistRoll);
+  msg.Get(flags);
+  msg.Get(castLevel);
+  FATALASSERT(attacker);
+  FATALASSERT(victim);
+}
+
+void ENCHANTMENTLOG::PI(CDataStore &msg, int debug) const {
+}
+
+void ENCHANTMENTLOG::UI(CDataStore &msg) {
+  msg.Get(flags);
+  msg.Get(attacker);
+  if (!(flags & 1)) {
+    msg.Get(victim);
+    FATALASSERT(victim);
+  }
+  msg.Get(enchantment);
+  msg.Get(itemID);
+  FATALASSERT(attacker);
+}
+
+void ENVIRONMENTALDAMAGE::PI(CDataStore &msg, int debug) const {
+}
+
+void ENVIRONMENTALDAMAGE::UI(CDataStore &msg) {
+  msg.Get(victim);
+  msg.Get(school);
+  msg.Get(amount);
+}
+
+void MIRRORTIMERDAMAGE::PI(CDataStore &msg, int debug) const {
+}
+
+void MIRRORTIMERDAMAGE::UI(CDataStore &msg) {
+  msg.Get(victim);
+  msg.Get(damage);
+  msg.Get(amount);
+}
+
 inline float CGUnit::LinearDistanceSquared(const NTempest::C3Vector &position) const {
   return (GetPosition() - position).SquaredMag();
 }
 
 void CGUnit_C::OnCombatModeTimer() {
-  DWORDLONG lockedTarget = CGGameUI::GetLockedTarget();
+  WOWGUID   lockedTarget = CGGameUI::GetLockedTarget();
   CGUnit_C *victimPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(lockedTarget, __FILE__, __LINE__));
   FATALASSERT(victimPtr);
 
@@ -1530,7 +1522,7 @@ void CGUnit_C::OnCombatModeTimer() {
 }
 
 void CGUnit_C::AttackUnit(CGUnit_C *newVictim) {
-  DWORDLONG currentVictim = m_combat.IsAttacking();
+  WOWGUID currentVictim = m_combat.IsAttacking();
   if (currentVictim && currentVictim != newVictim->GetGUID()) {
     StopAttack();
     currentVictim = 0;
@@ -1557,6 +1549,14 @@ void CGUnit_C::AttackUnit(CGUnit_C *newVictim) {
       OnAttackSwing(currentVictim, OsGetAsyncTimeMs());
     }
   }
+}
+
+void PARTYKILLLOG::PI(CDataStore &msg, int debug) const {
+}
+
+void PARTYKILLLOG::UI(CDataStore &msg) {
+  msg.Get(killer);
+  msg.Get(victim);
 }
 
 void CGUnit_C::AddVictimDeathHold(CGUnit_C *victimPtr) {

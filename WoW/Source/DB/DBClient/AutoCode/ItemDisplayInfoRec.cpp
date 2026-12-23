@@ -28,7 +28,7 @@ bool ItemDisplayInfoRec::Read(SFile *f, LPCSTR stringBuffer) {
   error |= (SFileReadTyped(f, &tempmodelTextureIndices[1]) == 0);
   error |= (SFileReadTyped(f, &tempinventoryIconIndices[0]) == 0);
   error |= (SFileReadTyped(f, &tempgroundModelIndices[0]) == 0);
-  error |= (SFileReadTyped(f, &m_geosetGroup) == 0);
+  error |= (SFileReadTyped(f, m_geosetGroup, sizeof(m_geosetGroup)) == 0);
   error |= (SFileReadTyped(f, &m_flags) == 0);
   error |= (SFileReadTyped(f, &m_spellVisualID) == 0);
   error |= (SFileReadTyped(f, &m_groupSoundIndex) == 0);

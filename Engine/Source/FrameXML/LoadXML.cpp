@@ -111,15 +111,7 @@ BOOL StringToJustify(LPCSTR string, UINT &justify) {
 }
 
 BOOL StringToBOOL(LPCSTR string) {
-  if (string && !SStrCmpI(string, "true", 0x7FFFFFFF)) {
-    return TRUE;
-  }
-
-  if (SStrToInt(string)) {
-    return TRUE;
-  }
-
-  return FALSE;
+  return (string && !SStrCmpI(string, "true", 0x7FFFFFFF)) || SStrToInt(string);
 }
 
 BOOL LoadXML_Value(const XMLNode *node, float &value, CStatus *status) {
@@ -137,7 +129,8 @@ BOOL LoadXML_Value(const XMLNode *node, float &value, CStatus *status) {
   if (!SStrCmpI(child->GetName(), "AbsValue", 0x7FFFFFFF)) {
     attribute = child->GetAttributeByName("val");
     if (attribute && *attribute) {
-      value = (SStrToFloat(attribute) / 1024.0f) * 0.8f;
+      float pixels = SStrToFloat(attribute);
+      value = (pixels / 1024.0f) * 0.8f;
     }
 
     return TRUE;
@@ -172,12 +165,14 @@ BOOL LoadXML_Dimensions(const XMLNode *node, float &width, float &height, CStatu
   if (!SStrCmpI(child->GetName(), "AbsDimension", 0x7FFFFFFF)) {
     value = child->GetAttributeByName("x");
     if (value && *value) {
-      width = (SStrToFloat(value) / 1024.0f) * 0.8f;
+      float pixels = SStrToFloat(value);
+      width = (pixels / 1024.0f) * 0.8f;
     }
 
     value = child->GetAttributeByName("y");
     if (value && *value) {
-      height = (SStrToFloat(value) / 1024.0f) * 0.8f;
+      float pixels = SStrToFloat(value);
+      height = (pixels / 1024.0f) * 0.8f;
     }
 
     return TRUE;
@@ -219,22 +214,26 @@ BOOL LoadXML_Insets(const XMLNode *node, float &left, float &right, float &top, 
   if (!SStrCmpI(child->GetName(), "AbsInset", 0x7FFFFFFF)) {
     attribute = child->GetAttributeByName("right");
     if (attribute && *attribute) {
-      right = (SStrToFloat(attribute) / 1024.0f) * 0.8f;
+      float pixels = SStrToFloat(attribute);
+      right = (pixels / 1024.0f) * 0.8f;
     }
 
     attribute = child->GetAttributeByName("left");
     if (attribute && *attribute) {
-      left = (SStrToFloat(attribute) / 1024.0f) * 0.8f;
+      float pixels = SStrToFloat(attribute);
+      left = (pixels / 1024.0f) * 0.8f;
     }
 
     attribute = child->GetAttributeByName("top");
     if (attribute && *attribute) {
-      top = (SStrToFloat(attribute) / 1024.0f) * 0.8f;
+      float pixels = SStrToFloat(attribute);
+      top = (pixels / 1024.0f) * 0.8f;
     }
 
     attribute = child->GetAttributeByName("bottom");
     if (attribute && *attribute) {
-      bottom = (SStrToFloat(attribute) / 1024.0f) * 0.8f;
+      float pixels = SStrToFloat(attribute);
+      bottom = (pixels / 1024.0f) * 0.8f;
     }
 
     return TRUE;
@@ -270,29 +269,29 @@ BOOL LoadXML_Insets(const XMLNode *node, float &left, float &right, float &top, 
 
 BOOL LoadXML_Color(const XMLNode *node, NTempest::CImVector &color, CStatus *status) {
   LPCSTR attribute;
-  float  alpha = 1.0f;
   float  red = 0.0f;
   float  green = 0.0f;
   float  blue = 0.0f;
+  float  alpha = 1.0f;
 
   attribute = node->GetAttributeByName("r");
   if (attribute && *attribute) {
-    red = min(max(SStrToFloat(attribute), 0.0f), 1.0f);
+    red = max(min(SStrToFloat(attribute), 1.0f), 0.0f);
   }
 
   attribute = node->GetAttributeByName("g");
   if (attribute && *attribute) {
-    green = min(max(SStrToFloat(attribute), 0.0f), 1.0f);
+    green = max(min(SStrToFloat(attribute), 1.0f), 0.0f);
   }
 
   attribute = node->GetAttributeByName("b");
   if (attribute && *attribute) {
-    blue = min(max(SStrToFloat(attribute), 0.0f), 1.0f);
+    blue = max(min(SStrToFloat(attribute), 1.0f), 0.0f);
   }
 
   attribute = node->GetAttributeByName("a");
   if (attribute && *attribute) {
-    alpha = min(max(SStrToFloat(attribute), 0.0f), 1.0f);
+    alpha = max(min(SStrToFloat(attribute), 1.0f), 0.0f);
   }
 
   color.Set(alpha, red, green, blue);
@@ -303,7 +302,7 @@ CSimpleTexture *LoadXML_Texture(const XMLNode *node, CSimpleFrame *frame, CStatu
   CSimpleTexture *texture = new (ALLOC(sizeof(CSimpleTexture))) CSimpleTexture(frame, 2, 1);
 
   texture->PreLoadXML(node, status);
-  ((CLayoutFrame *)texture)->LoadXML(node, status);
+  texture->LoadXML(node, status);
   texture->PostLoadXML(node, status);
   return texture;
 }
@@ -312,7 +311,7 @@ CSimpleFontString *LoadXML_String(const XMLNode *node, CSimpleFrame *frame, CSta
   CSimpleFontString *fontString = new (ALLOC(sizeof(CSimpleFontString))) CSimpleFontString(frame, 2, 1);
 
   fontString->PreLoadXML(node, status);
-  ((CLayoutFrame *)fontString)->LoadXML(node, status);
+  fontString->LoadXML(node, status);
   fontString->PostLoadXML(node, status);
   return fontString;
 }

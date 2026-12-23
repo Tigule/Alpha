@@ -28,7 +28,7 @@
 #include "Tempest/cmemblock.h"
 #include "Tempest/cobbox.h"
 #include "Tempest/cpriorityq.h"
-#include "Tempest/crandom.h"
+#include "crandom.h"
 #include "Tempest/crange.h"
 #include "Tempest/crect.h"
 #include "Tempest/tempest_intersect.h"
@@ -315,19 +315,23 @@ namespace NTempest {
   }
 
   float CRandom::reale_(CRndSeed &seed) {
-    return CMath::log2_(realp_(seed)) * -0.69314718f;
+    float x = realp_(seed);
+    return -CMath::log_(x);
   }
 
   double CRandom::lreale_(CRndSeed &seed) {
-    return CMath::log2_(lrealp_(seed)) * -0.6931471805599453;
+    double x = lrealp_(seed);
+    return -CMath::log_(x);
   }
 
   float CRandom::reale_(float mean, CRndSeed &seed) {
-    return CMath::log2_(realp_(seed)) * mean * -0.69314718f;
+    float x = realp_(seed);
+    return -CMath::log_(x) * mean;
   }
 
   double CRandom::lreale_(double mean, CRndSeed &seed) {
-    return CMath::log2_(lrealp_(seed)) * mean * -0.6931471805599453;
+    double x = lrealp_(seed);
+    return -CMath::log_(x) * mean;
   }
 
   float CRandom::realg_(CRndSeed &seed) {

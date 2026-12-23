@@ -8,7 +8,7 @@
 #include <storm.h>
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
 }  // namespace MDL
 
@@ -17,7 +17,7 @@ void WriteVertices(const TSGrowableArray<NTempest::C3Vector> &vertices, UINT tit
 
 static void IAddParticleEmitter2Errors(TSet &errors);
 static void IReadParticleEmitter2(Parser &parse, TSet &errors, MDLPARTICLEEMITTER2 *emitter, CMDLStatus *status);
-static void IReadParticleEmitter2KeyFrames(Parser &parse, UINT savedtoken, LPCSTR tokentext, MDLPARTICLEEMITTER2 *emitter);
+static void IReadParticleEmitter2KeyFrames(Parser &parse, MDLTOKEN savedtoken, LPCSTR tokentext, MDLPARTICLEEMITTER2 *emitter);
 static void IReadIntOption(Parser &parse, UINT &p1, UINT &b, UINT &c);
 static void IReadByteOption(Parser &parse, BYTE &p1, BYTE &b, BYTE &c);
 static void IReadFloatOption(Parser &parse, float &p1, float &b, float &c);
@@ -25,11 +25,11 @@ static void IReadFloatOption(Parser &parser, float &f1, float &b);
 static void IReadFloatOption(Parser &parser, float &f1, float &b, float &c, float &d, float &e, float &f);
 static void IReadParticleEmitter2Color(Parser &parse, MDLPARTICLEEMITTER2 *emitter);
 static void IReadSpline(Parser &parse, TSGrowableArray<NTempest::C3Vector> &spline);
-static void IReadParticleEmitter2StaticData(Parser &parse, UINT savedtoken, LPCSTR tokentext, MDLPARTICLEEMITTER2 *emitter);
-static BOOL ReadParticleEmitter2BlendMode(Parser &parse, UINT savedtoken, MDLPARTICLEEMITTER2 *emitter);
-static BOOL IReadParticleEmitter2EmitterType(Parser &parse, UINT savedtoken, MDLPARTICLEEMITTER2 *emitter);
-static BOOL ReadParticleEmitter2Type(Parser &parse, UINT savedtoken, MDLPARTICLEEMITTER2 *emitter);
-static BOOL IReadParticleEmitter2Flags(Parser &parse, UINT savedtoken, MDLPARTICLEEMITTER2 *emitter);
+static void IReadParticleEmitter2StaticData(Parser &parse, MDLTOKEN savedtoken, LPCSTR tokentext, MDLPARTICLEEMITTER2 *emitter);
+static BOOL ReadParticleEmitter2BlendMode(Parser &parse, MDLTOKEN savedtoken, MDLPARTICLEEMITTER2 *emitter);
+static BOOL IReadParticleEmitter2EmitterType(Parser &parse, MDLTOKEN savedtoken, MDLPARTICLEEMITTER2 *emitter);
+static BOOL ReadParticleEmitter2Type(Parser &parse, MDLTOKEN savedtoken, MDLPARTICLEEMITTER2 *emitter);
+static BOOL IReadParticleEmitter2Flags(Parser &parse, MDLTOKEN savedtoken, MDLPARTICLEEMITTER2 *emitter);
 static void IWriteParticleEmitter2(const MDLDATA &data, const MDLPARTICLEEMITTER2 &emitter, int needObjIds, TSGrowableArray<char> &buffer);
 static void IWriteParticleEmitter2BlendMode(const MDLPARTICLEEMITTER2 &section, TSGrowableArray<char> &buffer);
 static void IWriteParticleEmitter2Type(const MDLPARTICLEEMITTER2 &section, TSGrowableArray<char> &buffer);
@@ -101,8 +101,8 @@ static void IAddParticleEmitter2Errors(TSet &errors) {
 
 static void IReadParticleEmitter2(Parser &parse, TSet &errors, MDLPARTICLEEMITTER2 *emitter, CMDLStatus *status) {
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT   savedtoken = parse.Token(&tokentext, 0);
+  LPCSTR   tokentext;
+  MDLTOKEN savedtoken = parse.Token(&tokentext, 0);
   while (savedtoken != '}' && savedtoken) {
     int expectAnimation = IExpectAnimation(parse, &savedtoken, &tokentext);
     if (!errors.Check(savedtoken)) {
@@ -123,118 +123,142 @@ static void IReadParticleEmitter2(Parser &parse, TSet &errors, MDLPARTICLEEMITTE
   parse.Expect('}', savedtoken, tokentext);
 }
 
-static void IReadParticleEmitter2KeyFrames(Parser &parse, UINT savedtoken, LPCSTR tokentext, MDLPARTICLEEMITTER2 *emitter) {
+static void IReadParticleEmitter2KeyFrames(Parser &parse, MDLTOKEN savedtoken, LPCSTR tokentext, MDLPARTICLEEMITTER2 *emitter) {
   switch (savedtoken) {
     case MDLTOK_SPEED:
       ReadObjectFloatKeyframes(parse, &emitter->speed);
-      return;
+      break;
     case MDLTOK_VARIATION:
       ReadObjectFloatKeyframes(parse, &emitter->variation);
-      return;
+      break;
     case MDLTOK_GRAVITY:
       ReadObjectFloatKeyframes(parse, &emitter->gravity);
-      return;
+      break;
     case MDLTOK_LATITUDE:
       ReadObjectFloatKeyframes(parse, &emitter->latitude);
-      return;
+      break;
     case MDLTOK_LONGITUDE:
       ReadObjectFloatKeyframes(parse, &emitter->longitude);
-      return;
+      break;
     case MDLTOK_VISIBILITY:
       ReadObjectFloatKeyframes(parse, &emitter->visibilityKeys);
-      return;
+      break;
     case MDLTOK_SQUIRT:
       emitter->squirts = 1;
+      parse.Expect(',');
       break;
     case MDLTOK_EMISSION_RATE:
       ReadObjectFloatKeyframes(parse, &emitter->emissionRate);
-      return;
+      break;
     case MDLTOK_SEGMENT_COLOR:
       IReadParticleEmitter2Color(parse, emitter);
+      parse.Expect(',');
       break;
     case MDLTOK_TIME:
       emitter->middleTime = parse.ExpectFloat();
+      parse.Expect(',');
       break;
     case MDLTOK_PARTICLE_SCALING:
       IReadFloatOption(parse, emitter->startScale, emitter->middleScale, emitter->endScale);
+      parse.Expect(',');
       break;
     case MDLTOK_ALPHA:
       IReadByteOption(parse, emitter->startAlpha, emitter->middleAlpha, emitter->endAlpha);
+      parse.Expect(',');
       break;
     case MDLTOK_LIFESPAN_UV:
       IReadIntOption(parse, emitter->lifespanUVAnimStart, emitter->lifespanUVAnimEnd, emitter->lifespanUVAnimRepeat);
+      parse.Expect(',');
       break;
     case MDLTOK_DECAY_UV:
       IReadIntOption(parse, emitter->decayUVAnimStart, emitter->decayUVAnimEnd, emitter->decayUVAnimRepeat);
+      parse.Expect(',');
       break;
     case MDLTOK_TAIL_UV:
       IReadIntOption(parse, emitter->tailUVAnimStart, emitter->tailUVAnimEnd, emitter->tailUVAnimRepeat);
+      parse.Expect(',');
       break;
     case MDLTOK_TAIL_DECAY_UV:
       IReadIntOption(parse, emitter->tailDecayUVAnimStart, emitter->tailDecayUVAnimEnd, emitter->tailDecayUVAnimRepeat);
+      parse.Expect(',');
       break;
     case MDLTOK_LIFESPAN:
       ReadObjectFloatKeyframes(parse, &emitter->life);
-      return;
+      break;
     case MDLTOK_WIDTH:
       ReadObjectFloatKeyframes(parse, &emitter->width);
-      return;
+      break;
     case MDLTOK_LENGTH:
       ReadObjectFloatKeyframes(parse, &emitter->length);
-      return;
+      break;
     case MDLTOK_PARTICLE_ZSOURCE:
       ReadObjectFloatKeyframes(parse, &emitter->zsource);
-      return;
+      break;
     case MDLTOK_ROWS:
       emitter->rows = parse.ExpectInt();
+      parse.Expect(',');
       break;
     case MDLTOK_COLS:
       emitter->cols = parse.ExpectInt();
+      parse.Expect(',');
       break;
     case MDLTOK_TAIL_LENGTH:
       emitter->tailLength = parse.ExpectFloat();
+      parse.Expect(',');
       break;
     case MDLTOK_TEXTURE_ID:
       emitter->textureId = parse.ExpectInt();
+      parse.Expect(',');
       break;
     case MDLTOK_PRIORITYPLANE:
       emitter->priorityPlane = parse.ExpectInt();
+      parse.Expect(',');
       break;
     case MDLTOK_REPLACEABLE_ID:
       emitter->replaceableId = parse.ExpectInt();
+      parse.Expect(',');
       break;
     case MDLTOK_PARTICLE_GEOMETRY_MDL:
       if (tokentext = parse.ExpectString()) {
         SStrCopy(emitter->geometryMdl, tokentext, 260);
       }
+      parse.Expect(',');
       break;
     case MDLTOK_PARTICLE_RECURSION_MDL:
       if (tokentext = parse.ExpectString()) {
         SStrCopy(emitter->recursionMdl, tokentext, 260);
       }
+      parse.Expect(',');
       break;
     case MDLTOK_FPS:
       emitter->twinkleFPS = parse.ExpectFloat();
+      parse.Expect(',');
       break;
     case MDLTOK_PARTICLE_TWINKLE_ONOFF:
       emitter->twinkleOnOff = parse.ExpectFloat();
+      parse.Expect(',');
       break;
     case MDLTOK_PARTICLE_TWINKLE_SCALE:
       IReadFloatOption(parse, emitter->twinkleScaleMin, emitter->twinkleScaleMax);
+      parse.Expect(',');
       break;
     case MDLTOK_PARTICLE_IVEL_SCALE:
       emitter->ivelScale = parse.ExpectFloat();
+      parse.Expect(',');
       break;
     case MDLTOK_PARTICLE_TUMBLE:
       IReadFloatOption(
           parse, emitter->tumblexMin, emitter->tumblexMax, emitter->tumbleyMin, emitter->tumbleyMax, emitter->tumblezMin, emitter->tumblezMax
       );
+      parse.Expect(',');
       break;
     case MDLTOK_DRAG:
       emitter->drag = parse.ExpectFloat();
+      parse.Expect(',');
       break;
     case MDLTOK_PARTICLE_ROTATION:
       emitter->spin = parse.ExpectFloat();
+      parse.Expect(',');
       break;
     case MDLTOK_WIND:
       parse.Expect('{');
@@ -242,10 +266,11 @@ static void IReadParticleEmitter2KeyFrames(Parser &parse, UINT savedtoken, LPCST
       parse.Expect(',');
       emitter->windTime = parse.ExpectFloat();
       parse.Expect('}');
+      parse.Expect(',');
       break;
     case MDLTOK_SPLINE:
       IReadSpline(parse, emitter->spline);
-      return;
+      break;
     case MDLTOK_PARTICLE_FOLLOW_PARAMS:
       parse.Expect('{');
       emitter->followSpeed1 = parse.ExpectFloat();
@@ -256,12 +281,12 @@ static void IReadParticleEmitter2KeyFrames(Parser &parse, UINT savedtoken, LPCST
       parse.Expect(',');
       emitter->followScale2 = parse.ExpectFloat();
       parse.Expect('}');
+      parse.Expect(',');
       break;
     default:
       parse.FatalUnexpected(tokentext);
-      return;
+      break;
   }
-  parse.Expect(',');
 }
 
 static void IReadIntOption(Parser &parse, UINT &p1, UINT &b, UINT &c) {
@@ -340,7 +365,7 @@ static void IReadSpline(Parser &parse, TSGrowableArray<NTempest::C3Vector> &spli
   parse.Expect('}');
 }
 
-static void IReadParticleEmitter2StaticData(Parser &parse, UINT savedtoken, LPCSTR tokentext, MDLPARTICLEEMITTER2 *emitter) {
+static void IReadParticleEmitter2StaticData(Parser &parse, MDLTOKEN savedtoken, LPCSTR tokentext, MDLPARTICLEEMITTER2 *emitter) {
   switch (savedtoken) {
     case MDLTOK_SPEED:
       ReadFloatKeyData(parse, &emitter->staticSpeed, 1);
@@ -379,7 +404,7 @@ static void IReadParticleEmitter2StaticData(Parser &parse, UINT savedtoken, LPCS
   parse.Expect(',');
 }
 
-static BOOL ReadParticleEmitter2BlendMode(Parser &parse, UINT savedtoken, MDLPARTICLEEMITTER2 *emitter) {
+static BOOL ReadParticleEmitter2BlendMode(Parser &parse, MDLTOKEN savedtoken, MDLPARTICLEEMITTER2 *emitter) {
   switch (savedtoken) {
     case MDLTOK_BLEND:
       emitter->blendMode = MDLPARTICLEEMITTER2::PBM_BLEND;
@@ -403,7 +428,7 @@ static BOOL ReadParticleEmitter2BlendMode(Parser &parse, UINT savedtoken, MDLPAR
   return TRUE;
 }
 
-static BOOL IReadParticleEmitter2EmitterType(Parser &parse, UINT savedtoken, MDLPARTICLEEMITTER2 *emitter) {
+static BOOL IReadParticleEmitter2EmitterType(Parser &parse, MDLTOKEN savedtoken, MDLPARTICLEEMITTER2 *emitter) {
   if (savedtoken == MDLTOK_TYPE) {
     emitter->emitterType = (MDLPARTICLEEMITTER2::PARTICLE_EMITTER_TYPE)parse.ExpectInt();
     parse.Expect(',');
@@ -412,7 +437,7 @@ static BOOL IReadParticleEmitter2EmitterType(Parser &parse, UINT savedtoken, MDL
   return FALSE;
 }
 
-static BOOL ReadParticleEmitter2Type(Parser &parse, UINT savedtoken, MDLPARTICLEEMITTER2 *emitter) {
+static BOOL ReadParticleEmitter2Type(Parser &parse, MDLTOKEN savedtoken, MDLPARTICLEEMITTER2 *emitter) {
   switch (savedtoken) {
     case MDLTOK_BOTH:
       emitter->type = MDLPARTICLEEMITTER2::PT_BOTH;
@@ -430,7 +455,7 @@ static BOOL ReadParticleEmitter2Type(Parser &parse, UINT savedtoken, MDLPARTICLE
   return TRUE;
 }
 
-static BOOL IReadParticleEmitter2Flags(Parser &parse, UINT savedtoken, MDLPARTICLEEMITTER2 *emitter) {
+static BOOL IReadParticleEmitter2Flags(Parser &parse, MDLTOKEN savedtoken, MDLPARTICLEEMITTER2 *emitter) {
   switch (savedtoken) {
     case MDLTOK_UNSHADED:
       emitter->flags |= 0x00008000;
@@ -576,7 +601,7 @@ static void IWriteParticleEmitter2(const MDLDATA &data, const MDLPARTICLEEMITTER
 }
 
 static void IWriteParticleEmitter2BlendMode(const MDLPARTICLEEMITTER2 &section, TSGrowableArray<char> &buffer) {
-  UINT token;
+  MDLTOKEN token;
   switch (section.blendMode) {
     case MDLPARTICLEEMITTER2::PBM_ADD:
       token = MDLTOK_ADDITIVE;
@@ -598,7 +623,7 @@ static void IWriteParticleEmitter2BlendMode(const MDLPARTICLEEMITTER2 &section, 
 }
 
 static void IWriteParticleEmitter2Type(const MDLPARTICLEEMITTER2 &section, TSGrowableArray<char> &buffer) {
-  UINT token;
+  MDLTOKEN token;
   switch (section.type) {
     case MDLPARTICLEEMITTER2::PT_TAIL:
       token = MDLTOK_TAIL;

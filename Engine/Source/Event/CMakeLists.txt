@@ -14,5 +14,5 @@ target_include_directories(Event PRIVATE
 )
 
 if(MSVC_VERSION EQUAL 1200)
-    target_compile_options(Event PRIVATE /Gr /Zi)
+    target_compile_options(Event PRIVATE /Gr /Zi /YX)
 endif()

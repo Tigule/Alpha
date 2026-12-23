@@ -28,32 +28,32 @@ class CGPartyInfo {
   static BOOL InParty() {
     return NumMembers() != 0;
   }
-  static BOOL      IsMember(const DWORDLONG &guid);
-  static DWORDLONG GetMemberByName(LPCSTR name);
-  static DWORDLONG GetLeader() {
+  static BOOL    IsMember(const WOWGUID &guid);
+  static WOWGUID GetMemberByName(LPCSTR name);
+  static WOWGUID GetLeader() {
     return m_leader;
   }
   static int GetLeaderIndex() {
     return m_leaderIndex;
   }
-  static DWORDLONG    GetMember(UINT index) {
+  static WOWGUID    GetMember(UINT index) {
     return m_members[index];
   }
-  static void        SetLeader(DWORDLONG guid);
-  static void        AddMember(DWORDLONG guid, int connected);
-  static void        EnableMember(DWORDLONG guid, int enable);
+  static void        SetLeader(WOWGUID guid);
+  static void        AddMember(WOWGUID guid, int connected);
+  static void        EnableMember(WOWGUID guid, int enable);
   static void        RemoveAll();
-  static void        RemoveActivePlayer(DWORDLONG guid);
+  static void        RemoveActivePlayer(WOWGUID guid);
   static UINT         NumMembers();
   static void         OnNameCacheCallback();
-  static void        SetLootMethod(LOOT_METHOD method, DWORDLONG master);
+  static void        SetLootMethod(LOOT_METHOD method, WOWGUID master);
   static LOOT_METHOD GetLootMethod() {
     return m_lootMethod;
   }
-  static DWORDLONG GetMasterLooter() {
+  static WOWGUID GetMasterLooter() {
     return m_lootMaster;
   }
-  static RemoteStats *GetRemoteStats(DWORDLONG guid);
+  static RemoteStats *GetRemoteStats(WOWGUID guid);
   static RemoteStats *GetRemoteStatsByIndex(int index) {
     FATALASSERT(index >= 0);
     return m_members[index] ? &m_remoteStats[index] : 0;
@@ -64,12 +64,12 @@ class CGPartyInfo {
   static void        SetLookingForGroup(int looking);
 
  protected:
-  static DWORDLONG   m_leader;
+  static WOWGUID     m_leader;
   static int         m_leaderIndex;
-  static DWORDLONG   m_members[4];
+  static WOWGUID     m_members[4];
   static RemoteStats m_remoteStats[4];
   static LOOT_METHOD m_lootMethod;
-  static DWORDLONG   m_lootMaster;
+  static WOWGUID     m_lootMaster;
   static int         m_lookingForGroup;
 };
 

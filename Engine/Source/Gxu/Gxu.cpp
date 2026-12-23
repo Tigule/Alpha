@@ -142,32 +142,32 @@ void GxuXformCreateLookAtXXX(
 }
 
 void GxuXformCalcFrustumCorners(const NTempest::C44Matrix &view, const NTempest::C44Matrix &proj, NTempest::C3Vector corners[8]) {
-  NTempest::C44Matrix viewInv = view.Inverse(view.Determinant());
-  NTempest::C44Matrix projInv = proj.Inverse(proj.Determinant());
+  NTempest::C44Matrix viewInv = view.Inverse();
+  NTempest::C44Matrix projInv = proj.Inverse();
   NTempest::C44Matrix inv = projInv * viewInv;
   float               zMin;
   float               zMax;
 
   if (NTempest::CMath::fabs_(proj.d3 - 1.0f) < 2.38418579e-7f) {
-    corners[0] = NTempest::C3Vector(NTempest::C4Vector(-1.0f, -1.0f, -1.0f, 1.0f) * inv);
-    corners[1] = NTempest::C3Vector(NTempest::C4Vector(-1.0f, 1.0f, -1.0f, 1.0f) * inv);
-    corners[2] = NTempest::C3Vector(NTempest::C4Vector(1.0f, 1.0f, -1.0f, 1.0f) * inv);
-    corners[3] = NTempest::C3Vector(NTempest::C4Vector(1.0f, -1.0f, -1.0f, 1.0f) * inv);
-    corners[4] = NTempest::C3Vector(NTempest::C4Vector(-1.0f, -1.0f, 1.0f, 1.0f) * inv);
-    corners[5] = NTempest::C3Vector(NTempest::C4Vector(-1.0f, 1.0f, 1.0f, 1.0f) * inv);
-    corners[6] = NTempest::C3Vector(NTempest::C4Vector(1.0f, 1.0f, 1.0f, 1.0f) * inv);
-    corners[7] = NTempest::C3Vector(NTempest::C4Vector(1.0f, -1.0f, 1.0f, 1.0f) * inv);
+    corners[0] = NTempest::C4Vector(-1.0f, -1.0f, -1.0f, 1.0f) * inv;
+    corners[1] = NTempest::C4Vector(-1.0f, 1.0f, -1.0f, 1.0f) * inv;
+    corners[2] = NTempest::C4Vector(1.0f, 1.0f, -1.0f, 1.0f) * inv;
+    corners[3] = NTempest::C4Vector(1.0f, -1.0f, -1.0f, 1.0f) * inv;
+    corners[4] = NTempest::C4Vector(-1.0f, -1.0f, 1.0f, 1.0f) * inv;
+    corners[5] = NTempest::C4Vector(-1.0f, 1.0f, 1.0f, 1.0f) * inv;
+    corners[6] = NTempest::C4Vector(1.0f, 1.0f, 1.0f, 1.0f) * inv;
+    corners[7] = NTempest::C4Vector(1.0f, -1.0f, 1.0f, 1.0f) * inv;
   } else {
-    zMin = -(proj.d2 / (proj.c2 + 1.0f));
-    zMax = -(proj.d2 / (proj.c2 - 1.0f));
-    corners[0] = NTempest::C3Vector(NTempest::C4Vector(-zMin, -zMin, -zMin, zMin) * inv);
-    corners[1] = NTempest::C3Vector(NTempest::C4Vector(-zMin, zMin, -zMin, zMin) * inv);
-    corners[2] = NTempest::C3Vector(NTempest::C4Vector(zMin, zMin, -zMin, zMin) * inv);
-    corners[3] = NTempest::C3Vector(NTempest::C4Vector(zMin, -zMin, -zMin, zMin) * inv);
-    corners[4] = NTempest::C3Vector(NTempest::C4Vector(-zMax, -zMax, zMax, zMax) * inv);
-    corners[5] = NTempest::C3Vector(NTempest::C4Vector(-zMax, zMax, zMax, zMax) * inv);
-    corners[6] = NTempest::C3Vector(NTempest::C4Vector(zMax, zMax, zMax, zMax) * inv);
-    corners[7] = NTempest::C3Vector(NTempest::C4Vector(zMax, -zMax, zMax, zMax) * inv);
+    zMin = -proj.d2 / (proj.c2 + 1.0f);
+    zMax = -proj.d2 / (proj.c2 - 1.0f);
+    corners[0] = NTempest::C4Vector(-zMin, -zMin, -zMin, zMin) * inv;
+    corners[1] = NTempest::C4Vector(-zMin, zMin, -zMin, zMin) * inv;
+    corners[2] = NTempest::C4Vector(zMin, zMin, -zMin, zMin) * inv;
+    corners[3] = NTempest::C4Vector(zMin, -zMin, -zMin, zMin) * inv;
+    corners[4] = NTempest::C4Vector(-zMax, -zMax, zMax, zMax) * inv;
+    corners[5] = NTempest::C4Vector(-zMax, zMax, zMax, zMax) * inv;
+    corners[6] = NTempest::C4Vector(zMax, zMax, zMax, zMax) * inv;
+    corners[7] = NTempest::C4Vector(zMax, -zMax, zMax, zMax) * inv;
   }
 }
 
@@ -230,16 +230,17 @@ static void ScaleTexels(const T *srcPixels, UINT srcW, UINT srcH, UINT srcStride
   UINT stepX = (srcW << 16) / dstW;
   UINT stepY = (srcH << 16) / dstH;
   UINT srcY = 0;
+  BYTE *dstRow = (BYTE *)dstPixels;
   for (UINT y = 0; y != dstH; ++y) {
     const T *srcRow = (const T *)((const BYTE *)srcPixels + HIWORD(srcY) * srcStrideInBytes);
-    T       *dst = dstPixels;
+    T       *dst = (T *)dstRow;
     UINT     srcX = 0;
     for (UINT x = 0; x != dstW; ++x) {
       *dst++ = srcRow[HIWORD(srcX)];
       srcX += stepX;
     }
     srcY += stepY;
-    dstPixels = (T *)((BYTE *)dstPixels + dstStrideInBytes);
+    dstRow += dstStrideInBytes;
   }
 }
 

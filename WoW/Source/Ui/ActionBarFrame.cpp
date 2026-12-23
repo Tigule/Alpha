@@ -45,7 +45,7 @@ int                        Spell_C_GetManaCost(int id, BOOL isPet);
 int                        Spell_C_GetSpellCooldown(int spell, BOOL isPet, UINT *duration, DWORD *startTime, UINT *enable);
 int                        Spell_C_GetItemCooldown(int itemID, UINT *duration, DWORD *startTime, UINT *enable);
 int                        Spell_C_GetModalSpell();
-const DWORDLONG           &Spell_C_GetModalItem();
+const WOWGUID             &Spell_C_GetModalItem();
 int                        Spell_C_GetTargettingSpell();
 bool                       Spell_C_HaveSpellTokens(CGPlayer_C *player, const SpellRec *spell, bool report);
 bool                       Spell_C_HaveEquippedSpellItems(CGPlayer_C *player, const SpellRec *spell, bool checkAmmo, bool report);
@@ -363,7 +363,7 @@ void CGActionBar::HideGrid() {
 }
 
 void CGActionBar::SlotChanged(int id) {
-  FATALASSERT(id >= 0 && id < NUM_ACTION_BUTTONS);
+  ASSERT(id >= 0 && id < NUM_ACTION_BUTTONS);
 
   int        action = m_slotActions[id];
   CDataStore msg;

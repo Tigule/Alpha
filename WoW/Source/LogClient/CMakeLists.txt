@@ -9,5 +9,5 @@ target_include_directories(LogClient PRIVATE
 )
 
 if(MSVC_VERSION EQUAL 1200)
-    target_compile_options(LogClient PRIVATE /Gr /Zi)
+    target_compile_options(LogClient PRIVATE /Gr /Zi /YX)
 endif()

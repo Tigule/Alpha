@@ -49,7 +49,7 @@ static const char REGVAL_LASTACCOUNT[12] = "LastAccount";
 static const char REGVAL_LASTREALM[10] = "LastRealm";
 
 int           CCharSelectInfo::m_selectionIndex = -1;
-CSimpleModel *CCharSelectInfo::m_modelFrame;
+CSimpleModel *CCharSelectInfo::m_modelFrame = NULL;
 
 static int Script_SetCharSelectModelFrame(lua_State *L);
 static int Script_SetCharSelectBackground(lua_State *L);
@@ -309,7 +309,7 @@ void CCharSelectInfo::EnumerateCharactersCallback(CHARACTER_INFO &info, LPVOID) 
   }
 }
 
-void CCharSelectInfo::GuildCallback(int guildID, const DWORDLONG &guid, LPVOID arg, bool granted) {
+void CCharSelectInfo::GuildCallback(int guildID, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (guildID && granted) {
     if (!g_guildInfoCache.GetRecord(guildID, 0, 0, 0)) {
       SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "g_guildInfoCache.GetRecord(guildID)", FALSE);

@@ -116,4 +116,8 @@ namespace NTempest {
     }
   };
 
+  inline C2Vector operator*(const C2Vector &l, const C22Matrix &r) {
+    return C2Vector(l.x * r.a0 + l.y * r.b0, l.x * r.a1 + l.y * r.b1);
+  }
+
 }  // namespace NTempest

@@ -30,9 +30,9 @@ class CAaBspNode {
 class CAaBsp {
  public:
   enum {
-    Plane_Front = 0,
-    Plane_Back = 1,
-    Plane_On = 2
+    Plane_Front,
+    Plane_Back,
+    Plane_On
   };
 
   static NTempest::C3Vector s_axisNormalTable[3];
@@ -139,6 +139,10 @@ class CAaBsp_Query_Segment : public CAaBsp_Query<QUERY> {
 
   void GetFaceIndices(UINT nodeIndex, const NTempest::C3Segment &seg, const NTempest::CAaBox &qbBox) {
     const CAaBspNode *node = &this->aaBsp.GetNodeList()[nodeIndex];
+    if (!node) {
+      return;
+    }
+
     if (node->flags & CAaBspNode::Flag_Leaf) {
       CAaBsp_Query<QUERY>::GetFaceIndices(node);
       return;
@@ -169,41 +173,38 @@ class CAaBsp_Query_Segment : public CAaBsp_Query<QUERY> {
       if (node->posChild != CAaBspNode::Flag_NoChild) {
         GetFaceIndices(node->posChild, seg, posBox);
       }
-      return;
-    }
-    if (d0 < 0.0f && d1 < 0.0f) {
+    } else if (d0 < 0.0f && d1 < 0.0f) {
       if (node->negChild != CAaBspNode::Flag_NoChild) {
         GetFaceIndices(node->negChild, seg, negBox);
       }
-      return;
-    }
-
-    NTempest::C3Vector mid = seg.start + seg.Direction() * (d0 / (d0 - d1));
-    if (d0 > 0.0f) {
-      if (node->posChild != CAaBspNode::Flag_NoChild) {
-        NTempest::C3Segment nSeg;
-        nSeg.start = seg.start;
-        nSeg.end = mid;
-        GetFaceIndices(node->posChild, nSeg, posBox);
-      }
-      if (node->negChild != CAaBspNode::Flag_NoChild) {
-        NTempest::C3Segment nSeg;
-        nSeg.start = mid;
-        nSeg.end = seg.end;
-        GetFaceIndices(node->negChild, nSeg, negBox);
-      }
     } else {
-      if (node->negChild != CAaBspNode::Flag_NoChild) {
-        NTempest::C3Segment nSeg;
-        nSeg.start = seg.start;
-        nSeg.end = mid;
-        GetFaceIndices(node->negChild, nSeg, negBox);
-      }
-      if (node->posChild != CAaBspNode::Flag_NoChild) {
-        NTempest::C3Segment nSeg;
-        nSeg.start = mid;
-        nSeg.end = seg.end;
-        GetFaceIndices(node->posChild, nSeg, posBox);
+      NTempest::C3Vector mid = seg.Point(d0 / (d0 - d1));
+      if (d0 > 0.0f) {
+        if (node->posChild != CAaBspNode::Flag_NoChild) {
+          NTempest::C3Segment nSeg;
+          nSeg.start = seg.start;
+          nSeg.end = mid;
+          GetFaceIndices(node->posChild, nSeg, posBox);
+        }
+        if (node->negChild != CAaBspNode::Flag_NoChild) {
+          NTempest::C3Segment nSeg;
+          nSeg.start = mid;
+          nSeg.end = seg.end;
+          GetFaceIndices(node->negChild, nSeg, negBox);
+        }
+      } else {
+        if (node->negChild != CAaBspNode::Flag_NoChild) {
+          NTempest::C3Segment nSeg;
+          nSeg.start = seg.start;
+          nSeg.end = mid;
+          GetFaceIndices(node->negChild, nSeg, negBox);
+        }
+        if (node->posChild != CAaBspNode::Flag_NoChild) {
+          NTempest::C3Segment nSeg;
+          nSeg.start = mid;
+          nSeg.end = seg.end;
+          GetFaceIndices(node->posChild, nSeg, posBox);
+        }
       }
     }
   }

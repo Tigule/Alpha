@@ -2,8 +2,8 @@
 #include "Parser.h"
 
 static const struct {
-  UINT   token;
-  LPCSTR text;
+  MDLTOKEN token;
+  LPCSTR   text;
 } s_tokentext[224] = {
       {MDLTOK_LONG,         "Literal Long"},
       {MDLTOK_FLOAT,        "Literal Float"},
@@ -247,7 +247,7 @@ namespace MDL {
   void DestroyTokenText() {
   }
 
-  LPCSTR TokenText(UINT token) {
+  LPCSTR TokenText(MDLTOKEN token) {
     if (token < MDLTOK_FIRST_TOKEN) {
       return s_singletoktbl[token];
     }

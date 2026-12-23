@@ -33,63 +33,72 @@ union ArgumentType {
 static BOOL ParseFormatSpecifier(LPCSTR *specifierPtr, ArgumentSize *size, int *orderingPtr) {
   LPCSTR specifier = *specifierPtr;
   int    currentNumber = 0;
+  BOOL   hasArgument;
   *size = e_intSized;
 
   for (;;) {
     char ch = *specifier++;
     if (isdigit(ch)) {
       currentNumber = currentNumber * 10 + ch - '0';
-    } else if (ch == '$') {
-      *orderingPtr = currentNumber ? currentNumber - 1 : 0;
-    } else {
-      currentNumber = 0;
-      switch (ch) {
-        case 'l':
-          if (*specifier == 'l') {
-            specifier++;
-            *size = e_longLongSized;
-          }
-          break;
-        case 'I':
-          if (specifier[0] == '6' && specifier[1] == '4') {
-            specifier += 2;
-            *size = e_longLongSized;
-          }
-          break;
-        case 'C':
-        case 'D':
-        case 'U':
-        case 'X':
-        case 'c':
-        case 'd':
-        case 'i':
-        case 'u':
-        case 'x':
-          *specifierPtr = specifier;
-          return TRUE;
-        case 'P':
-        case 'S':
-        case 'p':
-        case 's':
-          *size = e_pointerSized;
-          *specifierPtr = specifier;
-          return TRUE;
-        case 'E':
-        case 'F':
-        case 'G':
-        case 'e':
-        case 'f':
-        case 'g':
-          *size = e_doubleSized;
-          *specifierPtr = specifier;
-          return TRUE;
-        case '%':
-        case '\0':
-          *size = e_takesNoSpace;
-          *specifierPtr = specifier;
-          return FALSE;
-      }
+      continue;
     }
+    if (ch == '$') {
+      *orderingPtr = currentNumber ? currentNumber - 1 : 0;
+      continue;
+    }
+
+    currentNumber = 0;
+    switch (ch) {
+      case 'C':
+      case 'D':
+      case 'U':
+      case 'X':
+      case 'c':
+      case 'd':
+      case 'i':
+      case 'u':
+      case 'x':
+        hasArgument = TRUE;
+        break;
+      case 'P':
+      case 'S':
+      case 'p':
+      case 's':
+        hasArgument = TRUE;
+        *size = e_pointerSized;
+        break;
+      case 'E':
+      case 'F':
+      case 'G':
+      case 'e':
+      case 'f':
+      case 'g':
+        hasArgument = TRUE;
+        *size = e_doubleSized;
+        break;
+      case '%':
+      case '\0':
+        hasArgument = FALSE;
+        *size = e_takesNoSpace;
+        break;
+      case 'l':
+        if (*specifier == 'l') {
+          specifier++;
+          *size = e_longLongSized;
+        }
+        continue;
+      case 'I':
+        if (specifier[0] == '6' && specifier[1] == '4') {
+          specifier += 2;
+          *size = e_longLongSized;
+        }
+        continue;
+      default:
+        continue;
+    }
+
+    *specifierPtr = specifier;
+    return hasArgument;
   }
 }
 
@@ -136,15 +145,16 @@ int __cdecl vsnoprintf(char *out, int outSize, LPCSTR format, va_list argumentLi
   int            argumentCount = 0;
   LPCSTR         formatAt = format;
   int            specifierCount = 0;
+  ArgumentSize   argumentSize;
+  char           individualFormatSpecifier[256];
 
   for (;;) {
     char ch = *formatAt++;
     if (ch == '%') {
-      ArgumentSize argumentSize;
-      LPCSTR       begin = formatAt - 1;
-      int          hasArgument = ParseFormatSpecifier(&formatAt, &argumentSize, &argumentIndex);
-      specifierRange[specifierCount].length = formatAt - begin;
+      LPCSTR begin = formatAt - 1;
+      int    hasArgument = ParseFormatSpecifier(&formatAt, &argumentSize, &argumentIndex);
       specifierRange[specifierCount].begin = begin;
+      specifierRange[specifierCount].length = formatAt - begin;
       specifierRange[specifierCount].argument = argumentIndex;
       specifierCount++;
       if (hasArgument > 0) {
@@ -159,27 +169,22 @@ int __cdecl vsnoprintf(char *out, int outSize, LPCSTR format, va_list argumentLi
     }
   }
 
-  for (argumentIndex = 0; argumentIndex < argumentCount; ++argumentIndex) {
-    switch (argumentSizeList[argumentIndex]) {
+  for (int i = 0; i < argumentCount; ++i) {
+    switch (argumentSizeList[i]) {
       case e_intSized:
-#if !BUILD_64BIT
-      case e_pointerSized:
-#endif
-        orderedArgumentList[argumentIndex].asInt = va_arg(argumentList, int);
+        orderedArgumentList[i].asInt = va_arg(argumentList, int);
         break;
-#if BUILD_64BIT
       case e_pointerSized:
-        orderedArgumentList[argumentIndex].asPointer = va_arg(argumentList, LPVOID);
+        orderedArgumentList[i].asPointer = va_arg(argumentList, LPVOID);
         break;
-#endif
       case e_longLongSized:
-        orderedArgumentList[argumentIndex].asLongLong = va_arg(argumentList, LONGLONG);
+        orderedArgumentList[i].asLongLong = va_arg(argumentList, LONGLONG);
         break;
       case e_doubleSized:
-        orderedArgumentList[argumentIndex].asDouble = va_arg(argumentList, double);
+        orderedArgumentList[i].asDouble = va_arg(argumentList, double);
         break;
       default:
-        orderedArgumentList[argumentIndex].asLongLong = 0;
+        orderedArgumentList[i].asLongLong = 0;
         break;
     }
   }
@@ -187,56 +192,53 @@ int __cdecl vsnoprintf(char *out, int outSize, LPCSTR format, va_list argumentLi
   specifierCount = 0;
   while (out < end) {
     char ch = *format++;
-    if (!ch) {
-      break;
-    }
-    if (ch != '%') {
-      *out++ = ch;
-    } else {
-      SpecifierRange &range = specifierRange[specifierCount++];
-      char            individualFormatSpecifier[256];
-      memcpy(individualFormatSpecifier, range.begin, range.length);
-      individualFormatSpecifier[range.length] = 0;
-      RemoveOrderingFromFormatSpecifier(individualFormatSpecifier);
-      argumentIndex = range.argument;
-      if (argumentSizeList[argumentIndex] == e_longLongSized) {
-        FixUpLongLongFormatSpecifier(individualFormatSpecifier);
-      }
+    switch (ch) {
+      case '\0':
+        goto done;
+      case '%': {
+        SpecifierRange &range = specifierRange[specifierCount++];
+        memcpy(individualFormatSpecifier, range.begin, range.length);
+        individualFormatSpecifier[range.length] = 0;
+        RemoveOrderingFromFormatSpecifier(individualFormatSpecifier);
+        if (argumentSizeList[range.argument] == e_longLongSized) {
+          FixUpLongLongFormatSpecifier(individualFormatSpecifier);
+        }
 
-      int written = 0;
-      switch (argumentSizeList[argumentIndex]) {
-        case e_intSized:
-#if !BUILD_64BIT
-        case e_pointerSized:
-#endif
-          written = _snprintf(out, end - out + 1, individualFormatSpecifier, orderedArgumentList[argumentIndex].asInt);
-          break;
-#if BUILD_64BIT
-        case e_pointerSized:
-          written = _snprintf(out, end - out + 1, individualFormatSpecifier, orderedArgumentList[argumentIndex].asPointer);
-          break;
-#endif
-        case e_longLongSized:
-          written = _snprintf(out, end - out + 1, individualFormatSpecifier, orderedArgumentList[argumentIndex].asLongLong);
-          break;
-        case e_doubleSized:
-          written = _snprintf(out, end - out + 1, individualFormatSpecifier, orderedArgumentList[argumentIndex].asDouble);
-          break;
-        case e_takesNoSpace:
-          written = _snprintf(out, end - out + 1, individualFormatSpecifier);
-          break;
-      }
+        int written = 0;
+        switch (argumentSizeList[range.argument]) {
+          case e_intSized:
+            written = _snprintf(out, end - out + 1, individualFormatSpecifier, orderedArgumentList[range.argument].asInt);
+            break;
+          case e_pointerSized:
+            written = _snprintf(out, end - out + 1, individualFormatSpecifier, orderedArgumentList[range.argument].asPointer);
+            break;
+          case e_longLongSized:
+            written = _snprintf(out, end - out + 1, individualFormatSpecifier, orderedArgumentList[range.argument].asLongLong);
+            break;
+          case e_doubleSized:
+            written = _snprintf(out, end - out + 1, individualFormatSpecifier, orderedArgumentList[range.argument].asDouble);
+            break;
+          case e_takesNoSpace:
+            written = _snprintf(out, end - out + 1, individualFormatSpecifier);
+            break;
+        }
 
 #ifndef _WIN32
-      if (written > end - out) {
-        written = end - out;
-      }
+        if (written > end - out) {
+          written = end - out;
+        }
 #endif
-      out += written;
-      format += range.length - 1;
+        out += written;
+        format += range.length - 1;
+        break;
+      }
+      default:
+        *out++ = ch;
+        break;
     }
   }
 
+done:
   *out = 0;
   return out - start;
 }

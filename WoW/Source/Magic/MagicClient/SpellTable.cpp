@@ -2,6 +2,7 @@
 #include <Gx/Gx.h>
 #include <MapDefs.h>
 #include "WorldClient/World.h"
+#include "Object/Object.h"
 #include <WowConst.h>
 #include "Ui/LootFrame.h"
 #include "Ui/PartyFrame.h"
@@ -14,6 +15,7 @@
 #include "DB/DBClient/AutoCode/SkillLineRec.h"
 #include "DB/DBClient/AutoCode/SpellRec.h"
 
+#include "Ui/WorldFrame.h"
 #include <stpl.h>
 
 class SkillLineTable {

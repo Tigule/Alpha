@@ -88,10 +88,10 @@ typedef struct _HEAP {
 
 DECLARE_STRICT_HANDLE(HLOCKEDHEAP);
 
-static int    lastline;
-static LPCSTR lastptr;
-static HSHEAP lasthandle;
-static DWORD  lastchars;
+static DWORD  lastchars = 0;
+static int    lastline = 0;
+static LPCSTR lastptr = NULL;
+static HSHEAP lasthandle = NULL;
 static int    cacheenabled = TRUE;
 static HSHEAP handle = (HSHEAP)FIRSTUSERHEAP;
 

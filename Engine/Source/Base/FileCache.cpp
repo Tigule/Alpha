@@ -6,7 +6,7 @@
 #include <storm.h>
 #include <stpl.h>
 
-#include <new>
+#include <new.h>
 #include <stdio.h>
 
 struct PrefetchNode;
@@ -158,13 +158,9 @@ int BaseFileIsFetched(LPCSTR fileName) {
 int BaseFileLoad(LPCSTR fileName, LPVOID *fileBuffer, DWORD *fileSize) {
   VALIDATEBEGIN;
   VALIDATE(fileName);
-  VALIDATE(fileBuffer);
+  VALIDATEANDBLANK(fileBuffer);
   VALIDATEEND;
 
-  LPCVOID tempBuffer;
-  DWORD   tempSize;
-
-  *fileBuffer = NULL;
   if (fileSize) {
     *fileSize = 0;
   }
@@ -172,11 +168,9 @@ int BaseFileLoad(LPCSTR fileName, LPVOID *fileBuffer, DWORD *fileSize) {
   s_critSect.Enter();
   int success = 0;
 
-  if (s_uncachableFiles.Ptr(fileName)) {
-    success = SFile::LoadFile(fileName, fileBuffer, fileSize, 1, 0);
-  } else {
-    tempBuffer = NULL;
-    tempSize = 0;
+  if (!s_uncachableFiles.Ptr(fileName)) {
+    LPCVOID tempBuffer = NULL;
+    DWORD   tempSize = 0;
     if (IBaseFileLoad(fileName, &tempBuffer, &tempSize)) {
       *fileBuffer = SMemAlloc(tempSize + 1, __FILE__, __LINE__, 0);
       memcpy(*fileBuffer, tempBuffer, tempSize + 1);
@@ -186,6 +180,8 @@ int BaseFileLoad(LPCSTR fileName, LPVOID *fileBuffer, DWORD *fileSize) {
       IBaseFileUnload(fileName);
       success = 1;
     }
+  } else {
+    success = SFile::LoadFile(fileName, fileBuffer, fileSize, 1, 0);
   }
 
   s_critSect.Leave();

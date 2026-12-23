@@ -12,6 +12,7 @@
 #include <stpl.h>
 
 class AreaPOIRec;
+typedef DWORD_PTR HWORLDOBJECT;
 
 struct MinimapTexParams {
   BYTE                inside;
@@ -59,7 +60,7 @@ struct POIDIRECTIONDATA {
 };
 
 struct PARTYMEMBERINFO {
-  DWORDLONG          guid;
+  WOWGUID            guid;
   char               name[48];
   int                showArrow;
   int                showBlip;
@@ -70,7 +71,7 @@ struct PARTYMEMBERINFO {
 BOOL MinimapInitialize(int continentID);
 void MinimapShutdown();
 BOOL MinimapUpdate(
-    DWORD_PTR                 hWorldObject,
+    HWORLDOBJECT              hWorldObject,
     UINT                      continent,
     const NTempest::C3Vector &pos,
     NTempest::C2Vector       &centerPoint,

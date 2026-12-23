@@ -21,6 +21,6 @@ target_include_directories(Services PRIVATE
 )
 
 if(MSVC_VERSION EQUAL 1200)
-    target_compile_options(Services PRIVATE /Gr /Zi /YX)
+    target_compile_options(Services PRIVATE /Gr /Zi /YXBLPFile/blp.h)
     set_property(DIRECTORY APPEND PROPERTY ADDITIONAL_CLEAN_FILES vc60.pch)
 endif()

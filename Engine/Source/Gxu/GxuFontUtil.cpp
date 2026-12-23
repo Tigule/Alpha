@@ -9,7 +9,7 @@
 
 #include <math.h>
 #include <stdlib.h>
-#include <wctype.h>
+#include <ctype.h>
 
 UINT g_heightPixels;
 UINT g_widthPixels;
@@ -24,6 +24,7 @@ static const float                                  ONEHALFONEOVERTEXSIZE = ONEO
 static TSHashTable<STRINGVIEWMATRICES, HASHKEY_PTR> s_stringViewMatrices;
 static LISTDECLEX(STRINGVIEWMATRICES, m_freeLink, s_freeStringMatrices);
 static HASHKEY_NONE s_nullHashKey;
+static char s_scratchPad[2048];
 
 QUOTEDCODE GxuDetermineQuotedCode(LPCSTR text, UINT &advance, NTempest::CImVector *color, UINT flags, UINT &wide, UINT remainingBytes) {
   int        ignoreColors = flags & 0x100;
@@ -60,9 +61,9 @@ QUOTEDCODE GxuDetermineQuotedCode(LPCSTR text, UINT &advance, NTempest::CImVecto
   switch (*text) {
     case 'H':
       if (ignoreHyperlinks) {
+        result = CODE_INVALIDCODE;
         advance = firstCharAdvance;
         wide = '|';
-        result = CODE_INVALIDCODE;
         break;
       }
 
@@ -91,16 +92,16 @@ QUOTEDCODE GxuDetermineQuotedCode(LPCSTR text, UINT &advance, NTempest::CImVecto
         }
       }
 
+      result = CODE_INVALIDCODE;
       advance = firstCharAdvance;
       wide = '|';
-      result = CODE_INVALIDCODE;
       break;
 
     case 'h':
       if (ignoreHyperlinks) {
+        result = CODE_INVALIDCODE;
         advance = firstCharAdvance;
         wide = '|';
-        result = CODE_INVALIDCODE;
         break;
       }
 
@@ -111,9 +112,9 @@ QUOTEDCODE GxuDetermineQuotedCode(LPCSTR text, UINT &advance, NTempest::CImVecto
     case 'N':
     case 'n':
       if (ignoreNewlines) {
+        result = CODE_INVALIDCODE;
         advance = firstCharAdvance;
         wide = '|';
-        result = CODE_INVALIDCODE;
         break;
       }
 
@@ -128,9 +129,9 @@ QUOTEDCODE GxuDetermineQuotedCode(LPCSTR text, UINT &advance, NTempest::CImVecto
     case 'R':
     case 'r':
       if (ignoreColors) {
+        result = CODE_INVALIDCODE;
         advance = firstCharAdvance;
         wide = '|';
-        result = CODE_INVALIDCODE;
         break;
       }
 
@@ -145,9 +146,9 @@ QUOTEDCODE GxuDetermineQuotedCode(LPCSTR text, UINT &advance, NTempest::CImVecto
     case '|':
       result = CODE_PIPE;
       if (remainingBytes < advance) {
+        result = CODE_INVALIDCODE;
         advance = firstCharAdvance;
         wide = '|';
-        result = CODE_INVALIDCODE;
       }
       advance = s_advanceNeeded[CODE_PIPE];
       break;
@@ -155,9 +156,9 @@ QUOTEDCODE GxuDetermineQuotedCode(LPCSTR text, UINT &advance, NTempest::CImVecto
     case 'C':
     case 'c': {
       if (ignoreColors) {
+        result = CODE_INVALIDCODE;
         advance = firstCharAdvance;
         wide = '|';
-        result = CODE_INVALIDCODE;
         break;
       }
 
@@ -184,9 +185,9 @@ QUOTEDCODE GxuDetermineQuotedCode(LPCSTR text, UINT &advance, NTempest::CImVecto
         hex[1] = *text++;
         long value = strtol(hex, &error, 16);
         if (error && *error) {
+          result = CODE_INVALIDCODE;
           advance = firstCharAdvance;
           wide = '|';
-          result = CODE_INVALIDCODE;
           break;
         }
 
@@ -394,19 +395,19 @@ static UINT FindWrappingIndex(LPCSTR currentText, UINT lineBytes, UINT flags, LP
 }
 
 static STRINGVIEWMATRICES *GetNewStringMatrix(CGxString *stringPtr) {
-  STRINGVIEWMATRICES *head = s_stringViewMatrices.Ptr((UINT)stringPtr, HASHKEY_PTR(stringPtr));
-
+  HASHKEY_PTR         key(stringPtr);
+  STRINGVIEWMATRICES *head = s_stringViewMatrices.Ptr((UINT)stringPtr, key);
   if (head) {
     ASSERT(!head->m_freeLink.IsLinked());
-  } else {
-    head = s_freeStringMatrices.Head();
-    if (head) {
-      s_freeStringMatrices.UnlinkNode(head);
-    } else {
-      head = s_freeStringMatrices.NewNode(LIST_TAIL, 0, 0);
-    }
-    s_stringViewMatrices.Insert(head, (UINT)stringPtr, HASHKEY_PTR(stringPtr));
+    return head;
   }
+
+  head = s_freeStringMatrices.Head();
+  if (head)
+    s_freeStringMatrices.UnlinkNode(head);
+  else
+    head = s_freeStringMatrices.NewNode(LIST_TAIL, 0, 0);
+  s_stringViewMatrices.Insert(head, (UINT)stringPtr, key);
   return head;
 }
 
@@ -422,7 +423,7 @@ void CGxString::InitializeTextLine(
   static float rightPixelAdjustment;
   static float bottomPixelAdjustment;
   static float topPixelAdjustment;
-  static int adjustmentsInitialized;
+  static int adjustmentsInitialized = 0;
   ASSERT(m_currentFace);
   ASSERT(currentText);
   ASSERT(texturePagesUsedFlag);
@@ -448,12 +449,10 @@ void CGxString::InitializeTextLine(
   const float glyphToScreenPixels = screenPixelHeight / (float)m_currentFace->m_pixelSize;
 
   float glyphPixelHeight = ScreenToPixelHeight(m_flags & 0x80, m_currentFontHeight);
-  if (m_currentFace->m_flags & 0x1) {
+  if (m_currentFace->m_flags & 0x1)
     glyphPixelHeight += 2.0f;
-  }
-  if (m_currentFace->m_flags & 0x8) {
+  if (m_currentFace->m_flags & 0x8)
     glyphPixelHeight += 2.0f;
-  }
 
   UINT charsInTexturePage[8] = {0};
 
@@ -474,26 +473,22 @@ void CGxString::InitializeTextLine(
         case CODE_NEWLINE:
         case CODE_HYPERLINKSTART:
         case CODE_HYPERLINKSTOP:
-          break;
-
-        default: {
-          const CHARCODEDESC *code = m_currentFace->NewCodeDesc(wide);
-          if (code && code->bitmapData) {
-            ++charsInTexturePage[code->textureNumber];
-          }
-          break;
-        }
+          continue;
       }
+
+      const CHARCODEDESC *code = m_currentFace->NewCodeDesc(wide);
+      if (code && code->bitmapData)
+        ++charsInTexturePage[code->textureNumber];
     }
   }
 
   texturePage = newLine->m_texturePages.Ptr();
   for (i = 0; i < newLine->m_texturePages.Count(); ++i, ++texturePage) {
-    UINT numChars = charsInTexturePage[i];
+    UINT numVerts = charsInTexturePage[i] * 4;
 
-    (*texturePage)->m_vert.ReserveSpace(numChars * 4);
+    (*texturePage)->m_vert.ReserveSpace(numVerts);
     if (!(m_flags & 0x8)) {
-      (*texturePage)->m_colors.ReserveSpace(numChars * 4);
+      (*texturePage)->m_colors.ReserveSpace(numVerts);
     }
   }
 
@@ -521,9 +516,9 @@ void CGxString::InitializeTextLine(
   }
 #endif
 
-  if (info.hyperlinkParseMode == HYPERLINKDISPLAY) {
+  BOOL inHyperlink = info.hyperlinkParseMode == HYPERLINKDISPLAY;
+  if (inHyperlink)
     info.currentParseInfo.extent.r = currPos.x;
-  }
 
   NTempest::C3Vector offset3(m_shadowOffset);
   if (m_flags & 0x1) {
@@ -544,26 +539,25 @@ void CGxString::InitializeTextLine(
     numBytes -= advance;
 
     if (prevCode) {
-      if (fixedCharWidths) {
+      if (fixedCharWidths)
         step = m_currentFace->ComputeStepFixedWidth(prevCode, wide);
-      } else {
+      else
         step = m_currentFace->ComputeStep(prevCode, wide);
-      }
     }
 
     startPosition = step * glyphToScreenPixels;
 
     switch (quotedCode) {
       case CODE_HYPERLINKSTART:
-        if (info.hyperlinkParseMode != HYPERLINKDISPLAY) {
-          info.hyperlinkParseMode = HYPERLINKDISPLAY;
-          info.lastLinkStartPtr = currentText - advance + 2;
-          info.lastLinkLength = advance - 4;
-          info.currentParseInfo.link = info.lastLinkStartPtr;
-          info.currentParseInfo.linkLength = info.lastLinkLength;
-          info.currentParseInfo.extent.l = startPosition + currPos.x;
-        }
-        break;
+        if (info.hyperlinkParseMode == HYPERLINKDISPLAY)
+          continue;
+        info.hyperlinkParseMode = HYPERLINKDISPLAY;
+        info.lastLinkStartPtr = currentText - advance + 2;
+        info.lastLinkLength = advance - 4;
+        info.currentParseInfo.link = info.lastLinkStartPtr;
+        info.currentParseInfo.linkLength = info.lastLinkLength;
+        info.currentParseInfo.extent.l = startPosition + currPos.x;
+        continue;
 
       case CODE_HYPERLINKSTOP:
         if (info.hyperlinkParseMode == HYPERLINKDISPLAY) {
@@ -571,125 +565,120 @@ void CGxString::InitializeTextLine(
           info.hyperlinkParseMode = HYPERLINKNONE;
           AddHyperlinkParseInfo(info.currentParseInfo);
         }
-        break;
+        continue;
 
       case CODE_COLORRESTORE:
         workingColor = m_fontColor;
-        break;
+        continue;
 
       case CODE_COLORON:
         if (!(m_flags & 0x8)) {
           color.a = m_fontColor.a;
           workingColor = color;
         }
-        break;
+        continue;
 
       case CODE_NEWLINE:
-        break;
+        continue;
+    }
 
-      default: {
-        const CHARCODEDESC *code = m_currentFace->NewCodeDesc(wide);
+    const CHARCODEDESC *code = m_currentFace->NewCodeDesc(wide);
 
-        if (!code || !code->bitmapData) {
-          break;
+    if (!code || !code->bitmapData)
+      continue;
+    ASSERT(code->dataValid);
+
+    UINT textureNumber = code->textureNumber;
+    ASSERT(textureNumber < (sizeof(m_currentFace->m_textureCache) / sizeof(m_currentFace->m_textureCache[0])));
+    ASSERT(m_currentFace->m_textureCache[textureNumber].GetTexturePtr());
+    *texturePagesUsedFlag |= 1 << textureNumber;
+
+    TEXTLINETEXTURE       *textLinePage = newLine->m_texturePages[textureNumber];
+    TSGrowableArray<VERT> &verts = textLinePage->m_vert;
+
+    if (!(m_flags & 0x8)) {
+      int oldIndex = textLinePage->m_colors.Add(4, 0, &workingColor);
+      if (m_flags & 0x1000) {
+        NTempest::CImVector *ptrArray[4];
+
+        ptrArray[0] = &textLinePage->m_colors[oldIndex];
+        ptrArray[1] = &textLinePage->m_colors[oldIndex + 3];
+        ptrArray[2] = &textLinePage->m_colors[oldIndex + 1];
+        ptrArray[3] = &textLinePage->m_colors[oldIndex + 2];
+        m_colorGradients.Add(4, 1, ptrArray);
+
+        if (m_flags & 0x1) {
+          NTempest::CImVector sColors[4];
+          sColors[0] = m_shadowColor;
+
+          int oldShadowIndex = textLinePage->m_shadowColors.Add(4, 0, sColors);
+          ptrArray[0] = &textLinePage->m_shadowColors[oldShadowIndex];
+          ptrArray[1] = &textLinePage->m_shadowColors[oldShadowIndex + 3];
+          ptrArray[2] = &textLinePage->m_shadowColors[oldShadowIndex + 1];
+          ptrArray[3] = &textLinePage->m_shadowColors[oldShadowIndex + 2];
+          ASSERT(oldShadowIndex == oldIndex);
+          m_colorGradientShadows.Add(4, 1, ptrArray);
         }
-
-        ASSERT(code->dataValid);
-
-        UINT textureNumber = code->textureNumber;
-        ASSERT(textureNumber < (sizeof(m_currentFace->m_textureCache) / sizeof(m_currentFace->m_textureCache[0])));
-        ASSERT(m_currentFace->m_textureCache[textureNumber].GetTexturePtr());
-        *texturePagesUsedFlag |= 1 << textureNumber;
-
-        TEXTLINETEXTURE       *textLinePage = newLine->m_texturePages[textureNumber];
-        TSGrowableArray<VERT> &verts = textLinePage->m_vert;
-
-        if (!(m_flags & 0x8)) {
-          int oldIndex = textLinePage->m_colors.Add(4, 0, &workingColor);
-          if (m_flags & 0x1000) {
-            NTempest::CImVector *ptrArray[4];
-
-            ptrArray[0] = &textLinePage->m_colors[oldIndex];
-            ptrArray[1] = &textLinePage->m_colors[oldIndex + 3];
-            ptrArray[2] = &textLinePage->m_colors[oldIndex + 1];
-            ptrArray[3] = &textLinePage->m_colors[oldIndex + 2];
-            m_colorGradients.Add(4, 1, ptrArray);
-
-            if (m_flags & 0x1) {
-              NTempest::CImVector sColors[4];
-              sColors[0] = m_shadowColor;
-
-              int oldShadowIndex = textLinePage->m_shadowColors.Add(4, 0, sColors);
-              ptrArray[0] = &textLinePage->m_shadowColors[oldShadowIndex];
-              ptrArray[1] = &textLinePage->m_shadowColors[oldShadowIndex + 3];
-              ptrArray[2] = &textLinePage->m_shadowColors[oldShadowIndex + 1];
-              ptrArray[3] = &textLinePage->m_shadowColors[oldShadowIndex + 2];
-              ASSERT(oldShadowIndex == oldIndex);
-              m_colorGradientShadows.Add(4, 1, ptrArray);
-            }
-          }
-        }
-
-        if (!(m_flags & 0x80)) {
-          startPosition = floorf(SignOf(startPosition) * 0.5f + startPosition);
-        }
-
-        currPos.x += startPosition;
-
-        VERT vert;
-        vert.vc = currPos;
-
-        if (m_flags & 0x80) {
-          vert.vc.x += glyphToScreenPixels * code->bitmapData->m_glyphBearing;
-        } else {
-          vert.vc.x += ceilf(code->bitmapData->m_glyphBearing);
-        }
-
-        float charWidth = (float)code->bitmapData->m_glyphCellWidth * glyphToScreenPixels;
-        if (!(m_flags & 0x80)) {
-          charWidth = floorf(charWidth);
-        }
-
-        if (m_currentFace->m_flags & 0x1) {
-          vert.vc.y -= 1.0f;
-        }
-        if (m_currentFace->m_flags & 0x8) {
-          vert.vc.y -= 1.0f;
-        }
-
-        UINT  index = verts.Add(4, 0, &vert);
-        VERT *quad = &verts[index];
-
-        if (m_flags & 0x80) {
-          quad[0].vc.x = quad[3].vc.x;
-          quad[1].vc.x = quad[2].vc.x += charWidth;
-          quad[2].vc.y = quad[3].vc.y += screenPixelHeight;
-          quad[0].vc.y = quad[1].vc.y;
-        } else {
-          quad[0].vc.x = quad[3].vc.x += leftPixelAdjustment;
-          quad[1].vc.x = quad[2].vc.x += charWidth + rightPixelAdjustment;
-          quad[2].vc.y = quad[3].vc.y += topPixelAdjustment + glyphPixelHeight;
-          quad[0].vc.y = quad[1].vc.y += bottomPixelAdjustment;
-        }
-
-        const int yOffset = code->bitmapData->m_yOffset;
-        if (yOffset) {
-          quad[0].vc.y += yOffset * glyphToScreenPixels;
-          quad[1].vc.y += yOffset * glyphToScreenPixels;
-          quad[2].vc.y += yOffset * glyphToScreenPixels;
-          quad[3].vc.y += yOffset * glyphToScreenPixels;
-        }
-
-        quad = &verts[index];
-        const NTempest::CRect &textureCoords = code->bitmapData->m_textureCoords;
-        quad[0].tc.y = quad[1].tc.y = textureCoords.b;
-        quad[2].tc.y = quad[3].tc.y = textureCoords.t;
-        quad[0].tc.x = quad[3].tc.x = textureCoords.l;
-        quad[1].tc.x = quad[2].tc.x = textureCoords.r;
-        prevCode = wide;
-        break;
       }
     }
+
+    if (!(m_flags & 0x80)) {
+      float roundOffset = SignOf(startPosition) * 0.5f;
+      startPosition = floorf(roundOffset + startPosition);
+    }
+
+    currPos.x += startPosition;
+
+    VERT vert;
+    vert.vc = currPos;
+
+    if (m_flags & 0x80) {
+      vert.vc.x += glyphToScreenPixels * code->bitmapData->m_glyphBearing;
+    } else {
+      vert.vc.x += ceilf(code->bitmapData->m_glyphBearing);
+    }
+
+    float charWidth = (float)code->bitmapData->m_glyphCellWidth * glyphToScreenPixels;
+    if (!(m_flags & 0x80)) {
+      charWidth = floorf(charWidth);
+    }
+
+    if (m_currentFace->m_flags & 0x1)
+      vert.vc.y -= 1.0f;
+    if (m_currentFace->m_flags & 0x8)
+      vert.vc.y -= 1.0f;
+
+    UINT  index = verts.Add(4, 0, &vert);
+    VERT *quad = &verts[index];
+
+    if (m_flags & 0x80) {
+      quad[0].vc.x = quad[3].vc.x;
+      quad[1].vc.x = quad[2].vc.x += charWidth;
+      quad[2].vc.y = quad[3].vc.y += screenPixelHeight;
+      quad[0].vc.y = quad[1].vc.y;
+    } else {
+      quad[0].vc.x = quad[3].vc.x += leftPixelAdjustment;
+      quad[1].vc.x = quad[2].vc.x += charWidth + rightPixelAdjustment;
+      quad[2].vc.y = quad[3].vc.y += topPixelAdjustment + glyphPixelHeight;
+      quad[0].vc.y = quad[1].vc.y += bottomPixelAdjustment;
+    }
+
+    const int yOffset = code->bitmapData->m_yOffset;
+    if (yOffset) {
+      float screenYOffset = yOffset * glyphToScreenPixels;
+      quad[0].vc.y += screenYOffset;
+      quad[1].vc.y += screenYOffset;
+      quad[2].vc.y += screenYOffset;
+      quad[3].vc.y += screenYOffset;
+    }
+
+    quad = &verts[index];
+    const NTempest::CRect &textureCoords = code->bitmapData->m_textureCoords;
+    quad[0].tc.y = quad[1].tc.y = textureCoords.b;
+    quad[2].tc.y = quad[3].tc.y = textureCoords.t;
+    quad[0].tc.x = quad[3].tc.x = textureCoords.l;
+    quad[1].tc.x = quad[2].tc.x = textureCoords.r;
+    prevCode = wide;
   }
 
   info.currentParseInfo.extent.r = startPosition + currPos.x;
@@ -747,7 +736,7 @@ GLYPHBITMAPDATA::~GLYPHBITMAPDATA() {
 
 void CHARCODEDESC::GenerateTextureCoords(UINT rowNumber, UINT glyphSide) {
   static int pixelCenterOnEdge;
-  static int initialized;
+  static int initialized = 0;
   ASSERT(bitmapData);
   ASSERT(glyphSide);
 
@@ -806,124 +795,134 @@ void TEXTURECACHE::PasteGlyphOutlinedMonochrome(GLYPHBITMAPDATA *glyphData, DWOR
   ASSERT(glyphData);
   ASSERT(dst);
 
-  UINT scratch[32][256];
+  LPCSTR src = (LPCSTR)glyphData->m_data;
+  UINT   scratch[32 * 256];
   memset(scratch, 0, sizeof(scratch));
 
-  const BYTE *src = (const BYTE *)glyphData->m_data;
-  UINT        glyphX = 1 + (thick ? 1 : 0);
-  UINT        glyphY = glyphData->m_yStart + 1;
-  for (UINT y = 0; y < glyphData->m_glyphHeight; ++y) {
-    for (UINT x = 0; x < glyphData->m_glyphWidth; ++x) {
-      scratch[glyphY + y][glyphX + x] = (src[x >> 3] >> (7 - (x & 7))) & 1;
+  UINT *scratchDst = &scratch[(glyphData->m_yStart + 1) * 256 + 1];
+  if (thick) {
+    ++scratchDst;
+  }
+
+  UINT y;
+  UINT x;
+  for (y = 0; y < glyphData->m_glyphHeight; ++y) {
+    for (x = 0; x < glyphData->m_glyphWidth; ++x) {
+      BYTE shift = 7 - (x & 7);
+      if ((src[x >> 3] >> shift) & 1) {
+        scratchDst[x] = 1;
+      } else {
+        scratchDst[x] = 0;
+      }
     }
+    scratchDst += 256;
     src += glyphData->m_glyphPitch;
   }
 
   UINT cellHeight = m_theFace->m_cellHeight;
   ASSERT(cellHeight);
+  UINT passes = (thick != 0) + 1;
   UINT cellWidth = glyphData->m_glyphCellWidth;
-  UINT passes = 1 + (thick ? 1 : 0);
 
   for (UINT pass = 0; pass < passes; ++pass) {
-    UINT source = pass ? 4 : 1;
-    UINT replacement = pass ? 2 : 4;
+    UINT yStart = glyphData->m_yStart;
+    if (pass == 1 && glyphData->m_yStart) {
+      --yStart;
+    }
 
-    for (UINT y = 0; y < cellHeight; ++y) {
-      for (UINT x = 0; x < cellWidth; ++x) {
-        if ((!pass && scratch[y][x] == 1) || (pass && scratch[y][x] != 0)) {
+    for (y = yStart; y < cellHeight; ++y) {
+      UINT row = y * 256;
+      for (x = 0; x < cellWidth; ++x) {
+        UINT mask = 0;
+        UINT value = 0;
+        if (pass == 1 && scratch[row + x]) {
           continue;
         }
 
-        if (!y) {
-          if (!x) {
-            if ((scratch[y][x + 1] & source) || (scratch[y + 1][x + 1] & source) || (scratch[y + 1][x] & source)) {
-              if (scratch[y][x] != 1) {
-                scratch[y][x] = replacement;
-              }
-            }
-          } else if (x == cellWidth - 1) {
-            if ((scratch[y][x - 1] & source) || (scratch[y + 1][x - 1] & source) || (scratch[y + 1][x] & source)) {
-              if (scratch[y][x] != 1) {
-                scratch[y][x] = replacement;
-              }
-            }
-          } else if (
-              (scratch[y][x - 1] & source) || (scratch[y][x + 1] & source) || (scratch[y + 1][x - 1] & source) || (scratch[y + 1][x] & source) ||
-              (scratch[y + 1][x + 1] & source)
-          )
-          {
-            if (scratch[y][x] != 1) {
-              scratch[y][x] = replacement;
-            }
-          }
-        } else if (y == cellHeight - 1) {
-          if (!x) {
-            if ((scratch[y - 1][x] & source) || (scratch[y - 1][x + 1] & source) || (scratch[y][x + 1] & source)) {
-              if (scratch[y][x] != 1) {
-                scratch[y][x] = replacement;
-              }
-            }
-          } else if (x == cellWidth - 1) {
-            if ((scratch[y][x - 1] & source) || (scratch[y - 1][x - 1] & source) || (scratch[y - 1][x] & source)) {
-              if (scratch[y][x] != 1) {
-                scratch[y][x] = replacement;
-              }
-            }
-          } else if (
-              (scratch[y - 1][x - 1] & source) || (scratch[y - 1][x] & source) || (scratch[y - 1][x + 1] & source) || (scratch[y][x - 1] & source) ||
-              (scratch[y][x + 1] & source)
-          )
-          {
-            if (scratch[y][x] != 1) {
-              scratch[y][x] = replacement;
-            }
-          }
-        } else if (!x) {
-          if ((scratch[y - 1][x] & source) || (scratch[y - 1][x + 1] & source) || (scratch[y][x + 1] & source) || (scratch[y + 1][x + 1] & source) ||
-              (scratch[y + 1][x] & source))
-          {
-            if (scratch[y][x] != 1) {
-              scratch[y][x] = replacement;
-            }
-          }
-        } else if (x == cellWidth - 1) {
-          if ((scratch[y - 1][x] & source) || (scratch[y - 1][x - 1] & source) || (scratch[y][x - 1] & source) || (scratch[y + 1][x - 1] & source) ||
-              (scratch[y + 1][x] & source))
-          {
-            if (scratch[y][x] != 1) {
-              scratch[y][x] = replacement;
-            }
-          }
-        } else if (
-            (scratch[y - 1][x - 1] & source) || (scratch[y - 1][x] & source) || (scratch[y - 1][x + 1] & source) || (scratch[y][x - 1] & source) ||
-            (scratch[y][x + 1] & source) || (scratch[y + 1][x - 1] & source) || (scratch[y + 1][x] & source) || (scratch[y + 1][x + 1] & source)
-        )
-        {
-          if (scratch[y][x] != 1) {
-            scratch[y][x] = replacement;
+        if (pass == 0) {
+          mask = 1;
+          value = 4;
+        } else if (pass == 1) {
+          mask = 4;
+          value = 2;
+        }
+
+        if (
+            y == 0 ? (
+              x == 0 ? (
+                (scratch[1] & mask) ||
+                (scratch[256 + 1] & mask) ||
+                (scratch[256] & mask)
+              ) : x == cellWidth - 1 ? (
+                (scratch[x - 1] & mask) ||
+                (scratch[x + 256 - 1] & mask) ||
+                (scratch[x + 256] & mask)
+              ) : (
+                (scratch[x - 1] & mask) ||
+                (scratch[x + 1] & mask) ||
+                (scratch[x + 256 - 1] & mask) ||
+                (scratch[x + 256] & mask) ||
+                (scratch[x + 256 + 1] & mask)
+              )
+            ) : y == cellHeight - 1 ? (
+              x == 0 ? (
+                (scratch[row - 256] & mask) ||
+                (scratch[row - 256 + 1] & mask) ||
+                (scratch[row + 1] & mask)
+              ) : x == cellWidth - 1 ? (
+                (scratch[row + x - 1] & mask) ||
+                (scratch[row + x - 256 - 1] & mask) ||
+                (scratch[row + x - 256] & mask)
+              ) : (
+                (scratch[row + x - 256 - 1] & mask) ||
+                (scratch[row + x - 256] & mask) ||
+                (scratch[row + x - 256 + 1] & mask) ||
+                (scratch[row + x - 1] & mask) ||
+                (scratch[row + x + 1] & mask)
+              )
+            ) : x == 0 ? (
+              (scratch[row - 256] & mask) ||
+              (scratch[row - 256 + 1] & mask) ||
+              (scratch[row + 1] & mask) ||
+              (scratch[row + 256 + 1] & mask) ||
+              (scratch[row + 256] & mask)
+            ) : x == cellWidth - 1 ? (
+              (scratch[row + x - 256] & mask) ||
+              (scratch[row + x - 256 - 1] & mask) ||
+              (scratch[row + x - 1] & mask) ||
+              (scratch[row + x + 256 - 1] & mask) ||
+              (scratch[row + x + 256] & mask)
+            ) : (
+              (scratch[row + x - 256 - 1] & mask) ||
+              (scratch[row + x - 256] & mask) ||
+              (scratch[row + x - 256 + 1] & mask) ||
+              (scratch[row + x - 1] & mask) ||
+              (scratch[row + x + 1] & mask) ||
+              (scratch[row + x + 256 - 1] & mask) ||
+              (scratch[row + x + 256] & mask) ||
+              (scratch[row + x + 256 + 1] & mask)
+            )
+        ) {
+          if (scratch[row + x] != 1) {
+            scratch[row + x] = value;
           }
         }
       }
     }
   }
 
-  for (UINT outputY = 0; outputY < cellHeight; ++outputY) {
-    for (UINT x = 0; x < cellWidth; ++x) {
-      switch (scratch[outputY][x]) {
-        case 1:
-          dst[x] = 0xFFFFFFFF;
-          break;
-        case 2:
-          dst[x] = 0x7F000000;
-          break;
-        case 4:
-          dst[x] = 0xFF000000;
-          break;
-        default:
-          dst[x] = 0;
-          break;
+  scratchDst = scratch;
+  for (y = 0; y < m_theFace->m_cellHeight; ++y) {
+    for (x = 0; x < glyphData->m_glyphCellWidth; ++x) {
+      if (scratchDst[x] == 1) {
+        dst[x] = 0xFFFFFFFF;
+      } else if (scratchDst[x] == 2) {
+        dst[x] = 0x7F000000;
+      } else {
+        dst[x] = scratchDst[x] == 4 ? 0xFF000000 : 0;
       }
     }
+    scratchDst += 256;
     dst += 256;
   }
 }
@@ -1086,57 +1085,57 @@ void TEXTURECACHE::PasteGlyphOutlinedAA(GLYPHBITMAPDATA *glyphData, DWORD *dst, 
 
       if (!y) {
         if (!x) {
-          pixelsLit += outlineScratch[(y + 1) * 256 + x] != 0;
-          pixelsLit += outlineScratch[(y + 1) * 256 + x + 1] != 0;
-          pixelsLit += outlineScratch[y * 256 + x + 1] != 0;
+          pixelsLit += (outlineScratch[(y + 1) * 256 + x] != 0) +
+                       (outlineScratch[(y + 1) * 256 + x + 1] != 0) +
+                       (outlineScratch[y * 256 + x + 1] != 0);
         } else if (x == glyphData->m_glyphCellWidth - 1) {
-          pixelsLit += outlineScratch[y * 256 + x - 1] != 0;
-          pixelsLit += outlineScratch[(y + 1) * 256 + x - 1] != 0;
-          pixelsLit += outlineScratch[(y + 1) * 256 + x] != 0;
+          pixelsLit += (outlineScratch[y * 256 + x - 1] != 0) +
+                       (outlineScratch[(y + 1) * 256 + x - 1] != 0) +
+                       (outlineScratch[(y + 1) * 256 + x] != 0);
         } else {
-          pixelsLit += outlineScratch[y * 256 + x - 1] != 0;
-          pixelsLit += outlineScratch[(y + 1) * 256 + x - 1] != 0;
-          pixelsLit += outlineScratch[(y + 1) * 256 + x] != 0;
-          pixelsLit += outlineScratch[(y + 1) * 256 + x + 1] != 0;
-          pixelsLit += outlineScratch[y * 256 + x + 1] != 0;
+          pixelsLit += (outlineScratch[y * 256 + x - 1] != 0) +
+                       (outlineScratch[(y + 1) * 256 + x - 1] != 0) +
+                       (outlineScratch[(y + 1) * 256 + x] != 0) +
+                       (outlineScratch[(y + 1) * 256 + x + 1] != 0) +
+                       (outlineScratch[y * 256 + x + 1] != 0);
         }
       } else if (y == cellHeight - 1) {
         if (!x) {
-          pixelsLit += outlineScratch[(y - 1) * 256 + x] != 0;
-          pixelsLit += outlineScratch[(y - 1) * 256 + x + 1] != 0;
-          pixelsLit += outlineScratch[y * 256 + x + 1] != 0;
+          pixelsLit += (outlineScratch[(y - 1) * 256 + x] != 0) +
+                       (outlineScratch[(y - 1) * 256 + x + 1] != 0) +
+                       (outlineScratch[y * 256 + x + 1] != 0);
         } else if (x == glyphData->m_glyphCellWidth - 1) {
-          pixelsLit += outlineScratch[(y - 1) * 256 + x - 1] != 0;
-          pixelsLit += outlineScratch[(y - 1) * 256 + x] != 0;
-          pixelsLit += outlineScratch[y * 256 + x - 1] != 0;
+          pixelsLit += (outlineScratch[(y - 1) * 256 + x - 1] != 0) +
+                       (outlineScratch[(y - 1) * 256 + x] != 0) +
+                       (outlineScratch[y * 256 + x - 1] != 0);
         } else {
-          pixelsLit += outlineScratch[(y - 1) * 256 + x - 1] != 0;
-          pixelsLit += outlineScratch[(y - 1) * 256 + x] != 0;
-          pixelsLit += outlineScratch[(y - 1) * 256 + x + 1] != 0;
-          pixelsLit += outlineScratch[y * 256 + x - 1] != 0;
-          pixelsLit += outlineScratch[y * 256 + x + 1] != 0;
+          pixelsLit += (outlineScratch[(y - 1) * 256 + x - 1] != 0) +
+                       (outlineScratch[(y - 1) * 256 + x] != 0) +
+                       (outlineScratch[(y - 1) * 256 + x + 1] != 0) +
+                       (outlineScratch[y * 256 + x - 1] != 0) +
+                       (outlineScratch[y * 256 + x + 1] != 0);
         }
       } else if (!x) {
-        pixelsLit += outlineScratch[(y - 1) * 256 + x] != 0;
-        pixelsLit += outlineScratch[(y - 1) * 256 + x + 1] != 0;
-        pixelsLit += outlineScratch[(y + 1) * 256 + x] != 0;
-        pixelsLit += outlineScratch[(y + 1) * 256 + x + 1] != 0;
-        pixelsLit += outlineScratch[y * 256 + x + 1] != 0;
+        pixelsLit += (outlineScratch[(y - 1) * 256 + x] != 0) +
+                     (outlineScratch[(y - 1) * 256 + x + 1] != 0) +
+                     (outlineScratch[(y + 1) * 256 + x] != 0) +
+                     (outlineScratch[(y + 1) * 256 + x + 1] != 0) +
+                     (outlineScratch[y * 256 + x + 1] != 0);
       } else if (x == glyphData->m_glyphCellWidth - 1) {
-        pixelsLit += outlineScratch[(y - 1) * 256 + x - 1] != 0;
-        pixelsLit += outlineScratch[(y - 1) * 256 + x] != 0;
-        pixelsLit += outlineScratch[(y + 1) * 256 + x - 1] != 0;
-        pixelsLit += outlineScratch[(y + 1) * 256 + x] != 0;
-        pixelsLit += outlineScratch[y * 256 + x - 1] != 0;
+        pixelsLit += (outlineScratch[(y - 1) * 256 + x - 1] != 0) +
+                     (outlineScratch[(y - 1) * 256 + x] != 0) +
+                     (outlineScratch[(y + 1) * 256 + x - 1] != 0) +
+                     (outlineScratch[(y + 1) * 256 + x] != 0) +
+                     (outlineScratch[y * 256 + x - 1] != 0);
       } else {
-        pixelsLit += outlineScratch[(y - 1) * 256 + x - 1] != 0;
-        pixelsLit += outlineScratch[(y - 1) * 256 + x] != 0;
-        pixelsLit += outlineScratch[(y - 1) * 256 + x + 1] != 0;
-        pixelsLit += outlineScratch[(y + 1) * 256 + x - 1] != 0;
-        pixelsLit += outlineScratch[(y + 1) * 256 + x] != 0;
-        pixelsLit += outlineScratch[(y + 1) * 256 + x + 1] != 0;
-        pixelsLit += outlineScratch[y * 256 + x + 1] != 0;
-        pixelsLit += outlineScratch[y * 256 + x - 1] != 0;
+        pixelsLit += (outlineScratch[(y - 1) * 256 + x - 1] != 0) +
+                     (outlineScratch[(y - 1) * 256 + x] != 0) +
+                     (outlineScratch[(y - 1) * 256 + x + 1] != 0) +
+                     (outlineScratch[(y + 1) * 256 + x - 1] != 0) +
+                     (outlineScratch[(y + 1) * 256 + x] != 0) +
+                     (outlineScratch[(y + 1) * 256 + x + 1] != 0) +
+                     (outlineScratch[y * 256 + x + 1] != 0) +
+                     (outlineScratch[y * 256 + x - 1] != 0);
       }
 
       blurScratch[y * 256 + x] = pixelsLitLevels[pixelsLit];
@@ -1612,8 +1611,8 @@ CGxString::CGxString()
     : m_requestedFontHeight(0.02f),
       m_currentFontHeight(0.02f),
       m_position(0.0f),
-      m_fontColor(0xFFFFFFFFul),
-      m_shadowColor(0xFF000000ul),
+      m_fontColor(0xFF, 0xFF, 0xFF, 0xFF),
+      m_shadowColor(0xFF, 0, 0, 0),
       m_shadowOffset(0.00125f, -0.00125f),
       m_blockWidth(1.0f),
       m_blockHeight(1.0f),
@@ -2103,14 +2102,12 @@ CHARCODEDESC *TEXTURECACHEROW::CreateNewDesc(GLYPHBITMAPDATA *data, UINT rowNumb
     newNode->GenerateTextureCoords(rowNumber, glyphCellHeight);
     newNode->dataValid = 1;
 
-    current = glyphList.Head();
-    widestFreeSlot = current ? current->GapToPreviousTexture() : 0;
-    while (current) {
-      UINT gap = current->GapToNextTexture();
-      if (gap > widestFreeSlot) {
+    CHARCODEDESC *head = glyphList.Head();
+    widestFreeSlot = head ? head->GapToPreviousTexture() : 0;
+    ITERATELIST(CHARCODEDESC, glyphList, node) {
+      UINT gap = node->GapToNextTexture();
+      if (gap > widestFreeSlot)
         widestFreeSlot = gap;
-      }
-      current = glyphList.Next(current);
     }
     return newNode;
   }
@@ -2122,10 +2119,13 @@ CHARCODEDESC *TEXTURECACHEROW::CreateNewDesc(GLYPHBITMAPDATA *data, UINT rowNumb
 
     UINT gap = current->GapToNextTexture();
     if (inserted) {
-      if (gap > widestFreeSlot) {
+      if (gap > widestFreeSlot)
         widestFreeSlot = gap;
-      }
-    } else if (gap >= glyphWidth) {
+      current = next;
+      continue;
+    }
+
+    if (gap >= glyphWidth) {
       newNode = NEW(CHARCODEDESC);
       glyphList.LinkNode(newNode, LIST_LINK_AFTER, current);
       newNode->glyphStartPixel = current->glyphEndPixel + 1;

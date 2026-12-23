@@ -29,41 +29,44 @@ DBCache<RECORD, KEY, HASHKEY>::~DBCache() {
 }
 
 template <class RECORD, class KEY, class HASHKEY>
-const RECORD *DBCache<RECORD, KEY, HASHKEY>::GetRecord(KEY id, const DWORDLONG &guid, DBCACHECALLBACKPROC cb, LPVOID cbArg) {
-  DBCACHEHASH     *entry;
+const RECORD *DBCache<RECORD, KEY, HASHKEY>::GetRecord(KEY id, const WOWGUID &guid, DBCACHECALLBACKPROC cb, LPVOID cbArg) {
+  DBCACHEHASH     *obj;
   DBCACHECALLBACK *callbackEntry;
 
   if (!id) {
     return NULL;
   }
 
-  entry = m_table.Ptr((UINT)id, HASHKEY(id));
-  if (!entry) {
+  obj = m_table.Ptr((UINT)id, HASHKEY(id));
+  if (!obj) {
     if (cb) {
-      entry = m_table.New((UINT)id, HASHKEY(id), 0, 0);
-      entry->m_dbkey = id;
-      callbackEntry = entry->m_callbacks.NewNode(LIST_TAIL, 0, 0);
-      callbackEntry->m_callback = cb;
-      callbackEntry->m_guid = guid;
-      callbackEntry->m_cbArg = cbArg;
+      obj = m_table.New((UINT)id, HASHKEY(id), 0, 0);
+      FATALASSERT(obj);
+      if (obj) {
+        obj->m_dbkey = id;
+        callbackEntry = obj->m_callbacks.NewNode(LIST_TAIL, 0, 0);
+        callbackEntry->m_callback = cb;
+        callbackEntry->m_guid = guid;
+        callbackEntry->m_cbArg = cbArg;
 
-      CDataStore queryMsg;
+        CDataStore queryMsg;
 
-      queryMsg.Put(m_singleQueryMsg);
-      queryMsg.Put(id);
-      if (m_requireGuids) {
-        queryMsg.Put(guid);
+        queryMsg.Put(m_singleQueryMsg);
+        queryMsg.Put(id);
+        if (m_requireGuids) {
+          queryMsg.Put(guid);
+        }
+        queryMsg.Finalize();
+        ClientServices_Send(&queryMsg);
       }
-      queryMsg.Finalize();
-      ClientServices_Send(&queryMsg);
     }
 
     return NULL;
   }
 
-  if (!entry->m_haveData) {
+  if (!obj->m_haveData) {
     if (cb) {
-      callbackEntry = entry->m_callbacks.NewNode(LIST_TAIL, 0, 0);
+      callbackEntry = obj->m_callbacks.NewNode(LIST_TAIL, 0, 0);
       callbackEntry->m_callback = cb;
       callbackEntry->m_guid = guid;
       callbackEntry->m_cbArg = cbArg;
@@ -72,7 +75,7 @@ const RECORD *DBCache<RECORD, KEY, HASHKEY>::GetRecord(KEY id, const DWORDLONG &
     return NULL;
   }
 
-  return &entry->m_record;
+  return &obj->m_record;
 }
 
 template <class RECORD, class KEY, class HASHKEY>
@@ -124,7 +127,7 @@ void DBCache<RECORD, KEY, HASHKEY>::AddItems(CDataStore *msg, bool single) {
   KEY          id;
   BYTE         invalid;
   BYTE         count;
-  DBCACHEHASH *entry;
+  DBCACHEHASH *obj;
 
   if (single) {
     count = 1;
@@ -140,32 +143,35 @@ void DBCache<RECORD, KEY, HASHKEY>::AddItems(CDataStore *msg, bool single) {
       id &= 0x7FFFFFFF;
     }
 
-    entry = m_table.Ptr((UINT)id, HASHKEY(id));
+    obj = m_table.Ptr((UINT)id, HASHKEY(id));
     if (invalid) {
-      if (entry) {
-        ITERATELIST(DBCACHECALLBACK, entry->m_callbacks, callbackEntry) {
+      if (obj) {
+        ITERATELIST(DBCACHECALLBACK, obj->m_callbacks, callbackEntry) {
           callbackEntry->m_callback(id, callbackEntry->m_guid, callbackEntry->m_cbArg, false);
         }
 
-        m_table.Delete(entry);
+        m_table.Delete(obj);
       }
 
       continue;
     }
 
-    if (!entry) {
-      entry = m_table.New((UINT)id, HASHKEY(id), 0, 0);
+    if (!obj) {
+      obj = m_table.New((UINT)id, HASHKEY(id), 0, 0);
     }
 
-    entry->m_record.Unpack(msg);
-    entry->m_haveData = true;
-    entry->m_dbkey = id;
+    FATALASSERT(obj);
+    if (obj) {
+      obj->m_record.Unpack(msg);
+      obj->m_haveData = true;
+      obj->m_dbkey = id;
+    }
 
-    ITERATELIST(DBCACHECALLBACK, entry->m_callbacks, callbackEntry) {
+    ITERATELIST(DBCACHECALLBACK, obj->m_callbacks, callbackEntry) {
       callbackEntry->m_callback(id, callbackEntry->m_guid, callbackEntry->m_cbArg, true);
     }
 
-    entry->m_callbacks.Clear();
+    obj->m_callbacks.Clear();
   }
 }
 
@@ -367,7 +373,7 @@ template class DBCache<CreatureStats_C, int, HASHKEY_INT>;
 template class DBCache<GameObjectStats_C, int, HASHKEY_INT>;
 template class DBCache<ItemStats_C, int, HASHKEY_INT>;
 template class DBCache<NPCText, int, HASHKEY_INT>;
-template class DBCache<NameCache, DWORDLONG, CHashKeyGUID>;
+template class DBCache<NameCache, WOWGUID, CHashKeyGUID>;
 template class DBCache<GuildStats_C, int, HASHKEY_INT>;
 template class DBCache<QuestCache, int, HASHKEY_INT>;
 template class DBCache<PageTextCache_C, int, HASHKEY_INT>;

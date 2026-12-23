@@ -6,10 +6,11 @@
 #include "Console/ConsoleCommand.h"
 #include "Console/ConsoleVar.h"
 #include "DB/DBClient/AutoCode/AreaMIDIAmbiencesRec.h"
+#include "Object/Object.h"
 
 static const AreaMIDIAmbiencesRec *s_ambienceRecNormal;
 static const AreaMIDIAmbiencesRec *s_ambienceRecUnderwater;
-static bool                        s_paused;
+static bool                        s_paused = false;
 static float                       s_volume = 1.0f;
 
 static bool AmbienceVolumeHandler(CVar *cvar, LPCSTR oldValue, LPCSTR newValue, LPVOID userArg) {

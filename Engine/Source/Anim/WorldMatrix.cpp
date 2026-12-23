@@ -1,7 +1,7 @@
 #include <Base/Base.h>
 
+#include "AnimInternal.h"
 #include "WorldMatrix.h"
-
 #include "Services/MatrixStack.h"
 #include "Tempest/c3vector.h"
 #include "Tempest/c4quaternion.h"

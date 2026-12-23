@@ -34,9 +34,9 @@ inline ItemEnchantment::ItemEnchantment(int id, int expiration, int chargesRemai
 }
 
 struct CGItemData {
-  DWORDLONG       m_owner;
-  DWORDLONG       m_containedIn;
-  DWORDLONG       m_creator;
+  WOWGUID         m_owner;
+  WOWGUID         m_containedIn;
+  WOWGUID         m_creator;
   UINT            m_stackCount;
   int             m_expiration;
   int             m_spellCharges[5];
@@ -84,13 +84,13 @@ class CGItem {
   int GetStackCount() const {
     return m_item->m_stackCount;
   }
-  DWORDLONG GetOwner() const {
+  WOWGUID GetOwner() const {
     return m_item->m_owner;
   }
-  DWORDLONG GetContainedIn() const {
+  WOWGUID GetContainedIn() const {
     return m_item->m_containedIn;
   }
-  DWORDLONG GetCreator() const {
+  WOWGUID GetCreator() const {
     return m_item->m_creator;
   }
   UINT GetItemStaticFlags() const;
@@ -154,13 +154,13 @@ class CGItem {
 
 inline int CGItem::GetSpellCharges(int slot) const {
   FATALASSERT(slot >= 0);
-  FATALASSERT(slot < NUM_ITEM_SPELLS);
+  ASSERT(slot < NUM_ITEM_SPELLS);
   return m_item->m_spellCharges[slot];
 }
 
 inline int CGItem::GetEnchantmentID(int slot) const {
   FATALASSERT(slot >= 0);
-  FATALASSERT(slot < NUM_ITEM_ENCHANTMENTS);
+  ASSERT(slot < NUM_ITEM_ENCHANTMENTS);
   return GetEnchantment(slot)->id;
 }
 

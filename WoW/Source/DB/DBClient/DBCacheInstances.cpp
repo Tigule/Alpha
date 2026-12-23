@@ -25,12 +25,12 @@ DBCache<GameObjectStats_C, int, HASHKEY_INT>
                                        g_gameObjectDBCache('WGOB', "gameobjectcache.wdb", CMSG_GAMEOBJECT_QUERY, MSG_NULL_ACTION, true, true);
 DBCache<ItemStats_C, int, HASHKEY_INT> g_itemDBCache('WIDB', "itemcache.wdb", CMSG_ITEM_QUERY_SINGLE, CMSG_ITEM_QUERY_MULTIPLE, true, true);
 DBCache<NPCText, int, HASHKEY_INT>     g_npcTextDBCache('WNPC', "npccache.wdb", CMSG_NPC_TEXT_QUERY, MSG_NULL_ACTION, true, true);
-DBCache<NameCache, DWORDLONG, CHashKeyGUID> g_nameDBCache('WNAM', "namecache.wdb", CMSG_NAME_QUERY, MSG_NULL_ACTION, false, false);
-DBCache<GuildStats_C, int, HASHKEY_INT>     g_guildInfoCache('WGLD', "guildcache.wdb", CMSG_GUILD_QUERY, MSG_NULL_ACTION, false, false);
-DBCache<QuestCache, int, HASHKEY_INT>       g_questDBCache('WQST', "questcache.wdb", CMSG_QUEST_QUERY, MSG_NULL_ACTION, false, true);
-DBCache<PageTextCache_C, int, HASHKEY_INT>  g_pageTextCache('WPTX', "pagetextcache.wdb", CMSG_PAGE_TEXT_QUERY, MSG_NULL_ACTION, true, true);
-DBCache<PetNameCache, int, HASHKEY_INT>     g_petNameCache('WPNM', "petnamecache.wdb", CMSG_PET_NAME_QUERY, MSG_NULL_ACTION, true, false);
-DBCache<CGPetition, int, HASHKEY_INT>       g_petitionCache('WPTN', "petitioncache.wdb", CMSG_PETITION_QUERY, MSG_NULL_ACTION, true, false);
+DBCache<NameCache, WOWGUID, CHashKeyGUID>  g_nameDBCache('WNAM', "namecache.wdb", CMSG_NAME_QUERY, MSG_NULL_ACTION, false, false);
+DBCache<GuildStats_C, int, HASHKEY_INT>    g_guildInfoCache('WGLD', "guildcache.wdb", CMSG_GUILD_QUERY, MSG_NULL_ACTION, false, false);
+DBCache<QuestCache, int, HASHKEY_INT>      g_questDBCache('WQST', "questcache.wdb", CMSG_QUEST_QUERY, MSG_NULL_ACTION, false, true);
+DBCache<PageTextCache_C, int, HASHKEY_INT> g_pageTextCache('WPTX', "pagetextcache.wdb", CMSG_PAGE_TEXT_QUERY, MSG_NULL_ACTION, true, true);
+DBCache<PetNameCache, int, HASHKEY_INT>    g_petNameCache('WPNM', "petnamecache.wdb", CMSG_PET_NAME_QUERY, MSG_NULL_ACTION, true, false);
+DBCache<CGPetition, int, HASHKEY_INT>      g_petitionCache('WPTN', "petitioncache.wdb", CMSG_PETITION_QUERY, MSG_NULL_ACTION, true, false);
 
 static void LoadDBCaches() {
   g_creatureDBCache.Load();

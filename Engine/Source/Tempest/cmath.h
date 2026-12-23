@@ -11,9 +11,16 @@ typedef __int64          int64;
 typedef unsigned char    uint8;
 typedef unsigned short   uint16;
 typedef DWORD            uint32;
+typedef unsigned __int64 uint64;
+typedef int              nint;
+typedef unsigned int     unint;
 typedef float            real;
 typedef double           lreal;
 typedef char            *pointer;
+typedef unsigned char   *upointer;
+typedef nint            *npointer;
+typedef unint           *unpointer;
+typedef void            *vpointer;
 
 namespace NTempest {
 
@@ -82,11 +89,11 @@ namespace NTempest {
     }
 
     static double log_(double x) {
-      return log(x);
+      return log2_(x) * 0.6931471805599453;
     }
 
     static float log_(float x) {
-      return (float)log(x);
+      return log2_(x) * 0.69314718f;
     }
 
     static double log10_(double x) {
@@ -304,16 +311,14 @@ namespace NTempest {
     }
 
     static uint32 fuint_n(real r) {
-      if (!(r >= .0f)) {
-        SErrDisplayErrorFmt(STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1, "\"%s\", %s = %f", "r >= .0f", "r", r);
-      }
+      r >= .0f ? (void)0
+                : (void)SErrDisplayErrorFmt(STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1, "\"%s\", %s = %f", "r >= .0f", "r", r);
       return r + 0.5f;
     }
 
     static uint32 fuint_(real r) {
-      if (!(r >= .0f)) {
-        SErrDisplayErrorFmt(STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1, "\"%s\", %s = %f", "r >= .0f", "r", r);
-      }
+      r >= .0f ? (void)0
+                : (void)SErrDisplayErrorFmt(STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1, "\"%s\", %s = %f", "r >= .0f", "r", r);
       return (DWORD)r;
     }
 
@@ -558,7 +563,7 @@ namespace NTempest {
     }
 
     static float acos_(float x) {
-      return (float)acos(x);
+      return acosf(x);
     }
 
     static double asin_(double x) {
@@ -755,16 +760,14 @@ namespace NTempest {
     static DWORD sqrt_(DWORD x);
 
     static float sqrt_(float x) {
-      if (!(x >= .0f)) {
-        SErrDisplayErrorFmt(STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1, "\"%s\", %s = %f", "x >= .0f", "x", x);
-      }
+      x >= .0f ? (void)0
+                : (void)SErrDisplayErrorFmt(STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1, "\"%s\", %s = %f", "x >= .0f", "x", x);
       return (float)sqrt(x);
     }
 
     static double sqrt_(double x) {
-      if (!(x >= .0f)) {
-        SErrDisplayErrorFmt(STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1, "\"%s\", %s = %f", "x >= .0f", "x", x);
-      }
+      x >= .0f ? (void)0
+                : (void)SErrDisplayErrorFmt(STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1, "\"%s\", %s = %f", "x >= .0f", "x", x);
       return sqrt(x);
     }
 
@@ -840,7 +843,9 @@ namespace NTempest {
     static void  splitr_(float x, float &fraction, float &integer);
 
     static float copysign_(float x, float y) {
-      return int32asreal_(realasint32_(y) ^ ((realasint32_(x) ^ realasint32_(y)) & 0x7FFFFFFF));
+      int32 ix = realasint32_(x);
+      int32 iy = realasint32_(y);
+      return int32asreal_(iy ^ ((ix ^ iy) & 0x7FFFFFFF));
     }
 
     static double copysign_(double x, double y) {

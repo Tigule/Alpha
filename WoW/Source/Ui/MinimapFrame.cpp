@@ -72,7 +72,7 @@ struct POIINFO {
 };
 
 struct OBJINFO {
-  DWORDLONG          object;
+  WOWGUID            object;
   NTempest::C2Vector position;
 };
 
@@ -100,11 +100,10 @@ static float const ICON_SIZE = 0.0125f;
 static float const BLIP_SIZE = 0.00625f;
 static float const ICON_HALF = ICON_SIZE * 0.5f;
 static float const BLIP_HALF = BLIP_SIZE * 0.5f;
-static float       ONETHIRD = 0.33333334f;
 static float const POI_ARROW_RADIUS = 0.048f;
 static float const MINIMAPSIDELENGTH = 0.108f;
 
-static int      s_tooltipDisplay;
+static int      s_tooltipDisplay = 0;
 static int      s_tooltipDisplayDistant = -1;
 static int      s_tooltipDisplayParty = -1;
 static int      s_initialized;
@@ -135,12 +134,12 @@ static HTEXTURE                          s_minimapMaskTexture;
 static TSGrowableArray<POIINFO>          s_POIInfo;
 static NTempest::C2Vector                s_iconCoords[16][4];
 static NTempest::C3Vector                s_iconVertices[4] = {
-    NTempest::C3Vector(-ICON_HALF, -ICON_HALF, 0.0f), NTempest::C3Vector(ICON_HALF, -ICON_HALF, 0.0f),
-    NTempest::C3Vector(-ICON_HALF, ICON_HALF, 0.0f), NTempest::C3Vector(ICON_HALF, ICON_HALF, 0.0f)
+    NTempest::C2Vector(-ICON_HALF, -ICON_HALF), NTempest::C2Vector(ICON_HALF, -ICON_HALF),
+    NTempest::C2Vector(-ICON_HALF, ICON_HALF), NTempest::C2Vector(ICON_HALF, ICON_HALF)
 };
 static NTempest::C3Vector s_blipVertices[4] = {
-    NTempest::C3Vector(-BLIP_HALF, -BLIP_HALF, 0.0f), NTempest::C3Vector(BLIP_HALF, -BLIP_HALF, 0.0f),
-    NTempest::C3Vector(-BLIP_HALF, BLIP_HALF, 0.0f), NTempest::C3Vector(BLIP_HALF, BLIP_HALF, 0.0f)
+    NTempest::C2Vector(-BLIP_HALF, -BLIP_HALF), NTempest::C2Vector(BLIP_HALF, -BLIP_HALF),
+    NTempest::C2Vector(-BLIP_HALF, BLIP_HALF), NTempest::C2Vector(BLIP_HALF, BLIP_HALF)
 };
 static TSGrowableArray<POIDIRECTIONDATA> s_POIDirectionData;
 static TSGrowableArray<OBJINFO> s_miniMapObjects[5];
@@ -155,14 +154,14 @@ inline NTempest::CRect &NTempest::CRect::operator-=(const NTempest::CRect &value
 }
 
 NTempest::C2Vector
-CGMinimapFrame::WorldPosToMinimapFrameCoords(const NTempest::C3Vector centerPoint, float radius, float x, float y, float layoutScale) {
-  NTempest::C2Vector offset(x - centerPoint.x, y - centerPoint.y);
-  offset *= MINIMAPSIDELENGTH * layoutScale * 0.5f;
-  offset /= radius;
-  return NTempest::C2Vector(MINIMAPSIDELENGTH * layoutScale * 0.5f - offset.y, MINIMAPSIDELENGTH * layoutScale * 0.5f + offset.x);
+CGMinimapFrame::WorldPosToMinimapFrameCoords(NTempest::C3Vector centerPoint, float radius, float x, float y, float layoutScale) {
+  centerPoint.Set(x - centerPoint.x, y - centerPoint.y, 0.0f);
+  centerPoint *= MINIMAPSIDELENGTH * layoutScale * 0.5f;
+  centerPoint /= radius;
+  return NTempest::C2Vector(MINIMAPSIDELENGTH * layoutScale * 0.5f - centerPoint.y, MINIMAPSIDELENGTH * layoutScale * 0.5f + centerPoint.x);
 }
 
-BOOL CGMinimapFrame::ObjectEnumProc(DWORDLONG object, LPVOID param) {
+BOOL CGMinimapFrame::ObjectEnumProc(WOWGUID object, LPVOID param) {
   MINIMAPINFO *info = (MINIMAPINFO *)param;
   FATALASSERT(info);
 
@@ -223,13 +222,13 @@ QUADDATA::QUADDATA() : m_texture(NULL) {
 }
 
 NTempest::CRect QUADDATA::NormalizeToQuad(UINT quad, NTempest::CRect clippedRect) {
-  FATALASSERT(quad < MAX_QUADDATA);
+  ASSERT(quad < MAX_QUADDATA);
   clippedRect -= NTempest::CRect(s_mapBoxExtents[quad].m_UL.y, s_mapBoxExtents[quad].m_UL.x, s_mapBoxExtents[quad].m_UL.y, s_mapBoxExtents[quad].m_UL.x);
   return NTempest::CRect(2.0f * clippedRect.t, 2.0f * clippedRect.l, 2.0f * clippedRect.b, 2.0f * clippedRect.r);
 }
 
 void QUADDATA::Render(UINT quad, const NTempest::CImVector &color) const {
-  FATALASSERT(quad < MAX_QUADDATA);
+  ASSERT(quad < MAX_QUADDATA);
 
   if (!(m_flags & 1) || !m_texture) {
     return;
@@ -257,7 +256,7 @@ void QUADDATA::Render(UINT quad, const NTempest::CImVector &color) const {
 }
 
 void QUADDATA::UpdateData(UINT quad, const NTempest::C2Vector centerPoint, float radius, float layoutScale) {
-  FATALASSERT(quad < MAX_QUADDATA);
+  ASSERT(quad < MAX_QUADDATA);
   m_flags &= ~1u;
   if (quad >= 4) {
     return;
@@ -303,27 +302,19 @@ BOOL CGMinimapFrame::OnLayerTrackUpdate(const CMouseEvent &evt) {
   NTempest::CRect baseRect;
   GetRect(&baseRect);
 
-  NTempest::C2Vector framecoords;
-  UINT               count;
+  UINT count;
   for (count = 0; count < s_POIInfo.Count(); ++count) {
-    framecoords.x = baseRect.l + s_POIInfo[count].position.x;
-    framecoords.y = baseRect.t + s_POIInfo[count].position.y;
+    float x = s_POIInfo[count].position.x + baseRect.l;
+    float y = s_POIInfo[count].position.y + baseRect.t;
 
-    if (framecoords.x - ICON_HALF <= evt.x && framecoords.x + ICON_HALF >= evt.x && framecoords.y - ICON_HALF <= evt.y &&
-        framecoords.y + ICON_HALF >= evt.y)
-    {
-      if (!m_tooltipText->GetText() || !*m_tooltipText->GetText() || !s_POIInfo[count].string ||
-          SStrCmp(m_tooltipText->GetText(), s_POIInfo[count].string, 0x7FFFFFFF))
-      {
+    if (x - ICON_HALF <= evt.x && x + ICON_HALF >= evt.x && y + ICON_HALF >= evt.y && y - ICON_HALF <= evt.y) {
+      if (!m_tooltipText->GetText() || !s_POIInfo[count].string || SStrCmp(m_tooltipText->GetText(), s_POIInfo[count].string, 0x7FFFFFFF)) {
         m_tooltipText->SetText(s_POIInfo[count].string);
         m_tooltip->SetWidth(m_tooltipText->GetWidth() + 0.015f);
       }
 
-      float x = evt.x;
-      if (x > 0.8f - m_tooltip->GetWidth() * 0.5f) {
-        x = 0.8f - m_tooltip->GetWidth() * 0.5f;
-      }
-      m_tooltip->SetPoint(FRAMEPOINT_BOTTOM, CGGameUI::m_UISimpleParent, FRAMEPOINT_BOTTOMLEFT, x / GetLayoutScale(), evt.y / GetLayoutScale(), 1);
+      x = min(evt.x, 0.8f - m_tooltip->GetWidth() * 0.5f);
+      m_tooltip->SetPoint(FRAMEPOINT_BOTTOM, CGGameUI::m_UISimpleParent, FRAMEPOINT_BOTTOMLEFT, x / m_layoutScale, evt.y / m_layoutScale, 1);
       m_tooltip->Show();
       s_tooltipDisplay = 1;
       return TRUE;
@@ -331,11 +322,13 @@ BOOL CGMinimapFrame::OnLayerTrackUpdate(const CMouseEvent &evt) {
   }
 
   for (UINT type = 0; type < 5; ++type) {
-    for (count = 0; count < s_miniMapObjects[type].Count(); ++count) {
-      framecoords.x = baseRect.l + s_miniMapObjects[type][count].position.x;
-      framecoords.y = baseRect.t + s_miniMapObjects[type][count].position.y;
-      if (framecoords.x - BLIP_HALF * s_miniMapTypeInfo[type].blipSizeScale <= evt.x && framecoords.x + BLIP_HALF * s_miniMapTypeInfo[type].blipSizeScale >= evt.x &&
-          framecoords.y - BLIP_HALF * s_miniMapTypeInfo[type].blipSizeScale <= evt.y && framecoords.y + BLIP_HALF * s_miniMapTypeInfo[type].blipSizeScale >= evt.y)
+    UINT numObjects = s_miniMapObjects[type].Count();
+    for (count = 0; count < numObjects; ++count) {
+      NTempest::C2Vector framecoords = s_miniMapObjects[type][count].position;
+      float x = framecoords.x + baseRect.l;
+      float y = framecoords.y + baseRect.t;
+      if (x - BLIP_HALF * s_miniMapTypeInfo[type].blipSizeScale <= evt.x && evt.x <= x + BLIP_HALF * s_miniMapTypeInfo[type].blipSizeScale &&
+          y + BLIP_HALF * s_miniMapTypeInfo[type].blipSizeScale >= evt.y && y - BLIP_HALF * s_miniMapTypeInfo[type].blipSizeScale <= evt.y)
       {
         LPCSTR      string = NULL;
         CGObject_C *object = ClntObjMgrObjectPtr(s_miniMapObjects[type][count].object, __FILE__, __LINE__);
@@ -349,17 +342,14 @@ BOOL CGMinimapFrame::OnLayerTrackUpdate(const CMouseEvent &evt) {
         }
 
         if (string) {
-          if (!m_tooltipText->GetText() || !*m_tooltipText->GetText() || SStrCmp(m_tooltipText->GetText(), string, 0x7FFFFFFF)) {
+          if (!m_tooltipText->GetText() || SStrCmp(m_tooltipText->GetText(), string, 0x7FFFFFFF)) {
             m_tooltipText->SetText(string);
             m_tooltip->SetWidth(m_tooltipText->GetWidth() + 0.015f);
           }
 
-          float x = evt.x;
-          if (x > 0.8f - m_tooltip->GetWidth() * 0.5f) {
-            x = 0.8f - m_tooltip->GetWidth() * 0.5f;
-          }
+          x = min(evt.x, 0.8f - m_tooltip->GetWidth() * 0.5f);
           m_tooltip->SetPoint(
-              FRAMEPOINT_BOTTOM, CGGameUI::m_UISimpleParent, FRAMEPOINT_BOTTOMLEFT, x / GetLayoutScale(), evt.y / GetLayoutScale(), 1
+              FRAMEPOINT_BOTTOM, CGGameUI::m_UISimpleParent, FRAMEPOINT_BOTTOMLEFT, x / m_layoutScale, evt.y / m_layoutScale, 1
           );
           m_tooltip->Show();
           s_tooltipDisplay = 1;
@@ -371,24 +361,22 @@ BOOL CGMinimapFrame::OnLayerTrackUpdate(const CMouseEvent &evt) {
 
   for (count = 0; count < 3; ++count) {
     if (m_rotatingArrowFrame[count]->IsVisible()) {
-      NTempest::C3Vector pos = m_rotatingArrowFrame[count]->GetPosition();
-      float              x = baseRect.l + pos.x * GetLayoutScale();
-      float              y = baseRect.t + pos.y * GetLayoutScale();
+      NTempest::C3Vector pos = m_rotatingArrowFrame[count]->GetPosition() * GetLayoutScale();
+      float              x = pos.x + baseRect.l;
+      float              y = pos.y + baseRect.t;
+      float              left = x;
 
-      if (x <= evt.x && x + 0.015f >= evt.x && y + 0.001f <= evt.y && y + 0.016f >= evt.y) {
-        if (!m_tooltipText->GetText() || !*m_tooltipText->GetText() ||
-            SStrCmp(m_tooltipText->GetText(), s_POIDirectionData[count].POIName, 0x7FFFFFFF))
+      if (left <= evt.x && evt.x <= x + 0.015f && y + 0.001f <= evt.y && y + 0.016f >= evt.y) {
+        if (!m_tooltipText->GetText() ||
+            !s_POIDirectionData[count].POIName || SStrCmp(m_tooltipText->GetText(), s_POIDirectionData[count].POIName, 0x7FFFFFFF))
         {
           m_tooltipText->SetText(s_POIDirectionData[count].POIName);
           m_tooltip->SetWidth(m_tooltipText->GetWidth() + 0.015f);
         }
 
-        float tooltipX = evt.x;
-        if (tooltipX > 0.8f - m_tooltip->GetWidth() * 0.5f) {
-          tooltipX = 0.8f - m_tooltip->GetWidth() * 0.5f;
-        }
+        x = min(evt.x, 0.8f - m_tooltip->GetWidth() * 0.5f);
         m_tooltip->SetPoint(
-            FRAMEPOINT_BOTTOM, CGGameUI::m_UISimpleParent, FRAMEPOINT_BOTTOMLEFT, tooltipX / GetLayoutScale(), evt.y / GetLayoutScale(), 1
+            FRAMEPOINT_BOTTOM, CGGameUI::m_UISimpleParent, FRAMEPOINT_BOTTOMLEFT, x / m_layoutScale, evt.y / m_layoutScale, 1
         );
         m_tooltip->Show();
         s_tooltipDisplayDistant = count;
@@ -399,24 +387,22 @@ BOOL CGMinimapFrame::OnLayerTrackUpdate(const CMouseEvent &evt) {
 
   for (count = 0; count < 5; ++count) {
     if (m_rotatingPartyFrame[count]->IsVisible()) {
-      NTempest::C3Vector pos = m_rotatingPartyFrame[count]->GetPosition();
-      float              x = baseRect.l + pos.x * GetLayoutScale();
-      float              y = baseRect.t + pos.y * GetLayoutScale();
+      NTempest::C3Vector pos = m_rotatingPartyFrame[count]->GetPosition() * GetLayoutScale();
+      float              x = pos.x + baseRect.l;
+      float              y = pos.y + baseRect.t;
+      float              left = x;
 
-      if (x <= evt.x && x + 0.015f >= evt.x && y + 0.001f <= evt.y && y + 0.016f >= evt.y) {
-        if (!m_tooltipText->GetText() || !*m_tooltipText->GetText() ||
-            SStrCmp(m_tooltipText->GetText(), s_partyDirectionData[count].name, 0x7FFFFFFF))
+      if (left <= evt.x && evt.x <= x + 0.015f && y + 0.001f <= evt.y && y + 0.016f >= evt.y) {
+        if (!m_tooltipText->GetText() ||
+            !s_partyDirectionData[count].name || SStrCmp(m_tooltipText->GetText(), s_partyDirectionData[count].name, 0x7FFFFFFF))
         {
           m_tooltipText->SetText(s_partyDirectionData[count].name);
           m_tooltip->SetWidth(m_tooltipText->GetWidth() + 0.015f);
         }
 
-        float tooltipX = evt.x;
-        if (tooltipX > 0.8f - m_tooltip->GetWidth() * 0.5f) {
-          tooltipX = 0.8f - m_tooltip->GetWidth() * 0.5f;
-        }
+        x = min(evt.x, 0.8f - m_tooltip->GetWidth() * 0.5f);
         m_tooltip->SetPoint(
-            FRAMEPOINT_BOTTOM, CGGameUI::m_UISimpleParent, FRAMEPOINT_BOTTOMLEFT, tooltipX / GetLayoutScale(), evt.y / GetLayoutScale(), 1
+            FRAMEPOINT_BOTTOM, CGGameUI::m_UISimpleParent, FRAMEPOINT_BOTTOMLEFT, x / m_layoutScale, evt.y / m_layoutScale, 1
         );
         m_tooltip->Show();
         s_tooltipDisplayParty = count;
@@ -458,33 +444,30 @@ void QUADDATA::GenerateVertTexInfo(
   FATALASSERT(rect.miny >= maskBox.miny);
   FATALASSERT(rect.maxy <= maskBox.maxy);
 
-  const float diameter = radius + radius;
-  const float ooDiameter = 1.0f / diameter;
-  const float minx = (rect.l - maskBox.l) * ooDiameter;
-  const float maxx = (rect.r - maskBox.l) * ooDiameter;
-  const float miny = (rect.t - maskBox.t) * ooDiameter;
-  const float maxy = (rect.b - maskBox.t) * ooDiameter;
+  NTempest::CRect maskBoxOffset(maskBox.t, maskBox.l, maskBox.t, maskBox.l);
+  NTempest::CRect tempRect = rect - maskBoxOffset;
 
-  maskTexCoords[0] = NTempest::C2Vector(minx, maxy);
-  maskTexCoords[1] = NTempest::C2Vector(maxx, maxy);
-  maskTexCoords[2] = NTempest::C2Vector(minx, miny);
-  maskTexCoords[3] = NTempest::C2Vector(maxx, miny);
+  maskTexCoords[0] = NTempest::C2Vector(tempRect.l / (radius + radius), tempRect.b / (radius + radius));
+  maskTexCoords[1] = NTempest::C2Vector(tempRect.r / (radius + radius), tempRect.b / (radius + radius));
+  maskTexCoords[2] = NTempest::C2Vector(tempRect.l / (radius + radius), tempRect.t / (radius + radius));
+  maskTexCoords[3] = NTempest::C2Vector(tempRect.r / (radius + radius), tempRect.t / (radius + radius));
 
-  NTempest::CRect normalized = NormalizeToQuad(quad, rect);
-  texCoords[0] = NTempest::C2Vector(normalized.l, normalized.b);
-  texCoords[1] = NTempest::C2Vector(normalized.r, normalized.b);
-  texCoords[2] = NTempest::C2Vector(normalized.l, normalized.t);
-  texCoords[3] = NTempest::C2Vector(normalized.r, normalized.t);
+  NTempest::CRect mapTexCoords = NormalizeToQuad(quad, rect);
+  texCoords[0] = NTempest::C2Vector(mapTexCoords.l, mapTexCoords.b);
+  texCoords[1] = NTempest::C2Vector(mapTexCoords.r, mapTexCoords.b);
+  texCoords[2] = NTempest::C2Vector(mapTexCoords.l, mapTexCoords.t);
+  texCoords[3] = NTempest::C2Vector(mapTexCoords.r, mapTexCoords.t);
 
-  const float minimapSize = MINIMAPSIDELENGTH * layoutScale;
-  const float left = minx * minimapSize;
-  const float right = maxx * minimapSize;
-  const float top = minimapSize - miny * minimapSize;
-  const float bottom = minimapSize - maxy * minimapSize;
-  verts[0] = NTempest::C3Vector(left, bottom, 0.0f);
-  verts[1] = NTempest::C3Vector(right, bottom, 0.0f);
-  verts[2] = NTempest::C3Vector(left, top, 0.0f);
-  verts[3] = NTempest::C3Vector(right, top, 0.0f);
+  tempRect = rect - maskBoxOffset;
+  tempRect /= radius + radius;
+  tempRect *= MINIMAPSIDELENGTH * layoutScale;
+  tempRect.t = MINIMAPSIDELENGTH * layoutScale - tempRect.t;
+  tempRect.b = MINIMAPSIDELENGTH * layoutScale - tempRect.b;
+
+  verts[0] = NTempest::C3Vector(tempRect.l, tempRect.b, 0.0f);
+  verts[1] = NTempest::C3Vector(tempRect.r, tempRect.b, 0.0f);
+  verts[2] = NTempest::C3Vector(tempRect.l, tempRect.t, 0.0f);
+  verts[3] = NTempest::C3Vector(tempRect.r, tempRect.t, 0.0f);
 }
 
 void CGMinimapFrame::UpdateGeometry(const NTempest::C2Vector &centerPoint, float radius) {
@@ -621,10 +604,10 @@ void CGMinimapFrame::RenderInsideTexture() {
 
 void CGMinimapFrame::RenderInside(float minimapSize, const NTempest::C2Vector &localOffset) {
   NTempest::C44Matrix oldProjMtx;
-  NTempest::C44Matrix projMtx;
   GxXformProjection(oldProjMtx);
 
-  const float orthoSize = minimapSize * 0.5f;
+  NTempest::C44Matrix projMtx;
+  float orthoSize = minimapSize * 0.5f;
   GxuXformCreateOrtho(-orthoSize, orthoSize, -orthoSize, orthoSize, -1000.0f, 1000.0f, projMtx);
   GxXformSetProjection(projMtx);
 
@@ -635,7 +618,7 @@ void CGMinimapFrame::RenderInside(float minimapSize, const NTempest::C2Vector &l
   GxXformPush(GxXform_Tex0);
   GxXformTranslate(GxXform_Tex0, NTempest::C3Vector(0.0f, 1.0f, 0.0f));
   GxXformScale(GxXform_Tex0, NTempest::C3Vector(1.0f, -1.0f, 1.0f));
-  GxXformTranslate(GxXform_Tex0, NTempest::C3Vector(localOffset.x, localOffset.y, 0.0f));
+  GxXformTranslate(GxXform_Tex0, localOffset);
   const float ooOrthoSize = 1.0f / orthoSize;
   const float texScale = ooOrthoSize * (1.0f / 3.0f);
   GxXformScale(GxXform_Tex0, NTempest::C3Vector(texScale, texScale, texScale));
@@ -697,6 +680,7 @@ void CGMinimapFrame::MinimapTextureCallback(
 }
 
 void CGMinimapFrame::Render() {
+  static float ONETHIRD = 0.33333334f;
   if (!s_minimapMaskTexture || !(CLayoutFrame::m_flags & 1) || !s_initialized) {
     return;
   }
@@ -723,19 +707,17 @@ void CGMinimapFrame::Render() {
   GxXformView(saved_view);
   GxXformViewport(minX, maxX, minY, maxY, minZ, maxZ);
 
-  const NTempest::C2Vector position(viewRect.l, viewRect.t);
-  CameraSetupScreenProjection(viewRect, position, 0.0f);
+  CameraSetupScreenProjection(viewRect, NTempest::C2Vector(viewRect.l, viewRect.t), 0.0f);
   DDCToNDC(viewRect.l, viewRect.t, &viewRect.l, &viewRect.t);
   DDCToNDC(viewRect.r, viewRect.b, &viewRect.r, &viewRect.b);
   GxXformSetViewport(viewRect.l, viewRect.r, viewRect.t, viewRect.b, 0.0f, 1.0f);
   GxSceneClear(2);
 
-  NTempest::C3Vector currentPos;
-  playerPtr->GetPosition(currentPos);
   NTempest::C2Vector centerPoint;
   float              radius;
+  NTempest::C3Vector currentPos = playerPtr->GetPosition();
   int                updateNeeded =
-      MinimapUpdate(playerPtr->GetWorldObject(), CGPlayer_C::GetNewContinentID(), currentPos, centerPoint, radius, s_quadData, s_minimapTexParams);
+      MinimapUpdate(playerPtr->GetWorldObject(), CGPlayer_C::GetNewContinentID(), playerPtr->GetPosition(), centerPoint, radius, s_quadData, s_minimapTexParams);
   if (updateNeeded && !s_minimapTexParams.inside) {
     FATALASSERT(radius >= 0.0f);
     UpdateGeometry(centerPoint, radius);
@@ -753,7 +735,7 @@ void CGMinimapFrame::Render() {
   DNInfo             *dnInfo = DayNightGetInfo();
   NTempest::CImVector color = dnInfo->lightInfo.dirColor;
   NTempest::CImVector ambient = dnInfo->lightInfo.ambColor;
-  UINT                brightness = ((151 * ambient.g + 77 * ambient.r + 28 * ambient.b) >> 8) + 96;
+  UINT                brightness = ambient.Gray() + 96;
   if (brightness > 255) {
     brightness = 255;
   }
@@ -761,6 +743,7 @@ void CGMinimapFrame::Render() {
   color.BlendRGB(192, ambient);
   GxVertexShaderSelect(GxVS_PassThru);
 
+  UINT i;
   if (s_minimapTexParams.inside) {
     NTempest::C44Matrix oldViewMtx;
     GxXformView(oldViewMtx);
@@ -769,25 +752,15 @@ void CGMinimapFrame::Render() {
       GxTexUpdate(s_minimapTexParams.texture, 0, 0, 0, 0, 0);
     }
 
-    const float               ooSize = 1.0f / s_minimapTexParams.size;
-    const NTempest::C3Vector &offset = s_minimapTexParams.localOffset;
-    NTempest::C2Vector        texOffset(
-        ooSize *
-                (s_minimapTexParams.worldRotation.a0 * offset.x + s_minimapTexParams.worldRotation.b0 * offset.y +
-                 s_minimapTexParams.worldRotation.c0 * offset.z) *
-                ONETHIRD +
-            0.5f,
-        ooSize *
-                (s_minimapTexParams.worldRotation.a1 * offset.x + s_minimapTexParams.worldRotation.b1 * offset.y +
-                 s_minimapTexParams.worldRotation.c1 * offset.z) *
-                ONETHIRD +
-            0.5f
+    const NTempest::C3Vector offset = NTempest::C44Matrix::mul3v33m_(s_minimapTexParams.localOffset, s_minimapTexParams.worldRotation);
+    NTempest::C2Vector texOffset(
+        offset.x * (1.0f / s_minimapTexParams.size) * ONETHIRD + 0.5f, offset.y * (1.0f / s_minimapTexParams.size) * ONETHIRD + 0.5f
     );
     RenderInside(s_minimapTexParams.size, texOffset);
     GxXformSetView(oldViewMtx);
   } else {
-    for (UINT quad = 0; quad < MAX_QUADDATA; ++quad) {
-      s_quadData[quad].Render(quad, color);
+    for (i = 0; i < MAX_QUADDATA; ++i) {
+      s_quadData[i].Render(i, color);
     }
   }
 
@@ -795,98 +768,91 @@ void CGMinimapFrame::Render() {
   const TSGrowableArray<const AreaPOIRec *> &poi = MinimapGetPOI(updatePOI);
   if (updatePOI) {
     s_POIInfo.SetCount(poi.Count());
-    for (UINT poiIndex = 0; poiIndex < poi.Count(); ++poiIndex) {
-      const AreaPOIRec *rec = poi[poiIndex];
-      POIINFO          &info = s_POIInfo[poiIndex];
-      info.icon = rec->m_icon;
-      info.string = rec->m_name_lang[CURRENT_LANGUAGE];
+    for (i = 0; i < s_POIInfo.Count(); ++i) {
+      s_POIInfo[i].icon = poi[i]->m_icon;
+      s_POIInfo[i].string = poi[i]->m_name_lang[CURRENT_LANGUAGE];
     }
   }
 
   NTempest::CImVector white(0xFFFFFFFF);
   const float         worldRadius = MinimapGetWorldRadius();
   static const WORD   iconVertIndices[4] = {0, 2, 1, 3};
-  for (UINT POICoord = 0; POICoord < s_POIInfo.Count(); ++POICoord) {
-    POIINFO &info = s_POIInfo[POICoord];
-    if (info.icon > 15) {
-      continue;
-    }
+  for (i = 0; i < s_POIInfo.Count(); ++i) {
+    if (s_POIInfo[i].icon >= 0 && s_POIInfo[i].icon <= 15) {
+      NTempest::C2Vector POICoord =
+          WorldPosToMinimapFrameCoords(currentPos, worldRadius, poi[i]->m_x, poi[i]->m_y, m_layoutScale);
+      for (UINT vertex = 0; vertex < 4; ++vertex) {
+        s_POIInfo[i].vertices[vertex] = NTempest::C3Vector(POICoord) + s_iconVertices[vertex];
+      }
 
-    const AreaPOIRec  *rec = poi[POICoord];
-    NTempest::C2Vector position = WorldPosToMinimapFrameCoords(currentPos, worldRadius, rec->m_x, rec->m_y, GetLayoutScale());
-    for (UINT vertex = 0; vertex < 4; ++vertex) {
-      info.vertices[vertex] =
-          NTempest::C3Vector(position.x + s_iconVertices[vertex].x, position.y + s_iconVertices[vertex].y, s_iconVertices[vertex].z);
-    }
-
-    if (s_iconTexture) {
-      GxRsSet(GxRs_Texture0, TextureGetGxTex(s_iconTexture, 1, 0));
-      GxPrimLockVertexPtrs(
-          4, info.vertices, sizeof(NTempest::C3Vector), &normal, 0, &white, 0, 0, 0, s_iconCoords[info.icon], sizeof(NTempest::C2Vector), 0, 0
-      );
-      GxPrimDrawElements(GxPrim_TriangleStrip, 4, iconVertIndices);
-      GxPrimUnlockVertexPtrs();
-      info.position = position;
+      if (s_iconTexture) {
+        GxRsSet(GxRs_Texture0, TextureGetGxTex(s_iconTexture, 1, 0));
+        GxPrimLockVertexPtrs(
+            4, s_POIInfo[i].vertices, sizeof(NTempest::C3Vector), &normal, 0, &white, 0, 0, 0, s_iconCoords[s_POIInfo[i].icon], sizeof(NTempest::C2Vector), 0,
+            0
+        );
+        GxPrimDrawElements(GxPrim_TriangleStrip, 4, iconVertIndices);
+        GxPrimUnlockVertexPtrs();
+        s_POIInfo[i].position = NTempest::C2Vector(POICoord.x, POICoord.y);
+      }
     }
   }
 
   MinimapGetDistantPOI(s_POIDirectionData);
   MinimapGetPartyMembers(s_partyDirectionData);
   if (s_minimapTexParams.inside) {
-    for (UINT hideArrow = 0; hideArrow < 3; ++hideArrow) {
-      m_rotatingArrowFrame[hideArrow]->Hide();
-      if (s_tooltipDisplayDistant == (int)hideArrow && !s_tooltipDisplay) {
+    for (i = 0; i < 3; ++i) {
+      m_rotatingArrowFrame[i]->Hide();
+      if (s_tooltipDisplayDistant == (int)i && !s_tooltipDisplay) {
         m_tooltip->Hide();
       }
     }
   } else {
-    UINT arrowCount = s_POIDirectionData.Count();
-    for (UINT showArrow = 0; showArrow < arrowCount; ++showArrow) {
-      m_rotatingArrowFrame[showArrow]->Show();
+    for (i = 0; i < s_POIDirectionData.Count(); ++i) {
+      m_rotatingArrowFrame[i]->Show();
     }
-    for (UINT hideArrow = arrowCount; hideArrow < 3; ++hideArrow) {
-      m_rotatingArrowFrame[hideArrow]->Hide();
-      if (s_tooltipDisplayDistant == (int)hideArrow && !s_tooltipDisplay) {
+    for (i = s_POIDirectionData.Count(); i < 3; ++i) {
+      m_rotatingArrowFrame[i]->Hide();
+      if (s_tooltipDisplayDistant == (int)i && !s_tooltipDisplay) {
         m_tooltip->Hide();
       }
-    }
-    while (arrowCount) {
-      --arrowCount;
-      const float   rotation = s_POIDirectionData[arrowCount].rotation;
-      CSimpleModel *arrow = m_rotatingArrowFrame[arrowCount];
-      arrow->SetPosition(
-          NTempest::C3Vector(
-              sin(rotation) * POI_ARROW_RADIUS * -0.95f + POI_ARROW_RADIUS, cos(rotation) * POI_ARROW_RADIUS * 0.95f + POI_ARROW_RADIUS, 0.0f
-          )
-      );
-      arrow->SetFacing(rotation);
-      arrow->SetScale(0.4f);
     }
   }
   s_tooltipDisplayDistant = -1;
 
-  for (UINT partyVisibility = 0; partyVisibility < 5; ++partyVisibility) {
-    if (s_partyDirectionData[partyVisibility].showArrow) {
-      m_rotatingPartyFrame[partyVisibility]->Show();
+  for (i = 0; i < 5; ++i) {
+    if (s_partyDirectionData[i].showArrow) {
+      m_rotatingPartyFrame[i]->Show();
     } else {
-      m_rotatingPartyFrame[partyVisibility]->Hide();
-      if (s_tooltipDisplayParty == (int)partyVisibility && !s_tooltipDisplay) {
+      m_rotatingPartyFrame[i]->Hide();
+      if (s_tooltipDisplayParty == (int)i && !s_tooltipDisplay) {
         m_tooltip->Hide();
       }
     }
   }
   s_tooltipDisplayParty = -1;
-  for (UINT partyPosition = 0; partyPosition < 5; ++partyPosition) {
-    if (s_partyDirectionData[partyPosition].showArrow) {
-      const float   rotation = s_partyDirectionData[partyPosition].rotation;
-      CSimpleModel *arrow = m_rotatingPartyFrame[partyPosition];
-      arrow->SetPosition(
-          NTempest::C3Vector(
-              sin(rotation) * POI_ARROW_RADIUS * -0.95f + POI_ARROW_RADIUS, cos(rotation) * POI_ARROW_RADIUS * 0.95f + POI_ARROW_RADIUS, 0.0f
-          )
-      );
-      arrow->SetFacing(rotation);
-      arrow->SetScale(0.13f);
+
+  if (!s_minimapTexParams.inside) {
+    for (i = s_POIDirectionData.Count(); i--;) {
+      const float        rotation = s_POIDirectionData[i].rotation;
+      const float x = NTempest::CMath::sin_(rotation) * POI_ARROW_RADIUS * -0.95f;
+      const float y = NTempest::CMath::cos_(rotation) * POI_ARROW_RADIUS * 0.95f;
+      NTempest::C3Vector position(x + POI_ARROW_RADIUS, y + POI_ARROW_RADIUS, 0.0f);
+      m_rotatingArrowFrame[i]->SetPosition(position);
+      m_rotatingArrowFrame[i]->SetFacing(rotation);
+      m_rotatingArrowFrame[i]->SetScale(0.4f);
+    }
+  }
+
+  for (i = 0; i < 5; ++i) {
+    if (s_partyDirectionData[i].showArrow) {
+      const float        rotation = s_partyDirectionData[i].rotation;
+      const float x = NTempest::CMath::sin_(rotation) * POI_ARROW_RADIUS * -0.95f;
+      const float y = NTempest::CMath::cos_(rotation) * POI_ARROW_RADIUS * 0.95f;
+      NTempest::C3Vector position(x + POI_ARROW_RADIUS, y + POI_ARROW_RADIUS, 0.0f);
+      m_rotatingPartyFrame[i]->SetPosition(position);
+      m_rotatingPartyFrame[i]->SetFacing(rotation);
+      m_rotatingPartyFrame[i]->SetScale(0.133f);
     }
   }
 
@@ -896,23 +862,23 @@ void CGMinimapFrame::Render() {
       m_lastBlipUpdate = 1;
     }
 
-    for (UINT type = 0; type < 5; ++type) {
-      s_miniMapObjects[type].SetCount(0);
+    for (i = 0; i < 5; ++i) {
+      s_miniMapObjects[i].SetCount(0);
     }
 
     MINIMAPINFO info;
     info.player = playerPtr;
     info.currentPos = currentPos;
     info.radius = worldRadius;
-    info.layoutScale = GetLayoutScale();
+    info.layoutScale = m_layoutScale;
     ClntObjMgrEnumVisibleObjects(ObjectEnumProc, &info);
 
-    for (UINT member = 0; member < 5; ++member) {
-      if (s_partyDirectionData[member].showBlip) {
+    for (i = 0; i < 5; ++i) {
+      if (s_partyDirectionData[i].showBlip) {
         OBJINFO *objectInfo = s_miniMapObjects[4].New();
-        objectInfo->object = s_partyDirectionData[member].guid;
+        objectInfo->object = s_partyDirectionData[i].guid;
         objectInfo->position = WorldPosToMinimapFrameCoords(
-            currentPos, info.radius, s_partyDirectionData[member].position.x, s_partyDirectionData[member].position.y, info.layoutScale
+            info.currentPos, info.radius, s_partyDirectionData[i].position.x, s_partyDirectionData[i].position.y, info.layoutScale
         );
       }
     }
@@ -1056,7 +1022,7 @@ void CGMinimapFrame::PostLoadXML(const XMLNode *node, CStatus *status) {
   FATALASSERT(m_tooltip);
 }
 
-void CGMinimapFrame::SetPingPosition(const DWORDLONG &sender, const NTempest::C2Vector &pos) {
+void CGMinimapFrame::SetPingPosition(const WOWGUID &sender, const NTempest::C2Vector &pos) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   if (!player) {
     return;

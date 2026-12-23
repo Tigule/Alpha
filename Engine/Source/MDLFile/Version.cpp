@@ -8,7 +8,7 @@
 #include <stpl.h>
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
 
   BOOL ReadVersion(Parser &parse, MDLDATA &data, CMDLStatus *status) {
@@ -16,8 +16,8 @@ namespace MDL {
     errors.Add(MDLTOK_FORMATVERSION, 1, 0);
     parse.Expect('{');
 
-    LPCSTR tokentext;
-    UINT   token = parse.Token(&tokentext, 0);
+    LPCSTR   tokentext;
+    MDLTOKEN token = parse.Token(&tokentext, 0);
     while (token != '}' && token) {
       if (!errors.Check(token)) {
         parse.FatalDuplicate(tokentext);

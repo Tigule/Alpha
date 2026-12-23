@@ -54,11 +54,11 @@
 
 extern const int g_ITEMTYPEARRAY[];
 
-bool             Spell_C_CastSpell(int spellID, const CGItem_C *item);
-void             Spell_C_CancelSpell(bool failed, bool notifyServer, SPELL_FAILED_REASON reason);
-const DWORDLONG &Spell_C_GetCurrentCaster();
-void             ClntObjMgrHideObject(DWORDLONG guid);
-void             ClntObjMgrShowObject(DWORDLONG guid);
+bool           Spell_C_CastSpell(int spellID, const CGItem_C *item);
+void           Spell_C_CancelSpell(bool failed, bool notifyServer, SPELL_FAILED_REASON reason);
+const WOWGUID &Spell_C_GetCurrentCaster();
+void           ClntObjMgrHideObject(WOWGUID guid);
+void           ClntObjMgrShowObject(WOWGUID guid);
 
 struct TradeSkillInfo;
 struct TradeSkillSubClassInfo;
@@ -222,22 +222,22 @@ struct INVENTORYART : public TSHashObject<INVENTORYART, HASHKEY_NONE> {
 static TSHashTable<INVENTORYART, HASHKEY_NONE> s_inventoryTextures;
 static HASHKEY_NONE                            s_nullHashKey;
 
-static BOOL OnUpdateOwner(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL OnUpdateOwner(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   FATALASSERT(item);
-  DWORDLONG currOwner = item->GetOwner();
-  if (!*(const DWORDLONG *)prevValue && currOwner) {
+  WOWGUID currOwner = item->GetOwner();
+  if (!*(const WOWGUID *)prevValue && currOwner) {
     ClntObjMgrHideObject(guid);
     item->RemoveWorldObject();
-  } else if (*(const DWORDLONG *)prevValue && !currOwner) {
+  } else if (*(const WOWGUID *)prevValue && !currOwner) {
     ClntObjMgrShowObject(guid);
     item->AddWorldObject();
   }
-  if (*(const DWORDLONG *)prevValue == ClntObjMgrGetActivePlayer() && currOwner != ClntObjMgrGetActivePlayer()) {
+  if (*(const WOWGUID *)prevValue == ClntObjMgrGetActivePlayer() && currOwner != ClntObjMgrGetActivePlayer()) {
     CGActionBar::UpdateItem(item->GetEntryID());
     CGTradeInfo::RemovePlayerItem(item->GetGUID());
   }
-  if (*(const DWORDLONG *)prevValue == ClntObjMgrGetActivePlayer() || currOwner == ClntObjMgrGetActivePlayer()) {
+  if (*(const WOWGUID *)prevValue == ClntObjMgrGetActivePlayer() || currOwner == ClntObjMgrGetActivePlayer()) {
     CGTradeSkillInfo::RefreshList(0);
     CGCraftInfo::RefreshList();
     CGQuestLog::Update(0);
@@ -245,7 +245,7 @@ static BOOL OnUpdateOwner(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevV
   return TRUE;
 }
 
-static BOOL OnUpdateStackCount(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL OnUpdateStackCount(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   FATALASSERT(item);
   if (item->GetOwner() == ClntObjMgrGetActivePlayer()) {
@@ -261,7 +261,7 @@ static BOOL OnUpdateStackCount(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID 
   return TRUE;
 }
 
-static BOOL OnUpdateEnchantments(DWORDLONG guid, UINT, UINT, LPCVOID, LPVOID) {
+static BOOL OnUpdateEnchantments(WOWGUID guid, UINT, UINT, LPCVOID, LPVOID) {
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (item) {
     item->UpdateEnchantments();
@@ -269,14 +269,14 @@ static BOOL OnUpdateEnchantments(DWORDLONG guid, UINT, UINT, LPCVOID, LPVOID) {
   return TRUE;
 }
 
-static void ItemIDChangedCacheCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void ItemIDChangedCacheCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (item && item->GetOwner() == ClntObjMgrGetActivePlayer()) {
     CGContainerInfo::UpdateContents(item->GetContainedIn());
   }
 }
 
-static BOOL OnUpdateItemID(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL OnUpdateItemID(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   FATALASSERT(item);
   FATALASSERT(prevValue);
@@ -328,7 +328,7 @@ void CGItem_C::InstallObjMirrorHandlers() {
   ClntObjMgrSetObjMirrorHandler(GetGUID(), OffsetOf(ID_ITEM) + offsetof(CGItemData, m_enchantment), sizeof(m_item->m_enchantment), OnUpdateEnchantments, 0, HANDLER_PRIORITY_NORMAL);
 }
 
-static void LoadItemCacheCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void LoadItemCacheCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (!item) {
     return;
@@ -670,7 +670,7 @@ int CGItem_C::GetExpirationTimeLeft() {
 }
 
 void CGItem_C::UpdateEnchantmentTime(int slot, int timeLeft) {
-  FATALASSERT((slot >= 0) && (slot < NUM_ITEM_ENCHANTMENTS));
+  ASSERT((slot >= 0) && (slot < NUM_ITEM_ENCHANTMENTS));
   if (timeLeft > 0) {
     m_enchantmentExpiration[slot] = OsGetAsyncTimeMs() + 1000 * timeLeft;
   } else {
@@ -679,7 +679,7 @@ void CGItem_C::UpdateEnchantmentTime(int slot, int timeLeft) {
 }
 
 int CGItem_C::GetEnchantmentTimeLeft(int slot) {
-  FATALASSERT((slot >= 0) && (slot < NUM_ITEM_ENCHANTMENTS));
+  ASSERT((slot >= 0) && (slot < NUM_ITEM_ENCHANTMENTS));
   if (m_enchantmentExpiration[slot]) {
     DWORD now = OsGetAsyncTimeMs();
     if ((LONG)(now - m_enchantmentExpiration[slot]) < 0) {
@@ -708,7 +708,7 @@ void CGItem_C::OnRightClick() {
   ClientServices_Send(&msg);
 }
 
-int CGItem_C::GetPageTextID(void (*func)(int, const DWORDLONG &, LPVOID, bool)) const {
+int CGItem_C::GetPageTextID(void (*func)(int, const WOWGUID &, LPVOID, bool)) const {
   const ItemStats_C *stats = g_itemDBCache.GetRecord(GetEntryID(), GetGUID(), func, 0);
   return stats ? stats->m_pageText : 0;
 }

@@ -17,9 +17,8 @@ using NTempest::CRgb565;
 
 typedef void (*BlitFunc)(const C2iVector &size, LPCVOID in, UINT inStride, LPVOID out, UINT outStride);
 
-static int      initBlit;
-static UINT     BYTES_PER_BLOCK[BlitFormats_Last] = {0, 4, 2, 2, 2, 8, 16, 16};
 static UINT     PIXELS_PER_BLOCK_SHIFT[BlitFormats_Last] = {0, 0, 0, 0, 0, 2, 2, 2};
+static UINT     BYTES_PER_BLOCK[BlitFormats_Last] = {0, 4, 2, 2, 2, 8, 16, 16};
 static BlitFunc s_blits[BlitFormats_Last][BlitFormats_Last][BlitAlphas_Last];
 
 inline DxtRect::DxtRect(UINT left, UINT top, UINT right, UINT bottom) : l(left), t(top), r(right), b(bottom), w(right - left + 1), h(bottom - top + 1) {
@@ -303,6 +302,8 @@ static void InitBlit() {
 }
 
 void Blit(const C2iVector &size, BlitAlpha alpha, LPCVOID src, UINT srcStride, BlitFormat srcFmt, LPVOID dst, UINT dstStride, BlitFormat dstFmt) {
+  static int initBlit;
+
   ASSERT(alpha < BlitAlphas_Last);
   ASSERT(srcFmt < BlitFormats_Last);
   ASSERT(dstFmt < BlitFormats_Last);

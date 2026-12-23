@@ -87,6 +87,15 @@ struct CSimpleDoodad : public TSHashObject<CSimpleDoodad, HASHKEY_NONE> {
   static void           RenderScene();
 
   CSimpleDoodad() {
+    nTextures = 0;
+    nMaterials = 0;
+    nGeosets = 0;
+    refCount = 0;
+    flushTime = 0.0f;
+    gxBuf = NULL;
+    extents = 0.0f;
+    bounds.c = 0.0f;
+    bounds.r = 0.0f;
   }
   CSimpleDoodad(const CSimpleDoodad &);
 

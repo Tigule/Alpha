@@ -232,7 +232,7 @@ BOOL CreateChunkOUTDOORS(LPCSTR command, LPCSTR arguments) {
     return TRUE;
   }
 
-  DWORD_PTR worldObject = object->GetWorldObject();
+  HWORLDOBJECT worldObject = object->GetWorldObject();
   if (!worldObject) {
     ConsoleWrite("Error, can't locate current player's worldobject!", DEFAULT_COLOR);
     return TRUE;

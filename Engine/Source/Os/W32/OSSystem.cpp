@@ -63,11 +63,11 @@ static const char s_xtoi[256] = {
 static LPCSTR s_osNames[OsType_Last] = {"Unknown", "Win95",   "Win95OSR2", "Win98",  "Win98SE", "WinME",
                                         "WinNT4",  "Win2000", "WinXP",     "MacOS9", "MacOSX",  "Linux"};
 
-static DWORD s_processorFeatures;
-static int   s_processorVendor;
+static DWORD s_processorFeatures = 0;
+static int   s_processorVendor = 0;
 
 int   s_sleepInBackground = 1;
-DWORD s_backgroundSleepMs;
+DWORD s_backgroundSleepMs = 0;
 
 static BOOL __cdecl IOsGetProcessorFeatures(BYTE vendor[12], DWORD *featuresStd, DWORD *featuresExt) {
   ((DWORD *)vendor)[0] = 0;

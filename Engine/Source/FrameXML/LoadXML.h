@@ -1,7 +1,7 @@
 #ifndef ENGINE_SOURCE_FRAMEXML_LOADXML_H
 #define ENGINE_SOURCE_FRAMEXML_LOADXML_H
 
-#include "Frame/CLayoutFrame.h"
+#include "Frame/CSimpleFrame.h"
 #include "Gx/Gx.h"
 #include "Tempest/cimvector.h"
 

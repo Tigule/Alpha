@@ -147,20 +147,77 @@ static const UNITNAMESTRINGS s_cvarStrings[8] = {
 static bool   UnitNameShowTypeCallback(CVar *h, LPCSTR oldValue, LPCSTR newValue, LPVOID arg);
 static void   TriggerNameRegenerate();
 void          PlayerNameShutdown();
-HWORLDTEXT WorldTextCreate(WORLDTEXTTYPE type, LPCSTR text, DWORDLONG object, const NTempest::CImVector *colorOverride);
+HWORLDTEXT WorldTextCreate(WORLDTEXTTYPE type, LPCSTR text, WOWGUID object, const NTempest::CImVector *colorOverride);
 
 static void CalculateBillboardRotation(const NTempest::C3Vector &direction, NTempest::C44Matrix &matrix) {
+  NTempest::C3Vector &yprime = *matrix.Row1AsVec3();
   NTempest::C3Vector &zprime = *matrix.Row2AsVec3();
   zprime = direction;
   zprime.Normalize();
 
-  matrix.a0 = zprime.y;
-  matrix.a1 = -zprime.x;
-  matrix.a2 = 0.0f;
+  matrix.Row0AsVec3()->Set(zprime.y, -zprime.x, 0.0f);
   NTempest::CMath::normalize_(matrix.a0, matrix.a1);
 
-  NTempest::C3Vector xprime = *matrix.Row0AsVec3();
-  *matrix.Row1AsVec3() = NTempest::C3Vector(xprime.y * zprime.z, -(xprime.x * zprime.z), xprime.x * zprime.y - xprime.y * zprime.x);
+  NTempest::C2Vector xprime = *(const NTempest::C2Vector *)&matrix.a0;
+  yprime = NTempest::C3Vector::Cross(xprime, zprime);
+}
+
+void PLAYERNAMEDESC::RenderWorldText() {
+  for (UINT i = 4; i--;) {
+    if (m_worldTextHandles[i]) {
+      WorldTextRender(m_worldTextHandles[i]);
+    }
+  }
+}
+
+void PLAYERNAMEDESC::MoveGeoset(const NTempest::C3Vector &pos) {
+  if (m_unitPtr && m_customGeosetID != -1) {
+    HMODEL charModel = m_unitPtr->GetCharacterModel(0);
+    FATALASSERT(charModel);
+    ModelCustGeosetMove(charModel, m_customGeosetID, pos);
+    HandleClose(charModel);
+  }
+}
+
+void PLAYERNAMEDESC::ShowWorldText(int show) {
+  if (show) {
+    if (!(m_flags & 4)) {
+      return;
+    }
+  } else if (m_flags & 4) {
+    return;
+  }
+
+  for (UINT i = 4; i--;) {
+    if (m_worldTextHandles[i]) {
+      WorldTextShow(m_worldTextHandles[i], show);
+    }
+  }
+
+  if (show) {
+    m_flags &= ~4;
+  } else {
+    m_flags |= 4;
+  }
+}
+
+void PLAYERNAMEDESC::UpdateWorldPos() {
+  NTempest::C44Matrix cameraMatrix = CGWorldFrame::GetActive()->GetCurrentWorldMatrix();
+  UINT                currentTime = OsGetAsyncTimeMs();
+  int                 elapsed = currentTime - m_lastUpdateTime;
+  ASSERT(elapsed >= 0);
+  float elapsedSeconds = elapsed * 0.001f;
+
+  for (UINT i = 4; i--;) {
+    if (m_worldTextHandles[i]) {
+      WorldTextUpdate(m_worldTextHandles[i], elapsedSeconds, cameraMatrix, &m_basePos);
+      if (WorldTextIsTextDone(m_worldTextHandles[i])) {
+        HandleClose(m_worldTextHandles[i]);
+        m_worldTextHandles[i] = NULL;
+      }
+    }
+  }
+  m_lastUpdateTime = currentTime;
 }
 
 void PLAYERNAMEDESC::Render(const NTempest::C44Matrix &b) {
@@ -231,36 +288,6 @@ void PLAYERNAMEDESC::SetStringColor(const NTempest::CImVector &color) {
   }
 }
 
-void PLAYERNAMEDESC::RenderWorldText() {
-  for (UINT i = 4; i--;) {
-    if (m_worldTextHandles[i]) {
-      WorldTextRender(m_worldTextHandles[i]);
-    }
-  }
-}
-
-void PLAYERNAMEDESC::ShowWorldText(int show) {
-  if (show) {
-    if (!(m_flags & 4)) {
-      return;
-    }
-  } else if (m_flags & 4) {
-    return;
-  }
-
-  for (UINT i = 4; i--;) {
-    if (m_worldTextHandles[i]) {
-      WorldTextShow(m_worldTextHandles[i], show);
-    }
-  }
-
-  if (show) {
-    m_flags &= ~4;
-  } else {
-    m_flags |= 4;
-  }
-}
-
 void PLAYERNAMEDESC::CreateWorldText(WORLDTEXTTYPE type, LPCSTR text, const NTempest::CImVector *colorOverride) {
   UINT i;
   for (i = 0; i < 4; ++i) {
@@ -271,25 +298,6 @@ void PLAYERNAMEDESC::CreateWorldText(WORLDTEXTTYPE type, LPCSTR text, const NTem
   if (i < 4) {
     m_worldTextHandles[i] = WorldTextCreate(type, text, 0, colorOverride);
   }
-}
-
-void PLAYERNAMEDESC::UpdateWorldPos() {
-  NTempest::C44Matrix cameraMatrix = CGWorldFrame::GetActive()->GetCurrentWorldMatrix();
-  UINT                currentTime = OsGetAsyncTimeMs();
-  int                 elapsed = currentTime - m_lastUpdateTime;
-  ASSERT(elapsed >= 0);
-  float elapsedSeconds = elapsed * 0.001f;
-
-  for (UINT i = 4; i--;) {
-    if (m_worldTextHandles[i]) {
-      WorldTextUpdate(m_worldTextHandles[i], elapsedSeconds, cameraMatrix, &m_basePos);
-      if (WorldTextIsTextDone(m_worldTextHandles[i])) {
-        HandleClose(m_worldTextHandles[i]);
-        m_worldTextHandles[i] = NULL;
-      }
-    }
-  }
-  m_lastUpdateTime = currentTime;
 }
 
 void PLAYERNAMEDESC::UpdateWorldText() {
@@ -427,15 +435,6 @@ void PlayerNameTriggerNameRegenerate(HPLAYERNAME name) {
 void PlayerNameChangeLocation(HPLAYERNAME name, const NTempest::C3Vector &namePosition) {
   if (name) {
     ((PLAYERNAMEDESC *)name)->MoveGeoset(namePosition);
-  }
-}
-
-void PLAYERNAMEDESC::MoveGeoset(const NTempest::C3Vector &pos) {
-  if (m_unitPtr && m_customGeosetID != -1) {
-    HMODEL charModel = m_unitPtr->GetCharacterModel(0);
-    FATALASSERT(charModel);
-    ModelCustGeosetMove(charModel, m_customGeosetID, pos);
-    HandleClose(charModel);
   }
 }
 

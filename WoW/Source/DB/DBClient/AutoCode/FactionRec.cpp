@@ -19,9 +19,9 @@ bool FactionRec::Read(SFile *f, LPCSTR stringBuffer) {
 
   error |= (SFileReadTyped(f, &m_ID) == 0);
   error |= (SFileReadTyped(f, &m_reputationIndex) == 0);
-  error |= (SFileReadTyped(f, &m_reputationRaceMask) == 0);
-  error |= (SFileReadTyped(f, &m_reputationClassMask) == 0);
-  error |= (SFileReadTyped(f, &m_reputationBase) == 0);
+  error |= (SFileReadTyped(f, m_reputationRaceMask, sizeof(m_reputationRaceMask)) == 0);
+  error |= (SFileReadTyped(f, m_reputationClassMask, sizeof(m_reputationClassMask)) == 0);
+  error |= (SFileReadTyped(f, m_reputationBase, sizeof(m_reputationBase)) == 0);
   error |= (SFileReadTyped(f, &tempname_langIndices[0]) == 0);
   error |= (SFileReadTyped(f, &tempname_langIndices[1]) == 0);
   error |= (SFileReadTyped(f, &tempname_langIndices[2]) == 0);

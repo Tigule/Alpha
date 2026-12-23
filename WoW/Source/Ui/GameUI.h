@@ -111,18 +111,18 @@ class CGGameUI {
   static void          ShowCursor();
   static void          HideCursor();
   static void          AddErrorMessage(LPCSTR string, int error);
-  static void          SetInteractTarget(const DWORDLONG &target, float maxDist);
-  static void          ClearInteractTarget(const DWORDLONG &target);
+  static void          SetInteractTarget(const WOWGUID &target, float maxDist);
+  static void          ClearInteractTarget(const WOWGUID &target);
   static void          ClearInteractTarget();
   static void          UpdateInteractTarget();
   static void          CloseInteraction();
-  static void          Target(const DWORDLONG &target, int usingNearest);
-  static void          TargetIfNone(const DWORDLONG &target);
-  static DWORDLONG     ClosestObjectMatch(LPCSTR match, OBJECT_TYPE type);
+  static void          Target(const WOWGUID &target, int usingNearest);
+  static void          TargetIfNone(const WOWGUID &target);
+  static WOWGUID       ClosestObjectMatch(LPCSTR match, OBJECT_TYPE type);
   static void          AssistByName(LPCSTR name);
   static void          FollowByName(LPCSTR name);
   static void          TargetNearestEnemy(int reverse);
-  static void          ClearTarget(DWORDLONG guid, int sendTarget);
+  static void          ClearTarget(WOWGUID guid, int sendTarget);
   static void          ScaleUI(float scale, int force);
   static CSimpleFrame *GetUISimpleParent();
   static CGTooltip *GetGameTooltip() {
@@ -141,42 +141,42 @@ class CGGameUI {
     return m_minimapZoneText;
   }
   static void ShowCombatFeedback(const ATTACKROUNDINFO *info);
-  static void ShowCombatFeedback(const DWORDLONG &guid, int amount, int damageClass, UINT flags);
+  static void ShowCombatFeedback(const WOWGUID &guid, int amount, int damageClass, UINT flags);
   static void ShowCombatFeedback(const SPELLLOG &log);
   static void ShowCombatFeedback(const MIRRORTIMERDAMAGE &log);
-  static void ShowSpellMissFeedback(DWORDLONG victim, int reason);
-  static void ShowHealingFeedback(const DWORDLONG &guid, int amount);
-  static void ShowAutoFollowChange(DWORDLONG newTarget, DWORDLONG oldTarget, int type);
+  static void ShowSpellMissFeedback(WOWGUID victim, int reason);
+  static void ShowHealingFeedback(const WOWGUID &guid, int amount);
+  static void ShowAutoFollowChange(WOWGUID newTarget, WOWGUID oldTarget, int type);
 
-  static const DWORDLONG &GetCurrentObjectTrack() {
+  static const WOWGUID &GetCurrentObjectTrack() {
     return m_currentObjectTrack;
   }
 
-  static const DWORDLONG &GetInteractTarget() {
+  static const WOWGUID &GetInteractTarget() {
     return m_interactTarget;
   }
 
-  static const DWORDLONG &GetLockedTarget() {
+  static const WOWGUID &GetLockedTarget() {
     return m_lockedTarget;
   }
 
-  static const DWORDLONG &GetLastEnemyTarget() {
+  static const WOWGUID &GetLastEnemyTarget() {
     return m_lastEnemyTarget;
   }
-  static void      NewZoneFeedback(int areaID, LPCSTR zoneString, LPCSTR subZoneString);
-  static void      SetMinimapZoneText(LPCSTR areaName);
-  static int       GetCurrentAreaID();
-  static void      NamePlateClicked(DWORDLONG unit, MOUSEBUTTON button);
-  static void      SetPartyLeader(DWORDLONG guid);
-  static void      AddPartyMember(DWORDLONG guid, int connected);
-  static void      RemoveAllPartyMembers();
-  static void      EnablePartyMember(DWORDLONG guid, int enable);
-  static BOOL      IsPartyMember(const DWORDLONG &guid);
-  static DWORDLONG GetPartyMember(UINT index);
-  static void      SetLootMethod(LOOT_METHOD method, DWORDLONG master);
-  static void      UnitNameUpdate(const DWORDLONG &guid);
-  static void      UnitPortraitUpdate(const DWORDLONG &guid);
-  static void      UpdateActivePlayer();
+  static void    NewZoneFeedback(int areaID, LPCSTR zoneString, LPCSTR subZoneString);
+  static void    SetMinimapZoneText(LPCSTR areaName);
+  static int     GetCurrentAreaID();
+  static void    NamePlateClicked(WOWGUID unit, MOUSEBUTTON button);
+  static void    SetPartyLeader(WOWGUID guid);
+  static void    AddPartyMember(WOWGUID guid, int connected);
+  static void    RemoveAllPartyMembers();
+  static void    EnablePartyMember(WOWGUID guid, int enable);
+  static BOOL    IsPartyMember(const WOWGUID &guid);
+  static WOWGUID GetPartyMember(UINT index);
+  static void    SetLootMethod(LOOT_METHOD method, WOWGUID master);
+  static void    UnitNameUpdate(const WOWGUID &guid);
+  static void    UnitPortraitUpdate(const WOWGUID &guid);
+  static void    UpdateActivePlayer();
   static BOOL          HasPlayerControl() {
     return m_hasControl;
   }
@@ -194,13 +194,13 @@ class CGGameUI {
   static CSimpleFrame *m_UISimpleParent;
   static CGTooltip    *m_gameTooltip;
   static float         m_interactMaxDist;
-  static DWORDLONG     m_interactTarget;
-  static DWORDLONG     m_lockedTarget;
-  static DWORDLONG     m_lastEnemyTarget;
-  static DWORDLONG     m_currentObjectTrack;
+  static WOWGUID       m_interactTarget;
+  static WOWGUID       m_lockedTarget;
+  static WOWGUID       m_lastEnemyTarget;
+  static WOWGUID       m_currentObjectTrack;
   static UINT          m_stackSplit;
-  static DWORDLONG     m_cursorItem;
-  static DWORDLONG     m_cursorItemContainer;
+  static WOWGUID       m_cursorItem;
+  static WOWGUID       m_cursorItemContainer;
   static UINT          m_cursorItemSlot;
   static UINT          m_cursorMoney;
   static int           m_cursorSpell;
@@ -217,22 +217,22 @@ class CGGameUI {
   static int           m_areaID;
 
  public:
-  static void      StartCinematic(int cinematicID);
-  static void      BeginCinematic();
-  static void      BeginCinematicInternal(LPVOID);
-  static BOOL      StartCinematicCamera();
-  static BOOL      NextCinematic(LPVOID);
-  static void      NextCinematicInternal(LPVOID);
-  static BOOL      StopCinematic(LPVOID);
-  static void      StopCinematicInternal(LPVOID);
-  static void      ResetCamera();
-  static void      PlayerCombatModeChanged(int newState);
-  static void      HandleObjectTrackChange(DWORDLONG object, DWORDLONG oldGUID, float x, float y);
-  static void      SetCursorItem(DWORDLONG itemGUID, DWORDLONG containerGUID, UINT slot, int unlock, UINT stackSplit);
-  static DWORDLONG GetCursorItem();
-  static void      GetCursorItem(DWORDLONG &cursorItem, DWORDLONG &containerGUID, UINT &slot);
-  static void      SetCursorMoney(UINT money);
-  static UINT      GetCursorMoney() {
+  static void    StartCinematic(int cinematicID);
+  static void    BeginCinematic();
+  static void    BeginCinematicInternal(LPVOID);
+  static BOOL    StartCinematicCamera();
+  static BOOL    NextCinematic(LPVOID);
+  static void    NextCinematicInternal(LPVOID);
+  static BOOL    StopCinematic(LPVOID);
+  static void    StopCinematicInternal(LPVOID);
+  static void    ResetCamera();
+  static void    PlayerCombatModeChanged(int newState);
+  static void    HandleObjectTrackChange(WOWGUID object, WOWGUID oldGUID, float x, float y);
+  static void    SetCursorItem(WOWGUID itemGUID, WOWGUID containerGUID, UINT slot, int unlock, UINT stackSplit);
+  static WOWGUID GetCursorItem();
+  static void    GetCursorItem(WOWGUID &cursorItem, WOWGUID &containerGUID, UINT &slot);
+  static void    SetCursorMoney(UINT money);
+  static UINT    GetCursorMoney() {
     return m_cursorMoney;
   }
   static void SetCursorSpell(int spellId, int pet);
@@ -255,18 +255,18 @@ class CGGameUI {
   static UICURSORTYPE  GetCursorType() {
     return m_cursorItemType;
   }
-  static void         LockItem(DWORDLONG itemGUID);
-  static void         UnlockItem(DWORDLONG itemGUID);
+  static void         LockItem(WOWGUID itemGUID);
+  static void         UnlockItem(WOWGUID itemGUID);
   static void         UnlockAllItems();
   static void         OnTargetContextAction();
-  static void         OnItemPush(DWORDLONG player, int slot, int itemID, int pushed, int display);
+  static void         OnItemPush(WOWGUID player, int slot, int itemID, int pushed, int display);
   static void __cdecl DisplayError(GAME_ERROR_TYPE errorType, ...);
   static LPCSTR       GetLastErrorString();
 
  private:
   static int  OnTerrainClick(const CTerrainClickEvent &evt);
-  static BOOL OnSpriteLeftClick(DWORDLONG object, float x, float y);
-  static BOOL OnSpriteRightClick(DWORDLONG object, float x, float y);
+  static BOOL OnSpriteLeftClick(WOWGUID object, float x, float y);
+  static BOOL OnSpriteRightClick(WOWGUID object, float x, float y);
   static void UpdatePlayerAlpha(float alpha);
 
   static void UpdateObjectHighlightColor(HMODEL model, CGObject_C *object);

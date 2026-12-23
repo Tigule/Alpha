@@ -13,10 +13,10 @@ void IEvtInputSetMouseMode(EvtContext *context, MOUSEMODE mode, UINT holdButton)
 static void PostMouseUp(EvtContext *context, int button, int x, int y, UINT flags, int time);
 static void ResetAsyncState();
 
-static UINT                     s_buttonState = 0;
-static UINT                     s_metaKeyState = 0;
-static UINT                     s_mouseHoldButton = 0;
-static MOUSEMODE                s_mouseMode = MOUSE_MODE_NORMAL;
+static UINT                     s_buttonState;
+static UINT                     s_metaKeyState;
+static UINT                     s_mouseHoldButton;
+static MOUSEMODE                s_mouseMode;
 static EVENTCONFIRMCLOSEHANDLER s_confirmCloseCallback = NULL;
 static LPVOID                   s_confirmCloseParam = NULL;
 static NTempest::CRect          s_boundingRect(0.0f);

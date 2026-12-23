@@ -75,14 +75,14 @@ static void DecorateEffectFilename(LPCSTR fileName, int raceSexSpecific, const C
 static void SpellUnitAnimEventCallback(LPCSTR eventName, const NTempest::C3Vector &position, LPVOID param);
 void        SpellCameraShakeCallback(LPCSTR eventName, const NTempest::C3Vector &position);
 void        SpellSoundEffectCallback(LPCSTR eventName, const NTempest::C3Vector &position);
-void        UnitCombatLogSpellMissed(UINT missReason, UINT spellID, DWORDLONG caster, DWORDLONG victim);
+void        UnitCombatLogSpellMissed(UINT missReason, UINT spellID, WOWGUID caster, WOWGUID victim);
 static BOOL OneShotEndHandler(LPVOID param);
 static void SpellAreaAnimEventCallback(LPCSTR eventName, const NTempest::C3Vector &position, LPVOID param);
 static BOOL PurgeTimerHandler(LPCVOID timerData, LPVOID userData);
 void        UnitEffectOneShot(
     const SpellVisualEffectNameRec *effectRec,
     const NTempest::C3Vector       &location,
-    const TSStackArray<DWORDLONG>  *objects,
+    const TSStackArray<WOWGUID>    *objects,
     float                           facing,
     float                           scale
 );
@@ -183,10 +183,10 @@ static LISTDECLEX(ONESHOTSTANDALONEEFFECTNODE, node, s_standAloneEffects);
 static LISTDECL(MISSILENODE, s_missiles);
 static TInstanceAllocator<ONESHOTSTANDALONEEFFECTNODE> s_freeStandaloneEffects(40);
 static TInstanceAllocator<MISSILENODE> s_freeMissiles(10);
-static CVar                           *s_showEffectsStandalone;
+static CVar                           *s_showEffectsStandalone = NULL;
 UINT                                   g_specialSpellIDs[43];
-static int                             s_timer;
-static int                             s_timerExpiry;
+static int                             s_timer = 0;
+static int                             s_timerExpiry = 0;
 
 static void SpellUnitAnimEventCallback(LPCSTR eventName, const NTempest::C3Vector &position, LPVOID param) {
   ONESHOTEFFECTNODE *node = (ONESHOTEFFECTNODE *)param;
@@ -339,7 +339,7 @@ static void RenderModel(HMODEL model, const NTempest::C3Vector &position, const 
   ModelAddToScene(model, 0);
 }
 
-SPELL_VISUAL_ATTACHMENT GetMissileTargetLocation(DWORDLONG caster, UINT spellID) {
+SPELL_VISUAL_ATTACHMENT GetMissileTargetLocation(WOWGUID caster, UINT spellID) {
   CGObject_C     *casterObject = ClntObjMgrObjectPtr(caster, __FILE__, __LINE__);
   const SpellRec *spellRec = g_spellDB.GetRecord(spellID);
   if (!spellRec) {
@@ -714,17 +714,17 @@ void UnitEffectOneShot(
 
   FATALASSERT(attachPoint < (sizeof(g_attachmentPoints) / sizeof(g_attachmentPoints[0])));
 
-  UNITONESHOTEFFECTDESC *unitEffectDesc;
-  ONESHOTEFFECTNODE     *newEffectNode = NULL;
-  const DWORDLONG       &guid = object->GetGUID();
-  unitEffectDesc = s_oneShotEffects.Ptr(guid, guid);
+  const WOWGUID         &guid = object->GetGUID();
+  UNITONESHOTEFFECTDESC *unitEffectDesc = s_oneShotEffects.Ptr(guid, guid);
   if (!unitEffectDesc) {
     unitEffectDesc = s_oneShotEffects.New(guid, guid, 0, 0);
   }
 
-  HMODEL objectModel;
-  HMODEL model;
-  HMODEL effectModel = NULL;
+  BOOL               success = FALSE;
+  HMODEL             objectModel = NULL;
+  HMODEL             effectModel = NULL;
+  ONESHOTEFFECTNODE *newEffectNode = NULL;
+  HMODEL             model;
   if (object->IsA(TYPE_UNIT)) {
     if (forceEffectOnMount) {
       model = ((CGUnit_C *)object)->GetMountedModel();
@@ -739,55 +739,60 @@ void UnitEffectOneShot(
   }
 
   GEOCOMPONENTLINKS linkPoint = g_attachmentPoints[attachPoint];
+  BOOL hasLink = TRUE;
   if (!ModelHasLinkPoint(model, linkPoint)) {
-    if (attachPoint != UNITEFFECT_ATTACHCHEST) {
-      HandleClose(model);
-      return;
-    }
-    linkPoint = ATTACH_TORSOBLOODFRONT;
-    if (!ModelHasLinkPoint(model, linkPoint)) {
-      HandleClose(model);
-      return;
+    hasLink = FALSE;
+    if (attachPoint == UNITEFFECT_ATTACHCHEST) {
+      linkPoint = ATTACH_TORSOBLOODFRONT;
+      hasLink = ModelHasLinkPoint(model, linkPoint);
     }
   }
 
-  objectModel = (HMODEL)HandleDuplicate(model);
-  if (!objectModel) {
-    SysMsgPrintf(SYSMSG_WARNING, 16, "OBJECTCANTDUPLICATEMODEL|%d", object->GetEntryID());
-  } else {
-    char fileName[MAX_PATH];
-    DecorateEffectFilename(effect->m_fileName, 0, object, fileName, sizeof(fileName));
+  if (hasLink) {
+    objectModel = (HMODEL)HandleDuplicate(model);
+    if (!objectModel) {
+      SysMsgPrintf(SYSMSG_WARNING, 16, "OBJECTCANTDUPLICATEMODEL|%d", object->GetEntryID());
+    } else {
+      char fileName[MAX_PATH];
+      DecorateEffectFilename(effect->m_fileName, 0, object, fileName, sizeof(fileName));
 
-    newEffectNode = unitEffectDesc->m_effects.NewNode(LIST_TAIL, 0, 0);
-    newEffectNode->spellID = spellID;
-    newEffectNode->isCastEffect = isCastEffect;
+      newEffectNode = unitEffectDesc->m_effects.NewNode(LIST_TAIL, 0, 0);
+      newEffectNode->spellID = spellID;
+      newEffectNode->isCastEffect = isCastEffect;
 
-    effectModel = InitializeModel(fileName, SpellUnitAnimEventCallback, newEffectNode);
-    if (effectModel && ModelAddLink(objectModel, linkPoint, effectModel, 1.0f)) {
-      if (effect->m_VisualEffectNameFlags & 1) {
-        newEffectNode->flags |= 2;
+      effectModel = InitializeModel(fileName, SpellUnitAnimEventCallback, newEffectNode);
+      if (effectModel) {
+        if (ModelAddLink(objectModel, linkPoint, effectModel, 1.0f)) {
+          if (effect->m_VisualEffectNameFlags & 1) {
+            newEffectNode->flags |= 2;
+          }
+          newEffectNode->objectModel = objectModel;
+          newEffectNode->model = effectModel;
+          newEffectNode->objectModelAttachmentPoint = linkPoint;
+          newEffectNode->objectGUID = object->GetGUID();
+          if (effect->m_VisualEffectNameFlags & 4) {
+            DEL(newEffectNode);
+            newEffectNode = NULL;
+          } else {
+            ModelSetSeqFinishedHandler(effectModel, 0, OneShotEndHandler, newEffectNode);
+          }
+          success = TRUE;
+        }
       }
-      newEffectNode->objectModel = objectModel;
-      newEffectNode->model = effectModel;
-      newEffectNode->objectModelAttachmentPoint = linkPoint;
-      newEffectNode->objectGUID = object->GetGUID();
-      if (effect->m_VisualEffectNameFlags & 4) {
-        DEL(newEffectNode);
-      } else {
-        ModelSetSeqFinishedHandler(effectModel, 0, OneShotEndHandler, newEffectNode);
-      }
-      HandleClose(model);
-      return;
     }
   }
 
-  if (objectModel) {
-    HandleClose(objectModel);
+  if (!success) {
+    if (objectModel) {
+      HandleClose(objectModel);
+    }
+    if (effectModel) {
+      HandleClose(effectModel);
+    }
+    if (newEffectNode) {
+      DEL(newEffectNode);
+    }
   }
-  if (effectModel) {
-    HandleClose(effectModel);
-  }
-  DEL(newEffectNode);
   HandleClose(model);
 }
 
@@ -831,7 +836,7 @@ static BOOL PurgeTimerHandler(LPCVOID timerData, LPVOID userData) {
 void UnitEffectOneShot(
     const SpellVisualEffectNameRec *effectRec,
     const NTempest::C3Vector       &location,
-    const TSStackArray<DWORDLONG>  *objects,
+    const TSStackArray<WOWGUID>    *objects,
     float                           facing,
     float                           scale
 ) {
@@ -884,7 +889,7 @@ void UnitEffectOneShot(
 
 void UnitEffectClear(CGObject_C *object) {
   if (object) {
-    const DWORDLONG       &guid = object->GetGUID();
+    const WOWGUID         &guid = object->GetGUID();
     UNITONESHOTEFFECTDESC *desc = s_oneShotEffects.Ptr(guid, guid);
     if (desc) {
       s_oneShotEffects.Delete(desc);
@@ -897,7 +902,7 @@ void UnitEffectClearSpellPrecast(CGObject_C *object, int spellID) {
     return;
   }
 
-  const DWORDLONG       &guid = object->GetGUID();
+  const WOWGUID         &guid = object->GetGUID();
   UNITONESHOTEFFECTDESC *effectDesc = s_oneShotEffects.Ptr(guid, guid);
   if (!effectDesc) {
     return;
@@ -916,7 +921,7 @@ int UnitEffectGetSpecialVisual(UNITEFFECTSPECIALS effectNumber) {
 
 void UnitEffectOneShot(
     UNITEFFECTSPECIALS        effectNumber,
-    DWORDLONG                 target,
+    WOWGUID                   target,
     const NTempest::C3Vector *attachPos,
     float                     facing,
     float                     scale,
@@ -990,7 +995,7 @@ bool UnitEffectIsAuraWorldObject(UINT effectID, bool &isWorldObj) {
   return true;
 }
 
-DWORD_PTR UnitEffectCreateWorldModelAura(UINT effect, const NTempest::C3Vector &location, float facing) {
+HWORLDOBJECT UnitEffectCreateWorldModelAura(UINT effect, const NTempest::C3Vector &location, float facing) {
   const SpellVisualEffectNameRec *effectRec = g_spellVisualEffectNameDB.GetRecord(effect);
   if (!effect) {
     return 0;
@@ -1004,7 +1009,7 @@ DWORD_PTR UnitEffectCreateWorldModelAura(UINT effect, const NTempest::C3Vector &
   NTempest::C44Matrix tempMat;
   tempMat.Translate(location);
   tempMat.Rotate(facing, NTempest::C3Vector(0.0f, 0.0f, 1.0f), 1);
-  DWORD_PTR object = CWorld::AddDoodad(effectRec->m_fileName, model, tempMat, 6);
+  HWORLDOBJECT object = CWorld::AddDoodad(effectRec->m_fileName, model, tempMat, 6);
   HandleClose(model);
   return object;
 }
@@ -1076,11 +1081,9 @@ void UnitEffectAddMissile(const MISSILESTRUCT &desc, int durationOffset) {
   if (node->travelTime > 0) {
     node->flags |= 1;
   }
-  if (desc.target) {
-    CGObject_C *target = ClntObjMgrObjectPtr(desc.target, __FILE__, __LINE__);
-    if (target && target->IsA(TYPE_UNIT)) {
-      ((CGUnit_C *)target)->DDADDLOG(desc.caster ? desc.caster->GetGUID() : 0, "UnitEffectAddMissile", __FILE__, __LINE__);
-    }
+  CGObject_C *target = desc.target ? ClntObjMgrObjectPtr(desc.target, __FILE__, __LINE__) : NULL;
+  if (target && target->IsA(TYPE_UNIT)) {
+    ((CGUnit_C *)target)->DDADDLOG(desc.caster ? desc.caster->GetGUID() : 0, "UnitEffectAddMissile", __FILE__, __LINE__);
   }
 }
 

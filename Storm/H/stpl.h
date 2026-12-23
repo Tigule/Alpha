@@ -2,7 +2,7 @@
 
 #include "storm.h"
 
-#include <new>
+#include <new.h>
 #include <string.h>
 
 #ifdef _MSC_VER
@@ -50,37 +50,38 @@ class TSStackArray {
   }
  public:
 
-  TSStackArray(LPVOID data, UINT maxCount, int count) : m_maxCount(maxCount), m_data((T *)data) {
-    m_count = count;
-    for (UINT index = 0; index < count; ++index) {
-      new (&m_data[index]) T;
+  TSStackArray(LPVOID data, UINT maxCount, int full) : m_maxCount(maxCount), m_data((T *)data) {
+    if (full != 0) {
+      m_count = maxCount;
+      for (UINT index = 0; index < maxCount; ++index)
+        new (&m_data[index]) T;
+    } else {
+      m_count = 0;
     }
   }
 
   ~TSStackArray() {
-    for (UINT index = 0; index < m_count; ++index) {
+    for (UINT index = 0; index < m_count; ++index)
       m_data[index].~T();
-    }
   }
 
   TSStackArray<T> &operator=(const TSStackArray<T> &source) {
-    if (this != &source) {
+    if (this != &source)
       Set(source.Count(), source.Ptr());
-    }
     return *this;
   }
 
   T &operator[](UINT index) {
-    if (index >= m_count) {
+#ifdef ASSERTIONS_ENABLED
+    if (index >= m_count)
       FatalArrayBounds();
-    }
+#endif
     return m_data[index];
   }
 
   const T &operator[](UINT index) const {
-    if (index >= m_count) {
+    if (index >= m_count)
       FatalArrayBounds();
-    }
     return m_data[index];
   }
 
@@ -110,16 +111,19 @@ class TSStackArray {
   }
 
   void SetCount(UINT count) {
-    if (count > m_maxCount) {
-      FatalArrayBounds();
-    }
+    if (count == m_count)
+      return;
 
-    while (m_count > count) {
-      m_data[--m_count].~T();
-    }
-    while (m_count < count) {
-      new (&m_data[m_count++]) T;
-    }
+    if (count > m_maxCount)
+      FatalArrayBounds();
+
+    if (count > m_count)
+      for (UINT index = m_count; index < count; ++index)
+        new (&m_data[index]) T;
+    else
+      for (UINT index = count; index < m_count; ++index)
+        m_data[index].~T();
+    m_count = count;
   }
 
   void Zero() {
@@ -135,26 +139,22 @@ class TSStackArray {
   }
 
   void Add(UINT count, int, const T *data) {
-    if (m_count + count > m_maxCount) {
+    if (m_count + count > m_maxCount)
       FatalArrayBounds();
-    }
 
-    for (UINT index = 0; index < count; ++index) {
+    for (UINT index = 0; index < count; ++index)
       new (&m_data[m_count++]) T(data[index]);
-    }
   }
 
   T *New() {
-    if (m_count + 1 > m_maxCount) {
+    if (m_count + 1 > m_maxCount)
       FatalArrayBounds();
-    }
     return new (&m_data[m_count++]) T;
   }
 
   T *New(const T &value) {
-    if (m_count + 1 > m_maxCount) {
+    if (m_count + 1 > m_maxCount)
       FatalArrayBounds();
-    }
     T *result = &m_data[m_count++];
     new (result) T(value);
     return result;
@@ -190,9 +190,8 @@ class TSCArray {
   }
 
   TSCArray<T, MAXCOUNT> &operator=(const TSCArray<T, MAXCOUNT> &source) {
-    if (this != &source) {
+    if (this != &source)
       Set(source.Count(), source.Ptr());
-    }
     return *this;
   }
 
@@ -203,9 +202,8 @@ class TSCArray {
   }
 
   const T &operator[](UINT index) const {
-    if (index >= m_count) {
+    if (index >= m_count)
       FatalArrayBounds();
-    }
     return m_data[index];
   }
 
@@ -230,9 +228,8 @@ class TSCArray {
   }
 
   void Set(UINT count, const T *data) {
-    if (count > MAXCOUNT) {
+    if (count > MAXCOUNT)
       FatalArrayBounds();
-    }
     for (UINT i = 0; i < count; ++i)
       m_data[i] = data[i];
     m_count = count;
@@ -243,9 +240,8 @@ class TSCArray {
   }
 
   void SetCount(UINT count) {
-    if (count > MAXCOUNT) {
+    if (count > MAXCOUNT)
       FatalArrayBounds();
-    }
     m_count = count;
   }
 
@@ -271,11 +267,19 @@ class TSBaseArray {
     m_data = NULL;
   }
 
+#ifdef ASSERTIONS_ENABLED
   virtual LPCSTR MemFileName() const {
+#else
+  LPCSTR MemFileName() const {
+#endif
     return typeid(T).INTERNALRAWNAME();
   }
 
+#ifdef ASSERTIONS_ENABLED
   virtual int MemLineNo() const {
+#else
+  int MemLineNo() const {
+#endif
     return -2;
   }
 
@@ -294,12 +298,16 @@ class TSBaseArray {
   }
 
   T &operator[](UINT index) {
+#ifdef ASSERTIONS_ENABLED
     CheckArrayBounds(index);
+#endif
     return m_data[index];
   }
 
   const T &operator[](UINT index) const {
+#ifdef ASSERTIONS_ENABLED
     CheckArrayBounds(index);
+#endif
     return m_data[index];
   }
 
@@ -349,9 +357,8 @@ class TSFixedArray : public TSBaseArray<T> {
     T   *oldData = this->m_data;
     UINT index;
 
-    for (index = count; index < this->m_count; ++index) {
+    for (index = count; index < this->m_count; ++index)
       (oldData + index)->~T();
-    }
 
     this->m_alloc = count;
     this->m_data = (T *)SMemReAlloc(oldData, count * sizeof(T), this->MemFileName(), this->MemLineNo(), 0x10);
@@ -396,9 +403,8 @@ class TSFixedArray : public TSBaseArray<T> {
     return *this;
   }
   inline TSFixedArray<T> &operator=(const TSBaseArray<T> &source) {
-    if (this != &source) {
+    if (this != &source)
       Set(source.Count(), source.Ptr());
-    }
     return *this;
   }
 
@@ -410,9 +416,7 @@ class TSFixedArray : public TSBaseArray<T> {
     *data = this->m_data;
     *count = this->m_count;
     *alloc = this->m_alloc;
-    this->m_data = NULL;
-    this->m_count = 0;
-    this->m_alloc = 0;
+    this->Constructor();
   }
   void Exchange(TSFixedArray<T> *array) {
     T   *data = this->m_data;
@@ -459,14 +463,15 @@ class TSFixedArray : public TSBaseArray<T> {
     this->m_count = count;
   }
   void SetOptional(UINT count, const T *data) {
-    if (data) {
+    if (data)
       Set(count, data);
-    } else {
+    else
       SetCount(count);
-    }
   }
   void Zero() {
     memset(this->m_data, 0, this->Bytes());
+    for (UINT index = 0; index < this->m_count; ++index)
+      new (&this->m_data[index]) T;
   }
 };
 
@@ -517,9 +522,6 @@ class TSGrowableArray : public TSFixedArray<T> {
     m_chunk = 0;
   }
 
-  TSGrowableArray(const TSGrowableArray<T> &source) : TSFixedArray<T>(source), m_chunk(source.m_chunk) {
-  }
-
   UINT Add(UINT count, const T *data) {
     Reserve(count, 1);
     for (UINT index = 0; index < count; ++index)
@@ -558,9 +560,8 @@ class TSGrowableArray : public TSFixedArray<T> {
   T *New(const T &source) {
     Reserve(1, 1);
     T *value = &this->m_data[this->m_count++];
-    if (value) {
+    if (value)
       new (value) T(source);
-    }
     return value;
   }
 
@@ -596,11 +597,10 @@ class TSGrowableArray : public TSFixedArray<T> {
   }
 
   void TrimUnusedSpace() {
-    if (!this->m_count) {
+    if (!this->m_count)
       this->Clear();
-    } else {
+    else
       this->ReallocData(this->m_count);
-    }
   }
 
   UINT AddElement(const T *data) { return Add(data); }
@@ -702,7 +702,8 @@ class TSTimerPriority : public CSBasePriority {
   T m_val;
 
  public:
-  TSTimerPriority() : m_val(0) {
+  TSTimerPriority() {
+    m_val = 0;
   }
 
   BOOL Compare(CSBasePriority *a) const {
@@ -775,9 +776,8 @@ class CSBasePriorityQueue : public TSGrowableArray<LPVOID> {
   LPVOID Dequeue() {
     LPVOID val;
 
-    if (!Count()) {
+    if (!this->m_count)
       return NULL;
-    }
 
     val = (*this)[ROOT_INDEX];
     Remove(ROOT_INDEX);
@@ -785,15 +785,14 @@ class CSBasePriorityQueue : public TSGrowableArray<LPVOID> {
   }
 
   void Enqueue(LPVOID val) {
-    UINT index = Count();
+    UINT index = this->m_count;
 
     GrowToFit(index, 0);
     do {
       UINT parent = Parent(index);
 
-      if (index <= 0 || Compare(Link(parent), Link(val))) {
+      if (index <= 0 || Compare(Link(parent), Link(val)))
         break;
-      }
       (*this)[index] = (*this)[parent];
       SetLink(index);
       index = parent;
@@ -808,28 +807,24 @@ class CSBasePriorityQueue : public TSGrowableArray<LPVOID> {
     LPVOID top = *Top();
 
     SetCount(Count() - 1);
-    if (Count() == index) {
+    if (Count() == index)
       return;
-    }
 
     UINT hBound = Count() - 1;
     UINT lBound = Parent(hBound);
 
-    if (index < hBound) {
+    if (index < hBound)
       while (index <= lBound) {
         UINT child = Child(index);
 
-        if (child < hBound && Compare(Link(child + 1), Link(child))) {
+        if (child < hBound && Compare(Link(child + 1), Link(child)))
           ++child;
-        }
-        if (Compare(Link(top), Link(child))) {
+        if (Compare(Link(top), Link(child)))
           break;
-        }
         (*this)[index] = (*this)[child];
         SetLink(index);
         index = child;
       }
-    }
     (*this)[index] = top;
     SetLink(index);
   }
@@ -870,9 +865,8 @@ class TSPriorityQueue : public CSBasePriorityQueue {
 inline CSBasePriorityQueue::~CSBasePriorityQueue() {
   UINT index;
 
-  for (index = 0; index < this->m_count; ++index) {
+  for (index = 0; index < this->m_count; ++index)
     UnsetLink(index);
-  }
 }
 
 inline CSBasePriority::~CSBasePriority() {
@@ -891,9 +885,8 @@ inline void CSBasePriority::Relink() {
 }
 
 inline void CSBasePriority::Unlink() {
-  if (m_queue) {
+  if (m_queue)
     m_queue->Remove(m_index);
-  }
 }
 
 template <class T, class GETLINK>
@@ -930,8 +923,9 @@ class TSLink {
     if ((INT_PTR)m_next <= 0)
       return (TSLink<T> *)(~(INT_PTR)m_next);
 
-    if (linkoffset < 0)
+    if (linkoffset < 0) {
       linkoffset = (INT_PTR)this - (INT_PTR)m_prevlink->m_next;
+    }
 
     return (TSLink<T> *)((INT_PTR)m_next + linkoffset);
   }
@@ -958,11 +952,11 @@ class TSLink {
   }
 
   T *Next() {
-    return (INT_PTR)m_next > 0 ? m_next : 0;
+    return (INT_PTR)m_next <= 0 ? 0 : m_next;
   }
 
   const T *Next() const {
-    return (INT_PTR)m_next > 0 ? m_next : 0;
+    return (INT_PTR)m_next <= 0 ? 0 : m_next;
   }
 
   T *Prev() {
@@ -982,12 +976,12 @@ class TSLink {
   }
 
   void Unlink() {
-    if (m_prevlink) {
-      NextLink(-1)->m_prevlink = m_prevlink;
-      m_prevlink->m_next = m_next;
-      m_prevlink = NULL;
-      m_next = NULL;
-    }
+    if (!m_prevlink)
+      return;
+    NextLink(-1)->m_prevlink = m_prevlink;
+    m_prevlink->m_next = m_next;
+    m_prevlink = NULL;
+    m_next = NULL;
   }
 };
 
@@ -1128,11 +1122,14 @@ class TSList {
 
     TSLink<T> *terminator = &list->m_terminator;
 
-    if (terminator->m_prevlink == terminator) {
+    if (terminator->m_prevlink == terminator)
       return;
-    }
 
-    TSLink<T> *link = existingptr ? Link(existingptr) : &m_terminator;
+    TSLink<T> *link;
+    if (existingptr)
+      link = Link(existingptr);
+    else
+      link = &m_terminator;
 
     switch (linktype) {
       case LIST_LINK_AFTER: {
@@ -1145,10 +1142,6 @@ class TSList {
         break;
       }
 
-      default:
-        FATALERROR(("Invalid case: %s=%u", "linktype", linktype));
-        __assume(0);
-
       case LIST_LINK_BEFORE: {
         TSLink<T> *prev = link->m_prevlink;
         T         *next = prev->m_next;
@@ -1159,6 +1152,10 @@ class TSList {
         terminator->m_prevlink->m_next = next;
         break;
       }
+
+      default:
+        FATALERROR(("Invalid case: %s=%u", "linktype", linktype));
+        __assume(0);
     }
 
     list->InitializeTerminator();
@@ -1191,11 +1188,14 @@ class TSList {
   void LinkNode(T *ptr, DWORD linktype, T *existingptr) {
     TSLink<T> *link = Link(ptr);
 
-    if (link->m_prevlink) {
+    if (link->m_prevlink)
       link->Unlink();
-    }
 
-    TSLink<T> *existing = existingptr ? Link(existingptr) : &m_terminator;
+    TSLink<T> *existing;
+    if (existingptr)
+      existing = Link(existingptr);
+    else
+      existing = &m_terminator;
 
     switch (linktype) {
       case LIST_LINK_AFTER:
@@ -1204,10 +1204,6 @@ class TSList {
         existing->NextLink(m_linkoffset)->m_prevlink = link;
         existing->m_next = ptr;
         break;
-
-      default:
-        FATALERROR(("Invalid case: %s=%u", "linktype", linktype));
-        __assume(0);
 
       case LIST_LINK_BEFORE: {
         TSLink<T> *previous = existing->m_prevlink;
@@ -1218,15 +1214,18 @@ class TSList {
         existing->m_prevlink = link;
         break;
       }
+
+      default:
+        FATALERROR(("Invalid case: %s=%u", "linktype", linktype));
+        __assume(0);
     }
   }
 
   T *NewNode(DWORD location, DWORD extrabytes, DWORD flags) {
     T *ptr = new (SMemAlloc(sizeof(T) + extrabytes, typeid(T).INTERNALRAWNAME(), SERR_LINECODE_OBJECT, flags | SMEM_FLAG_ZEROMEMORY)) T;
 
-    if (location) {
+    if (location != LIST_UNLINKED)
       LinkNode(ptr, location, 0);
-    }
 
     return ptr;
   }
@@ -1281,9 +1280,6 @@ class TSExplicitList : public TSList<T, TSGetExplicitLink<T> > {
  public:
   TSExplicitList() {
     this->SetLinkOffset(LINKOFFSET);
-  }
-
-  TSExplicitList(const TSExplicitList<T, LINKOFFSET> &source) : TSList<T, TSGetExplicitLink<T> >(source) {
   }
 };
 
@@ -1686,15 +1682,13 @@ class TSHashTable {
     return listptr->NewNode(LIST_HEAD, extrabytes, flags);
   }
   BOOL MonitorFullness(UINT slot) {
-    if (m_slotmask >= 0x1FFF) {
+    if (m_slotmask >= 0x1FFF)
       return FALSE;
-    }
 
-    if (m_fullnessIndicator > 3) {
+    if (m_fullnessIndicator > 3)
       m_fullnessIndicator -= 3;
-    } else {
+    else
       m_fullnessIndicator = 0;
-    }
 
     ITERATELIST(T, m_slotlistarray[slot], ptr) {
       if (++m_fullnessIndicator > 13) {
@@ -1717,15 +1711,13 @@ class TSHashTable {
     m_fulllist.LinkNode(ptr, LIST_TAIL, 0);
   }
   T *InternalNewNode(UINT hashval, DWORD extrabytes, DWORD flags) {
-    if (!Initialized()) {
+    if (!Initialized())
       Initialize();
-    }
 
     UINT slot = ComputeSlot(hashval);
 
-    if (MonitorFullness(slot)) {
+    if (MonitorFullness(slot))
       slot = ComputeSlot(hashval);
-    }
 
     T *ptr = InternalNew(&m_slotlistarray[slot], extrabytes, flags);
 
@@ -1983,7 +1975,12 @@ class TSHashTableReuse : public TSHashTable<T, KEY> {
   LISTDECLEX(CHUNK, m_link, m_chunkList);
 #endif
 
-  void         Destructor();
+  void Destructor() {
+    m_chunkList.Clear();
+    m_reuseList.Clear();
+    m_chunkSize = 16;
+  }
+
   virtual void InternalDelete(T *ptr) {
     if (REUSE) {
       this->m_fulllist.UnlinkNode(ptr);
@@ -2005,6 +2002,7 @@ class TSHashTableReuse : public TSHashTable<T, KEY> {
         for (;;) {
           chunk = m_chunkList.Head();
           if (chunk && chunk->m_array.Reserved() > 0) {
+            ptr = chunk->m_array.NewElement();
             break;
           }
 
@@ -2012,15 +2010,12 @@ class TSHashTableReuse : public TSHashTable<T, KEY> {
           chunk->m_array.ReserveSpace(m_chunkSize);
           m_chunkSize *= 2;
         }
-
-        ptr = chunk->m_array.NewElement();
       }
 
       listptr->LinkNode(ptr, LIST_HEAD, 0);
       return ptr;
-    } else {
+    } else
       return listptr->NewNode(LIST_HEAD, extrabytes, flags);
-    }
   }
 
  public:
@@ -2051,9 +2046,8 @@ class TSExportTableSimple : public TSHashTableReuse<T, HASHKEY_NONE, REUSE> {
         m_wrapped = TRUE;
         continue;
       }
-      if (!m_wrapped || !Ptr((HANDLE)m_sequence)) {
+      if (!m_wrapped || !Ptr((HANDLE)m_sequence))
         return (HANDLE)m_sequence;
-      }
     }
   }
 
@@ -2090,9 +2084,8 @@ class TSExportTableSync : public TSExportTableSimple<T, HANDLE, REUSE> {
     *lockedhandle = forwriting ? (LOCKED)1 : (LOCKED)-1;
   }
   void SyncLeaveLock(LOCKED lockedhandle) {
-    if (lockedhandle) {
+    if (lockedhandle)
       m_sync.Leave(IsForWriting(lockedhandle));
-    }
   }
 
  public:
@@ -2129,11 +2122,4 @@ class TSExportTableSync : public TSExportTableSimple<T, HANDLE, REUSE> {
     SyncLeaveLock(lockedhandle);
   }
 };
-
-template <class T, class KEY, int REUSE>
-void TSHashTableReuse<T, KEY, REUSE>::Destructor() {
-  m_chunkList.Clear();
-  m_reuseList.Clear();
-  m_chunkSize = 16;
-}
 

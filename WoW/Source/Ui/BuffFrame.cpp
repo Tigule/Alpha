@@ -94,7 +94,7 @@ class CGBuffBar {
 CGBuffDesc CGBuffBar::m_buffs[56];
 UINT       CGBuffBar::m_durations[56];
 
-static BOOL AuraUpdateHandler(DWORDLONG, UINT offset, UINT bytes, LPCVOID, LPVOID) {
+static BOOL AuraUpdateHandler(WOWGUID, UINT offset, UINT bytes, LPCVOID, LPVOID) {
   CGBuffBar::UpdateBuffs();
   return TRUE;
 }
@@ -110,13 +110,13 @@ void CGBuffBar::ShutdownGame() {
 }
 
 void CGBuffBar::EnterWorld() {
-  DWORDLONG player = ClntObjMgrGetActivePlayer();
+  WOWGUID player = ClntObjMgrGetActivePlayer();
   ClntObjMgrSetObjMirrorHandler(player, CGUnit_C::OffsetOf(ID_UNIT) + offsetof(CGUnitData, auras), sizeof(((CGUnitData *)0)->auras) + sizeof(((CGUnitData *)0)->auraFlags), AuraUpdateHandler, 0, HANDLER_PRIORITY_NORMAL);
   UpdateBuffs();
 }
 
 void CGBuffBar::LeaveWorld() {
-  DWORDLONG player = ClntObjMgrGetActivePlayer();
+  WOWGUID player = ClntObjMgrGetActivePlayer();
   ClntObjMgrUnsetObjMirrorHandler(player, CGUnit_C::OffsetOf(ID_UNIT) + offsetof(CGUnitData, auras), AuraUpdateHandler, 0);
 }
 

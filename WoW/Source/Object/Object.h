@@ -3,6 +3,7 @@
 #include "Base/CDataStore.h"
 #include "Os/OsTime.h"
 #include "Tempest/c3spline.h"
+#include <WowConst.h>
 
 namespace NTempest {
 
@@ -39,7 +40,7 @@ struct CMovementStatus {
     return flags;
   }
 
-  DWORDLONG          transport;
+  WOWGUID            transport;
   NTempest::C3Vector transRelPosition;
   float              transRelFacing;
   NTempest::C3Vector worldPosition;
@@ -52,7 +53,7 @@ struct CMoveSpline {
   UINT flags;
   struct SplineFaceData {
     NTempest::C3Vector spot;
-    DWORDLONG          guid;
+    WOWGUID            guid;
     float              facing;
   };
   SplineFaceData                face;
@@ -179,7 +180,7 @@ struct CClientObjCreate {
   UINT              flags;
   UINT              attackCycle;
   UINT              timerID;
-  DWORDLONG         victim;
+  WOWGUID           victim;
 };
 
 enum OBJECT_TYPE_ID {
@@ -240,7 +241,7 @@ struct VirtualItemInfo {
 };
 
 struct CGObjectData {
-  DWORDLONG   m_guid;
+  WOWGUID     m_guid;
   OBJECT_TYPE m_type;
   int         m_entryID;
   float       m_scale;
@@ -259,8 +260,8 @@ class CGObject {
     return GetType() == g_heirTypeFlags[type];
   }
 
-  DWORDLONG GetGUID() const {
-    return *(const DWORDLONG *)m_obj;
+  WOWGUID GetGUID() const {
+    return *(const WOWGUID *)m_obj;
   }
 
   OBJECT_TYPE GetType() const {

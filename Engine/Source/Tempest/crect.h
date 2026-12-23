@@ -69,6 +69,23 @@ namespace NTempest {
     CRect       &operator-=(const CRect &value);
     CRect       &operator*=(const CRect &value);
     CRect       &operator/=(const CRect &value);
+
+    CRect &operator*=(float value) {
+      t *= value;
+      l *= value;
+      b *= value;
+      r *= value;
+      return *this;
+    }
+
+    CRect &operator/=(float value) {
+      t /= value;
+      l /= value;
+      b /= value;
+      r /= value;
+      return *this;
+    }
+
     CRect        operator-() const;
     void         Stretch(float horizontal, float vertical);
     void         Stretch(const C2Vector &value);
@@ -142,5 +159,21 @@ namespace NTempest {
     static CRect ClippedLocal(const CRect &value, const CRect &clip);
     static DWORD Difference(const CRect &left, const CRect &right, CRect *result);
   };
+
+  inline CRect operator+(const CRect &l, const CRect &r) {
+    return CRect(l.t + r.t, l.l + r.l, l.b + r.b, l.r + r.r);
+  }
+
+  inline CRect operator-(const CRect &l, const CRect &r) {
+    return CRect(l.t - r.t, l.l - r.l, l.b - r.b, l.r - r.r);
+  }
+
+  inline CRect operator*(const CRect &l, const CRect &r) {
+    return CRect(l.t * r.t, l.l * r.l, l.b * r.b, l.r * r.r);
+  }
+
+  inline CRect operator/(const CRect &l, const CRect &r) {
+    return CRect(l.t / r.t, l.l / r.l, l.b / r.b, l.r / r.r);
+  }
 
 }  // namespace NTempest

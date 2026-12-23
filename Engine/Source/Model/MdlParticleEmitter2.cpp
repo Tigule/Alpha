@@ -2,8 +2,8 @@
 #include "Gx/Gx.h"
 #include "MDLFile/MDLTypes.h"
 #include "Model/IModel.h"
+#include "Services/GfxSingletonManager.h"
 #include "Services/ParticleSystem2.h"
-#include "Services/Texture.h"
 #include "Tempest/cmath.h"
 
 #include <storm.h>
@@ -196,48 +196,53 @@ static BYTE *SetKeyColors(BYTE *emitterData, CParticleKey *key1, CParticleKey *k
 }
 
 static BYTE *SetParticleKeys(BYTE *emitterData, float lifeSpan, CParticleEmitter2 *emitter) {
-  CParticleKey key2;
+  float middleTime = *(float *)emitterData;
+  emitterData += sizeof(float);
+
   CParticleKey key1;
-  float        middleScale;
-  float        startScale;
-  float        middleTime;
-  float        endScale;
-  UINT         repeat;
+  CParticleKey key2;
+  emitterData = SetKeyColors(emitterData, &key1, &key2);
 
-  middleTime = *(float *)emitterData;
-  emitterData = SetKeyColors(emitterData + sizeof(float), &key1, &key2);
-
-  const float *scales = (const float *)emitterData;
-  startScale = scales[0];
-  middleScale = scales[1];
-  endScale = scales[2];
+  float startScale = ((float *)emitterData)[0];
+  float middleScale = ((float *)emitterData)[1];
+  float endScale = ((float *)emitterData)[2];
+  emitterData += 3 * sizeof(float);
   key1.SetScales(startScale, middleScale);
   key2.SetScales(middleScale, endScale);
-  emitterData += 3 * sizeof(float);
 
-  const int *cells = (const int *)emitterData;
-  key1.SetHeadCells(cells[0], cells[1]);
+  int  firstCell = ((int *)emitterData)[0];
+  int  lastCell = ((int *)emitterData)[1];
+  emitterData += 2 * sizeof(int);
+  key1.SetHeadCells(firstCell, lastCell);
+  UINT repeat = *(UINT *)emitterData;
+  emitterData += sizeof(UINT);
   key1.SetSegment(0.0f, middleTime);
-  repeat = cells[2];
   key1.SetRepeat((float)repeat);
   key1.SetLifeSpan(lifeSpan);
 
-  cells += 3;
-  key2.SetHeadCells(cells[0], cells[1]);
+  firstCell = ((int *)emitterData)[0];
+  lastCell = ((int *)emitterData)[1];
+  emitterData += 2 * sizeof(int);
+  key2.SetHeadCells(firstCell, lastCell);
+  repeat = *(UINT *)emitterData;
+  emitterData += sizeof(UINT);
   key2.SetSegment(middleTime, 1.0f);
-  repeat = (UINT)cells[2];
   key2.SetRepeat((float)repeat);
   key2.SetLifeSpan(lifeSpan);
 
-  cells += 3;
-  key1.SetTailCells(cells[0], cells[1]);
-  cells += 3;
-  key2.SetTailCells(cells[0], cells[1]);
-  cells += 3;
+  firstCell = ((int *)emitterData)[0];
+  lastCell = ((int *)emitterData)[1];
+  emitterData += 3 * sizeof(int);
+  key1.SetTailCells(firstCell, lastCell);
+
+  firstCell = ((int *)emitterData)[0];
+  lastCell = ((int *)emitterData)[1];
+  emitterData += 3 * sizeof(int);
+  key2.SetTailCells(firstCell, lastCell);
 
   emitter->SetKey(0, key1);
   emitter->SetKey(1, key2);
-  return (BYTE *)((int *)cells);
+  return emitterData;
 }
 
 static void SetParticleKeys(const MDLPARTICLEEMITTER2 &emitterData, CParticleEmitter2 *emitter) {
@@ -485,95 +490,95 @@ CreateEmitter(const MDLPARTICLEEMITTER2 &emitterData, const TSGrowableArray<MDLT
 static CParticleEmitter2 *CreateEmitter(BYTE *emitterData, const MDLTEXTURESECTION *textures, UINT flags, CStatus *status) {
   const UINT emitterBytes = *(UINT *)emitterData;
   const UINT emitterFlags = GetEmitterFlags(emitterData);
-  BYTE      *cursor = emitterData + emitterBytes + 4;
-  const UINT emitterType = *(UINT *)cursor;
-  cursor += 4;
+  emitterData += emitterBytes + 4;
+  const UINT emitterType = *(UINT *)emitterData;
+  emitterData += 4;
 
   CParticleEmitter2 *emitter = CreateEmitterObject(emitterType);
   emitter->SetEnabled(0, 1);
 
-  emitter->SetVelocity(*(float *)cursor);
-  cursor += 4;
-  emitter->SetVelocityVariation(*(float *)cursor);
-  cursor += 4;
-  emitter->SetLatitude(*(float *)cursor);
-  cursor += 4;
-  emitter->SetLongitude(*(float *)cursor);
-  cursor += 4;
-  emitter->SetAcceleration(*(float *)cursor);
-  cursor += 4;
-  emitter->SetZsource(*(float *)cursor);
-  cursor += 4;
-  const float lifeSpan = *(float *)cursor;
+  emitter->SetVelocity(*(float *)emitterData);
+  emitterData += 4;
+  emitter->SetVelocityVariation(*(float *)emitterData);
+  emitterData += 4;
+  emitter->SetLatitude(*(float *)emitterData);
+  emitterData += 4;
+  emitter->SetLongitude(*(float *)emitterData);
+  emitterData += 4;
+  emitter->SetAcceleration(*(float *)emitterData);
+  emitterData += 4;
+  emitter->SetZsource(*(float *)emitterData);
+  emitterData += 4;
+  const float lifeSpan = *(float *)emitterData;
   emitter->SetLifeSpan(lifeSpan);
-  cursor += 4;
-  emitter->SetEmissionRate(*(float *)cursor);
-  cursor += 4;
-  emitter->SetHeight(*(float *)cursor);
-  cursor += 4;
-  emitter->SetWidth(*(float *)cursor);
-  cursor += 4;
-  const UINT textureRows = *(UINT *)cursor;
-  cursor += 4;
-  const UINT textureColumns = *(UINT *)cursor;
-  cursor += 4;
+  emitterData += 4;
+  emitter->SetEmissionRate(*(float *)emitterData);
+  emitterData += 4;
+  emitter->SetHeight(*(float *)emitterData);
+  emitterData += 4;
+  emitter->SetWidth(*(float *)emitterData);
+  emitterData += 4;
+  const UINT textureRows = *(UINT *)emitterData;
+  emitterData += 4;
+  const UINT textureColumns = *(UINT *)emitterData;
+  emitterData += 4;
   emitter->SetTextureDimensions(textureRows, textureColumns);
 
-  cursor += SetParticleStyle(cursor, emitterFlags, emitter);
-  cursor = SetParticleKeys(cursor, lifeSpan, emitter);
-  cursor = CreateParticleMaterial(cursor, textures, emitterFlags, flags, status, emitter);
+  emitterData += SetParticleStyle(emitterData, emitterFlags, emitter);
+  emitterData = SetParticleKeys(emitterData, lifeSpan, emitter);
+  emitterData = CreateParticleMaterial(emitterData, textures, emitterFlags, flags, status, emitter);
 
-  emitter->SetPriorityPlane(*(int *)cursor);
-  cursor += 4;
-  emitter->SetReplaceableId(*(UINT *)cursor);
-  cursor += 4;
+  emitter->SetPriorityPlane(*(int *)emitterData);
+  emitterData += 4;
+  emitter->SetReplaceableId(*(UINT *)emitterData);
+  emitterData += 4;
 
-  LPCSTR modelPath = (LPCSTR)cursor;
-  cursor += 260;
+  LPCSTR modelPath = (LPCSTR)emitterData;
+  emitterData += 260;
   if (SStrLen(modelPath)) {
     CModelCreate modelCreate;
     modelCreate.flags = flags & 0xFFFFFFB9;
     emitter->SetModel(ModelCreate(modelPath, &modelCreate, status));
   }
 
-  cursor = CreateChildEmitter(cursor, flags, status, emitter);
+  emitterData = CreateChildEmitter(emitterData, flags, status, emitter);
 
-  emitter->SetTwinkleFPS(*(float *)cursor);
-  cursor += 4;
-  float twinkleOnOff = *(float *)cursor;
-  cursor += 4;
+  emitter->SetTwinkleFPS(*(float *)emitterData);
+  emitterData += 4;
+  float twinkleOnOff = *(float *)emitterData;
+  emitterData += 4;
   emitter->SetTwinkleOnOff(twinkleOnOff);
   if (twinkleOnOff == 0.0f) {
     status->Add(STATUS_WARNING, "Particle system with 0 twinkle\n");
   }
 
-  float twinkleScaleMin = *(float *)cursor;
-  cursor += 4;
-  float twinkleScaleMax = *(float *)cursor;
-  cursor += 4;
+  float twinkleScaleMin = *(float *)emitterData;
+  emitterData += 4;
+  float twinkleScaleMax = *(float *)emitterData;
+  emitterData += 4;
   emitter->SetTwinkleScale(twinkleScaleMin, twinkleScaleMax);
 
-  emitter->SetInstantVelScale(*(float *)cursor);
-  cursor += 4;
+  emitter->SetInstantVelScale(*(float *)emitterData);
+  emitterData += 4;
 
-  cursor = SetParticleTumble(cursor, emitter);
-  emitter->SetDrag(*(float *)cursor);
-  cursor += 4;
-  emitter->SetAngularVelocity(*(float *)cursor);
-  cursor += 4;
+  emitterData = SetParticleTumble(emitterData, emitter);
+  emitter->SetDrag(*(float *)emitterData);
+  emitterData += 4;
+  emitter->SetAngularVelocity(*(float *)emitterData);
+  emitterData += 4;
   NTempest::C3Vector windVector;
-  cursor = LoadC3Vector(cursor, &windVector);
-  emitter->SetWind(windVector, *(float *)cursor);
-  cursor += 4;
+  emitterData = LoadC3Vector(emitterData, &windVector);
+  emitter->SetWind(windVector, *(float *)emitterData);
+  emitterData += 4;
 
-  const float *follow = (const float *)cursor;
+  const float *follow = (const float *)emitterData;
   emitter->SetFollowParams(follow[0], follow[1], follow[2], follow[3]);
-  cursor += 4 * sizeof(float);
+  emitterData += 4 * sizeof(float);
 
-  const UINT numSplinePoints = *(UINT *)cursor;
-  cursor += 4;
+  const UINT numSplinePoints = *(UINT *)emitterData;
+  emitterData += 4;
   if (numSplinePoints) {
-    ((CSplineParticleEmitter *)emitter)->SetSpline((const NTempest::C3Vector *)cursor, numSplinePoints);
+    ((CSplineParticleEmitter *)emitter)->SetSpline((const NTempest::C3Vector *)emitterData, numSplinePoints);
   }
   return emitter;
 }

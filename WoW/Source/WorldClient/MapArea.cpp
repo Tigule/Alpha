@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -18,8 +18,8 @@
 static SCritSect              s_fileCritSect;
 static TSCArray<BYTE, 163840> s_asyncLoadBuffers[4];
 static LISTDECLEX(CAsyncObject, link, s_asyncLoadList);
-static BYTE *s_freeAsyncBuffer;
-static BYTE  s_asyncBuffersInitialized;
+static BYTE *s_freeAsyncBuffer = NULL;
+static BYTE  s_asyncBuffersInitialized = 0;
 static TSCArray<BYTE, 163840> s_syncLoadBuffer;
 
 void CMapArea::FreeAsyncLoadBuffer(BYTE *buffer) {
@@ -158,11 +158,12 @@ void CMapArea::Create(BYTE *data) {
 
   mIffChunk = (SIffChunk *)(data + ((SMAreaHeader *)data)->offsInfo);
   char        *mTexNames = (char *)(data + ((SMAreaHeader *)data)->offsTex + sizeof(SIffChunk));
+  SMChunkInfo *mChunkInfo = (SMChunkInfo *)(data + ((SMAreaHeader *)data)->offsInfo + sizeof(SIffChunk));
   SMDoodadDef *mDoodadDef = (SMDoodadDef *)(data + ((SMAreaHeader *)data)->offsDoo + sizeof(SIffChunk));
   SMMapObjDef *mMapObjDef = (SMMapObjDef *)(data + ((SMAreaHeader *)data)->offsMob + sizeof(SIffChunk));
 
   FATALASSERT(mIffChunk->token == 'MCIN');
-  memcpy(chunkInfo, mIffChunk + 1, mIffChunk->size);
+  memcpy(chunkInfo, mChunkInfo, mIffChunk->size);
 
   mIffChunk = (SIffChunk *)(data + ((SMAreaHeader *)data)->offsTex);
   FATALASSERT(mIffChunk->token == 'MTEX');
@@ -170,15 +171,17 @@ void CMapArea::Create(BYTE *data) {
 
   mIffChunk = (SIffChunk *)(data + ((SMAreaHeader *)data)->offsDoo);
   FATALASSERT(mIffChunk->token == 'MDDF');
-  doodadDefList.SetCount(mIffChunk->size / sizeof(SMDoodadDef));
-  if (doodadDefList.Count()) {
+  UINT nDoodadDefs = mIffChunk->size / sizeof(SMDoodadDef);
+  doodadDefList.SetCount(nDoodadDefs);
+  if (nDoodadDefs != 0) {
     memcpy(doodadDefList.Ptr(), mDoodadDef, mIffChunk->size);
   }
 
   mIffChunk = (SIffChunk *)(data + ((SMAreaHeader *)data)->offsMob);
   FATALASSERT(mIffChunk->token == 'MODF');
-  mapObjDefList.SetCount(mIffChunk->size / sizeof(SMMapObjDef));
-  if (mapObjDefList.Count()) {
+  UINT nMapObjDefs = mIffChunk->size / sizeof(SMMapObjDef);
+  mapObjDefList.SetCount(nMapObjDefs);
+  if (nMapObjDefs != 0) {
     memcpy(mapObjDefList.Ptr(), mMapObjDef, mIffChunk->size);
   }
 

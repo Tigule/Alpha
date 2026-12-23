@@ -2,6 +2,7 @@
 #define ENGINE_SOURCE_MDLFILE_TSET_H
 
 #include <Base/Base.h>
+#include "Parser.h"
 
 class CMDLStatus;
 
@@ -10,18 +11,18 @@ class TSet {
   TSet() : count(0) {
   }
 
-  void Add(UINT token, int needed, BOOL allowDuplicates);
-  BOOL Check(UINT token);
-  int  Found(UINT token);
-  BOOL NotFound(UINT token);
+  void Add(MDLTOKEN token, int needed, BOOL allowDuplicates);
+  BOOL Check(MDLTOKEN token);
+  int  Found(MDLTOKEN token);
+  BOOL NotFound(MDLTOKEN token);
   void Complete(CMDLStatus *status);
 
  private:
   struct {
-    UINT token;
-    int  needed;
-    int  dupsOk;
-    int  seen;
+    MDLTOKEN token;
+    int      needed;
+    int      dupsOk;
+    int      seen;
   } set[64];
 
   int count;

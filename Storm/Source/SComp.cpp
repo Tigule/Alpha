@@ -30,20 +30,6 @@
 #define SCOMP_HINTS 9
 #endif
 
-static const int s_ima_adjtable[32] = {
-    -1, 0, -1, 4, -1, 2, -1, 6, -1, 1, -1, 5, -1, 3, -1, 7, -1, 1, -1, 5, -1, 3, -1, 7, -1, 2, -1, 4, -1, 6, -1, 8,
-};
-
-static const DWORD s_ima_steptable[89] = {
-    7,    8,    9,    10,   11,    12,    13,    14,    16,    17,    19,    21,    23,    25,    28,    31,    34,    37,
-    41,   45,   50,   55,   60,    66,    73,    80,    88,    97,    107,   118,   130,   143,   157,   173,   190,   209,
-    230,  253,  279,  307,  337,   371,   408,   449,   494,   544,   598,   658,   724,   796,   876,   963,   1060,  1166,
-    1282, 1411, 1552, 1707, 1878,  2066,  2272,  2499,  2749,  3024,  3327,  3660,  4026,  4428,  4871,  5358,  5894,  6484,
-    7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767,
-};
-
-/* WowClient.exe VA 0x0080EDA8.  The older Storm source supplies the original
- * table name and rows 0..5; WoW adds its three stereo ADPCM hint rows. */
 static const BYTE s_probability[SCOMP_HINTS][HUFFMAN_SYMBOLS] = {
     /* SCOMP_HINT_NONE */
     {10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -113,6 +99,20 @@ static const BYTE s_probability[SCOMP_HINTS][HUFFMAN_SYMBOLS] = {
      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,  0,   0,  0,   0,   0,   0,   0,   0,  0,
      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,  0,   0,  0,   0}
 };
+static const int s_ima_adjtable[32] = {
+    -1, 0, -1, 4, -1, 2, -1, 6, -1, 1, -1, 5, -1, 3, -1, 7, -1, 1, -1, 5, -1, 3, -1, 7, -1, 2, -1, 4, -1, 6, -1, 8,
+};
+
+static const DWORD s_ima_steptable[89] = {
+    7,    8,    9,    10,   11,    12,    13,    14,    16,    17,    19,    21,    23,    25,    28,    31,    34,    37,
+    41,   45,   50,   55,   60,    66,    73,    80,    88,    97,    107,   118,   130,   143,   157,   173,   190,   209,
+    230,  253,  279,  307,  337,   371,   408,   449,   494,   544,   598,   658,   724,   796,   876,   963,   1060,  1166,
+    1282, 1411, 1552, 1707, 1878,  2066,  2272,  2499,  2749,  3024,  3327,  3660,  4026,  4428,  4871,  5358,  5894,  6484,
+    7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767,
+};
+
+/* WowClient.exe VA 0x0080EDA8.  The older Storm source supplies the original
+ * table name and rows 0..5; WoW adds its three stereo ADPCM hint rows. */
 
 static LPVOID s_DecompressBuffer;
 CCritSect     s_decompCrit;
@@ -1287,17 +1287,7 @@ extern "C" int APIENTRY SCompDecompress(LPVOID dest, DWORD *destsize, LPCVOID so
 }
 
 BOOL APIENTRY SCompDecompress2(LPVOID dest, DWORD *destsize, LPCVOID source, DWORD sourcesize, LPCSTR filename) {
-  DWORD  compressiontypes;
-  LPVOID work;
-  LPVOID target;
-  DWORD  destbuffersize;
-  DWORD  targetsize;
-  DWORD  remainingTypes;
-  DWORD  operations;
-  int    i;
-  int    global;
-
-  destbuffersize = *destsize;
+  DWORD destbuffersize = *destsize;
 
   VALIDATEBEGIN;
   VALIDATE(dest);
@@ -1313,12 +1303,13 @@ BOOL APIENTRY SCompDecompress2(LPVOID dest, DWORD *destsize, LPCVOID source, DWO
     return TRUE;
   }
 
-  compressiontypes = *(const BYTE *)source;
+  DWORD compressiontypes = *(const BYTE *)source;
   source = (const BYTE *)source + 1;
   --sourcesize;
 
-  operations = 0;
-  remainingTypes = compressiontypes;
+  int i;
+  DWORD operations = 0;
+  DWORD remainingTypes = compressiontypes;
   for (i = ALGORITHMS - 1; i >= 0; --i) {
     if (compressiontypes & s_decompressalgorithm[i].id) {
       ++operations;
@@ -1329,8 +1320,8 @@ BOOL APIENTRY SCompDecompress2(LPVOID dest, DWORD *destsize, LPCVOID source, DWO
     return FALSE;
   }
 
-  global = 0;
-  work = NULL;
+  int global = 0;
+  LPVOID work = NULL;
   if (operations >= 2 || (BuffersOverlap(dest, source, sourcesize) && operations)) {
     work = s_AllocDecompressBuffer(destbuffersize, &global);
   }
@@ -1338,12 +1329,12 @@ BOOL APIENTRY SCompDecompress2(LPVOID dest, DWORD *destsize, LPCVOID source, DWO
   for (i = ALGORITHMS - 1; i >= 0; --i) {
     if (compressiontypes & s_decompressalgorithm[i].id) {
       --operations;
-      target = (operations & 1) ? work : dest;
+      LPVOID target = (operations & 1) ? work : dest;
       if (BuffersOverlap(target, source, sourcesize)) {
         target = BuffersOverlap(target, work, sourcesize) ? dest : work;
       }
 
-      targetsize = destbuffersize;
+      DWORD targetsize = destbuffersize;
       s_decompressalgorithm[i].func(target, &targetsize, source, sourcesize, filename);
       source = target;
       sourcesize = targetsize;

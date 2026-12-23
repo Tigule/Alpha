@@ -10,7 +10,7 @@
 #include "Tempest/c34matrix.h"
 #include "Tempest/cmath.h"
 
-#include <new>
+#include <new.h>
 
 // todo: either WINAPI or F_API?
 typedef signed char(WINAPI *FSOUND_STREAMCALLBACK)(FSOUND_STREAM *, LPVOID, int, INT_PTR);
@@ -134,7 +134,6 @@ extern "C" signed char WINAPI    FSOUND_Stream_SetTime(FSOUND_STREAM *stream, in
 extern "C" signed char WINAPI    FSOUND_Stream_Stop(FSOUND_STREAM *stream);
 extern "C" void WINAPI           FSOUND_Update();
 
-static int    logFlags;
 static int    s_maxCategorySounds[SOUNDCATEGORIES_NUMCATEGORIES] = {0x7FFFFFFF, 1, 2};
 static LPCSTR s_outputSystemName[13] = {
     "No Sound", "Windows Mulimedia", "Direct Sound",      "A3D",      "Open Sound System",      "Enlightment Sound Daemon", "Alsa", "ASIO",
@@ -152,11 +151,11 @@ static LPCSTR s_mixerName[10] = {
     "Low quality mono",
     "Mono"
 };
-static bool  s_initialized;
-static int   s_numChannels;
-static int   s_numSoftwareChannels;
-static int   s_num2dHardwareChannels;
-static int   s_num3dHardwareChannels;
+static bool  s_initialized = false;
+static int   s_numChannels = 0;
+static int   s_numSoftwareChannels = 0;
+static int   s_num2dHardwareChannels = 0;
+static int   s_num3dHardwareChannels = 0;
 static int   s_mixRate = 44100;
 static HSLOG s_log;
 static LISTDECLEX(Sound, link, s_soundListActive);
@@ -172,7 +171,8 @@ static float                     s_soundVolume = 1.0f;
 static float                     s_musicVolume = 0.5f;
 static int                       s_muted = -1;
 static LONG                      s_categoryCounts[SOUNDCATEGORIES_NUMCATEGORIES];
-static int                       s_activeSoundCount;
+static int                       s_activeSoundCount = 0;
+static int                       logFlags = 0;
 
 struct InitParams {
   int   outputSystem;
@@ -190,7 +190,7 @@ struct InitParams {
   int   cacheSizeMB;
 };
 
-bool (*Sound::m_positionUpdateCallback)(LONGLONG, NTempest::C3Vector &);
+bool (*Sound::m_positionUpdateCallback)(LONGLONG, NTempest::C3Vector &) = NULL;
 
 static signed char WINAPI    FSoundStreamEndCallback(FSOUND_STREAM *stream, LPVOID buff, int len, INT_PTR param);
 static LPVOID WINAPI         FSoundAllocCallback(UINT size);
@@ -609,14 +609,19 @@ void Sound::ProcessPanningList(const NTempest::C3Vector &listenerPos) {
 
 void Sound::ProcessCutoffList(const NTempest::C3Vector &listenerPos) {
   ITERATELIST(Sound, s_soundListCutoff, sound) {
-    if ((sound->m_worldPosition - listenerPos).SquaredMag() > sound->m_cutoffDistanceSquared) {
-      if (!(sound->m_flags & 0x01000000)) {
-        if (sound->m_flags & 0x04000000) {
-          sound->m_flags |= 0x01000000;
-        }
-        sound->Stop(2.0f);
+    int outOfRange = (sound->m_worldPosition - listenerPos).SquaredMag() > sound->m_cutoffDistanceSquared;
+    if (!outOfRange && !(sound->m_flags & 0x01000000)) {
+      continue;
+    }
+    if (outOfRange) {
+      if (sound->m_flags & 0x01000000) {
+        continue;
       }
-    } else if (sound->m_flags & 0x01000000) {
+      if (sound->m_flags & 0x04000000) {
+        sound->m_flags |= 0x01000000;
+      }
+      sound->Stop(2.0f);
+    } else {
       sound->m_flags &= ~0x01000000U;
       sound->Resume();
 

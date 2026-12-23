@@ -41,36 +41,36 @@ BOOL      Trade_C_UseCursorItem();
 BOOL      Trade_C_GetProposedEnchantment(UINT player, int &spellID, int &slot);
 UINT      Trade_C_GetPlayerTradeGold();
 UINT      Trade_C_GetTargetTradeGold();
-DWORDLONG Trade_C_GetTradeTarget();
+WOWGUID Trade_C_GetTradeTarget();
 int       Trade_C_IsInitiator();
 void      Trade_C_BeginTrade();
 void      Trade_C_PlayerBusy();
 void      Trade_C_PlayerIgnored();
-bool      Trade_C_AddItem(DWORDLONG item, DWORDLONG itemContainer, UINT itemSlot, UINT tradeSlot);
+bool      Trade_C_AddItem(WOWGUID item, WOWGUID itemContainer, UINT itemSlot, UINT tradeSlot);
 void      Trade_C_RemoveItem(UINT slot);
 void      Trade_C_AcceptTrade();
 void      Trade_C_UnacceptTrade();
 void      Trade_C_AddMoney(UINT money);
 void      Trade_C_RemoveMoney(UINT money);
 int       Spell_C_TargetTradeItem(int tradeIndex);
-static void      TradeItemStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
+static void      TradeItemStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
 
-DWORDLONG CGTradeInfo::m_tradingPlayer;
-int       CGTradeInfo::m_playerAccepted;
-int       CGTradeInfo::m_targetAccepted;
-DWORDLONG CGTradeInfo::m_playerItems[8];
-DWORDLONG CGTradeInfo::m_playerItemBag[8];
-BYTE      CGTradeInfo::m_playerItemSlot[8];
-int       CGTradeInfo::m_targetItems[8];
-int       CGTradeInfo::m_targetItemCount[8];
-int       CGTradeInfo::m_targetItemEnchantment[8];
-DWORDLONG CGTradeInfo::m_targetItemCreator[8];
-int       CGTradeInfo::m_playerEnchantSlot = -1;
-int       CGTradeInfo::m_targetEnchantSlot = -1;
-UINT      CGTradeInfo::m_playerMoney;
-UINT      CGTradeInfo::m_targetMoney;
+WOWGUID CGTradeInfo::m_tradingPlayer = 0;
+int     CGTradeInfo::m_playerAccepted = 0;
+int     CGTradeInfo::m_targetAccepted = 0;
+WOWGUID CGTradeInfo::m_playerItems[8];
+WOWGUID CGTradeInfo::m_playerItemBag[8];
+BYTE    CGTradeInfo::m_playerItemSlot[8];
+int     CGTradeInfo::m_targetItems[8];
+int     CGTradeInfo::m_targetItemCount[8];
+int     CGTradeInfo::m_targetItemEnchantment[8];
+WOWGUID CGTradeInfo::m_targetItemCreator[8];
+int     CGTradeInfo::m_playerEnchantSlot = -1;
+int     CGTradeInfo::m_targetEnchantSlot = -1;
+UINT    CGTradeInfo::m_playerMoney = 0;
+UINT    CGTradeInfo::m_targetMoney = 0;
 
-static void TradeItemStatsCallback(int id, const DWORDLONG &guid, LPVOID, bool granted) {
+static void TradeItemStatsCallback(int id, const WOWGUID &guid, LPVOID, bool granted) {
   if (granted) {
     FrameScript_SignalEvent(298);
   }
@@ -158,7 +158,7 @@ void CGTradeInfo::Update(TradeItemData items[]) {
   }
 }
 
-void CGTradeInfo::SetTradePartner(DWORDLONG partner) {
+void CGTradeInfo::SetTradePartner(WOWGUID partner) {
   if (!partner) {
     if (m_tradingPlayer) {
       FrameScript_SignalEvent(297);
@@ -187,9 +187,9 @@ void CGTradeInfo::SetTradePartner(DWORDLONG partner) {
   }
 
   if (Trade_C_UseCursorItem()) {
-    DWORDLONG item;
-    DWORDLONG container;
-    UINT      slot;
+    WOWGUID item;
+    WOWGUID container;
+    UINT    slot;
     CGGameUI::GetCursorItem(item, container, slot);
     if (item && container) {
       Trade_C_AddItem(item, container, slot, 0);
@@ -280,7 +280,7 @@ void CGTradeInfo::HandleTradeMessage(TRADE_STATUS status, BAG_RESULT bagResult, 
   }
 }
 
-BOOL CGTradeInfo::SetPlayerItem(int index, DWORDLONG guid, DWORDLONG bag, BYTE slot) {
+BOOL CGTradeInfo::SetPlayerItem(int index, WOWGUID guid, WOWGUID bag, BYTE slot) {
   if (index >= 0 && index < 8) {
     if (!guid) {
       Trade_C_RemoveItem(index);
@@ -296,7 +296,7 @@ BOOL CGTradeInfo::SetPlayerItem(int index, DWORDLONG guid, DWORDLONG bag, BYTE s
   return FALSE;
 }
 
-void CGTradeInfo::RemovePlayerItem(DWORDLONG guid) {
+void CGTradeInfo::RemovePlayerItem(WOWGUID guid) {
   if (!guid) {
     return;
   }
@@ -309,7 +309,7 @@ void CGTradeInfo::RemovePlayerItem(DWORDLONG guid) {
   }
 }
 
-void CGTradeInfo::UpdatePlayerItem(DWORDLONG guid) {
+void CGTradeInfo::UpdatePlayerItem(WOWGUID guid) {
   if (!guid) {
     return;
   }
@@ -362,10 +362,10 @@ static int Script_ClickTradeButton(lua_State *L) {
     CGGameUI::ClearCursor(1);
     return 0;
   }
-  int       index = (int)lua_tonumber(L, 1) - 1;
-  DWORDLONG cursorItem;
-  DWORDLONG cursorContainer;
-  UINT      cursorSlot;
+  int     index = (int)lua_tonumber(L, 1) - 1;
+  WOWGUID cursorItem;
+  WOWGUID cursorContainer;
+  UINT    cursorSlot;
   CGGameUI::GetCursorItem(cursorItem, cursorContainer, cursorSlot);
   CGItem_C *cursor = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(cursorItem, __FILE__, __LINE__));
   if (cursor) {
@@ -386,9 +386,9 @@ static int Script_ClickTradeButton(lua_State *L) {
       }
     }
   }
-  DWORDLONG item;
-  DWORDLONG bag;
-  BYTE      slot;
+  WOWGUID item;
+  WOWGUID bag;
+  BYTE    slot;
   CGTradeInfo::GetPlayerItemInfo(index, item, bag, slot);
   if (cursorItem == item) {
     CGGameUI::ClearCursor(1);

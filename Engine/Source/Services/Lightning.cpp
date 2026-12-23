@@ -33,8 +33,8 @@ void CLightning::BuildStroke(TSFixedArray<NTempest::C3Vector> &points) {
   points[0] = mSrcPos;
   points[numPoints - 1] = mDstPos;
 
+  NTempest::C3Vector tmp;
   for (UINT i = 1; i != numPoints - 1; ++i) {
-    NTempest::C3Vector tmp;
     tmp.x = NTempest::CRandom::reals_(sRandSeed);
     tmp.y = NTempest::CRandom::reals_(sRandSeed);
     tmp.z = NTempest::CRandom::reals_(sRandSeed);
@@ -116,12 +116,13 @@ void CLightning::Render(UINT boltId, const NTempest::C3Vector &cameraPos) {
   particleToView = viewRelative * worldToView;
 
   UINT numPoints = mPoints.Count();
+  UINT numPos = 2 * numPoints;
   mPos[0] *= 0.0f;
   mPos[1] *= 0.0f;
 
   NTempest::C3Vector p;
   p = mPoints[0] * particleToView;
-  for (UINT i = 0; i < 2 * numPoints - 2; i += 2) {
+  for (UINT i = 0; i < numPos - 2; i += 2) {
     NTempest::C3Vector q = mPoints[(i + 2) / 2] * particleToView;
     NTempest::C3Vector d = q - p;
     NTempest::C3Vector perp(-d.y, d.x, 0.0f);
@@ -138,7 +139,7 @@ void CLightning::Render(UINT boltId, const NTempest::C3Vector &cameraPos) {
   }
 
   mPos[0] = mPos[1] = mPoints[0] * particleToView;
-  mPos[2 * numPoints - 2] = mPos[2 * numPoints - 1] = mPoints[numPoints - 1] * particleToView;
+  mPos[numPos - 2] = mPos[numPos - 1] = mPoints[numPoints - 1] * particleToView;
 
   float texScale = mTexCoordScale != 0.0f ? mTexCoordScale : 1.0f;
   GxXformTranslate(GxXform_Tex0, NTempest::C3Vector(-(mAccTime / texScale), 0.0f, 0.0f));
@@ -222,17 +223,6 @@ BoltID CLightningManager::Add(
 }
 
 
-void CLightningManager::Update(float elapsed) {
-  UINT count = mLiveBolts.Count();
-
-  while (count) {
-    --count;
-    if (!((DWORD_PTR)mLiveBolts[count] & NOTUSEDFLAG)) {
-      mLiveBolts[count]->Update(elapsed);
-    }
-  }
-}
-
 void CLightningManager::Move(BoltID boltId, NTempest::C3Vector *src, NTempest::C3Vector *dst) {
   ASSERT(BADBOLT != boltId && boltId < mLiveBolts.Count());
   ASSERT(0 == (NOTUSEDFLAG & (ulong)mLiveBolts[boltId]));
@@ -276,6 +266,17 @@ float CLightningManager::GetDuration(BoltID boltId) {
   float duration;
   mLiveBolts[boltId]->GetDuration(duration);
   return duration;
+}
+
+void CLightningManager::Update(float elapsed) {
+  UINT count = mLiveBolts.Count();
+
+  while (count) {
+    --count;
+    if (!((DWORD_PTR)mLiveBolts[count] & NOTUSEDFLAG)) {
+      mLiveBolts[count]->Update(elapsed);
+    }
+  }
 }
 
 void CLightningManager::Render(const NTempest::C3Vector &cameraPos) {

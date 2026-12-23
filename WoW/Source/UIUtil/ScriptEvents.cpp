@@ -5,6 +5,7 @@
 #include "UIUtil/Camera.h"
 #include "UIUtil/InputControl.h"
 #include "UIUtil/Tooltip.h"
+#include "Object/Object.h"
 #include <MapDefs.h>
 #include <WorldClient/World.h>
 #include "Ui/GameUI.h"
@@ -71,13 +72,10 @@ static int Script_SetPortraitTexture(lua_State *L);
 static int Script_GetComboPoints(lua_State *L);
 static int Script_IsInGuild(lua_State *L);
 
-static char  s_unitNameArray[4][32];
-static char *s_unitNames[4] = {s_unitNameArray[0], s_unitNameArray[1], s_unitNameArray[2], s_unitNameArray[3]};
-
 CGUnit_C *Script_GetUnitFromName(LPCSTR name);
-DWORDLONG Script_GetGUIDFromName(LPCSTR name);
+WOWGUID   Script_GetGUIDFromName(LPCSTR name);
 void      SetPortraitTexture(CSimpleTexture *texture, const CGUnit_C *unit);
-void      SetPortraitTexture(CSimpleTexture *texture, UINT race, UINT sex, DWORDLONG guid);
+void      SetPortraitTexture(CSimpleTexture *texture, UINT race, UINT sex, WOWGUID guid);
 
 UINT Spell_C_GetPowerDisplayMod(POWER_TYPE type);
 
@@ -159,7 +157,7 @@ CGObject_C *Script_GetObjectFromName(LPCSTR name) {
   return NULL;
 }
 
-DWORDLONG Script_GetGUIDFromName(LPCSTR name) {
+WOWGUID Script_GetGUIDFromName(LPCSTR name) {
   CGUnit_C *player = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   if (!player || !name || !*name) {
     return 0;
@@ -193,7 +191,10 @@ DWORDLONG Script_GetGUIDFromName(LPCSTR name) {
   return 0;
 }
 
-char **Script_GetNamesFromGUID(const DWORDLONG &guid, int &numnames) {
+char **Script_GetNamesFromGUID(const WOWGUID &guid, int &numnames) {
+  static char  s_unitNameArray[4][32];
+  static char *s_unitNames[4] = {s_unitNameArray[0], s_unitNameArray[1], s_unitNameArray[2], s_unitNameArray[3]};
+
   numnames = 0;
   if (!guid) {
     return NULL;
@@ -230,7 +231,7 @@ char **Script_GetNamesFromGUID(const DWORDLONG &guid, int &numnames) {
   return s_unitNames;
 }
 
-void Script_SendUnitSignal(const DWORDLONG &guid, int signal) {
+void Script_SendUnitSignal(const WOWGUID &guid, int signal) {
   int    numnames;
   char **names = Script_GetNamesFromGUID(guid, numnames);
   for (int index = 0; index < numnames; ++index) {
@@ -284,18 +285,18 @@ static FrameScript_Method s_UnitFunctions[38] = {
     {          "IsInGuild",           Script_IsInGuild}
 };
 
-static BOOL UnitUpdateHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL UnitUpdateHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   Script_SendUnitSignal(guid, offset >> 2);
   return TRUE;
 }
 
-static BOOL UnitInventoryUpdate(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL UnitInventoryUpdate(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (player) {
     UINT slot = offset >> 3;
     if (guid == ClntObjMgrGetActivePlayer()) {
-      DWORDLONG item = player->CGPlayer_C::GetBag()->GetItem(slot);
-      if (*(const DWORDLONG *)prevValue != item) {
+      WOWGUID item = player->CGPlayer_C::GetBag()->GetItem(slot);
+      if (*(const WOWGUID *)prevValue != item) {
         CGGameUI::UnlockItem(item);
       }
     }
@@ -304,7 +305,7 @@ static BOOL UnitInventoryUpdate(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID
   return TRUE;
 }
 
-static BOOL PlayerXPUpdateHandler(DWORDLONG guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
+static BOOL PlayerXPUpdateHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   FrameScript_SignalEvent(185);
   return TRUE;
 }
@@ -322,7 +323,7 @@ static int Script_GetGameTime(lua_State *L) {
 }
 
 static int Script_UnitExists(lua_State *L) {
-  DWORDLONG   guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+  WOWGUID     guid = Script_GetGUIDFromName(lua_tostring(L, 1));
   CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
   if ((object && object->IsA(ID_UNIT)) || CGPartyInfo::IsMember(guid)) {
     lua_pushnumber(L, 1.0);
@@ -334,8 +335,8 @@ static int Script_UnitExists(lua_State *L) {
 
 static int Script_UnitIsUnit(lua_State *L) {
   if (lua_isstring(L, 1) && lua_isstring(L, 2)) {
-    DWORDLONG unitGUID = Script_GetGUIDFromName(lua_tostring(L, 1));
-    DWORDLONG targetGUID = Script_GetGUIDFromName(lua_tostring(L, 2));
+    WOWGUID unitGUID = Script_GetGUIDFromName(lua_tostring(L, 1));
+    WOWGUID targetGUID = Script_GetGUIDFromName(lua_tostring(L, 2));
     if (unitGUID == targetGUID) {
       lua_pushnumber(L, 1.0);
     } else {
@@ -348,7 +349,7 @@ static int Script_UnitIsUnit(lua_State *L) {
 }
 
 static int Script_UnitIsPlayer(lua_State *L) {
-  DWORDLONG   guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+  WOWGUID     guid = Script_GetGUIDFromName(lua_tostring(L, 1));
   CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
   if ((object && object->IsA(ID_PLAYER)) || CGPartyInfo::IsMember(guid)) {
     lua_pushnumber(L, 1.0);
@@ -359,7 +360,7 @@ static int Script_UnitIsPlayer(lua_State *L) {
 }
 
 static int Script_UnitIsPartyLeader(lua_State *L) {
-  DWORDLONG   guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+  WOWGUID     guid = Script_GetGUIDFromName(lua_tostring(L, 1));
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if ((player && player->IsA(ID_PLAYER) && player->IsPartyLeader()) || CGPartyInfo::GetLeader() == guid) {
     lua_pushnumber(L, 1.0);
@@ -370,7 +371,7 @@ static int Script_UnitIsPartyLeader(lua_State *L) {
 }
 
 static int Script_UnitInParty(lua_State *L) {
-  DWORDLONG guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+  WOWGUID guid = Script_GetGUIDFromName(lua_tostring(L, 1));
   if (CGPartyInfo::IsMember(guid)) {
     lua_pushnumber(L, 1.0);
   } else {
@@ -413,9 +414,9 @@ static int Script_UnitIsFriend(lua_State *L) {
   if (lua_isstring(L, 1) && lua_isstring(L, 2)) {
     LPCSTR    name1 = lua_tostring(L, 1);
     LPCSTR    name2 = lua_tostring(L, 2);
-    DWORDLONG unitGUID = Script_GetGUIDFromName(name1);
+    WOWGUID   unitGUID = Script_GetGUIDFromName(name1);
     CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unitGUID, __FILE__, __LINE__));
-    DWORDLONG targetGUID = Script_GetGUIDFromName(name2);
+    WOWGUID   targetGUID = Script_GetGUIDFromName(name2);
     CGUnit_C *target = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(targetGUID, __FILE__, __LINE__));
     if ((unit && target && unit->UnitReaction(target) >= UNIT_REACTION_AMIABLE) || (!SStrCmpI(name1, "player", 0x7FFFFFFF) && CGPartyInfo::IsMember(targetGUID)) ||
         (!SStrCmpI(name2, "player", 0x7FFFFFFF) && CGPartyInfo::IsMember(unitGUID))) {
@@ -474,7 +475,7 @@ static int Script_IsInGuild(lua_State *L) {
   return 1;
 }
 
-static void NameQueryCallback(int id, const DWORDLONG &guid, LPVOID, bool granted) {
+static void NameQueryCallback(int id, const WOWGUID &guid, LPVOID, bool granted) {
   if (granted) {
     CGGameUI::UnitNameUpdate(guid);
   }
@@ -487,7 +488,7 @@ static int Script_UnitName(lua_State *L) {
   }
   LPCSTR      unit = lua_tostring(L, 1);
   LPCSTR      name = "";
-  DWORDLONG   guid = Script_GetGUIDFromName(unit);
+  WOWGUID     guid = Script_GetGUIDFromName(unit);
   CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
   if (object && object->IsA(ID_UNIT)) {
     name = ((CGUnit_C *)object)->GetUnitName();
@@ -546,7 +547,7 @@ static int Script_UnitHealth(lua_State *L) {
     lua_pushnumber(L, unit->GetDisplayHealth());
     return 1;
   }
-  DWORDLONG guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+  WOWGUID guid = Script_GetGUIDFromName(lua_tostring(L, 1));
   if (guid) {
     CGPartyInfo::RemoteStats *stats = CGPartyInfo::GetRemoteStats(guid);
     if (stats) {
@@ -568,7 +569,7 @@ static int Script_UnitHealthMax(lua_State *L) {
     lua_pushnumber(L, unit->GetMaxHealth());
     return 1;
   }
-  DWORDLONG guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+  WOWGUID guid = Script_GetGUIDFromName(lua_tostring(L, 1));
   if (guid) {
     CGPartyInfo::RemoteStats *stats = CGPartyInfo::GetRemoteStats(guid);
     if (stats) {
@@ -590,7 +591,7 @@ static int Script_UnitMana(lua_State *L) {
     POWER_TYPE powerType = unit->GetDisplayPower();
     lua_pushnumber(L, unit->GetPower(powerType) / Spell_C_GetPowerDisplayMod(powerType));
   } else {
-    DWORDLONG                 guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+    WOWGUID                   guid = Script_GetGUIDFromName(lua_tostring(L, 1));
     CGPartyInfo::RemoteStats *stats = guid ? CGPartyInfo::GetRemoteStats(guid) : 0;
     if (stats) {
       lua_pushnumber(L, stats->power / Spell_C_GetPowerDisplayMod(stats->powerType));
@@ -611,7 +612,7 @@ static int Script_UnitManaMax(lua_State *L) {
     POWER_TYPE powerType = unit->GetDisplayPower();
     lua_pushnumber(L, unit->GetMaxPower(powerType) / Spell_C_GetPowerDisplayMod(powerType));
   } else {
-    DWORDLONG                 guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+    WOWGUID                   guid = Script_GetGUIDFromName(lua_tostring(L, 1));
     CGPartyInfo::RemoteStats *stats = guid ? CGPartyInfo::GetRemoteStats(guid) : 0;
     if (stats) {
       lua_pushnumber(L, stats->maxPower / Spell_C_GetPowerDisplayMod(stats->powerType));
@@ -632,7 +633,7 @@ static int Script_UnitPowerType(lua_State *L) {
     lua_pushnumber(L, unit->GetDisplayPower());
     return 1;
   }
-  DWORDLONG guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+  WOWGUID guid = Script_GetGUIDFromName(lua_tostring(L, 1));
   if (guid) {
     CGPartyInfo::RemoteStats *stats = CGPartyInfo::GetRemoteStats(guid);
     if (stats) {
@@ -656,7 +657,7 @@ static int Script_UnitIsDead(lua_State *L) {
       return 1;
     }
   } else {
-    DWORDLONG guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+    WOWGUID guid = Script_GetGUIDFromName(lua_tostring(L, 1));
     if (guid) {
       CGPartyInfo::RemoteStats *stats = CGPartyInfo::GetRemoteStats(guid);
       if (stats && stats->maxHealth > 0 && stats->health <= 0) {
@@ -679,7 +680,7 @@ static int Script_UnitIsConnected(lua_State *L) {
     lua_pushnumber(L, 1.0);
     return 1;
   }
-  DWORDLONG guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+  WOWGUID guid = Script_GetGUIDFromName(lua_tostring(L, 1));
   if (guid) {
     CGPartyInfo::RemoteStats *stats = CGPartyInfo::GetRemoteStats(guid);
     if (stats) {
@@ -714,7 +715,7 @@ static int Script_UnitLevel(lua_State *L) {
     luaL_error(L, "Usage: UnitLevel(\"unit\")");
     return 0;
   }
-  DWORDLONG guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+  WOWGUID   guid = Script_GetGUIDFromName(lua_tostring(L, 1));
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unit) {
     lua_pushnumber(L, unit->GetLevel());
@@ -775,7 +776,7 @@ static int Script_UnitClass(lua_State *L) {
       return 1;
     }
   } else {
-    DWORDLONG guid = Script_GetGUIDFromName(lua_tostring(L, 1));
+    WOWGUID guid = Script_GetGUIDFromName(lua_tostring(L, 1));
     if (guid) {
       CGPartyInfo::RemoteStats *stats = CGPartyInfo::GetRemoteStats(guid);
       if (stats) {
@@ -969,7 +970,7 @@ static int Script_UnitCharacterPoints(lua_State *L) {
   return 2;
 }
 
-static void PortraitQueryCallback(int, const DWORDLONG &guid, LPVOID, bool granted) {
+static void PortraitQueryCallback(int, const WOWGUID &guid, LPVOID, bool granted) {
   CGGameUI::UnitPortraitUpdate(guid);
 }
 
@@ -977,7 +978,7 @@ static int Script_SetPortraitTexture(lua_State *L) {
   CSimpleTexture *texture = (CSimpleTexture *)FrameScript_GetObjectThis(L);
   if (lua_isstring(L, 2)) {
     texture->SetTexture(0);
-    DWORDLONG guid = Script_GetGUIDFromName(lua_tostring(L, 2));
+    WOWGUID   guid = Script_GetGUIDFromName(lua_tostring(L, 2));
     CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
     if (unit && unit->IsA(ID_UNIT)) {
       SetPortraitTexture(texture, unit);
@@ -1302,9 +1303,7 @@ void ScriptEventsRegisterUnit(CGUnit_C *unit) {
       switch (i) {
         case 0:
         case 10:
-        case 134:
-        case 135:
-          bytes = 8;
+          bytes = sizeof(WOWGUID);
           break;
         case 114:
         case 115:
@@ -1336,17 +1335,21 @@ void ScriptEventsRegisterUnit(CGUnit_C *unit) {
         case 163:
         case 164:
         case 165:
-          bytes = 24;
+          bytes = 6 * sizeof(UINT);
           break;
         case 29:
         case 30:
         case 31:
         case 32:
         case 33:
-          bytes = 40;
+          bytes = 10 * sizeof(UINT);
+          break;
+        case 134:
+        case 135:
+          bytes = 2 * sizeof(UINT);
           break;
         default:
-          bytes = 4;
+          bytes = sizeof(UINT);
           break;
       }
       ClntObjMgrSetObjMirrorHandler(unit->GetGUID(), CGPlayer_C::OffsetOf(ID_UNIT) + i * sizeof(UINT), bytes, UnitUpdateHandler, 0, HANDLER_PRIORITY_NORMAL);
@@ -1357,7 +1360,7 @@ void ScriptEventsRegisterUnit(CGUnit_C *unit) {
   if (unit->IsA(ID_PLAYER)) {
     for (i = 0; i <= INVSLOT_LAST; ++i) {
       ClntObjMgrSetObjMirrorHandler(
-          unit->GetGUID(), CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + i * sizeof(DWORDLONG), sizeof(DWORDLONG), UnitInventoryUpdate, 0, HANDLER_PRIORITY_NORMAL
+          unit->GetGUID(), CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + i * sizeof(WOWGUID), sizeof(WOWGUID), UnitInventoryUpdate, 0, HANDLER_PRIORITY_NORMAL
       );
     }
     Script_SendUnitSignal(unit->GetGUID(), 183);
@@ -1386,7 +1389,7 @@ void ScriptEventsUnregisterUnit(CGUnit_C *unit) {
 
   if (unit->IsA(ID_PLAYER)) {
     for (i = 0; i < INVSLOT_LAST + 1; ++i) {
-      ClntObjMgrUnsetObjMirrorHandler(unit->GetGUID(), CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + i * sizeof(DWORDLONG), UnitInventoryUpdate, 0);
+      ClntObjMgrUnsetObjMirrorHandler(unit->GetGUID(), CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, invSlots) + i * sizeof(WOWGUID), UnitInventoryUpdate, 0);
     }
   }
 

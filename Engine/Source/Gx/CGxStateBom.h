@@ -59,9 +59,11 @@ class CGxStateBom {
   }
 
   const CGxStateBom &operator=(float value) {
-    mData[0] = *(int *)&value;
-    mData[1] = *(int *)&value;
-    mData[2] = *(int *)&value;
+    int bits = *(int *)&value;
+
+    mData[0] = bits;
+    mData[1] = bits;
+    mData[2] = bits;
     return *this;
   }
 };

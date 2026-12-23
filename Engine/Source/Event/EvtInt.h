@@ -140,7 +140,8 @@ struct EvtContext : public TSingletonInstanceId<EvtContext, 8> {
   }
 
   BOOL IsCurrentContext() const {
-    return !Id() || (LPVOID)Id() == PropGet(PROP_EVENTCONTEXT);
+    DWORD id = Id();
+    return !id || (LPVOID)id == PropGet(PROP_EVENTCONTEXT);
   }
 
   DWORD GetCurrTime() const {
@@ -374,10 +375,11 @@ inline UINT EvtIdTable<T>::Alloc() {
 
 template <class T>
 inline void EvtIdTable<T>::Free(UINT id) {
-  if (id) {
-    ASSERT(id < m_allocArray.Count());
-    m_freeArray.Add(1, &id);
-  }
+  if (!id)
+    return;
+
+  ASSERT(id < m_allocArray.Count());
+  m_freeArray.Add(1, &id);
 }
 
 template <class T>

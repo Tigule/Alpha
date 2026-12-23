@@ -33,20 +33,20 @@
 
 #include <FrameScript/FrameScript.h>
 
-static int       s_initiator;
-static int       s_useCursorItem;
-static DWORDLONG s_tradePartner;
-static int       s_tradeProposedEnchantment[2];
-static int       s_tradeProposedEnchantmentSlot[2];
-UINT             s_tradeGold[2];
-UINT             s_tradeStateIndex[2];
+static int     s_initiator = 0;
+static int     s_useCursorItem = 0;
+static WOWGUID s_tradePartner = 0;
+static int     s_tradeProposedEnchantment[2] = {0};
+static int     s_tradeProposedEnchantmentSlot[2] = {0};
+UINT           s_tradeGold[2];
+UINT           s_tradeStateIndex[2];
 
 struct TradeItemData {
-  UINT      entryID;
-  UINT      displayID;
-  UINT      count;
-  UINT      enchantmentID;
-  DWORDLONG creator;
+  UINT    entryID;
+  UINT    displayID;
+  UINT    count;
+  UINT    enchantmentID;
+  WOWGUID creator;
 };
 
 TradeItemData s_tradeItems[2][8];
@@ -79,13 +79,13 @@ class CGTradeInfo {
   static void TargetAccept(int accept);
   static void ClearAccept();
   static void Update(TradeItemData items[]);
-  static void SetTradePartner(DWORDLONG partner);
-  static DWORDLONG GetTradePartner() {
+  static void SetTradePartner(WOWGUID partner);
+  static WOWGUID GetTradePartner() {
     return m_tradingPlayer;
   }
-  static BOOL      SetPlayerItem(int index, DWORDLONG guid, DWORDLONG bag, BYTE slot);
-  static DWORDLONG GetPlayerTradeSlot(int index);
-  static void            GetPlayerItemInfo(int index, DWORDLONG &guid, DWORDLONG &bag, BYTE &slot) {
+  static BOOL    SetPlayerItem(int index, WOWGUID guid, WOWGUID bag, BYTE slot);
+  static WOWGUID GetPlayerTradeSlot(int index);
+  static void            GetPlayerItemInfo(int index, WOWGUID &guid, WOWGUID &bag, BYTE &slot) {
     if (index >= 0 && index < 8) {
       guid = m_playerItems[index];
       bag = m_playerItemBag[index];
@@ -105,11 +105,11 @@ class CGTradeInfo {
   static int GetTargetTradeItemEnachantment(int index) {
     return index >= 0 && index < 8 ? m_targetItemEnchantment[index] : 0;
   }
-  static DWORDLONG GetTargetTradeItemCreator(int index) {
+  static WOWGUID GetTargetTradeItemCreator(int index) {
     return index >= 0 && index < 8 ? m_targetItemCreator[index] : 0;
   }
-  static void RemovePlayerItem(DWORDLONG guid);
-  static void UpdatePlayerItem(DWORDLONG guid);
+  static void RemovePlayerItem(WOWGUID guid);
+  static void UpdatePlayerItem(WOWGUID guid);
   static int GetPlayerEnchantSlot() {
     return m_playerEnchantSlot;
   }
@@ -120,27 +120,27 @@ class CGTradeInfo {
   static GAME_ERROR_TYPE GetGameError(BAG_RESULT bagResult, int myFailure);
 
  protected:
-  static DWORDLONG m_tradingPlayer;
-  static int       m_playerAccepted;
-  static int       m_targetAccepted;
-  static DWORDLONG m_playerItems[8];
-  static DWORDLONG m_playerItemBag[8];
-  static BYTE      m_playerItemSlot[8];
-  static int       m_targetItems[8];
-  static int       m_targetItemCount[8];
-  static int       m_targetItemEnchantment[8];
-  static DWORDLONG m_targetItemCreator[8];
-  static int       m_playerEnchantSlot;
-  static int       m_targetEnchantSlot;
-  static UINT      m_playerMoney;
-  static UINT      m_targetMoney;
+  static WOWGUID m_tradingPlayer;
+  static int     m_playerAccepted;
+  static int     m_targetAccepted;
+  static WOWGUID m_playerItems[8];
+  static WOWGUID m_playerItemBag[8];
+  static BYTE    m_playerItemSlot[8];
+  static int     m_targetItems[8];
+  static int     m_targetItemCount[8];
+  static int     m_targetItemEnchantment[8];
+  static WOWGUID m_targetItemCreator[8];
+  static int     m_playerEnchantSlot;
+  static int     m_targetEnchantSlot;
+  static UINT    m_playerMoney;
+  static UINT    m_targetMoney;
 };
 
-void Trade_C_InitiateTrade(DWORDLONG target, int useCursorItem);
+void Trade_C_InitiateTrade(WOWGUID target, int useCursorItem);
 void Trade_C_AcceptTrade();
 void Trade_C_UnacceptTrade();
 void Trade_C_CancelTrade();
-bool Trade_C_AddItem(DWORDLONG item, DWORDLONG itemContainer, UINT itemSlot, UINT tradeSlot);
+bool Trade_C_AddItem(WOWGUID item, WOWGUID itemContainer, UINT itemSlot, UINT tradeSlot);
 void Trade_C_RemoveItem(UINT slot);
 
 static BOOL CCommand_Trade(LPCSTR command, LPCSTR arguments) {
@@ -152,9 +152,9 @@ static BOOL CCommand_Trade(LPCSTR command, LPCSTR arguments) {
 }
 
 static BOOL CCommand_AddTradeItem(LPCSTR command, LPCSTR arguments) {
-  DWORDLONG cursorItem;
-  DWORDLONG cursorItemContainer;
-  UINT      cursorItemSlot;
+  WOWGUID cursorItem;
+  WOWGUID cursorItemContainer;
+  UINT    cursorItemSlot;
   CGGameUI::GetCursorItem(cursorItem, cursorItemContainer, cursorItemSlot);
   BYTE tradeSlot = arguments && *arguments ? SStrToInt(arguments) : 0;
   Trade_C_AddItem(cursorItem, cursorItemContainer, cursorItemSlot, tradeSlot);
@@ -236,7 +236,7 @@ static BOOL TradeStatusHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *netmsg) {
   LPCSTR       message = NULL;
   char         buf[256];
   char         msgbuf[100];
-  DWORDLONG    guid;
+  WOWGUID      guid;
   int          clearTrade = 0;
 
   switch (statusint) {
@@ -396,7 +396,7 @@ static BOOL TradeExtendedStatusHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *ms
   return TRUE;
 }
 
-DWORDLONG Trade_C_GetTradeTarget() {
+WOWGUID Trade_C_GetTradeTarget() {
   return s_tradePartner;
 }
 
@@ -417,7 +417,7 @@ BOOL Trade_C_GetProposedEnchantment(UINT player, int &spellID, int &slot) {
   return FALSE;
 }
 
-static void TradeNameCallback(int id, const DWORDLONG &guid, LPVOID, bool granted) {
+static void TradeNameCallback(int id, const WOWGUID &guid, LPVOID, bool granted) {
   if (granted) {
     const NameCache *name = g_nameDBCache.GetRecord(guid, 0, 0, 0);
     if (name) {
@@ -426,7 +426,7 @@ static void TradeNameCallback(int id, const DWORDLONG &guid, LPVOID, bool grante
   }
 }
 
-void Trade_C_InitiateTrade(DWORDLONG target, int useCursorItem) {
+void Trade_C_InitiateTrade(WOWGUID target, int useCursorItem) {
   CDataStore msg;
   msg.Put(CMSG_INITIATE_TRADE);
   msg.Put(target);
@@ -484,7 +484,7 @@ void Trade_C_CancelTrade() {
   ClientServices_Send(&msg);
 }
 
-bool Trade_C_AddItem(DWORDLONG item, DWORDLONG itemContainer, UINT itemSlot, UINT tradeSlot) {
+bool Trade_C_AddItem(WOWGUID item, WOWGUID itemContainer, UINT itemSlot, UINT tradeSlot) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   if (!player) {
     return false;

@@ -48,17 +48,16 @@ int       Spell_C_GetItemCooldown(int itemID, UINT *duration, DWORD *startTime, 
 void      CursorModelSetSequence(CURSORANIMATIONS sequence);
 CGUnit_C *Script_GetUnitFromName(LPCSTR name);
 void      SetPortraitTexture(CSimpleTexture *texture, LPCSTR textureFile);
-void      Script_SendUnitSignal(const DWORDLONG &guid, int signal);
+void      Script_SendUnitSignal(const WOWGUID &guid, int signal);
 
 SkillInfo             CGCharacterInfo::m_skillInfoList[93];
-UINT                  CGCharacterInfo::m_profOffset;
-UINT                  CGCharacterInfo::m_specialOffset;
-UINT                  CGCharacterInfo::m_racialOffset;
-UINT                  CGCharacterInfo::m_secondaryOffset;
-UINT                  CGCharacterInfo::m_numSkills;
-CGCharacterModelBase *CGCharacterInfo::m_paperDoll;
+UINT                  CGCharacterInfo::m_profOffset = 0;
+UINT                  CGCharacterInfo::m_specialOffset = 0;
+UINT                  CGCharacterInfo::m_racialOffset = 0;
+UINT                  CGCharacterInfo::m_secondaryOffset = 0;
+UINT                  CGCharacterInfo::m_numSkills = 0;
 
-int s_qsortLevel;
+int s_qsortLevel = 0;
 
 struct ProficiencyInfo {
   int minLevel;
@@ -70,7 +69,7 @@ static const CharBaseInfoRec *GetCharBaseInfo(int raceID, int classID);
 static const ItemSubClassRec *FindItemSubClassRecord(int classID, int subClassID);
 static int __cdecl            QSortCompareProficiency(LPCVOID a, LPCVOID b);
 
-static BOOL PlayerCharacterPointsUpdateHandler(DWORDLONG, UINT, UINT, LPCVOID, LPVOID) {
+static BOOL PlayerCharacterPointsUpdateHandler(WOWGUID, UINT, UINT, LPCVOID, LPVOID) {
   FrameScript_SignalEvent(247);
   return TRUE;
 }
@@ -98,7 +97,7 @@ void CGCharacterInfo::LeaveWorld() {
   RemoveMirrorHandlers(ClntObjMgrGetActivePlayer());
 }
 
-void CGCharacterInfo::InstallMirrorHandlers(DWORDLONG player) {
+void CGCharacterInfo::InstallMirrorHandlers(WOWGUID player) {
   if (player) {
     ClntObjMgrSetObjMirrorHandler(
         player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, characterPoints), sizeof(((CGPlayerData *)0)->characterPoints),
@@ -107,13 +106,13 @@ void CGCharacterInfo::InstallMirrorHandlers(DWORDLONG player) {
   }
 }
 
-void CGCharacterInfo::RemoveMirrorHandlers(DWORDLONG player) {
+void CGCharacterInfo::RemoveMirrorHandlers(WOWGUID player) {
   if (player) {
     ClntObjMgrUnsetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, characterPoints), PlayerCharacterPointsUpdateHandler, 0);
   }
 }
 
-void CGCharacterInfo::UpdateItem(DWORDLONG item) {
+void CGCharacterInfo::UpdateItem(WOWGUID item) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   if (!player) {
     return;
@@ -141,15 +140,15 @@ void CGCharacterInfo::PickupItem(int slot) {
     return;
   }
 
-  DWORDLONG cursorItem;
-  DWORDLONG cursorItemPack;
-  UINT      cursorItemSlot;
+  WOWGUID cursorItem;
+  WOWGUID cursorItemPack;
+  UINT    cursorItemSlot;
   CGGameUI::GetCursorItem(cursorItem, cursorItemPack, cursorItemSlot);
   UINT virtualItem;
   UINT virtualSlot;
   CGGameUI::GetCursorVirtualItem(virtualItem, virtualSlot);
 
-  DWORDLONG itemGUID = player->CGPlayer_C::GetBag()->GetItem(slot);
+  WOWGUID itemGUID = player->CGPlayer_C::GetBag()->GetItem(slot);
   if (!cursorItem && !virtualItem) {
     if (itemGUID) {
       CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(itemGUID, __FILE__, __LINE__));
@@ -225,15 +224,15 @@ void CGCharacterInfo::PickupBag(int slot) {
     return;
   }
 
-  DWORDLONG cursorItem;
-  DWORDLONG cursorItemPack;
-  UINT      cursorItemSlot;
+  WOWGUID cursorItem;
+  WOWGUID cursorItemPack;
+  UINT    cursorItemSlot;
   CGGameUI::GetCursorItem(cursorItem, cursorItemPack, cursorItemSlot);
   if (cursorItem) {
     CGGameUI::ClearCursor(1);
   }
 
-  DWORDLONG itemGUID = player->CGPlayer_C::GetBag()->GetItem(slot);
+  WOWGUID itemGUID = player->CGPlayer_C::GetBag()->GetItem(slot);
   if (!itemGUID) {
     PickupItem(slot);
     return;
@@ -261,15 +260,15 @@ BOOL CGCharacterInfo::PutItemInBag(int slot) {
     return FALSE;
   }
 
-  DWORDLONG cursorItem;
-  DWORDLONG cursorItemPack;
-  UINT      cursorItemSlot;
+  WOWGUID cursorItem;
+  WOWGUID cursorItemPack;
+  UINT    cursorItemSlot;
   CGGameUI::GetCursorItem(cursorItem, cursorItemPack, cursorItemSlot);
   UINT virtualItem;
   UINT virtualSlot;
   CGGameUI::GetCursorVirtualItem(virtualItem, virtualSlot);
 
-  DWORDLONG targetBag;
+  WOWGUID targetBag;
   if (slot == 255) {
     targetBag = player->GetGUID();
   } else {
@@ -911,7 +910,7 @@ static int Script_SetInventoryPortaitTexture(lua_State *L) {
   return 0;
 }
 
-static void GuildNameCallback(int guildID, const DWORDLONG &guid, LPVOID, bool granted) {
+static void GuildNameCallback(int guildID, const WOWGUID &guid, LPVOID, bool granted) {
   if (granted) {
     Script_SendUnitSignal(guid, 324);
   }

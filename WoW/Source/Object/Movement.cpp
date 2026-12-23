@@ -23,9 +23,9 @@
 using NTempest::CMath;
 
 void WVLog(UINT logMask, UINT priority, LPCSTR fmt, va_list arglist);
-void OnMoveUpdate(DWORDLONG unit, DWORD eventTime);
-void OnCollideFalling(DWORDLONG unit, DWORD eventTime);
-void UnitUpdateMovementAnim(const DWORDLONG &unit);
+void OnMoveUpdate(WOWGUID unit, DWORD eventTime);
+void OnCollideFalling(WOWGUID unit, DWORD eventTime);
+void UnitUpdateMovementAnim(const WOWGUID &unit);
 
 static UINT s_localMoveHeap = -1;
 
@@ -91,8 +91,8 @@ void CMovement::MoveUnits(DWORD timeNow, DWORD lastUpdate) {
       }
 
       UINT moveTime = timeNow - moveStartTime;
-      if (!(int(timeNow - moveStartTime) >= 0)) {
-        mover ? SErrDisplayErrorFmt(
+      (int(timeNow - moveStartTime) >= 0) ? 0
+        : mover ? SErrDisplayErrorFmt(
                     STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
                     "\"%s\", guid (0x%016I64X) loc (%g, %g, %g) facing (%g degrees)\n"
                     "(0x%08X, 0x%08X, 0x%08X) (0x%08X)",
@@ -101,7 +101,6 @@ void CMovement::MoveUnits(DWORD timeNow, DWORD lastUpdate) {
                     (int)mover->GetPosition().z, (int)mover->GetFacing()
                 )
               : SErrDisplayError(STORM_ERROR_ASSERTION, __FILE__, __LINE__, "int(timeNow - moveStartTime) >= 0", FALSE, 1);
-      }
 
       UINT elapsed = timeNow - lastUpdate;
       FallLogWrite(
@@ -153,51 +152,43 @@ static inline CPlayerMoveEvent *NewPlayerMoveEvent() {
 BOOL CMovement::UpdatePlayerMovement(DWORD timeNow) {
   while (((CMovementGlobals *)MovementGetGlobals())->m_localMoveQueue.HasEntries()) {
     CPlayerMoveEvent *event = ((CMovementGlobals *)MovementGetGlobals())->m_localMoveQueue.Root();
-    if (int(timeNow - event->timeStamp) < 0) {
+    if (int(timeNow - event->timeStamp) < 0)
       break;
-    }
 
     ((CMovementGlobals *)MovementGetGlobals())->m_localMoveQueue.Dequeue();
 
     switch (event->eventType) {
       case PMOVE_MOVE_START_FWD:
-        if (StartMove(event->timeStamp, 1)) {
+        if (StartMove(event->timeStamp, 1))
           ProcessLocalMoveEvent(MSG_MOVE_START_FORWARD);
-        }
         break;
       case PMOVE_MOVE_START_BWD:
-        if (StartMove(event->timeStamp, 0)) {
+        if (StartMove(event->timeStamp, 0))
           ProcessLocalMoveEvent(MSG_MOVE_START_BACKWARD);
-        }
         break;
       case PMOVE_MOVE_STOP:
-        if (StopMove(event->timeStamp)) {
+        if (StopMove(event->timeStamp))
           ProcessLocalMoveEvent(MSG_MOVE_STOP);
-        }
         break;
       case PMOVE_STRAFE_START_LFT:
-        if (StartStrafe(event->timeStamp, 1)) {
+        if (StartStrafe(event->timeStamp, 1))
           ProcessLocalMoveEvent(MSG_MOVE_START_STRAFE_LEFT);
-        }
         break;
       case PMOVE_STRAFE_START_RGT:
-        if (StartStrafe(event->timeStamp, 0)) {
+        if (StartStrafe(event->timeStamp, 0))
           ProcessLocalMoveEvent(MSG_MOVE_START_STRAFE_RIGHT);
-        }
         break;
       case PMOVE_STRAFE_STOP:
-        if (StopStrafe(event->timeStamp)) {
+        if (StopStrafe(event->timeStamp))
           ProcessLocalMoveEvent(MSG_MOVE_STOP_STRAFE);
-        }
         break;
       case PMOVE_FALL:
         StartFalling(event->timeStamp);
         OnCollideFalling(GetGUID(), event->timeStamp);
         break;
       case PMOVE_JUMP:
-        if (Jump(event->timeStamp)) {
+        if (Jump(event->timeStamp))
           ProcessLocalMoveEvent(MSG_MOVE_JUMP);
-        }
         break;
       case PMOVE_TURN_START_LFT:
         StartTurn(event->timeStamp, 1);
@@ -980,7 +971,8 @@ BOOL CMovement::PlotUnitSplineMovement(DWORD eventTime, NTempest::C3Vector *move
     return FALSE;
   }
 
-  if (!(m_spline->flags & 0x80000000)) {
+  UINT flags = m_spline->flags;
+  if (!(flags & 0x80000000)) {
     int   timeUsed = eventTime - m_spline->start;
     float time;
     if (m_spline->time <= 0) {
@@ -988,8 +980,8 @@ BOOL CMovement::PlotUnitSplineMovement(DWORD eventTime, NTempest::C3Vector *move
     } else if (timeUsed < 0) {
       time = 0.0f;
     } else if ((UINT)timeUsed >= m_spline->time) {
-      m_spline->flags |= 1;
       time = 1.0f;
+      m_spline->flags = flags | 1;
     } else {
       time = (float)timeUsed / m_spline->time;
     }
@@ -1011,22 +1003,16 @@ BOOL CMovement::PlotUnitSplineMovement(DWORD eventTime, NTempest::C3Vector *move
       float futureTime = CMath::clamp_((float)(timeUsed + 1000) / m_spline->time, 0.0f, 1.0f);
       m_spline->spline.Frame(futureTime, futureMatrix, NTempest::C3Spline::EVAL_ARCLENGTH);
 
-      NTempest::C2Vector currentFacing;
-      currentFacing.x = m_direction.x;
-      currentFacing.y = m_direction.y;
+      NTempest::C2Vector currentFacing = m_direction;
       NTempest::C2Vector futureFacing = *futureMatrix.Row3AsVec3() - GetPosition();
       currentFacing.SafeNormalize();
       futureFacing.SafeNormalize();
 
-      float cosTheta = NTempest::C2Vector::Dot(futureFacing, currentFacing);
+      float cosTheta = NTempest::C2Vector::Dot(currentFacing, futureFacing);
+      float sinTheta = NTempest::C2Vector::Cross(currentFacing, futureFacing);
       cosTheta = CMath::clamp_(cosTheta, -1.0f, 1.0f);
 
-      float roll;
-      if (NTempest::C2Vector::Cross(currentFacing, futureFacing) < 0.0f) {
-        roll = CMath::acos_(cosTheta);
-      } else {
-        roll = -CMath::acos_(cosTheta);
-      }
+      float roll = sinTheta >= 0.0f ? -CMath::acos_(cosTheta) : CMath::acos_(cosTheta);
       roll = CMath::clamp_(roll * 2.0f, -1.5707964f, 1.5707964f);
 
       NTempest::C33Matrix rollMatrix = NTempest::C33Matrix::Rotation(roll, m_direction, 0);
@@ -1155,7 +1141,7 @@ void CMovement::ApplyMovement(DWORD eventTime, UINT fallTime, UINT moveTime, UIN
   }
 }
 
-CMovementData::CMovementData(const NTempest::C3Vector &position, float facing, const DWORDLONG &guid)
+CMovementData::CMovementData(const NTempest::C3Vector &position, float facing, const WOWGUID &guid)
     : m_position(position),
       m_facing(facing),
       m_pitch(0.0f),
@@ -1220,7 +1206,7 @@ float CMovementData::GetFacing(float facing) const {
   return facing;
 }
 
-BOOL CMovementData::ForceSetTransport(DWORDLONG guid) {
+BOOL CMovementData::ForceSetTransport(WOWGUID guid) {
   if (guid == m_transportGUID || (guid && !MovementGameObjIsTransport(guid))) {
     return FALSE;
   }
@@ -1281,7 +1267,7 @@ BOOL CMovementData::ForceSetTransport(DWORDLONG guid) {
   return TRUE;
 }
 
-int CMovementData::SetTransport(DWORDLONG guid) {
+int CMovementData::SetTransport(WOWGUID guid) {
   if (!guid && m_transportGUID && MovementInsideTransport(m_transportGUID, m_position)) {
     return 0;
   }
@@ -1760,7 +1746,7 @@ void CMovement::OnSplineDoneFace(const NTempest::C3Vector &spot) {
   m_spline->face.spot = spot;
 }
 
-void CMovement::OnSplineDoneFace(const DWORDLONG &guid) {
+void CMovement::OnSplineDoneFace(const WOWGUID &guid) {
   if (!m_spline || (m_spline->flags & 4)) {
     this ? SErrDisplayErrorFmt(
                STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
@@ -2531,7 +2517,7 @@ void CMovement::UnpackFullZoneUpdate(CDataStore *msg) {
 }
 
 int CMovement::SkipFullZoneUpdate(CDataStore *msg) {
-  DWORDLONG fakeGuid;
+  WOWGUID   fakeGuid;
   CMovement fakeMovement(fakeGuid);
   fakeMovement.UnpackFullZoneUpdate(msg);
   return fakeMovement.IsSplineMover();

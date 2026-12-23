@@ -6,7 +6,7 @@
 
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadCamera(Parser &, MDLDATA &, CMDLStatus *);
   BOOL         WriteCameras(const MDLDATA &, TSGrowableArray<char> &, CMDLStatus *);
@@ -35,8 +35,8 @@ static void IReadCameraTarget(Parser &parse, MDLTARGETSECTION *target, CMDLStatu
   TSet errors;
   AddCameraTargetErrors(errors);
   parse.Expect('{');
-  LPCSTR tokenText;
-  UINT   token;
+  LPCSTR   tokenText;
+  MDLTOKEN token;
   for (token = parse.Token(&tokenText, 0); token != '}'; token = parse.Token(&tokenText, 0)) {
     if (!token) {
       break;
@@ -62,14 +62,68 @@ static void IReadCameraTarget(Parser &parse, MDLTARGETSECTION *target, CMDLStatu
   errors.Complete(status);
 }
 
+BOOL ReadBinCamera(CMsgBuffer &buffer, MDLCAMERASECTION *camera, CMDLStatus *status, UINT &totalLength) {
+  UINT sectionLength = buffer.GetUint();
+  UINT localRead = 4;
+  buffer.GetTcharArray(camera->name, 80);
+  localRead += 80;
+  buffer.GetFloatArray(&camera->pivot.x, 3);
+  localRead += 12;
+  camera->fieldOfView = buffer.GetFloat();
+  camera->farClip = buffer.GetFloat();
+  camera->nearClip = buffer.GetFloat();
+  localRead += 12;
+  buffer.GetFloatArray(&camera->target.pivot.x, 3);
+  localRead += 12;
+  while (localRead < sectionLength) {
+    DWORD tag = buffer.GetDword();
+    localRead += 4;
+    switch (tag) {
+      case 'RTCK':
+        if (!ReadBinFloatKeyFrames(camera->transkeys, buffer, localRead)) {
+          status->Add(STATUS_ERROR, "Error reading translation keys in camera section.\n");
+          return FALSE;
+        }
+        break;
+      case 'LRCK':
+        if (!ReadBinFloatKeyFrames(camera->rollkeys, buffer, localRead)) {
+          status->Add(STATUS_ERROR, "Error reading roll keys in camera section.\n");
+          return FALSE;
+        }
+        break;
+      case 'RTTK':
+        if (!ReadBinFloatKeyFrames(camera->target.transkeys, buffer, localRead)) {
+          status->Add(STATUS_ERROR, "Error reading target translation keys in camera section.\n");
+          return FALSE;
+        }
+        break;
+      case 'SIVK':
+        if (!ReadBinFloatKeyFrames(camera->visibilityKeys, buffer, localRead)) {
+          status->Add(STATUS_ERROR, "Error reading visibility keys in camera section.\n");
+          return FALSE;
+        }
+        break;
+      default:
+        SkipUnknown(buffer, localRead);
+        break;
+    }
+    if (localRead > sectionLength) {
+      status->FatalOverran("Camera", -1);
+      return FALSE;
+    }
+  }
+  totalLength += localRead;
+  return TRUE;
+}
+
 BOOL MDL::ReadCamera(Parser &parse, MDLDATA &data, CMDLStatus *status) {
   TSet              errors;
   MDLCAMERASECTION *camera = data.cameras.New();
   AddCameraErrors(errors);
   ReadObjectName(parse, camera->name);
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT   token = parse.Token(&tokentext, 0);
+  LPCSTR   tokentext;
+  MDLTOKEN token = parse.Token(&tokentext, 0);
   while (token != '}' && token) {
     if (!errors.Check(token)) {
       parse.FatalDuplicate(tokentext);
@@ -178,60 +232,6 @@ BOOL MDL::WriteBinCameras(const MDLDATA &data, CMsgBuffer &buf, CMDLStatus *) {
   for (i = 0; i < numCameras; ++i) {
     IWriteBinCamera(data.cameras[i], buf);
   }
-  return TRUE;
-}
-
-BOOL ReadBinCamera(CMsgBuffer &buffer, MDLCAMERASECTION *camera, CMDLStatus *status, UINT &totalLength) {
-  UINT sectionLength = buffer.GetUint();
-  UINT localRead = 4;
-  buffer.GetTcharArray(camera->name, 80);
-  localRead += 80;
-  buffer.GetFloatArray(&camera->pivot.x, 3);
-  localRead += 12;
-  camera->fieldOfView = buffer.GetFloat();
-  camera->farClip = buffer.GetFloat();
-  camera->nearClip = buffer.GetFloat();
-  localRead += 12;
-  buffer.GetFloatArray(&camera->target.pivot.x, 3);
-  localRead += 12;
-  while (localRead < sectionLength) {
-    DWORD tag = buffer.GetDword();
-    localRead += 4;
-    switch (tag) {
-      case 'RTCK':
-        if (!ReadBinFloatKeyFrames(camera->transkeys, buffer, localRead)) {
-          status->Add(STATUS_ERROR, "Error reading translation keys in camera section.\n");
-          return FALSE;
-        }
-        break;
-      case 'LRCK':
-        if (!ReadBinFloatKeyFrames(camera->rollkeys, buffer, localRead)) {
-          status->Add(STATUS_ERROR, "Error reading roll keys in camera section.\n");
-          return FALSE;
-        }
-        break;
-      case 'RTTK':
-        if (!ReadBinFloatKeyFrames(camera->target.transkeys, buffer, localRead)) {
-          status->Add(STATUS_ERROR, "Error reading target translation keys in camera section.\n");
-          return FALSE;
-        }
-        break;
-      case 'SIVK':
-        if (!ReadBinFloatKeyFrames(camera->visibilityKeys, buffer, localRead)) {
-          status->Add(STATUS_ERROR, "Error reading visibility keys in camera section.\n");
-          return FALSE;
-        }
-        break;
-      default:
-        SkipUnknown(buffer, localRead);
-        break;
-    }
-    if (localRead > sectionLength) {
-      status->FatalOverran("Camera", -1);
-      return FALSE;
-    }
-  }
-  totalLength += localRead;
   return TRUE;
 }
 

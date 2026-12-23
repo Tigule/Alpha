@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Object/ObjectClient/Object_C.h"
+#include "Object_C.h"
 
 struct BlizzardObject;
 struct Sound;
@@ -15,7 +15,7 @@ enum DYNAMIC_OBJECT_TYPE {
 struct CGDynamicObjectData {
   CGDynamicObjectData();
 
-  DWORDLONG          m_caster;
+  WOWGUID            m_caster;
   BYTE               m_type;
   BYTE               m_typeFlags;
   BYTE               m_padding[2];
@@ -49,7 +49,7 @@ class CGDynamicObject {
   }
   void               GetObjectPosition(NTempest::C3Vector &position) const;
   float              GetObjectFacing() const;
-  DWORDLONG          GetCaster() const;
+  WOWGUID          GetCaster() const;
 
  protected:
   explicit CGDynamicObject(DWORD *storage) {

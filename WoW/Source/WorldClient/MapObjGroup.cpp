@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -456,8 +456,8 @@ bool CMapObjGroup::PointInPoly(const NTempest::C3Vector *p, const UINT numIndici
   ASSERT(verts);
 
   UINT i;
-  for (i = 0; i < numIndicies; ++i) {
-    t[i] = &verts[*indicies++].x;
+  for (i = 0; i < numIndicies; ++i, ++indicies) {
+    t[i] = &verts[*indicies].x;
   }
 
   float nx = fabsf(n->x);
@@ -506,7 +506,8 @@ bool CMapObjGroup::QueryLightmap(const NTempest::C3Vector &point, WORD polyIdx, 
 
   NTempest::C4Plane plane(vertexList[vertIdx], vertexList[vertIdx + 1], vertexList[vertIdx + 2]);
 
-  const NTempest::C2iVector &axes = xyAxisTable[plane.n.MajorAxis()];
+  UINT                       axis = plane.n.MajorAxis();
+  const NTempest::C2iVector &axes = xyAxisTable[axis];
   NTempest::C2Vector         projPoint(point[axes.x], point[axes.y]);
 
   NTempest::C2Vector a(vertexList[vertIdx][axes.x], vertexList[vertIdx][axes.y]);
@@ -514,21 +515,22 @@ bool CMapObjGroup::QueryLightmap(const NTempest::C3Vector &point, WORD polyIdx, 
   NTempest::C2Vector c(vertexList[vertIdx + 2][axes.x], vertexList[vertIdx + 2][axes.y]);
   NTempest::C2Vector ab = b - a;
   NTempest::C2Vector ac = c - a;
-  projPoint -= a;
-  float              ooDenom = 1.0f / (ac.y * ab.x - ab.y * ac.x);
-  NTempest::C2Vector bary((ac.y * projPoint.x - projPoint.y * ac.x) * ooDenom, (projPoint.y * ab.x - ab.y * projPoint.x) * ooDenom);
+  projPoint = projPoint - a;
+  float              ooDenom = 1.0f / NTempest::C2Vector::Cross(ab, ac);
+  NTempest::C2Vector bary(NTempest::C2Vector::Cross(projPoint, ac) * ooDenom, NTempest::C2Vector::Cross(ab, projPoint) * ooDenom);
 
   if (bary.x >= 0.0f && bary.y >= 0.0f && bary.x + bary.y <= 1.0f) {
-    NTempest::C2Vector lv(
-        (1.0f - bary.x - bary.y) * lightmapVertexList[vertIdx].x + bary.x * lightmapVertexList[vertIdx + 1].x + bary.y * lightmapVertexList[vertIdx + 2].x,
-        (1.0f - bary.x - bary.y) * lightmapVertexList[vertIdx].y + bary.x * lightmapVertexList[vertIdx + 1].y + bary.y * lightmapVertexList[vertIdx + 2].y
-    );
+    const NTempest::C2Vector &lv0 = lightmapVertexList[vertIdx];
+    const NTempest::C2Vector &lv1 = lightmapVertexList[vertIdx + 1];
+    const NTempest::C2Vector &lv2 = lightmapVertexList[vertIdx + 2];
+
+    NTempest::C2Vector lv = (1.0f - bary.x - bary.y) * lv0 + bary.x * lv1 + bary.y * lv2;
 
     static const float LUMEL_SNAP = 1.0f / 256.0f;
     static const float OOLUMEL_SNAP = 1.0f / LUMEL_SNAP;
     NTempest::C2Vector lCorner(floorf(lv.x * OOLUMEL_SNAP) * LUMEL_SNAP, floorf(lv.y * OOLUMEL_SNAP) * LUMEL_SNAP);
 
-    NTempest::C2Vector lInterp = OOLUMEL_SNAP * (lv - lCorner);
+    NTempest::C2Vector lInterp = (lv - lCorner) * OOLUMEL_SNAP;
 
     NTempest::C2iVector ltex(NTempest::CMath::ftol_0_256_(lCorner.x * 256.0f), NTempest::CMath::ftol_0_256_(lCorner.y * 256.0f));
 
@@ -549,37 +551,18 @@ bool CMapObjGroup::QueryLightmap(const NTempest::C3Vector &point, WORD polyIdx, 
         lightmapTex.texels + 8 * (first.x + (first.y << 6)), SRCSTRIDE, GxGetBlitFormat(GxTex_Dxt1), decomp, 16, BlitFormat_Rgb565
     );
 
-    UINT                fracY = Fast_ftol(lInterp.y * 256.0f);
-    UINT                fracX = Fast_ftol(lInterp.x * 256.0f);
-    NTempest::C2iVector dtex(ltex.x - dxtex.x, ltex.y - dxtex.y);
-    NTempest::C2iVector dtexNext(next.x - dxtex.x, next.y - dxtex.y);
-    NTempest::CRgb565 topRight = decomp[dtex.y][dtexNext.x];
-    NTempest::CRgb565 topLeft = decomp[dtex.y][dtex.x];
-    NTempest::CRgb565 top(
-        topRight.r + ((fracX * (topLeft.r - topRight.r)) >> 8), topRight.g + ((fracX * (topLeft.g - topRight.g)) >> 8),
-        topRight.b + ((fracX * (topLeft.b - topRight.b)) >> 8)
-    );
-    NTempest::CRgb565 bottomRight = decomp[dtexNext.y][dtexNext.x];
-    NTempest::CRgb565 bottomLeft = decomp[dtexNext.y][dtex.x];
-    NTempest::CRgb565 bottom(
-        bottomRight.r + ((fracX * (bottomLeft.r - bottomRight.r)) >> 8), bottomRight.g + ((fracX * (bottomLeft.g - bottomRight.g)) >> 8),
-        bottomRight.b + ((fracX * (bottomLeft.b - bottomRight.b)) >> 8)
-    );
-    NTempest::CRgb565 min = NTempest::CRgb565(
-        bottom.r + ((fracY * (top.r - bottom.r)) >> 8), bottom.g + ((fracY * (top.g - bottom.g)) >> 8), bottom.b + ((fracY * (top.b - bottom.b)) >> 8)
-    );
+    NTempest::C2iVector frac(Fast_ftol(lInterp.x * 256.0f), Fast_ftol(lInterp.y * 256.0f));
+    NTempest::C2iVector dtex = ltex - dxtex;
+    NTempest::C2iVector dtexNext = next - dxtex;
+    NTempest::CRgb565 top = NTempest::CRgb565::Blend(frac.x, decomp[dtex.y][dtex.x], decomp[dtex.y][dtexNext.x]);
+    NTempest::CRgb565 bottom = NTempest::CRgb565::Blend(frac.x, decomp[dtexNext.y][dtex.x], decomp[dtexNext.y][dtexNext.x]);
+    NTempest::CRgb565 min = NTempest::CRgb565::Blend(frac.y, top, bottom);
 
     static const BYTE minval = 24;
     color = min.MakeArgb();
-    if (color.r <= minval) {
-      color.r = minval;
-    }
-    if (color.g <= minval) {
-      color.g = minval;
-    }
-    if (color.b <= minval) {
-      color.b = minval;
-    }
+    color.r = max(color.r, minval);
+    color.g = max(color.g, minval);
+    color.b = max(color.b, minval);
 
     return true;
   }
@@ -607,11 +590,13 @@ bool CMapObjGroup::QueryLiquidFishable(const NTempest::C3Vector &pos, int &fisha
     return true;
   }
 
-  NTempest::C2Vector subf = OOSMOLTILE_SIZE * NTempest::C2Vector(pos.y - liquidCorner.y, -(pos.x - liquidCorner.x));
-  int                tileX = floor(subf.x);
-  int                tileY = floor(subf.y);
-  if (tileX >= 0 && tileY >= 0 && tileX < liquidTiles.x && tileY < liquidTiles.y) {
-    fishable = liquidTileList[tileY * liquidTiles.x + tileX].GetFishable();
+  NTempest::C2Vector subf(pos.y - liquidCorner.y, -(pos.x - liquidCorner.x));
+  subf *= OOSMOLTILE_SIZE;
+  NTempest::C2iVector subi;
+  subi.x = floor(subf.x);
+  subi.y = floor(subf.y);
+  if (subi >= 0 && subi < liquidTiles) {
+    fishable = liquidTileList[subi.y * liquidTiles.x + subi.x].GetFishable();
   }
 
   return true;
@@ -634,7 +619,7 @@ bool CMapObjGroup::QueryLiquidStatus(const NTempest::C3Vector &pos, UINT &liquid
   NTempest::C2iVector subi;
   subi.x = floor(subf.x);
   subi.y = floor(subf.y);
-  if (subi.x < 0 || subi.y < 0 || subi.x >= liquidTiles.x || subi.y >= liquidTiles.y) {
+  if (!(subi >= 0 && subi < liquidTiles)) {
     return false;
   }
 
@@ -652,11 +637,11 @@ bool CMapObjGroup::QueryLiquidStatus(const NTempest::C3Vector &pos, UINT &liquid
     case 8: {
       float h00 = liquidVertexList[vertex].waterVert.height;
       float h01 = liquidVertexList[vertex + 1].waterVert.height;
-      float h0 = h00 + (h01 - h00) * frac.x;
+      h00 += (h01 - h00) * frac.x;
       float h10 = liquidVertexList[next].waterVert.height;
       float h11 = liquidVertexList[next + 1].waterVert.height;
-      float h1 = h10 + (h11 - h10) * frac.x;
-      float height = h0 + (h1 - h0) * frac.y;
+      h10 += (h11 - h10) * frac.x;
+      float height = h00 + (h10 - h00) * frac.y;
       if (pos.z < height) {
         surface = height;
         dir = NTempest::C3Vector(0.0f, 0.0f, 0.0f);
@@ -671,11 +656,11 @@ bool CMapObjGroup::QueryLiquidStatus(const NTempest::C3Vector &pos, UINT &liquid
     case 7: {
       float h00 = liquidVertexList[vertex].magmaVert.height;
       float h01 = liquidVertexList[vertex + 1].magmaVert.height;
-      float h0 = h00 + (h01 - h00) * frac.x;
+      h00 += (h01 - h00) * frac.x;
       float h10 = liquidVertexList[next].magmaVert.height;
       float h11 = liquidVertexList[next + 1].magmaVert.height;
-      float h1 = h10 + (h11 - h10) * frac.x;
-      float height = h0 + (h1 - h0) * frac.y;
+      h10 += (h11 - h10) * frac.x;
+      float height = h00 + (h10 - h00) * frac.y;
       if (pos.z < height) {
         surface = height;
         dir = NTempest::C3Vector(0.0f, 0.0f, 0.0f);

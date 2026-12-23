@@ -25,7 +25,7 @@ struct LOOPEDDOODADDESC {
 };
 
 static LOOPEDDOODADDESC s_doodadLoopedInfo[8];
-static int              s_elapsed;
+static int              s_elapsed = 0;
 
 static LOOPEDDOODADDESC *FindFreeDoodadLoop(int soundID, int &freeSlot, int &soundIndex) {
   int freeIndex = -1;

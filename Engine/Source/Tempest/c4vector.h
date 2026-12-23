@@ -146,7 +146,7 @@ namespace NTempest {
       return CMath::fabs_(SquaredMag() - 1.0f) < 2.3841858e-7f;
     }
     void Normalize() {
-      *this *= 1.0f / Mag();
+      *this *= CMath::hypotinv_(x, y, z, w);
     }
     void SafeNormalize() {
       float squaredMag = SquaredMag();

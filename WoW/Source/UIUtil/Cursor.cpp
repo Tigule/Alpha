@@ -5,6 +5,7 @@
 #include "UIUtil/Camera.h"
 #include "UIUtil/InputControl.h"
 #include "UIUtil/Tooltip.h"
+#include "Object/Object.h"
 #include <MapDefs.h>
 #include <WorldClient/World.h>
 #include "Ui/GameUI.h"
@@ -29,16 +30,21 @@
 #include "Ui/GameUI.h"
 #include "UIUtil/Cursor.h"
 
+enum {
+  UPDATE_AFTER_PARENT = -1,
+  UPDATE_WITH_PARENT,
+  UPDATE_BEFORE_PARENT
+};
+
 static LPCSTR s_animationNames[NUM_CURSOR_ANIMS] = {
     "Point",       "Cast",       "Buy",       "Attack",       "Interact",       "Speak",       "RangedAttack",       "Pickup",       "Taxi",
     "UnablePoint", "UnableCast", "UnableBuy", "UnableAttack", "UnableInteract", "UnableSpeak", "UnableRangedAttack", "UnablePickup", "UnableTaxi"
 };
 
-static char             buffer[MAX_PATH];
-static CURSORANIMATIONS s_cursorType;
-static CURSORANIMATIONS s_cursorMode;
-static HMODEL           s_cursorModel;
-CGCursor               *g_cursor;
+CGCursor               *g_cursor = NULL;
+static CURSORANIMATIONS s_cursorType = POINT_CURSOR;
+static CURSORANIMATIONS s_cursorMode = POINT_CURSOR;
+static HMODEL           s_cursorModel = NULL;
 
 void CursorResetCursor(int force);
 
@@ -106,6 +112,8 @@ static void CreateCursorIconModel(HTEXTURE texture) {
 }
 
 BOOL CursorGrabMoney(UINT amount) {
+  static char buffer[MAX_PATH];
+
   LPCSTR path = ClientDBStringLookup(SLOOKUP_INVENTORYICONPATH);
   SStrPrintf(buffer, sizeof(buffer), "%s%s", path, *path ? "\\" : "");
 
@@ -219,7 +227,7 @@ void CursorResetCursor(int force) {
   }
 }
 
-void CursorSetHeldItem(DWORDLONG itemGuid) {
+void CursorSetHeldItem(WOWGUID itemGuid) {
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(itemGuid, __FILE__, __LINE__));
   if (!item) {
     g_cursor->Drop();

@@ -5,12 +5,12 @@
 #include "Base/MsgBuffer.h"
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
 }  // namespace MDL
 
 void ReadEventKeyframes(Parser &parse, MDLSIMPLEKEYTRACK<MDLEVENTKEY> *keyTrack) {
-  UINT       savedtoken;
+  MDLTOKEN   savedtoken;
   LPCSTR     tokentext;
   UTokenData value;
   long       actual = 0;
@@ -102,8 +102,8 @@ namespace MDL {
     AddObjectErrors(errors);
     ReadObjectName(parse, eventObject->name);
     parse.Expect('{');
-    LPCSTR tokentext;
-    UINT   token = parse.Token(&tokentext, 0);
+    LPCSTR   tokentext;
+    MDLTOKEN token = parse.Token(&tokentext, 0);
     while (token != '}' && token) {
       if (!errors.Check(token)) {
         parse.FatalDuplicate(tokentext);

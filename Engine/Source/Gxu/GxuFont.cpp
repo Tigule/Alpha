@@ -7,7 +7,7 @@
 #include <freetype/ftmodule.h>
 
 #include <malloc.h>
-#include <new>
+#include <new.h>
 
 LPVOID FreeTypeAllocFunction(FT_Memory memory, long size) {
   ASSERT(size > 0);

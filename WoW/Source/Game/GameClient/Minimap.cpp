@@ -78,12 +78,12 @@ static TSFixedArray<const AreaPOIRec *>          s_pointsOfInterest;
 static TSFixedArray<int>                         s_POIIsVisible;
 static TSFixedArray<int>                         s_visibleNoIcon;
 static int                                       s_updatePOI;
-static UINT                                      s_numPoints;
+static UINT                                      s_numPoints = 0;
 static TSGrowableArray<const AreaPOIRec *>       s_visiblePOI;
 static int                                       s_distantPOI[3];
-static UINT                                      s_numDistantPOI;
+static UINT                                      s_numDistantPOI = 0;
 static float                                     s_POIRotation[3];
-static int                                       s_updateDistantPOI;
+static int                                       s_updateDistantPOI = 0;
 static int                                       s_lowestVisiblePriority = 3;
 static TSHashTable<MINIMAPMD5NAME, HASHKEY_STRI> s_md5NameHash;
 
@@ -93,7 +93,7 @@ static void UpdatePointsOfInterest() {
 
   s_visiblePOI.SetCount(0);
   for (i = 0; i < s_numPoints; ++i) {
-    if (NTempest::CMath::fabs_(s_pointsOfInterest[i]->m_x) < 0.00000023841858f && NTempest::CMath::fabs_(s_pointsOfInterest[i]->m_y) < 0.00000023841858f) {
+    if (NTempest::CMath::fequal_(s_pointsOfInterest[i]->m_x, 0.0f) && NTempest::CMath::fequal_(s_pointsOfInterest[i]->m_y, 0.0f)) {
       if (s_POIIsVisible[i] || s_visibleNoIcon[i]) {
         s_updatePOI = 1;
         s_POIIsVisible[i] = 0;
@@ -103,7 +103,7 @@ static void UpdatePointsOfInterest() {
       NTempest::C2Vector dist(s_currentPosition.x, s_currentPosition.y);
       dist.x -= s_pointsOfInterest[i]->m_x;
       dist.y -= s_pointsOfInterest[i]->m_y;
-      FATALASSERT(s_currentZoom < NUM_ZOOMS);
+      ASSERT(s_currentZoom < NUM_ZOOMS);
       float minimapVisRadius = 33.333332f * (s_chunksPerSizeAtZoom[s_currentZoom] * 0.5f);
       FATALASSERT(minimapVisRadius > 0.0f);
       float totalDistance = dist.Mag();
@@ -130,33 +130,39 @@ static void UpdatePointsOfInterest() {
     }
   }
 
-  int   closest[3] = {-1, -1, -1};
-  int   largest = -1;
+  int   closest[3];
   int   priority[3];
+  float distance[3];
   UINT  numPOI = 0;
-  float distance[3] = {MAX_POI_DISTANCE, MAX_POI_DISTANCE, MAX_POI_DISTANCE};
+  int   largest = -1;
+
+  for (i = 0; i < 3; ++i) {
+    closest[i] = -1;
+    distance[i] = MAX_POI_DISTANCE;
+  }
 
   for (i = 0; i < s_numPoints; ++i) {
-    if ((NTempest::CMath::fabs_(s_pointsOfInterest[i]->m_x) < 0.00000023841858f && NTempest::CMath::fabs_(s_pointsOfInterest[i]->m_y) < 0.00000023841858f) || s_POIIsVisible[i] ||
-        s_visibleNoIcon[i])
-    {
+    if (NTempest::CMath::fequal_(s_pointsOfInterest[i]->m_x, 0.0f) && NTempest::CMath::fequal_(s_pointsOfInterest[i]->m_y, 0.0f))
       continue;
-    }
+
+    if (s_POIIsVisible[i] || s_visibleNoIcon[i])
+      continue;
 
     NTempest::C2Vector dist(s_pointsOfInterest[i]->m_x - s_currentPosition.x, s_pointsOfInterest[i]->m_y - s_currentPosition.y);
     float              totalDistance = NTempest::CMath::sqrt_(dist.SquaredMag());
-    if (totalDistance > MAX_POI_DISTANCE) {
+    if (totalDistance > MAX_POI_DISTANCE)
       continue;
-    }
 
     if (largest == -1) {
       distance[numPOI] = totalDistance;
       closest[numPOI] = i;
       priority[numPOI] = s_pointsOfInterest[i]->m_importance;
       ++numPOI;
-    } else if (s_pointsOfInterest[i]->m_importance < priority[largest] ||
-               (s_pointsOfInterest[i]->m_importance == priority[largest] && totalDistance < distance[largest]))
-    {
+    } else if (s_pointsOfInterest[i]->m_importance < priority[largest]) {
+      distance[largest] = totalDistance;
+      closest[largest] = i;
+      priority[largest] = s_pointsOfInterest[i]->m_importance;
+    } else if (s_pointsOfInterest[i]->m_importance == priority[largest] && totalDistance < distance[largest]) {
       distance[largest] = totalDistance;
       closest[largest] = i;
       priority[largest] = s_pointsOfInterest[i]->m_importance;
@@ -188,8 +194,9 @@ static void UpdatePointsOfInterest() {
 
   for (i = 0; i < numPOI; ++i) {
     s_distantPOI[i] = closest[i];
+    NTempest::C2Vector dist(s_pointsOfInterest[closest[i]]->m_x - s_currentPosition.x, s_pointsOfInterest[closest[i]]->m_y - s_currentPosition.y);
     s_POIRotation[i] = CalculateFacingTo(
-        s_currentPosition, NTempest::C3Vector(s_pointsOfInterest[s_distantPOI[i]]->m_x, s_pointsOfInterest[s_distantPOI[i]]->m_y, s_currentPosition.z)
+        s_currentPosition, NTempest::C3Vector(s_pointsOfInterest[closest[i]]->m_x, s_pointsOfInterest[closest[i]]->m_y, s_currentPosition.z)
     );
   }
 }
@@ -320,7 +327,7 @@ static void SetupQuad(const UINT groupNum, QUADDATA &quadData, const CWorld::Min
   }
 }
 
-static void SetupMapObj(DWORD_PTR hWorldObject, NTempest::C44Matrix &minimapMtx) {
+static void SetupMapObj(HWORLDOBJECT hWorldObject, NTempest::C44Matrix &minimapMtx) {
   static float angle = 90.0f;
   LPCSTR       wmoName;
   LPCSTR const kWorld = "World\\";
@@ -444,7 +451,7 @@ void MinimapShutdown() {
 BOOL MinimapUpdatePosition(UINT continent, const NTempest::C3Vector &pos, NTempest::C2Vector *centerPoint, float *radius, QUADDATA *quads);
 
 BOOL MinimapUpdate(
-    DWORD_PTR                 hWorldObject,
+    HWORLDOBJECT              hWorldObject,
     UINT                      continent,
     const NTempest::C3Vector &pos,
     NTempest::C2Vector       &centerPoint,
@@ -476,7 +483,7 @@ BOOL MinimapUpdate(
         s_mapObjGroupID = groupID;
       }
 
-      if (pos.x <= s_queryCenterBox.b.x || pos.y <= s_queryCenterBox.b.y || pos.x >= s_queryCenterBox.t.x || pos.y >= s_queryCenterBox.t.y) {
+      if (!s_queryCenterBox.Encloses(NTempest::C2Vector(pos.x, pos.y))) {
         mmtp.updateTexture = 1;
       }
 
@@ -505,41 +512,41 @@ BOOL MinimapUpdate(
     }
   }
 
-  if (!needsWork) {
-    return needsWork;
+  if (needsWork) {
+    if (mmtp.inside) {
+      mmtp.size = s_minimapZoomSize[s_currentInsideZoom];
+      float invSize = 1.0f / mmtp.size;
+      NTempest::C2iVector ibox((int)floor(invSize * pos.x), (int)floor(invSize * pos.y));
+      s_queryCenterBox.b = NTempest::C3Vector(ibox.x * mmtp.size, ibox.y * mmtp.size, pos.z - mmtp.size * 0.5f);
+      s_queryCenterBox.t = NTempest::C3Vector(mmtp.size, mmtp.size, mmtp.size * 0.5f) + s_queryCenterBox.b;
+      s_queryCenter = s_queryCenterBox.Center();
+      mmtp.localCenter = s_queryCenter * s_mapObjInvMtx;
+      NTempest::C3Vector localPos = pos * s_mapObjInvMtx;
+      mmtp.localOffset = localPos - mmtp.localCenter;
+
+      NTempest::CAaBox worldBox = s_queryCenterBox;
+      TSStackArray<CWorld::MinimapQuad> wmmQuads(_alloca(1024 * sizeof(CWorld::MinimapQuad)), 1024, 0);
+      worldBox.b -= NTempest::C3Vector(mmtp.size);
+      worldBox.t += NTempest::C3Vector(mmtp.size);
+      CWorld::QueryMapObjMinimap(hWorldObject, worldBox, wmmQuads);
+
+      UINT i;
+      for (i = 0; i < wmmQuads.Count(); ++i) {
+        SetupQuad(wmmQuads[0].groupNum, quads[i], wmmQuads[i], localPos.z, s_mapObjDir);
+      }
+      for (; i < 1024; ++i) {
+        quads[i].m_flags &= ~2u;
+      }
+
+      s_flags &= ~1u;
+    } else {
+      needsWork = MinimapUpdatePosition(continent, pos, &centerPoint, &radius, quads) != FALSE;
+    }
   }
 
-  if (!mmtp.inside) {
-    needsWork = MinimapUpdatePosition(continent, pos, &centerPoint, &radius, quads) != FALSE;
-    return needsWork;
-  }
-
-  mmtp.size = s_minimapZoomSize[s_currentInsideZoom];
-  NTempest::C2iVector ibox((int)floor(pos.x * (1.0f / mmtp.size)), (int)floor(pos.y * (1.0f / mmtp.size)));
-  s_queryCenterBox.b = NTempest::C3Vector(ibox.x * mmtp.size, ibox.y * mmtp.size, pos.z - mmtp.size * 0.5f);
-  s_queryCenterBox.t = NTempest::C3Vector(mmtp.size, mmtp.size, mmtp.size * 0.5f) + s_queryCenterBox.b;
-  s_queryCenter = s_queryCenterBox.Center();
-  mmtp.localCenter = s_queryCenter * s_mapObjInvMtx;
-  NTempest::C3Vector localPos = pos * s_mapObjInvMtx;
-  mmtp.localOffset = localPos - mmtp.localCenter;
-
-  NTempest::CAaBox worldBox = s_queryCenterBox;
-  TSStackArray<CWorld::MinimapQuad> wmmQuads(_alloca(1024 * sizeof(CWorld::MinimapQuad)), 1024, 0);
-  worldBox.b -= NTempest::C3Vector(mmtp.size);
-  worldBox.t += NTempest::C3Vector(mmtp.size);
-  CWorld::QueryMapObjMinimap(hWorldObject, worldBox, wmmQuads);
-
-  UINT i;
-  for (i = 0; i < wmmQuads.Count(); ++i) {
-    SetupQuad(wmmQuads[0].groupNum, quads[i], wmmQuads[i], localPos.z, s_mapObjDir);
-  }
-  for (; i < 1024; ++i) {
-    quads[i].m_flags &= ~2u;
-  }
-
-  s_flags &= ~1u;
   return needsWork;
 }
+
 
 BOOL MinimapUpdatePosition(UINT continent, const NTempest::C3Vector &pos, NTempest::C2Vector *centerPoint, float *radius, QUADDATA *quads) {
   static float boxHeight = 1066.6666f;
@@ -674,7 +681,7 @@ float MinimapGetWorldRadius() {
     return s_minimapZoomSize[s_currentInsideZoom];
   }
 
-  FATALASSERT(s_currentZoom < NUM_ZOOMS);
+  ASSERT(s_currentZoom < NUM_ZOOMS);
   return 33.333332f * (s_chunksPerSizeAtZoom[s_currentZoom] * 0.5f);
 }
 
@@ -693,7 +700,7 @@ void MinimapGetPartyMembers(PARTYMEMBERINFO array[]) {
 
   for (UINT i = 0; i < 5; ++i) {
     NTempest::C3Vector pos(0.0f, 0.0f, 0.0f);
-    DWORDLONG          guid = 0;
+    WOWGUID            guid = 0;
     NTempest::C2Vector dist(s_currentPosition.x, s_currentPosition.y);
 
     if (i == 4) {

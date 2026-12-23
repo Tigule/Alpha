@@ -23,7 +23,7 @@
 #include "Container_C.h"
 
 #include "ObjectMgrClient/ObjectMgrClient.h"
-#include <cstring>
+#include <string.h>
 
 void CGContainer_C::SetStorage(DWORD *storage) {
   CGItem_C::SetStorage(storage);
@@ -45,7 +45,7 @@ void CGContainer_C::Reenable() {
   CGItem_C::Reenable();
 
   for (UINT i = 0; i < m_bag.NumSlots(); ++i) {
-    DWORDLONG guid = m_bag.GetItem(i);
+    WOWGUID guid = m_bag.GetItem(i);
     if (guid) {
       ClntObjMgrObjectInRange(guid);
     }

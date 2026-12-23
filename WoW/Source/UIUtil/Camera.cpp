@@ -5,6 +5,7 @@
 #include "UIUtil/Camera.h"
 #include "UIUtil/InputControl.h"
 #include "UIUtil/Tooltip.h"
+#include "Object/Object.h"
 #include <MapDefs.h>
 #include <WorldClient/World.h>
 #include "Ui/GameUI.h"
@@ -1114,7 +1115,7 @@ void CGCamera::DisableFreeLook(int sticky) {
 }
 
 void CGCamera::CreateViewFromParams(int view, float dist, float pitch, float yaw) {
-  FATALASSERT((view > 0) && (view < MAX_CAMERA_VIEWS));
+  ASSERT((view > 0) && (view < MAX_CAMERA_VIEWS));
   m_views[view].dist = dist;
   m_views[view].pitch = pitch;
   m_views[view].yaw = yaw;
@@ -1158,7 +1159,7 @@ void CGCamera::ResetView(int view) {
     return;
   }
 
-  FATALASSERT(view < MAX_CAMERA_VIEWS);
+  ASSERT(view < MAX_CAMERA_VIEWS);
   switch (view) {
     case 0:
       m_views[view].dist = 0.0f;
@@ -1465,7 +1466,7 @@ BOOL CGCamera::UpdateCallback(LPCVOID, LPVOID param) {
         break;
 
       default:
-        camera->CalcThirdPerson(target, timestamp);
+          camera->CalcThirdPerson(target, timestamp);
         break;
       }
       camera->RunShakes();
@@ -1479,7 +1480,7 @@ void CGCamera::SetupWorldProjection(const NTempest::CRect &projectionRect) {
   SetGxProjectionAndView(projectionRect);
 }
 
-void CGCamera::MakeRelativeTo(DWORDLONG guid) {
+void CGCamera::MakeRelativeTo(WOWGUID guid) {
   if (guid == m_relativeTo) {
     return;
   }
@@ -1619,7 +1620,7 @@ void CGCamera::SetSmoothingAngle(float smoothingAngle, DWORD timestamp, int quic
 }
 
 void CGCamera::SetView(int newView) {
-  FATALASSERT(newView < MAX_CAMERA_VIEWS);
+  ASSERT(newView < MAX_CAMERA_VIEWS);
 
   if ((m_flags & 0x7) == newView) {
     m_zoomSmoothingTimestamp = 0;

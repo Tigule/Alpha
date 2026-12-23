@@ -138,7 +138,7 @@ namespace NTempest {
     void SafeNormalize() {
       float mag = Mag();
       if (CMath::fnotequal_(mag, 0.0f)) {
-        *this /= mag;
+        *this *= 1.0f / mag;
       }
     }
     void Scale(const float magnitude) {
@@ -179,8 +179,16 @@ namespace NTempest {
     }
   };
 
+  inline C2Vector operator+(const C2Vector &l, const C2Vector &r) {
+    return C2Vector(l.x + r.x, l.y + r.y);
+  }
+
   inline C2Vector operator-(const C2Vector &l, const C2Vector &r) {
     return C2Vector(l.x - r.x, l.y - r.y);
+  }
+
+  inline C2Vector operator*(const C2Vector &l, float r) {
+    return C2Vector(l.x * r, l.y * r);
   }
 
   inline C2Vector operator*(float l, const C2Vector &r) {

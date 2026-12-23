@@ -34,7 +34,8 @@ namespace NTempest {
       return &n.x;
     }
 
-    C4Plane(const C3Vector &n = C3Vector(0.0f, 0.0f, 1.0f), float d = 0.0f);
+    C4Plane(const C3Vector &n = C3Vector(0.0f, 0.0f, 1.0f), float d = 0.0f) : n(n), d(d) {
+    }
 
     C4Plane(float x, float y, float z, float distance) : n(x, y, z), d(distance) {
     }
@@ -64,7 +65,9 @@ namespace NTempest {
     }
 
     void Set(float x, float y, float z, float distance) {
-      n.Set(x, y, z);
+      n.x = x;
+      n.y = y;
+      n.z = z;
       d = distance;
     }
 
@@ -114,8 +117,5 @@ namespace NTempest {
       return -(n.x * x + n.y * y + d) / n.z;
     }
   };
-
-  inline C4Plane::C4Plane(const C3Vector &n, float d) : n(n), d(d) {
-  }
 
 }  // namespace NTempest

@@ -1,12 +1,12 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
-#include "WorldClient/Map.h"
+#include "World.h"
+#include "Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
 #include "WorldClient/CSimpleDoodad.h"
@@ -26,7 +26,7 @@
 #include <Console/ConsoleVar.h>
 #include <Model/Model.h>
 #include <Os/OsTime.h>
-#include <Services/IParticleMisc.h>
+#include <Services/GfxSingletonManager.h>
 #include <Services/Texture.h>
 #include <Tempest/c33matrix.h>
 #include <Tempest/cmath.h>
@@ -39,6 +39,9 @@ static const float OO_COORD_TO_CHUNK = 1.0f / ((150.0f / 36.0f) * 8);
 
 UINT                CWorld::frameCnt;
 UINT                CWorld::chunkCnt;
+UINT                CWorld::nChunksRender;
+UINT                CWorld::nDoodadsRender;
+UINT                CWorld::nPrimsRender;
 NTempest::CiRect    CWorld::chunkRectHi;
 NTempest::CiRect    CWorld::gbChunkRect;
 NTempest::CiRect    CWorld::areaRect;
@@ -48,21 +51,25 @@ NTempest::C44Matrix CWorld::idMat;
 NTempest::C4Vector  CWorld::texVect[8];
 float               CWorld::detailDoodadDist = 100.0f;
 float               CWorld::detailDoodadDistS;
-UINT                CWorld::detailDoodadDensity;
+static float        profTimes[30];
+static int          profIdx = 0;
+static float        profStartTime = 0.0f;
+static float        profEndTime = 0.0f;
+UINT                CWorld::detailDoodadDensity = 0;
 int                 CWorld::detailDoodadTest;
 UINT                CWorld::detailDoodadAlphaRef;
 float               CWorld::textureLodDist = 777.0f;
 float               CWorld::lodDist = 77.0f;
 UINT                CWorld::lodMax = 3;
 UINT                CWorld::lodMin = 2;
-UINT                CWorld::pnEstimateVertex;
-UINT                CWorld::pnEstimateIndex;
-UINT                CWorld::pnt0EstimateVertex;
-UINT                CWorld::pnt0EstimateIndex;
-UINT                CWorld::pnct0EstimateVertex;
-UINT                CWorld::pnct0EstimateIndex;
+UINT                CWorld::pnEstimateVertex = 0;
+UINT                CWorld::pnEstimateIndex = 0;
+UINT                CWorld::pnt0EstimateVertex = 0;
+UINT                CWorld::pnt0EstimateIndex = 0;
+UINT                CWorld::pnct0EstimateVertex = 0;
+UINT                CWorld::pnct0EstimateIndex = 0;
 float               CWorld::farFog;
-float               CWorld::farClip;
+float               CWorld::farClip = 0.0f;
 float               CWorld::nearClip;
 float               CWorld::unitDrawDist;
 NTempest::CAaBox    CWorld::groupAoi;
@@ -97,8 +104,6 @@ UINT                CWTriData::nVertexIndices;
 UINT                CWTriData::nTriIndices;
 UINT                CWTriData::nBatches;
 
-static float profTimes[30];
-static int   profIdx;
 static float s_texDir[8][2] = {
     {-1.0f,  0.0f},
     {-1.0f,  1.0f},
@@ -332,7 +337,7 @@ BOOL CWorld::QueryShadow(const NTempest::C3Vector &pos, NTempest::CImVector &arg
   return FALSE;
 }
 
-int CWorld::QueryObjectInside(DWORD_PTR hWorldObject) {
+int CWorld::QueryObjectInside(HWORLDOBJECT hWorldObject) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
 
   FATALASSERT(entity);
@@ -340,7 +345,7 @@ int CWorld::QueryObjectInside(DWORD_PTR hWorldObject) {
   return entity->flagInside;
 }
 
-int CWorld::QueryObjectVisible(DWORD_PTR hWorldObject) {
+int CWorld::QueryObjectVisible(HWORLDOBJECT hWorldObject) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
 
   FATALASSERT(entity);
@@ -348,7 +353,7 @@ int CWorld::QueryObjectVisible(DWORD_PTR hWorldObject) {
   return entity->flagVisible;
 }
 
-int CWorld::QueryMapObjZoneName(DWORD_PTR hWorldObject, LPCSTR &zoneName) {
+int CWorld::QueryMapObjZoneName(HWORLDOBJECT hWorldObject, LPCSTR &zoneName) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
 
   FATALASSERT(entity);
@@ -356,7 +361,7 @@ int CWorld::QueryMapObjZoneName(DWORD_PTR hWorldObject, LPCSTR &zoneName) {
   return entity->QueryMapObjZoneName(zoneName);
 }
 
-int CWorld::QueryMapObjSubzoneName(DWORD_PTR hWorldObject, LPCSTR &subzoneName, UINT &subzoneId) {
+int CWorld::QueryMapObjSubzoneName(HWORLDOBJECT hWorldObject, LPCSTR &subzoneName, UINT &subzoneId) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
 
   FATALASSERT(entity);
@@ -364,7 +369,7 @@ int CWorld::QueryMapObjSubzoneName(DWORD_PTR hWorldObject, LPCSTR &subzoneName, 
   return entity->QueryMapObjSubzoneName(subzoneName, subzoneId);
 }
 
-int CWorld::QueryMapObjFileName(DWORD_PTR hWorldObject, LPCSTR &fileName) {
+int CWorld::QueryMapObjFileName(HWORLDOBJECT hWorldObject, LPCSTR &fileName) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
 
   FATALASSERT(entity);
@@ -372,14 +377,14 @@ int CWorld::QueryMapObjFileName(DWORD_PTR hWorldObject, LPCSTR &fileName) {
   return entity->QueryMapObjFileName(fileName);
 }
 
-bool CWorld::QueryMapObjMinimap(DWORD_PTR hWorldObject, const NTempest::CAaBox &aaBox, TSStackArray<MinimapQuad> &quads) {
+bool CWorld::QueryMapObjMinimap(HWORLDOBJECT hWorldObject, const NTempest::CAaBox &aaBox, TSStackArray<MinimapQuad> &quads) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
   FATALASSERT(entity);
   FATALASSERT(entity->GetType() & CMapBaseObj::Type_Entity);
   return entity->QueryMapObjMinimap(aaBox, quads);
 }
 
-bool CWorld::QueryMapObjIDs(DWORD_PTR hWorldObject, UINT &wmoID, UINT &instanceID, UINT &groupID) {
+bool CWorld::QueryMapObjIDs(HWORLDOBJECT hWorldObject, UINT &wmoID, UINT &instanceID, UINT &groupID) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
   FATALASSERT(entity);
   FATALASSERT(entity->GetType() & CMapBaseObj::Type_Entity);
@@ -390,7 +395,7 @@ bool CWorld::QueryMapObjIDs(DWORD_PTR hWorldObject, UINT &wmoID, UINT &instanceI
   return false;
 }
 
-bool CWorld::QueryMapObjMatrix(DWORD_PTR hWorldObject, NTempest::C44Matrix *mtx, NTempest::C44Matrix *invMtx) {
+bool CWorld::QueryMapObjMatrix(HWORLDOBJECT hWorldObject, NTempest::C44Matrix *mtx, NTempest::C44Matrix *invMtx) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
   FATALASSERT(entity);
   FATALASSERT(entity->GetType() & CMapBaseObj::Type_Entity);
@@ -401,7 +406,7 @@ bool CWorld::QueryMapObjMatrix(DWORD_PTR hWorldObject, NTempest::C44Matrix *mtx,
   return false;
 }
 
-bool CWorld::QueryMapObjAreaTable(DWORD_PTR hWorldObject, const WMOAreaTableRec *&subzoneRec, const WMOAreaTableRec *&globalRec) {
+bool CWorld::QueryMapObjAreaTable(HWORLDOBJECT hWorldObject, const WMOAreaTableRec *&subzoneRec, const WMOAreaTableRec *&globalRec) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
 
   FATALASSERT(entity);
@@ -413,7 +418,7 @@ bool CWorld::QueryMapObjAreaTable(DWORD_PTR hWorldObject, const WMOAreaTableRec 
   return false;
 }
 
-int CWorld::QueryMapObjFog(DWORD_PTR hWorldObject, SMOFog::Fogs &oFogs, float &oPct) {
+int CWorld::QueryMapObjFog(HWORLDOBJECT hWorldObject, SMOFog::Fogs &oFogs, float &oPct) {
   if (!hWorldObject) {
     return CMapEntity::QueryCameraFog(oFogs, oPct);
   }
@@ -426,7 +431,7 @@ int CWorld::QueryMapObjFog(DWORD_PTR hWorldObject, SMOFog::Fogs &oFogs, float &o
   return 0;
 }
 
-BOOL CWorld::QueryObjectLiquid(DWORD_PTR hWorldObject, UINT &liquid, float &surface, NTempest::C3Vector &flowDir, int &deep) {
+BOOL CWorld::QueryObjectLiquid(HWORLDOBJECT hWorldObject, UINT &liquid, float &surface, NTempest::C3Vector &flowDir, int &deep) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
 
   FATALASSERT(entity);
@@ -442,7 +447,7 @@ BOOL CWorld::QueryObjectLiquid(DWORD_PTR hWorldObject, UINT &liquid, float &surf
   return FALSE;
 }
 
-BOOL CWorld::QueryGroundType(DWORD_PTR hWorldObject, UINT &groundType) {
+BOOL CWorld::QueryGroundType(HWORLDOBJECT hWorldObject, UINT &groundType) {
   CMapStaticEntity *entity = (CMapStaticEntity *)hWorldObject;
   FATALASSERT(entity);
   FATALASSERT(entity->GetType() & CMapBaseObj::Type_Entity);
@@ -453,8 +458,8 @@ BOOL CWorld::QueryGroundType(DWORD_PTR hWorldObject, UINT &groundType) {
     CMapObjDefGroup *mapObjDefGroup;
     CMapObjGroup    *mapObjGroup;
     if (entity->GetMapObjAndGroup(mapObjDef, mapObj, mapObjDefGroup, mapObjGroup)) {
-      NTempest::C3Segment seg(NTempest::C3Vector(entity->pos.x, entity->pos.y, entity->pos.z + 1.0f / 3.0f) * mapObjDef->invMat,
-                              NTempest::C3Vector(entity->pos.x, entity->pos.y, entity->pos.z - 1.0f / 3.0f) * mapObjDef->invMat);
+      NTempest::C3Segment seg((entity->pos + NTempest::C3Vector(0.0f, 0.0f, 1.0f / 3.0f)) * mapObjDef->invMat,
+                              (entity->pos - NTempest::C3Vector(0.0f, 0.0f, 1.0f / 3.0f)) * mapObjDef->invMat);
       float               t = 1.0f;
       CWTriData           triData;
       if (mapObjGroup->GetTris(triData, seg, t, mapObjDef, 8)) {
@@ -465,8 +470,8 @@ BOOL CWorld::QueryGroundType(DWORD_PTR hWorldObject, UINT &groundType) {
     }
   } else {
     float              t = 1.0f;
-    NTempest::C3Vector p0(entity->pos.x, entity->pos.y, entity->pos.z + 1.0f / 3.0f);
-    NTempest::C3Vector p1(entity->pos.x, entity->pos.y, entity->pos.z - 1.0f / 3.0f);
+    NTempest::C3Vector p0 = entity->pos + NTempest::C3Vector(0.0f, 0.0f, 1.0f / 3.0f);
+    NTempest::C3Vector p1 = entity->pos - NTempest::C3Vector(0.0f, 0.0f, 1.0f / 3.0f);
     SMOPoly           *poly;
     CMapObj           *mapObj;
     if (CMap::VectorIntersectMapObjs(&p0, &p1, 0, 8, 0x2000, &t, &poly, &mapObj) && poly) {
@@ -481,7 +486,7 @@ BOOL CWorld::QueryGroundType(DWORD_PTR hWorldObject, UINT &groundType) {
   return FALSE;
 }
 
-bool CWorld::QueryMountAllowed(DWORD_PTR hWorldObject, bool &allowed) {
+bool CWorld::QueryMountAllowed(HWORLDOBJECT hWorldObject, bool &allowed) {
   CMapStaticEntity *entity = (CMapStaticEntity *)hWorldObject;
   FATALASSERT(entity);
   FATALASSERT(entity->GetType() & CMapBaseObj::Type_Entity);
@@ -499,7 +504,7 @@ bool CWorld::QueryMountAllowed(DWORD_PTR hWorldObject, bool &allowed) {
   return false;
 }
 
-UINT_PTR CWorld::ObjectCreate(LPCSTR name, NTempest::C3Vector &pos, float angle, BOOL bWait, BOOL bSnap, DWORDLONG param64) {
+UINT_PTR CWorld::ObjectCreate(LPCSTR name, NTempest::C3Vector &pos, float angle, BOOL bWait, BOOL bSnap, uint64 param64) {
   CMapBaseObj     *baseObj;
   CMapBaseObjLink *link;
 
@@ -602,16 +607,16 @@ void CWorld::ObjectDelete(UINT_PTR id) {
   }
 }
 
-void CWorld::SetObjectHandler(int (*handler)(LPVOID, DWORD, DWORDLONG, DWORD), LPVOID handlerParam) {
+void CWorld::SetObjectHandler(int (*handler)(LPVOID, DWORD, uint64, DWORD), LPVOID handlerParam) {
   CMap::entityHandler = handler;
   CMap::entityHandlerParam = handlerParam;
 }
 
-void CWorld::SetObjectCollisionHandler(int (*handler)(DWORDLONG, DWORD, WorldObjCollisionHandlerData *)) {
+void CWorld::SetObjectCollisionHandler(int (*handler)(uint64, DWORD, WorldObjCollisionHandlerData *)) {
   CMap::entityCollisionHandler = handler;
 }
 
-DWORD_PTR CWorld::AddObject(DWORDLONG param64, DWORD param32, HMODEL hModel, UINT objFlags) {
+HWORLDOBJECT CWorld::AddObject(uint64 param64, DWORD param32, HMODEL hModel, UINT objFlags) {
   CMapEntity *entity = CMap::AllocEntity();
   FATALASSERT(entity);
 
@@ -632,10 +637,10 @@ DWORD_PTR CWorld::AddObject(DWORDLONG param64, DWORD param32, HMODEL hModel, UIN
   entity->ambient = CMap::sunLight->gxLight.m_ambColor;
   entity->ambientTarget = CMap::sunLight->gxLight.m_ambColor;
 
-  return (DWORD_PTR)entity;
+  return (HWORLDOBJECT)entity;
 }
 
-DWORD_PTR CWorld::AddDoodad(LPCSTR fileName, HMODEL hModel, const NTempest::C44Matrix &mat, UINT objFlags) {
+HWORLDOBJECT CWorld::AddDoodad(LPCSTR fileName, HMODEL hModel, const NTempest::C44Matrix &mat, UINT objFlags) {
   CMapDoodadDef *doodad = CMap::AllocDoodadDef();
   FATALASSERT(doodad);
 
@@ -655,17 +660,17 @@ DWORD_PTR CWorld::AddDoodad(LPCSTR fileName, HMODEL hModel, const NTempest::C44M
 
   CMap::InitializeDoodadBounds(doodad);
   CMap::LinkEntity(doodad);
-  return (DWORD_PTR)doodad;
+  return (HWORLDOBJECT)doodad;
 }
 
-HMODEL CWorld::GetModel(DWORD_PTR doodad) {
+HMODEL CWorld::GetModel(HWORLDOBJECT doodad) {
   CMapDoodadDef *entity = (CMapDoodadDef *)doodad;
   FATALASSERT(entity);
   FATALASSERT(entity->GetType() & CMapBaseObj::Type_DoodadDef);
   return entity->model;
 }
 
-void CWorld::SetObjectRenderCallback(DWORD_PTR hWorldObject, void (*cb)(LPVOID, const NTempest::C44Matrix &), LPVOID param) {
+void CWorld::SetObjectRenderCallback(HWORLDOBJECT hWorldObject, void (*cb)(LPVOID, const NTempest::C44Matrix &), LPVOID param) {
   CMapDoodadDef *doodad = (CMapDoodadDef *)hWorldObject;
   FATALASSERT(doodad);
   FATALASSERT(doodad->GetType() & CMapBaseObj::Type_DoodadDef);
@@ -673,7 +678,7 @@ void CWorld::SetObjectRenderCallback(DWORD_PTR hWorldObject, void (*cb)(LPVOID, 
   doodad->renderCBParam = param;
 }
 
-void CWorld::UpdateObject(DWORD_PTR hWorldObject, const NTempest::C44Matrix &mat, const NTempest::CAaBox &aaBox) {
+void CWorld::UpdateObject(HWORLDOBJECT hWorldObject, const NTempest::C44Matrix &mat, const NTempest::CAaBox &aaBox) {
   CMapBaseObj *baseObj = (CMapBaseObj *)hWorldObject;
 
   ActivityBegin(ACTIVITY_WORLD);
@@ -703,21 +708,21 @@ void CWorld::UpdateObject(DWORD_PTR hWorldObject, const NTempest::C44Matrix &mat
   ActivityEnd(ACTIVITY_WORLD);
 }
 
-void CWorld::TickObject(DWORD_PTR hWorldObject) {
+void CWorld::TickObject(HWORLDOBJECT hWorldObject) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
   FATALASSERT(entity);
   FATALASSERT(entity->GetType() & CMapBaseObj::Type_Entity);
   entity->Tick();
 }
 
-void CWorld::SetHidden(DWORD_PTR hWorldObject, int hidden) {
+void CWorld::SetHidden(HWORLDOBJECT hWorldObject, int hidden) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
   FATALASSERT(entity);
   FATALASSERT(entity->GetType() & CMapBaseObj::Type_Entity);
   entity->flagHidden = hidden;
 }
 
-void CWorld::RemoveObject(DWORD_PTR hWorldObject) {
+void CWorld::RemoveObject(HWORLDOBJECT hWorldObject) {
   CMapStaticEntity *entity = (CMapStaticEntity *)hWorldObject;
   FATALASSERT(entity);
 
@@ -745,14 +750,14 @@ void CWorld::RemoveObject(DWORD_PTR hWorldObject) {
   }
 }
 
-void CWorld::SetCameraTarget(DWORD_PTR hWorldObject) {
+void CWorld::SetCameraTarget(HWORLDOBJECT hWorldObject) {
   CMapEntity *entity = (CMapEntity *)hWorldObject;
   FATALASSERT(entity);
   FATALASSERT(entity->GetType() & CMapBaseObj::Type_Entity);
   CWorldScene::camTargEntity = entity;
 }
 
-void CWorld::TriDataToFacetData(const CWTriData &triData, CWFacetData &facetData, DWORDLONG param64) {
+void CWorld::TriDataToFacetData(const CWTriData &triData, CWFacetData &facetData, uint64 param64) {
   UINT startIndex = facetData.facets.Count();
 
   UINT i;
@@ -840,7 +845,7 @@ int CWorld::QueryLiquidStatus(const NTempest::C3Vector &point, UINT &liquid, flo
   return CMap::QueryLiquidStatus(point, liquid, surface, waterDir, deep);
 }
 
-BOOL CWorld::QueryLiquidSounds(DWORD_PTR hwObject, float radius, int *lbool, NTempest::C3Vector *ldelta) {
+BOOL CWorld::QueryLiquidSounds(HWORLDOBJECT hwObject, float radius, int *lbool, NTempest::C3Vector *ldelta) {
   FATALASSERT(lbool);
   FATALASSERT(ldelta);
   FATALASSERT(radius > 0.0f && radius < 16);

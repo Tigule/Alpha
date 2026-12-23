@@ -48,7 +48,7 @@ class CGChat {
   static void TranslateMessage(UINT language, UINT skill, LPCSTR text, char *buffer, UINT size, int passXML);
 
   static void         AddChatMessage(LPCSTR text, SLASH_COMMAND_ID type, LPCSTR player, UINT language, LPCSTR channel, LPCSTR player2, LPCSTR specialFlag);
-  static void         AddTextEmoteMessage(const DWORDLONG &senderGUID, int textEmoteID, LPCSTR target);
+  static void         AddTextEmoteMessage(const WOWGUID &senderGUID, int textEmoteID, LPCSTR target);
   static BOOL         IsPaused();
   static void         UpdateLanguages();
   static void         AddChannel(LPCSTR name);
@@ -59,26 +59,26 @@ class CGChat {
   static void         ChannelNotify(CDataStore *msg);
   static LPCSTR       GetChannelString(LPCSTR commandString);
   static void         QueueChatText(
-      int       slashCmd,
-      DWORDLONG guid,
-      char     *text,
-      UINT      language,
-      int       waitingForUI,
-      int       parse,
-      LPCSTR    channel,
-      DWORDLONG guid2,
-      LPCSTR    specialFlag
+      int     slashCmd,
+      WOWGUID guid,
+      char   *text,
+      UINT    language,
+      int     waitingForUI,
+      int     parse,
+      LPCSTR  channel,
+      WOWGUID guid2,
+      LPCSTR  specialFlag
   );
-  static void QueueTextEmote(const DWORDLONG &sender, int textEmoteID, LPCSTR target, int waitingForUI);
-  static void NameQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
-  static void TextEmoteNameQueryCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted);
+  static void QueueTextEmote(const WOWGUID &sender, int textEmoteID, LPCSTR target, int waitingForUI);
+  static void NameQueryCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
+  static void TextEmoteNameQueryCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted);
   static void GetPendingChatMessages();
   static BOOL ChatHandler(CDataStore *msg);
   static BOOL HandleTextEmote(CDataStore *msg);
   static void ChannelList(CDataStore *msg);
   static void DisplayPendingUserList(ChatChannel *channel);
   static void   CheckFlagChanged(
-      DWORDLONG        guid,
+      WOWGUID          guid,
       const NameCache *nc,
       BYTE             oldFlags,
       BYTE             newFlags,
@@ -87,7 +87,7 @@ class CGChat {
       LPCSTR           setText,
       LPCSTR           unsetText
   );
-  static void HandleFlagsChanged(DWORDLONG guid, BYTE oldFlags, BYTE newFlags, LPCSTR channel);
+  static void HandleFlagsChanged(WOWGUID guid, BYTE oldFlags, BYTE newFlags, LPCSTR channel);
 
   static void FilterChat(int filter) {
     m_filterChat = filter;

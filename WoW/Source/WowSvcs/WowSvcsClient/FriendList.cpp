@@ -1,7 +1,7 @@
 #include <Base/Base.h>
 #include <WowConst.h>
 
-#include "WowSvcs/WowSvcsClient/FriendList.h"
+#include "FriendList.h"
 
 #include "Console/ConsoleCommand.h"
 #include "Console/ConsoleClient.h"
@@ -81,11 +81,11 @@ static int Script_SetWhoToUI(lua_State *L);
 static int Script_SortWho(lua_State *L);
 
 static WhoListEntry s_whoList[50];
-static UINT         s_numWhos;
-static UINT         s_totalNumWhos;
+static UINT         s_numWhos = 0;
+static UINT         s_totalNumWhos = 0;
 static LPCSTR       s_partyStatusStrings[3] = {"no", "yes", "looking"};
-static CVar        *s_whoChatThreshold;
-static int          s_whoToUI;
+static CVar        *s_whoChatThreshold = NULL;
+static int          s_whoToUI = 0;
 
 static FrameScript_Method s_ScriptFunctions[19] = {
     {    "GetNumFriends",     Script_GetNumFriends},
@@ -139,7 +139,7 @@ FriendList::FriendList() {
 FriendList::~FriendList() {
 }
 
-static void FriendListNameCallbackWithSort(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void FriendListNameCallbackWithSort(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   GAME_ERROR_TYPE error = (GAME_ERROR_TYPE)((UINT)arg);
   if (!granted) {
     if (error != GERR_NONE) {
@@ -162,7 +162,7 @@ static void FriendListNameCallbackWithSort(int id, const DWORDLONG &guid, LPVOID
   }
 }
 
-static void IgnoreListNameCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void IgnoreListNameCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   GAME_ERROR_TYPE error = (GAME_ERROR_TYPE)((UINT)arg);
   if (!granted) {
     if (error != GERR_NONE) {
@@ -184,7 +184,7 @@ static void IgnoreListNameCallback(int id, const DWORDLONG &guid, LPVOID arg, bo
   }
 }
 
-void FriendList::HandleStatus(FRIEND_RESULT res, DWORDLONG guid, CDataStore *msg) {
+void FriendList::HandleStatus(FRIEND_RESULT res, WOWGUID guid, CDataStore *msg) {
   GAME_ERROR_TYPE error;
   bool            sortFriends = false;
   bool            sortIgnore = false;
@@ -291,25 +291,29 @@ void FriendList::HandleStatus(FRIEND_RESULT res, DWORDLONG guid, CDataStore *msg
       break;
   }
 
+  const NameCache *nc = 0;
   if (sortFriends || sortIgnore) {
-    const NameCache *nc = g_nameDBCache.GetRecord(guid, guid, sortIgnore ? IgnoreListNameCallback : FriendListNameCallbackWithSort, (LPVOID)error);
+    nc = g_nameDBCache.GetRecord(guid, guid, sortIgnore ? IgnoreListNameCallback : FriendListNameCallbackWithSort, (LPVOID)error);
     if (!nc) {
       if (sortFriends) {
         ++m_friendNamesPending;
       } else if (sortIgnore) {
         ++m_ignoreNamesPending;
       }
-    } else {
-      if (error == GERR_FRIEND_ADDED_S) {
-        SetName(guid, nc->m_name);
-      }
-      if (sortFriends) {
-        SortFriends();
-      } else if (sortIgnore) {
-        SortIgnore();
-      }
-      CGGameUI::DisplayError(error, nc->m_name);
+      return;
     }
+    if (error == GERR_FRIEND_ADDED_S) {
+      SetName(guid, nc->m_name);
+    }
+    if (sortFriends) {
+      SortFriends();
+    } else if (sortIgnore) {
+      SortIgnore();
+    }
+  }
+
+  if (nc) {
+    CGGameUI::DisplayError(error, nc->m_name);
   } else {
     CGGameUI::DisplayError(error);
   }
@@ -442,7 +446,7 @@ static int Script_GetIgnoreName(lua_State *L) {
     luaL_error(L, "Usage: GetIgnoreName(index)");
     return 0;
   }
-  DWORDLONG        guid = g_friendList->GetIgnore((UINT)lua_tonumber(L, 1) - 1);
+  WOWGUID          guid = g_friendList->GetIgnore((UINT)lua_tonumber(L, 1) - 1);
   const NameCache *entry = g_nameDBCache.GetRecord(guid, 0, 0, 0);
   lua_pushstring(L, entry ? entry->m_name : FrameScript_GetText("UNKNOWN", -1, GENDER_NOT_APPLICABLE));
   return 1;
@@ -658,8 +662,8 @@ void FriendList::UnregisterScriptFunctions() {
 }
 
 static BOOL FriendListStatusHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
-  BYTE      res;
-  DWORDLONG guid;
+  BYTE    res;
+  WOWGUID guid;
   msg->Get(res);
   msg->Get(guid);
   if (g_friendList) {
@@ -859,8 +863,8 @@ void FriendList::AddFriends(CDataStore *msg) {
   BYTE count;
   msg->Get(count);
   for (BYTE f = 0; f < count && f < 50; ++f) {
-    BYTE      status;
-    DWORDLONG guid;
+    BYTE    status;
+    WOWGUID guid;
     msg->Get(guid);
     msg->Get(status);
     m_friends[f].guid = guid;
@@ -928,14 +932,14 @@ UINT FriendList::GetNumIgnores() {
   return count;
 }
 
-DWORDLONG FriendList::GetIgnore(UINT index) {
+WOWGUID FriendList::GetIgnore(UINT index) {
   if (index > 25) {
     return 0;
   }
   return m_ignore[index];
 }
 
-bool FriendList::IsIgnored(DWORDLONG guid) {
+bool FriendList::IsIgnored(WOWGUID guid) {
   for (UINT i = 0; i < 25; ++i) {
     if (m_ignore[i] == guid) {
       return true;
@@ -995,7 +999,7 @@ void FriendList::RemoveFriend(LPCSTR name) {
   CGGameUI::DisplayError(GERR_FRIEND_NOT_FOUND);
 }
 
-void FriendList::RemoveFriend(DWORDLONG guid) {
+void FriendList::RemoveFriend(WOWGUID guid) {
   CDataStore msg;
   msg.Put(CMSG_DEL_FRIEND);
   msg.Put(guid);
@@ -1005,7 +1009,7 @@ void FriendList::RemoveFriend(DWORDLONG guid) {
 
 void FriendList::RemoveFriend(UINT index) {
   if (index < 50) {
-    DWORDLONG guid = m_friends[index].guid;
+    WOWGUID guid = m_friends[index].guid;
     if (guid) {
       RemoveFriend(guid);
     }
@@ -1042,8 +1046,8 @@ void FriendList::SortFriends() {
 static int __cdecl QSortIgnore(LPCVOID a, LPCVOID b) {
   FATALASSERT(a);
   FATALASSERT(b);
-  DWORDLONG left = *(const DWORDLONG *)a;
-  DWORDLONG right = *(const DWORDLONG *)b;
+  WOWGUID left = *(const WOWGUID *)a;
+  WOWGUID right = *(const WOWGUID *)b;
   if (!left || !right) {
     if (!left && !right)
       return 0;
@@ -1054,10 +1058,10 @@ static int __cdecl QSortIgnore(LPCVOID a, LPCVOID b) {
   }
   const NameCache *nc1 = g_nameDBCache.GetRecord(left, 0, 0, 0);
   const NameCache *nc = g_nameDBCache.GetRecord(right, 0, 0, 0);
-  if (!nc1 || !nc) {
-    if (!nc1 && !nc)
+  if (!nc1 || !nc1->m_name || !nc || !nc->m_name) {
+    if ((!nc1 || !nc1->m_name) && (!nc || !nc->m_name))
       return 0;
-    else if (!nc1)
+    else if (!nc1 || !nc1->m_name)
       return 1;
     else
       return -1;
@@ -1070,7 +1074,7 @@ void FriendList::SortIgnore() {
   FrameScript_SignalEvent(331);
 }
 
-void FriendList::Removed(DWORDLONG guid) {
+void FriendList::Removed(WOWGUID guid) {
   for (UINT i = 0; i < 50; ++i) {
     if (m_friends[i].guid == guid) {
       m_friends[i].guid = 0;
@@ -1081,7 +1085,7 @@ void FriendList::Removed(DWORDLONG guid) {
   }
 }
 
-int FriendList::Added(DWORDLONG guid) {
+int FriendList::Added(WOWGUID guid) {
   UINT freeIndex = -1;
   UINT i = 0;
 
@@ -1100,7 +1104,7 @@ int FriendList::Added(DWORDLONG guid) {
   return freeIndex;
 }
 
-void FriendList::SetName(DWORDLONG guid, LPCSTR name) {
+void FriendList::SetName(WOWGUID guid, LPCSTR name) {
   for (UINT i = 0; i < 50; ++i) {
     if (m_friends[i].guid == guid) {
       if (m_friends[i].m_name) {
@@ -1112,7 +1116,7 @@ void FriendList::SetName(DWORDLONG guid, LPCSTR name) {
   }
 }
 
-void FriendList::SetConnected(DWORDLONG guid, bool connected) {
+void FriendList::SetConnected(WOWGUID guid, bool connected) {
   for (UINT i = 0; i < 50; ++i) {
     if (m_friends[i].guid == guid) {
       m_friends[i].m_connected = connected;
@@ -1374,7 +1378,7 @@ void FriendList::DelIgnore(LPCSTR name) {
   CGGameUI::DisplayError(GERR_IGNORE_NOT_FOUND);
 }
 
-void FriendList::DelIgnore(DWORDLONG guid) {
+void FriendList::DelIgnore(WOWGUID guid) {
   CDataStore msg;
   msg.Put(CMSG_DEL_IGNORE);
   msg.Put(guid);
@@ -1389,7 +1393,7 @@ void FriendList::IgnoreList(CDataStore *msg) {
   msg->Get(count);
   FATALASSERT(count <= (sizeof(m_ignore) / sizeof(m_ignore[0])));
   for (int i = 0; i < count; ++i) {
-    DWORDLONG guid;
+    WOWGUID guid;
     msg->Get(guid);
     IgnoreAdded(guid, 0);
     if (!g_nameDBCache.GetRecord(guid, guid, IgnoreListNameCallback, (LPVOID)297)) {
@@ -1401,7 +1405,7 @@ void FriendList::IgnoreList(CDataStore *msg) {
   }
 }
 
-void FriendList::IgnoreAdded(DWORDLONG guid, int sort) {
+void FriendList::IgnoreAdded(WOWGUID guid, int sort) {
   for (UINT i = 0; i < 25; ++i) {
     if (!m_ignore[i]) {
       m_ignore[i] = guid;
@@ -1418,7 +1422,7 @@ void FriendList::IgnoreAdded(DWORDLONG guid, int sort) {
   }
 }
 
-void FriendList::IgnoreRemoved(DWORDLONG guid) {
+void FriendList::IgnoreRemoved(WOWGUID guid) {
   for (UINT i = 0; i < 25; ++i) {
     if (m_ignore[i] == guid) {
       m_ignore[i] = 0;

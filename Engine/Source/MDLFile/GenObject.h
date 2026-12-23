@@ -11,7 +11,7 @@ class TSet;
 union UTokenData;
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
 }  // namespace MDL
 
@@ -21,10 +21,10 @@ const float *WriteKeyData(TSGrowableArray<char> &buffer, const float *entry, UIN
 const UINT  *WriteUintKeyData(TSGrowableArray<char> &buffer, const UINT *entry, UINT elements);
 void         AddObjectErrors(TSet &errors);
 void         ReadObjectName(Parser &parse, char *name);
-BOOL         ReadObjectBody(Parser &parse, UINT savedToken, NTempest::C3Vector *pivot, MDLGENOBJECT *object, CMDLStatus *status);
+BOOL         ReadObjectBody(Parser &parse, MDLTOKEN savedToken, NTempest::C3Vector *pivot, MDLGENOBJECT *object, CMDLStatus *status);
 void         ReadObjectEnd(TSet &errors, MDLDATA &data, MDLGENOBJECT *object, DWORD listIndex, DWORD listMask);
 void         ReadBinObjectEnd(MDLDATA &data, MDLGENOBJECT *object, DWORD listIndex, DWORD listMask);
-BOOL         IExpectAnimation(Parser &parse, UINT *savedToken, LPCSTR *tokenText);
+BOOL         IExpectAnimation(Parser &parse, MDLTOKEN *savedToken, LPCSTR *tokenText);
 void         WriteObjectTrailer(const MDLGENOBJECT &object, TSGrowableArray<char> &buffer);
 void         WriteObjectHeader(const MDLDATA &data, const MDLGENOBJECT &object, UINT title, int writeIndex, TSGrowableArray<char> &buffer);
 void         WriteOptionalVertex(UINT title, LPCSTR indent, const NTempest::C3Vector &vertex, TSGrowableArray<char> &buffer);
@@ -39,9 +39,9 @@ BOOL         ReadBinQuatKeyFrames(MDLKEYTRACK<NTempest::C4Quaternion> &track, CM
 UINT         GetBinQuatKeyFramesSize(const MDLKEYTRACK<NTempest::C4Quaternion> &track);
 
 template <class T>
-inline UINT ReadFloatTrackHeader(Parser &parse, MDLKEYTRACK<T> *keyTrack, LPCSTR *tokentext, UTokenData *value) {
+inline MDLTOKEN ReadFloatTrackHeader(Parser &parse, MDLKEYTRACK<T> *keyTrack, LPCSTR *tokentext, UTokenData *value) {
   for (;;) {
-    UINT token = parse.Token(tokentext, value);
+    MDLTOKEN token = parse.Token(tokentext, value);
     switch (token) {
       case MDLTOK_DONTINTERP:
         if (keyTrack) {
@@ -79,44 +79,42 @@ inline UINT ReadFloatTrackHeader(Parser &parse, MDLKEYTRACK<T> *keyTrack, LPCSTR
 
 template <class T>
 inline void ReadObjectFloatKeyframes(Parser &parse, MDLKEYTRACK<T> *keyframes) {
-  UINT       savedtoken;
+  MDLTOKEN   savedtoken;
   LPCSTR     tokentext;
   UTokenData value;
+  UINT       elements = sizeof(T) / sizeof(float);
   long       actual = 0;
   long       count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
-  if (count > 0 && keyframes) {
+  if (count > 0 && keyframes)
     keyframes->keys.ReserveSpace(count);
-  }
   parse.Expect('{', savedtoken, tokentext);
   savedtoken = ReadFloatTrackHeader(parse, keyframes, &tokentext, &value);
   int noTangents = keyframes->type <= TRACK_LINEAR;
-  while (savedtoken == MDLTOK_LONG) {
+  for (; savedtoken == MDLTOK_LONG; savedtoken = parse.Token(&tokentext, &value)) {
     MDLKEYFRAME<T> *key = keyframes->keys.New();
     key->time = value.lVal;
     parse.Expect(':');
-    ReadFloatKeyData(parse, (float *)&key->value, sizeof(T) / sizeof(float));
+    ReadFloatKeyData(parse, (float *)&key->value, elements);
     parse.Expect(',');
     ++actual;
-    if (!noTangents) {
-      parse.Expect(MDLTOK_INTAN);
-      ReadFloatKeyData(parse, (float *)&key->inTan, sizeof(T) / sizeof(float));
-      parse.Expect(',');
-      parse.Expect(MDLTOK_OUTTAN);
-      ReadFloatKeyData(parse, (float *)&key->outTan, sizeof(T) / sizeof(float));
-      parse.Expect(',');
-    }
-    savedtoken = parse.Token(&tokentext, &value);
+    if (noTangents)
+      continue;
+    parse.Expect(MDLTOK_INTAN);
+    ReadFloatKeyData(parse, (float *)&key->inTan, elements);
+    parse.Expect(',');
+    parse.Expect(MDLTOK_OUTTAN);
+    ReadFloatKeyData(parse, (float *)&key->outTan, elements);
+    parse.Expect(',');
   }
   parse.Expect('}', savedtoken, tokentext);
-  if (count >= 0 && actual != count) {
+  if (count >= 0 && actual != count)
     parse.WarningCount("key frames", count, actual);
-  }
 }
 
 template <class T>
-inline UINT ReadIntTrackHeader(Parser &parse, MDLSIMPLEKEYTRACK<T> *keyTrack, LPCSTR *tokentext, UTokenData *value) {
+inline MDLTOKEN ReadIntTrackHeader(Parser &parse, MDLSIMPLEKEYTRACK<T> *keyTrack, LPCSTR *tokentext, UTokenData *value) {
   for (;;) {
-    UINT token = parse.Token(tokentext, value);
+    MDLTOKEN token = parse.Token(tokentext, value);
     switch (token) {
       case MDLTOK_DONTINTERP:
         break;
@@ -136,7 +134,7 @@ inline UINT ReadIntTrackHeader(Parser &parse, MDLSIMPLEKEYTRACK<T> *keyTrack, LP
 
 template <class T>
 inline void ReadObjectIntKeyframes(Parser &parse, MDLSIMPLEKEYTRACK<T> *keyframes) {
-  UINT       savedtoken;
+  MDLTOKEN   savedtoken;
   LPCSTR     tokentext;
   UTokenData value;
   T         *key = NULL;
@@ -178,32 +176,30 @@ inline void WriteTrackHeader(LPCSTR indent, const MDLKEYTRACK<T> &keyframes, TSG
       break;
     case TRACK_BEZIER:
       MDL::WriteLine(buffer, "%s\t%s,\n", indent, MDL::TokenText(MDLTOK_BEZIER));
-      break;
   }
-  if (keyframes.globalSeqId != (UINT)-1) {
+  if (keyframes.globalSeqId != (UINT)-1)
     MDL::WriteLine(buffer, "%s\t%s %d,\n", indent, MDL::TokenText(MDLTOK_GLOBALSEQID), keyframes.globalSeqId);
-  }
 }
 
 template <class T>
 inline void WriteFloatKeyFrames(UINT title, LPCSTR indent, const MDLKEYTRACK<T> &keyframes, TSGrowableArray<char> &buffer) {
   UINT numKeys = keyframes.keys.Count();
-  if (!numKeys) {
+  if (!numKeys)
     return;
-  }
   MDL::WriteLine(buffer, "%s%s %d {\n", indent, MDL::TokenText(title), numKeys);
   WriteTrackHeader(indent, keyframes, buffer);
   const MDLKEYFRAME<T> *key = keyframes.keys.Ptr();
   int                   noTangents = keyframes.type <= TRACK_LINEAR;
+  UINT                  elements = sizeof(T) / sizeof(float);
   for (UINT i = numKeys; i; --i, ++key) {
     MDL::WriteLine(buffer, "%s\t%d: ", indent, key->time);
-    const float *data = WriteKeyData(buffer, (const float *)&key->value, sizeof(T) / sizeof(float));
-    if (!noTangents) {
-      MDL::WriteLine(buffer, "%s\t\t%s ", indent, MDL::TokenText(MDLTOK_INTAN));
-      data = WriteKeyData(buffer, data, sizeof(T) / sizeof(float));
-      MDL::WriteLine(buffer, "%s\t\t%s ", indent, MDL::TokenText(MDLTOK_OUTTAN));
-      data = WriteKeyData(buffer, data, sizeof(T) / sizeof(float));
-    }
+    const float *data = WriteKeyData(buffer, (const float *)&key->value, elements);
+    if (noTangents)
+      continue;
+    MDL::WriteLine(buffer, "%s\t\t%s ", indent, MDL::TokenText(MDLTOK_INTAN));
+    data = WriteKeyData(buffer, data, elements);
+    MDL::WriteLine(buffer, "%s\t\t%s ", indent, MDL::TokenText(MDLTOK_OUTTAN));
+    data = WriteKeyData(buffer, data, elements);
   }
   MDL::WriteLine(buffer, "%s}\n", indent);
 }
@@ -222,28 +218,35 @@ inline void WriteKeyFramesOrStatic(UINT title, LPCSTR indent, const MDLKEYTRACK<
   }
 }
 
+template <class T>
+inline void WriteIntTrackHeader(LPCSTR indent, const MDLSIMPLEKEYTRACK<T> &keyframes, TSGrowableArray<char> &buffer) {
+  if (keyframes.globalSeqId != (UINT)-1)
+    MDL::WriteLine(buffer, "%s\t%s %d,\n", indent, MDL::TokenText(MDLTOK_GLOBALSEQID), keyframes.globalSeqId);
+}
+
 inline void WriteIntKeyFrames(UINT title, LPCSTR indent, const MDLSIMPLEKEYTRACK<MDLINTKEY> &keyframes, TSGrowableArray<char> &buffer) {
   UINT numKeys = keyframes.keys.Count();
   if (!numKeys) {
     return;
   }
   MDL::WriteLine(buffer, "%s%s %u {\n", indent, MDL::TokenText(title), numKeys);
-  if (keyframes.globalSeqId != (UINT)-1) {
-    MDL::WriteLine(buffer, "%s\t%s %d,\n", indent, MDL::TokenText(MDLTOK_GLOBALSEQID), keyframes.globalSeqId);
-  }
+  WriteIntTrackHeader(indent, keyframes, buffer);
   const MDLINTKEY *key = keyframes.keys.Ptr();
-  for (UINT i = numKeys; i; --i, ++key) {
+  for (UINT i = numKeys; i; --i, ++key)
     MDL::WriteLine(buffer, "%s\t%d: %u,\n", indent, key->time, key->value);
-  }
   MDL::WriteLine(buffer, "%s}\n", indent);
+}
+
+inline void WriteStaticUintKeyData(UINT title, LPCSTR indent, const UINT *staticData, UINT elements, TSGrowableArray<char> &buffer) {
+  MDL::WriteLine(buffer, "%s%s %s ", indent, MDL::TokenText(MDLTOK_STATIC), MDL::TokenText(title));
+  WriteUintKeyData(buffer, staticData, elements);
 }
 
 inline void WriteKeyFramesOrStatic(UINT title, LPCSTR indent, const MDLSIMPLEKEYTRACK<MDLINTKEY> &keyframes, const UINT *staticData, UINT elements, TSGrowableArray<char> &buffer) {
   if (keyframes.keys.Count()) {
     WriteIntKeyFrames(title, indent, keyframes, buffer);
   } else {
-    MDL::WriteLine(buffer, "%s%s %s ", indent, MDL::TokenText(MDLTOK_STATIC), MDL::TokenText(title));
-    WriteUintKeyData(buffer, staticData, elements);
+    WriteStaticUintKeyData(title, indent, staticData, elements, buffer);
   }
 }
 

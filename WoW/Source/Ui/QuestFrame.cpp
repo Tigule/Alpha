@@ -42,23 +42,23 @@
 
 #define MAXIMUM_NUM_QUESTS_DISPLAYED 8
 
-bool QuestParserParseText(LPCSTR text, char *buf, UINT size, const DWORDLONG &target, int restoreToken);
+bool QuestParserParseText(LPCSTR text, char *buf, UINT size, const WOWGUID &target, int restoreToken);
 
-static void QuestItemStatsCallback(int id, const DWORDLONG &guid, LPVOID arg, bool granted) {
+static void QuestItemStatsCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   if (granted && g_itemDBCache.GetRecord(id, 0, 0, 0)) {
     FrameScript_SignalEvent(282);
   }
 }
 
-DWORDLONG     CGQuestInfo::m_npc;
-QUEST_STATE   CGQuestInfo::m_state;
-int           CGQuestInfo::m_currentQuest;
-int           CGQuestInfo::m_completable;
-int           CGQuestInfo::m_autoLaunched;
-int           CGQuestInfo::m_lastChosenItem;
-int           CGQuestInfo::m_rewardMoney;
-UINT          CGQuestInfo::m_numQuests;
-UINT          CGQuestInfo::m_numInProgress;
+WOWGUID       CGQuestInfo::m_npc = 0;
+QUEST_STATE   CGQuestInfo::m_state = QUEST_GREETING;
+int           CGQuestInfo::m_currentQuest = 0;
+int           CGQuestInfo::m_completable = 0;
+int           CGQuestInfo::m_autoLaunched = 0;
+int           CGQuestInfo::m_lastChosenItem = 0;
+int           CGQuestInfo::m_rewardMoney = 0;
+UINT          CGQuestInfo::m_numQuests = 0;
+UINT          CGQuestInfo::m_numInProgress = 0;
 QuestInfo     CGQuestInfo::m_quests[8];
 QuestInfo     CGQuestInfo::m_inProgress[8];
 QuestItemInfo CGQuestInfo::m_questItems[6];
@@ -68,7 +68,7 @@ char          CGQuestInfo::m_questText[1024];
 char          CGQuestInfo::m_questLogText[1024];
 char          CGQuestInfo::m_progressText[1024];
 char          CGQuestInfo::m_rewardText[1024];
-int           CGQuestInfo::m_pendingQuest;
+int           CGQuestInfo::m_pendingQuest = 0;
 
 void CGQuestInfo::EnterWorld() {
   m_npc = 0;
@@ -91,7 +91,7 @@ void CGQuestInfo::LeaveWorld() {
   QuestGiverFinished();
 }
 
-void CGQuestInfo::SetState(DWORDLONG guid, QUEST_STATE state, LPCSTR text, int quest) {
+void CGQuestInfo::SetState(WOWGUID guid, QUEST_STATE state, LPCSTR text, int quest) {
   FATALASSERT(state < QUEST_STATE_NUM_TYPES);
 
   CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
@@ -149,7 +149,7 @@ void CGQuestInfo::SetLogDescription(LPCSTR desc) {
 
 void CGQuestInfo::AddQuest(int quest, LPCSTR desc, int questLevel, int turnIn) {
   FATALASSERT(m_state == QUEST_GREETING);
-  FATALASSERT((m_numQuests + m_numInProgress) < (MAXIMUM_NUM_QUESTS_DISPLAYED));
+  ASSERT((m_numQuests + m_numInProgress) < (MAXIMUM_NUM_QUESTS_DISPLAYED));
 
   m_quests[m_numQuests].id = quest;
   m_quests[m_numQuests].level = questLevel;
@@ -162,7 +162,7 @@ void CGQuestInfo::AddQuest(int quest, LPCSTR desc, int questLevel, int turnIn) {
 
 void CGQuestInfo::AddQuestInProgress(int quest, LPCSTR desc, int questLevel) {
   FATALASSERT(m_state == QUEST_GREETING);
-  FATALASSERT((m_numQuests + m_numInProgress) < (MAXIMUM_NUM_QUESTS_DISPLAYED - 1));
+  ASSERT((m_numQuests + m_numInProgress) < (MAXIMUM_NUM_QUESTS_DISPLAYED - 1));
 
   m_inProgress[m_numInProgress].id = quest;
   m_inProgress[m_numInProgress].level = questLevel;
@@ -382,16 +382,13 @@ UINT CGQuestInfo::GetNumQuestItems() {
 }
 
 BOOL CGQuestInfo::GetQuestItemInfo(LPCSTR type, UINT index, char name[], UINT nameSize, char texture[], UINT textureSize, UINT &amount, int &quality, int &usable) {
-  static char buffer[MAX_PATH];
-
   name[0] = 0;
   texture[0] = 0;
   amount = 1;
   quality = 0;
   usable = 1;
-  if (index > 6) {
+  if (index > 6)
     return FALSE;
-  }
   int itemID;
   int displayID;
   if (!SStrCmpI(type, "reward", 0x7FFFFFFF)) {
@@ -414,7 +411,8 @@ BOOL CGQuestInfo::GetQuestItemInfo(LPCSTR type, UINT index, char name[], UINT na
     SStrCopy(name, stats->m_displayName[0], nameSize);
     quality = stats->m_inventoryType ? stats->m_overallQualityID : -1;
   }
-  LPCSTR path = ClientDBStringLookup(SLOOKUP_INVENTORYICONPATH);
+  static char buffer[MAX_PATH];
+  LPCSTR      path = ClientDBStringLookup(SLOOKUP_INVENTORYICONPATH);
   SStrPrintf(buffer, sizeof(buffer), "%s%s", path, *path ? "\\" : "");
   SStrPack(buffer, CGItem_C::GetInventoryArt(displayID), sizeof(buffer));
   SStrCopy(texture, buffer, textureSize);
@@ -442,7 +440,7 @@ int CGQuestInfo::GetQuestItemID(LPCSTR type, UINT index) {
   return 0;
 }
 
-void CGQuestInfo::ConfirmAcceptQuest(int questID, LPCSTR questTitle, const DWORDLONG &initiatedBy) {
+void CGQuestInfo::ConfirmAcceptQuest(int questID, LPCSTR questTitle, const WOWGUID &initiatedBy) {
   m_pendingQuest = questID;
   const NameCache *nc = g_nameDBCache.GetRecord(initiatedBy, 0, 0, 0);
   if (!nc) {

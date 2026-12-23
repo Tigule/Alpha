@@ -1,5 +1,6 @@
 #include "CGxDeviceD3d.h"
 
+#include <BLPFile/blp.h>
 #include <Os/W32/Debugging.h>
 #include <unknwn.h>
 
@@ -207,11 +208,12 @@ void CGxDeviceD3d::ITexMarkAsUpdated(CGxTex *texId) {
       startLevel = 0;
       endLevel = 1;
     } else {
-      UINT dimension = w > h ? w : h;
-      endLevel = 1;
-      while (dimension != 1) {
+      UINT dimension = h;
+      if (w > h) {
+        dimension = w;
+      }
+      for (endLevel = 1; dimension != 1; ++endLevel) {
         dimension >>= 1;
-        ++endLevel;
       }
 
       startLevel = m_baseMipLevel < endLevel - 1 ? m_baseMipLevel : endLevel - 1;

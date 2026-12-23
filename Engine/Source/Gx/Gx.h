@@ -22,10 +22,8 @@ namespace NTempest {
 typedef DWORD CArgb;
 typedef BYTE  CGxPrimBone;
 
-enum {
-  Gx_MaxTexWidth = 0x200,
-  Gx_MaxTexHeight = 0x200
-};
+const UINT Gx_MaxTexWidth = 0x200;
+const UINT Gx_MaxTexHeight = 0x200;
 
 enum EGxApi {
   GxApi_OpenGl = 0,
@@ -103,12 +101,10 @@ enum EGxVertexMember {
   GxVertexMembers_Last = 7
 };
 
-enum {
-  Gx_MaxLights = 8,
-  Gx_MinTexWidth = 8,
-  Gx_MinTexHeight = 8,
-  Gx_MaxIndices = 0xC000
-};
+const UINT Gx_MaxLights = 8;
+const UINT Gx_MinTexWidth = 8;
+const UINT Gx_MinTexHeight = 8;
+const UINT Gx_MaxIndices = 0xC000;
 
 const UINT Gx_MaxVertices = 0x4000;
 
@@ -331,11 +327,9 @@ enum EGxXform {
   GxXforms_Last = 7
 };
 
-enum {
-  Gx_MaxMatrixStackDepth = 4,
-  Gx_MaxBoneMatrices = 0x100,
-  Gx_MaxRsStackDepth = 32
-};
+const UINT Gx_MaxMatrixStackDepth = 4;
+const UINT Gx_MaxBoneMatrices = 0x100;
+const UINT Gx_MaxRsStackDepth = 32;
 
 enum EGxVertexShader {
   GxVS_PassThru = 0,
@@ -909,6 +903,13 @@ UINT           GxVertexSize(EGxVertexBufferFormat format);
 UINT           GxVertexMemberOffset(EGxVertexBufferFormat format, EGxVertexMember member);
 void           GxCapsWindowSize(NTempest::CRect &dst);
 int            GxCapsIsWindowVisible();
+
+inline void GxFormatColor(NTempest::CImVector &color) {
+  if (GxCaps().m_colorFormat == GxCF_rgba) {
+    color = NTempest::CImVector(color.a, color.b, color.g, color.r);
+  }
+}
+
 UINT           GxPerfCounter(EGxPerfCounter counter);
 void           GxMasterEnableSet(EGxMasterEnables state, int enable);
 int            GxMasterEnable(EGxMasterEnables state);

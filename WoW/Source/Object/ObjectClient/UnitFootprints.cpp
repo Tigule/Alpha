@@ -54,7 +54,7 @@ void ProjectTex2dMakeMatrices(
 CGxTex *ProjectTex2dGetFade();
 void    UnitEffectOneShot(
     UNITEFFECTSPECIALS        effectNumber,
-    DWORDLONG                 target,
+    WOWGUID                   target,
     const NTempest::C3Vector *attachPos,
     float                     facing,
     float                     scale,
@@ -183,45 +183,46 @@ static void ProjectTexRenderPNCT0T1(CGxBufCommand &cmd, CGxBuf *buf) {
 
 bool SPLATDATA::Update(float progress, bool &nuke) {
   nuke = false;
+  bool done = false;
   if (!data.Count() || !indices.Count()) {
+    done = true;
     nuke = true;
-    return true;
+  } else {
+    NTempest::C3Vector diff = position - s_currentCamera;
+    if (diff.SquaredMag() > s_maxPurgeDist * s_maxPurgeDist) {
+      done = true;
+      nuke = true;
+    } else if (skip) {
+      skip = false;
+      done = true;
+    } else if (startTime == -1) {
+      static int MAXALPHA = 128;
+      int        alpha = (1.0 - progress) * MAXALPHA;
+      color.a = alpha <= 0 ? 0 : alpha;
+    } else {
+      static const int   FADEIN = 50;
+      static const int   FADEDONE = 7000;
+      static const int   FADEOUT = 5000;
+      static const float MAXALPHA = 128.0f;
+      int                elapsed = s_currentTime - startTime;
+      if (elapsed < 0 || elapsed > FADEIN + FADEDONE + FADEOUT) {
+        done = true;
+        nuke = true;
+      } else if (elapsed < FADEIN) {
+        color.a = MAXALPHA * ((float)elapsed / FADEIN);
+      } else if (elapsed < FADEIN + FADEDONE) {
+        color.a = MAXALPHA;
+      } else if (elapsed < FADEIN + FADEDONE + FADEOUT) {
+        color.a = MAXALPHA - MAXALPHA * ((float)(elapsed - FADEIN - FADEDONE) / FADEOUT);
+      }
+    }
   }
 
-  NTempest::C3Vector diff = position - s_currentCamera;
-  if (diff.SquaredMag() > s_maxPurgeDist * s_maxPurgeDist) {
-    nuke = true;
-    return true;
+  if (!done) {
+    chunk->m_vertCount += data.Count();
+    chunk->m_indexCount += indices.Count();
   }
-  if (skip) {
-    skip = false;
-    return true;
-  }
-  if (startTime == -1) {
-    static int MAXALPHA = 128;
-    int        alpha = (1.0 - progress) * MAXALPHA;
-    color.a = alpha <= 0 ? 0 : alpha;
-  } else {
-    static const int   FADEIN = 50;
-    static const int   FADEDONE = 7050;
-    static const int   FADEOUT = 5000;
-    static const float MAXALPHA = 128.0f;
-    int                elapsed = s_currentTime - startTime;
-    if (elapsed < 0 || elapsed > FADEDONE + FADEOUT) {
-      nuke = true;
-      return true;
-    }
-    if (elapsed < FADEIN) {
-      color.a = MAXALPHA * ((float)elapsed / FADEIN);
-    } else if (elapsed < FADEDONE) {
-      color.a = MAXALPHA;
-    } else if (elapsed < FADEDONE + FADEOUT) {
-      color.a = MAXALPHA - MAXALPHA * ((float)(elapsed - FADEDONE) / FADEOUT);
-    }
-  }
-  chunk->m_vertCount += data.Count();
-  chunk->m_indexCount += indices.Count();
-  return false;
+  return done;
 }
 
 void LISTBASE::SetTexture(LPCSTR n) {
@@ -475,7 +476,7 @@ void UnitFootprintNewBloodSplat(const UnitBloodRec *rec, UINT unitSize, const NT
     return;
 
   FATALASSERT(rec);
-  FATALASSERT(unitSize < NUM_MONSTERSIZECLASSES);
+  ASSERT(unitSize < NUM_MONSTERSIZECLASSES);
 
   static NTempest::CRndSeed s_rndSeed;
   float                     facing = NTempest::CRandom::reals_(s_rndSeed) * TWO_PI;

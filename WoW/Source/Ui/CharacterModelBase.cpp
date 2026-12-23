@@ -30,7 +30,7 @@
 #include <lauxlib.h>
 #include <lua.h>
 
-DWORDLONG Script_GetGUIDFromName(LPCSTR name);
+WOWGUID Script_GetGUIDFromName(LPCSTR name);
 
 static int Script_SetUnit(lua_State *L);
 static int Script_UpdateModel(lua_State *L);
@@ -85,7 +85,7 @@ void CGCharacterModelBase::ConfigureCamera() {
   }
 }
 
-void CGCharacterModelBase::SetUnit(DWORDLONG unitGUID) {
+void CGCharacterModelBase::SetUnit(WOWGUID unitGUID) {
   m_unit = unitGUID;
 
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unitGUID, __FILE__, __LINE__));

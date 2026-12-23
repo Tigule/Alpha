@@ -4,9 +4,9 @@
 #include "Base/Activity.h"
 #include "Base/Base.h"
 #include "Anim/WorldMatrix.h"
+#include "Services/GfxSingletonManager.h"
 #include "Services/ParticleSystem2.h"
 #include "Services/RibbonEmitter.h"
-#include "Services/Texture.h"
 #include "Tempest/cpriorityq.h"
 #include "Tempest/c4quaternion.h"
 
@@ -271,11 +271,11 @@ struct CTransparentObject {
   CTransparentObject &operator=(const CTransparentObject &source);
 };
 
+static float                                              s_sceneSharpness = -1.0f;
 static WORD                                               vertIndices[36] = {12, 18, 0,  0,  18, 6,  13, 1, 16, 16, 1, 4,  2,  8,  5,  5,  8,  11,
                                                                              7,  19, 10, 10, 19, 22, 3,  9, 15, 15, 9, 21, 17, 23, 14, 14, 23, 20};
 static NTempest::C3Vector                                 s_sceneCameraPos;
 static NTempest::C3Vector                                 s_sceneCameraDir;
-static float                                              s_sceneSharpness = -1.0f;
 static NTempest::CPriorityQ<COpaqueLayer *, COpaqueLayer> s_opaqueScene;
 static NTempest::CPriorityQ<CTransparentObject *, CTransparentObject> s_transparentScene;
 static TSGrowableArray<COpaqueLayer>                      s_opLayerPool;
@@ -284,8 +284,8 @@ static NTempest::C4Vector                                 s_frustumPlanes[6];
 static TSGrowableArray<NTempest::C34Matrix>               s_matrixPool;
 static UINT                                               s_nextMatrix;
 static UINT                                               s_lastFrame;
-static int                                                s_verticesLocked;
-static WORD                                               s_currAnimFrame;
+static int                                                s_verticesLocked = 0;
+static WORD                                               s_currAnimFrame = 0;
 static NTempest::CImVector                                s_fogColor;
 static float                                              s_fogStart;
 static float                                              s_fogEnd;
@@ -385,8 +385,12 @@ static BOOL IsOpaque(CMaterial *uniqueMtl) {
   return TRUE;
 }
 
+static inline float SqDistFromCamera(const NTempest::C3Vector &position) {
+  return (position - s_sceneCameraPos).SquaredMag();
+}
+
 static void EnqueueSimpleObject(CModel *model, LPVOID object, SORTABLES sortType, const NTempest::C3Vector &position, UINT priorityPlane) {
-  float               sqDistFromCamera = (position - s_sceneCameraPos).SquaredMag();
+  float               sqDistFromCamera = SqDistFromCamera(position);
   CTransparentObject *sceneObject = s_trLayerPool.New();
 
   sceneObject->priorityPlane = priorityPlane;
@@ -398,7 +402,7 @@ static void EnqueueSimpleObject(CModel *model, LPVOID object, SORTABLES sortType
 
 static void
 EnqueueTransparentGeoset(CModel *model, CGeoset *geoUnique, CGeosetShared *geoShared, const NTempest::C3Vector &position, UINT priorityPlane) {
-  float               sqDistFromCamera = (position - s_sceneCameraPos).SquaredMag();
+  float               sqDistFromCamera = SqDistFromCamera(position);
   CTransparentObject *sceneObject = s_trLayerPool.New();
 
   sceneObject->priorityPlane = priorityPlane;
@@ -671,8 +675,9 @@ static void Project2d(CGeosetShared *geoShared, const NTempest::CImVector &color
   NTempest::C44Matrix textureToWorld = NTempest::C44Matrix::Rotation(PI * 0.5f, NTempest::C3Vector(0.0f, 0.0f, 1.0f), true);
   NTempest::C44Matrix worldToTexture = NTempest::C44Matrix::Rotation(PI * -0.5f, NTempest::C3Vector(0.0f, 0.0f, 1.0f), true);
 
-  NTempest::C44Matrix mirrory;
-  mirrory.b1 = -1.0f;
+  NTempest::C44Matrix mirrory(
+      NTempest::C3Vector(1.0f, 0.0f, 0.0f), NTempest::C3Vector(0.0f, -1.0f, 0.0f), NTempest::C3Vector(0.0f, 0.0f, 1.0f)
+  );
 
   NTempest::C44Matrix undoScaleMat;
   undoScaleMat.Scale(NTempest::C3Vector(worldBox.t.x - worldBox.b.x, worldBox.t.y - worldBox.b.y, 1.0f));
@@ -896,45 +901,47 @@ static void RenderGeosetMultiUvMapping(CModelRenderData *modelptr, CGeosetShared
     GxRsSet(GxRs_NormalizeNormals, 1);
   }
 
-  UINT numLayers = uniqueMtl->layers.Count();
   BYTE geoAlpha = color.a;
   UINT layersDrawn = 0;
-  for (UINT i = 0; i < numLayers; ++i) {
-    BYTE layerAlpha = uniqueMtl->layers[i].layerAlpha;
-    if (!layerAlpha) {
-      continue;
+  UINT numLayers = uniqueMtl->layers.Count();
+  {
+    for (UINT i = 0; i < numLayers; ++i) {
+      BYTE layerAlpha = uniqueMtl->layers[i].layerAlpha;
+      if (layerAlpha == 0) {
+        continue;
+      }
+
+      color.a = (BYTE)(geoAlpha * layerAlpha / 255);
+      SetSharedLayerStates(sharedMtl->layers[i], color, uniqueMtl->emissiveColor);
+
+      SetUvTransforms(modelptr->m_model->data, uniqueMtl->layers[i], sharedMtl->layers[i]);
+      LockVertices(geoShared, uniqueMtl->layers[i], sharedMtl->layers[i]);
+
+      SetUniqueLayerStates(modelptr, uniqueMtl->layers[i], status);
+
+      int blackenFog = layersDrawn > 0 && sharedMtl->layers[i].blendMode > GxBlend_AlphaKey;
+      if (blackenFog) {
+        GxRsPush();
+        GxRsSet(GxRs_FogColor, NTempest::CImVector(0xFF000000ul));
+      }
+
+      CPrimitive *primitive = geoShared->primitive.Ptr();
+      WORD       *indices = geoShared->primitiveVertices.Ptr();
+      UINT        numPrimitives = geoShared->primitive.Count();
+      for (UINT primitiveId = 0; primitiveId != numPrimitives; ++primitiveId) {
+        GxPrimDrawElements(primitive->type, primitive->vertexCount, indices);
+        indices += primitive->vertexCount;
+        ++primitive;
+      }
+
+      if (blackenFog) {
+        GxRsPop();
+      }
+      ++layersDrawn;
+
+      ClearUvTransforms(uniqueMtl->layers[i], sharedMtl->layers[i]);
+      GxPrimUnlockVertexPtrs();
     }
-
-    color.a = (BYTE)(geoAlpha * layerAlpha / 255);
-    SetSharedLayerStates(sharedMtl->layers[i], color, uniqueMtl->emissiveColor);
-
-    SetUvTransforms(modelptr->m_model->data, uniqueMtl->layers[i], sharedMtl->layers[i]);
-    LockVertices(geoShared, uniqueMtl->layers[i], sharedMtl->layers[i]);
-
-    SetUniqueLayerStates(modelptr, uniqueMtl->layers[i], status);
-
-    int blackenFog = layersDrawn > 0 && sharedMtl->layers[i].blendMode > GxBlend_AlphaKey;
-    if (blackenFog) {
-      GxRsPush();
-      GxRsSet(GxRs_FogColor, NTempest::CImVector(0xFF000000ul));
-    }
-
-    CPrimitive *primitive = geoShared->primitive.Ptr();
-    WORD       *indices = geoShared->primitiveVertices.Ptr();
-    UINT        numPrimitives = geoShared->primitive.Count();
-    for (UINT primitiveId = 0; primitiveId < numPrimitives; ++primitiveId) {
-      GxPrimDrawElements(primitive->type, primitive->vertexCount, indices);
-      indices += primitive->vertexCount;
-      ++primitive;
-    }
-
-    if (blackenFog) {
-      GxRsPop();
-    }
-    ++layersDrawn;
-
-    ClearUvTransforms(uniqueMtl->layers[i], sharedMtl->layers[i]);
-    GxPrimUnlockVertexPtrs();
   }
 
   if (modelptr->m_model->data->m_flags & 2) {
@@ -1063,12 +1070,8 @@ static void RenderGeosetSingleLayer(
   CMaterialShared *sharedMtl = (CMaterialShared *)uniqueMtl->data;
   ASSERT(sharedMtl);
 
-  const CGeosetColor &geosetColor = modelptr->m_geosetColor[geoShared->geosetId];
-  NTempest::CImVector newColor = geosetColor.animatedColor;
-  newColor.r = (BYTE)((geosetColor.proceduralColor.r * newColor.r + 255) >> 8);
-  newColor.g = (BYTE)((geosetColor.proceduralColor.g * newColor.g + 255) >> 8);
-  newColor.b = (BYTE)((geosetColor.proceduralColor.b * newColor.b + 255) >> 8);
-  newColor.a = (BYTE)(newColor.a * uniqueMtl->layers[layerId].layerAlpha / 255);
+  NTempest::CImVector newColor;
+  ComputeLayerColor(modelptr, geoShared, &newColor, uniqueMtl->layers[layerId].layerAlpha);
 
   RenderSingleUVMapPrep(modelptr, geoShared, *uniqueMtl, *sharedMtl, layerId, geosetChanged);
 
@@ -1433,8 +1436,7 @@ HMODEL CreateModelBoundingBox(const NTempest::CAaBox &bounds, HTEXTURE texture, 
 
   HTEXTURE solid = NULL;
   if (!texture) {
-    solid = TextureCreateSolid(NTempest::CImVector(0x7F00FFFF), 0);
-    texture = solid;
+    texture = solid = TextureCreateSolid(NTempest::CImVector(0x7F, 0x00, 0xFF, 0xFF), 0);
   }
   HMODEL model = ModelCreateSimpleMesh(
       "BoundingBox", positions.Count(), positions.Ptr(), normals.Ptr(), texCoords.Ptr(), primType, primVertIndices.Ptr(), primVertIndices.Count(),
@@ -1490,17 +1492,18 @@ static void CreateSphereGeometry(
     TSGrowableArray<WORD>               *vertIndices,
     TSGrowableArray<CPrimitive>         *primitives
 ) {
-  UINT indexOffset = vertIndices->Count();
+  UINT latLongLines = 15;
   UINT vertOffset = vertices->Count();
+  UINT indexOffset = vertIndices->Count();
 
-  GenerateSphereVerts(bounds, 15, vertices, normals);
+  GenerateSphereVerts(bounds, latLongLines, vertices, normals);
   texCoords->SetCount(vertices->Count());
 
   vertIndices->SetCount(indexOffset + 527);
 
   WORD *indices = &(*vertIndices)[indexOffset];
   UINT  i;
-  for (i = 0; i < 15; ++i) {
+  for (i = 0; i < latLongLines; ++i) {
     indices[i * 2] = (WORD)(vertOffset + 1 + i);
     indices[i * 2 + 1] = (WORD)vertOffset;
   }
@@ -1510,34 +1513,36 @@ static void CreateSphereGeometry(
   indices[i * 2 + 3] = (WORD)vertOffset;
   indices += 34;
 
-  for (int strip = 0; strip < 13u; ++strip) {
-    UINT odd = strip & 1;
-    for (i = 0; i < 15; ++i) {
-      indices[!odd] = (WORD)(vertOffset + 1 + strip * 15 + i);
-      indices[odd] = (WORD)(vertOffset + 1 + strip * 15 + 15 + i);
-      indices += 2;
+  {
+    for (int strip = 0; strip < latLongLines - 2; ++strip) {
+      UINT odd = strip & 1;
+      for (i = 0; i < latLongLines; ++i) {
+        indices[!odd] = (WORD)(vertOffset + 1 + strip * 15 + i);
+        indices[odd] = (WORD)(vertOffset + 1 + strip * 15 + 15 + i);
+        indices += 2;
+      }
+      indices[!odd] = (WORD)(vertOffset + 1 + strip * 15);
+      indices[odd] = (WORD)(vertOffset + 1 + strip * 15 + 15);
+      indices[2] = indices[1];
+      indices += 3;
     }
-    indices[!odd] = (WORD)(vertOffset + 1 + strip * 15);
-    indices[odd] = (WORD)(vertOffset + 1 + strip * 15 + 15);
-    indices[2] = indices[1];
-    indices += 3;
   }
 
-  for (i = 0; i < 15; ++i) {
-    indices[0] = (WORD)(vertOffset + 196 + i);
-    indices[1] = (WORD)(vertOffset + 211 + i);
+  for (i = 0; i < latLongLines; ++i) {
+    indices[0] = (WORD)(vertOffset + 1 + (latLongLines - 2) * latLongLines + i);
+    indices[1] = (WORD)(vertOffset + 1 + (latLongLines - 1) * latLongLines + i);
     indices += 2;
   }
-  indices[0] = (WORD)(vertOffset + 196);
-  indices[1] = (WORD)(vertOffset + 211);
+  indices[0] = (WORD)(vertOffset + 1 + (latLongLines - 2) * latLongLines);
+  indices[1] = (WORD)(vertOffset + 1 + (latLongLines - 1) * latLongLines);
   indices += 2;
 
-  for (i = 0; i < 15; ++i) {
-    indices[i * 2] = (WORD)(vertOffset + 211 + i);
-    indices[i * 2 + 1] = (WORD)(vertOffset + 226);
+  for (i = 0; i < latLongLines; ++i) {
+    indices[i * 2] = (WORD)(vertOffset + 1 + (latLongLines - 1) * latLongLines + i);
+    indices[i * 2 + 1] = (WORD)(vertOffset + 1 + latLongLines * latLongLines);
   }
-  indices[i * 2] = (WORD)(vertOffset + 211);
-  indices[i * 2 + 1] = (WORD)(vertOffset + 226);
+  indices[i * 2] = (WORD)(vertOffset + 1 + (latLongLines - 1) * latLongLines);
+  indices[i * 2 + 1] = (WORD)(vertOffset + 1 + latLongLines * latLongLines);
 
   CPrimitive *primitive = primitives->New();
   primitive->type = GxPrim_TriangleStrip;
@@ -1607,23 +1612,24 @@ static void IModelRenderSceneOpaque(CStatus *status) {
     return;
   }
 
+{
   COpaqueLayer *layer = s_opLayerPool.Ptr();
   for (UINT index = s_opLayerPool.Count(); index; --index) {
     s_opaqueScene.Enqueue(layer);
     ++layer;
   }
+}
 
-  int            multiLayered = 0;
   COpaqueLayer  *lastSorted = s_opaqueScene[NTempest::CPriorityQ<COpaqueLayer *, COpaqueLayer>::eRootIndex];
+  int            multiLayered = 0;
   CGeosetShared *lastGeoset = NULL;
 
   UINT rsStackOffset = GxRsStackOffset();
   GxRsPush();
 
-  CModel *lastModel = (CModel *)lastSorted->model;
-  ASSERT(lastModel);
-
   CModelRenderData renderData;
+  CModel          *lastModel = (CModel *)lastSorted->model;
+  ASSERT(lastModel);
   FillInRenderData(lastModel, 0, &renderData);
 
   SetUniqueLayerStates(&renderData, *lastSorted->layer, status);
@@ -1644,11 +1650,9 @@ static void IModelRenderSceneOpaque(CStatus *status) {
     if ((sorted->flags & 0x3000) == 0x3000) {
       RenderSortedGeoset(&renderData, sorted->geoUnique, sorted->geoShared, sorted->firstLayer, geosetChanged, status);
     } else {
+      lastModel = (CModel *)lastSorted->model;
       int materialChanged = multiLayered ||
-                            CTexLayer::Compare(
-                                GetTextureList(((CModel *)lastSorted->model)->data), renderData.m_textures, *lastSorted->layer,
-                                *sorted->layer
-                            ) ||
+                            CTexLayer::Compare(GetTextureList(lastModel->data), renderData.m_textures, *lastSorted->layer, *sorted->layer) ||
                             ((lastSorted->flags ^ sorted->flags) & 0xF);
 
       RenderGeosetSingleLayer(&renderData, sorted->geoUnique, sorted->geoShared, sorted->firstLayer, materialChanged, geosetChanged, status);
@@ -1701,10 +1705,7 @@ static void IModelRenderSceneTransparent(CStatus *status) {
           SaveFog();
           modelptr->m_PickLights(
               modelptr->m_pickLightsParm,
-              NTempest::C3Vector(
-                  s_sceneCameraPos.x + modelptr->m_modelToWorld.d0, s_sceneCameraPos.y + modelptr->m_modelToWorld.d1,
-                  s_sceneCameraPos.z + modelptr->m_modelToWorld.d2
-              ),
+              s_sceneCameraPos + *modelptr->m_modelToWorld.Row3AsVec3(),
               s_sceneCameraPos, 8
           );
         }
@@ -1818,19 +1819,38 @@ static void IModelBaseAddToScene(CModelBase *modelptr, CModelShared *shared) {
   }
 }
 
+template <class T>
+static void AddCustomGeosetsToScene(CModel *model, T *modelptr) {
+  ASSERT(modelptr);
+
+  UINT count = modelptr->m_custGeosets.Count();
+  for (UINT index = 0; index < count; ++index) {
+    EnqueueSimpleObject(
+        model, &modelptr->m_custGeosets[index], SORTOBJ_CUSTOM_GEO, modelptr->m_custGeosets[index].position * modelptr->m_modelToWorld, 0
+    );
+  }
+}
+
+template <class T>
+static int ModelCheckTextures(T *modelptr) {
+  ASSERT(modelptr);
+
+  UINT count = modelptr->m_textures.Count();
+  for (UINT index = 0; index < count; ++index) {
+    if (!TextureGetGxTex(modelptr->m_textures[index].handle, 0, 0)) {
+      return FALSE;
+    }
+  }
+  return TRUE;
+}
+
 static void IModelComplexAddToScene(CModel *model, UINT renderFlags) {
   ASSERT(model);
 
   CModelComplex *modelptr = (CModelComplex *)model->data;
   ASSERT(modelptr);
-  ASSERT(modelptr);
-
-  UINT count = modelptr->m_textures.Count();
-  UINT index;
-  for (index = 0; index < count; ++index) {
-    if (!TextureGetGxTex(modelptr->m_textures[index].handle, 0, 0)) {
-      return;
-    }
+  if (!ModelCheckTextures(modelptr)) {
+    return;
   }
 
   CModelShared *shared = (CModelShared *)model->shared;
@@ -1848,16 +1868,12 @@ static void IModelComplexAddToScene(CModel *model, UINT renderFlags) {
     }
   }
 
-  count = modelptr->m_custGeosets.Count();
-  for (index = 0; index < count; ++index) {
-    EnqueueSimpleObject(
-        model, &modelptr->m_custGeosets[index], SORTOBJ_CUSTOM_GEO, modelptr->m_custGeosets[index].position * modelptr->m_modelToWorld, 0
-    );
-  }
+  AddCustomGeosetsToScene(model, modelptr);
 
-  for (index = 0; index < modelptr->m_attached.Count(); ++index) {
+  LISTPTR(LINKUNIQUE) attached = modelptr->m_attached.Ptr();
+  for (UINT index = 0; index < modelptr->m_attached.Count(); ++index, ++attached) {
     if (AttachmentIsEnabled(modelptr, index)) {
-      ITERATELIST(LINKUNIQUE, modelptr->m_attached.Ptr()[index], link) {
+      ITERATELISTPTR(LINKUNIQUE, attached, link) {
         ModelAddToScene(link->child, 0);
       }
     }
@@ -1918,7 +1934,7 @@ void ModelAddToScene(HMODEL model, UINT renderFlags) {
 void ModelAddToScene(const NTempest::C3Vector &position, int priorityPlane, void (*callback)(LPVOID, int), LPVOID param1, int param2) {
   CTransparentObject *object = s_trLayerPool.New();
   object->priorityPlane = priorityPlane;
-  object->sqDistFromCamera = (position - s_sceneCameraPos).SquaredMag();
+  object->sqDistFromCamera = SqDistFromCamera(position);
   object->sortType = SORTOBJ_CUSTOM_MODEL;
   object->cust.callback = callback;
   object->cust.param1 = param1;
@@ -2063,9 +2079,13 @@ BOOL ModelTestSphere(HMODEL model, const NTempest::C34Matrix &orientation, float
     return TRUE;
   }
 
-  if (testLinkedModels && (modelptr->m_flags & 0x20)) {
-    CModelComplex *complex = (CModelComplex *)modelptr;
-    UINT           numAttachments = complex->m_attached.Count();
+  if (!testLinkedModels || !(modelptr->m_flags & 0x20)) {
+    return FALSE;
+  }
+
+  CModelComplex *complex = (CModelComplex *)modelptr;
+  UINT           numAttachments = complex->m_attached.Count();
+  {
     for (UINT j = 0; j < numAttachments; ++j) {
       if (!complex->m_anim) {
         SErrDisplayErrorFmt(
@@ -2076,7 +2096,6 @@ BOOL ModelTestSphere(HMODEL model, const NTempest::C34Matrix &orientation, float
       UINT                objId = AnimGetAttachmentObjId(complex->m_anim, j);
       NTempest::C34Matrix childMatrix = orientation;
       childMatrix.Translate(shared->positions[objId]);
-
       ITERATELIST(LINKUNIQUE, complex->m_attached[j], link) {
         if (ModelTestSphere(link->child, childMatrix, scale, 1)) {
           return TRUE;
@@ -2146,6 +2165,28 @@ int ModelIntersectLineSegment(
   return 0;
 }
 
+static inline BOOL ClipLine(float denom, float numer, float &t0, float &t1) {
+  if (denom > 0.0f) {
+    if (numer > denom * t1) {
+      return FALSE;
+    }
+    if (numer > denom * t0) {
+      t0 = numer / denom;
+    }
+    return TRUE;
+  }
+  if (denom < 0.0f) {
+    if (numer > denom * t0) {
+      return FALSE;
+    }
+    if (numer > denom * t1) {
+      t1 = numer / denom;
+    }
+    return TRUE;
+  }
+  return numer > 0.0f;
+}
+
 static BOOL LineSegmentIntersectBox(
     const NTempest::C34Matrix &boxToWorld,
     float                      boxScale,
@@ -2166,102 +2207,20 @@ static BOOL LineSegmentIntersectBox(
 
   float t0 = 0.0f;
   float t1 = 1.0f;
-  float q;
-
-  q = boxMin.x - ax.x;
-  if (lineSegment.x > 0.0f) {
-    if (q > lineSegment.x * t1)
-      return FALSE;
-    if (q > lineSegment.x * t0)
-      t0 = q / lineSegment.x;
-  } else if (lineSegment.x < 0.0f) {
-    if (q > lineSegment.x * t0)
-      return FALSE;
-    if (q > lineSegment.x * t1)
-      t1 = q / lineSegment.x;
-  } else if (q <= 0.0f) {
+  BOOL result = ClipLine(lineSegment.x, boxMin.x - ax.x, t0, t1) &&
+      ClipLine(-lineSegment.x, ax.x - boxMax.x, t0, t1) &&
+      ClipLine(lineSegment.y, boxMin.y - ax.y, t0, t1) &&
+      ClipLine(-lineSegment.y, ax.y - boxMax.y, t0, t1) &&
+      ClipLine(lineSegment.z, boxMin.z - ax.z, t0, t1) &&
+      ClipLine(-lineSegment.z, ax.z - boxMax.z, t0, t1);
+  if (!result) {
     return FALSE;
+  } else {
+    if (linePos) {
+      *linePos = t0;
+    }
+    return TRUE;
   }
-
-  q = ax.x - boxMax.x;
-  if (-lineSegment.x > 0.0f) {
-    if (q > -lineSegment.x * t1)
-      return FALSE;
-    if (q > -lineSegment.x * t0)
-      t0 = q / -lineSegment.x;
-  } else if (-lineSegment.x < 0.0f) {
-    if (q > -lineSegment.x * t0)
-      return FALSE;
-    if (q > -lineSegment.x * t1)
-      t1 = q / -lineSegment.x;
-  } else if (q <= 0.0f) {
-    return FALSE;
-  }
-
-  q = boxMin.y - ax.y;
-  if (lineSegment.y > 0.0f) {
-    if (q > lineSegment.y * t1)
-      return FALSE;
-    if (q > lineSegment.y * t0)
-      t0 = q / lineSegment.y;
-  } else if (lineSegment.y < 0.0f) {
-    if (q > lineSegment.y * t0)
-      return FALSE;
-    if (q > lineSegment.y * t1)
-      t1 = q / lineSegment.y;
-  } else if (q <= 0.0f) {
-    return FALSE;
-  }
-
-  q = ax.y - boxMax.y;
-  if (-lineSegment.y > 0.0f) {
-    if (q > -lineSegment.y * t1)
-      return FALSE;
-    if (q > -lineSegment.y * t0)
-      t0 = q / -lineSegment.y;
-  } else if (-lineSegment.y < 0.0f) {
-    if (q > -lineSegment.y * t0)
-      return FALSE;
-    if (q > -lineSegment.y * t1)
-      t1 = q / -lineSegment.y;
-  } else if (q <= 0.0f) {
-    return FALSE;
-  }
-
-  q = boxMin.z - ax.z;
-  if (lineSegment.z > 0.0f) {
-    if (q > lineSegment.z * t1)
-      return FALSE;
-    if (q > lineSegment.z * t0)
-      t0 = q / lineSegment.z;
-  } else if (lineSegment.z < 0.0f) {
-    if (q > lineSegment.z * t0)
-      return FALSE;
-    if (q > lineSegment.z * t1)
-      t1 = q / lineSegment.z;
-  } else if (q <= 0.0f) {
-    return FALSE;
-  }
-
-  q = ax.z - boxMax.z;
-  if (-lineSegment.z > 0.0f) {
-    if (q > -lineSegment.z * t1)
-      return FALSE;
-    if (q > -lineSegment.z * t0)
-      t0 = q / -lineSegment.z;
-  } else if (-lineSegment.z < 0.0f) {
-    if (q > -lineSegment.z * t0)
-      return FALSE;
-    if (q > -lineSegment.z * t1)
-      t1 = q / -lineSegment.z;
-  } else if (q <= 0.0f) {
-    return FALSE;
-  }
-
-  if (linePos) {
-    *linePos = t0;
-  }
-  return TRUE;
 }
 
 static BOOL LineSegmentIntersectCylinder(
@@ -2390,13 +2349,18 @@ BOOL ModelTestSphere(
     return TRUE;
   }
 
-  if (testLinkedModels && (modelptr->m_flags & 0x20)) {
-    CModelComplex *complex = (CModelComplex *)modelptr;
+  if (!testLinkedModels || !(modelptr->m_flags & 0x20)) {
+    return FALSE;
+  }
 
-    UINT numAttachments = complex->m_attached.Count();
+  CModelComplex *complex = (CModelComplex *)modelptr;
+
+  UINT numAttachments = complex->m_attached.Count();
+  {
     for (UINT i = 0; i < numAttachments; ++i) {
       ASSERT(complex->m_anim);
-      NTempest::C3Vector linkPosition = shared->positions[AnimGetAttachmentObjId(complex->m_anim, i)];
+      UINT               objId = AnimGetAttachmentObjId(complex->m_anim, i);
+      NTempest::C3Vector linkPosition = shared->positions[objId];
 
       ITERATELIST(LINKUNIQUE, complex->m_attached[i], link) {
         if (ModelTestSphere(link->child, linkPosition + position, rotationAngle, rotationAxis, scale, 1)) {
@@ -2477,8 +2441,12 @@ static void GenerateCylinderVerts(
   *vertex++ = height;
   *normal++ = topNormal;
 
+#if BUILD_PORTABLE
   UINT i;
   for (i = 0; i < segments; ++i) {
+#else
+  for (UINT i = 0; i < segments; ++i) {
+#endif
     quat.FromAngleAxis(i * PI * 2.0f / segments, topNormal);
     NTempest::C3Vector rot = quat * perp;
     *vertex++ = rot + height;
@@ -2701,10 +2669,9 @@ static void AddHitTestGeometryGeoset(HMODEL modelHandle, HTEXTURE tex) {
   TSGrowableArray<CPrimitive>         primitives;
 
   UINT count = shared->hitTest.Count();
-  UINT boneOffset = shared->numBones - count;
   UINT pivotOffset = shared->positions.Count() - count;
-  UINT i;
-  for (i = 0; i < count; ++i) {
+  UINT boneOffset = shared->numBones - shared->hitTest.Count();
+  for (UINT i = 0; i < count; ++i) {
     NTempest::C3Vector center = shared->positions[pivotOffset + i];
     UINT               oldVerts = positions.Count();
     UINT               oldIndices = primVertIndices.Count();
@@ -2746,13 +2713,11 @@ static void AddHitTestGeometryGeoset(HMODEL modelHandle, HTEXTURE tex) {
     *matrices.New() = boneOffset + i;
   }
 
-  for (i = 0; i < texCoords.Count(); ++i) {
-    texCoords[i] = NTempest::C2Vector(0.0f, 0.0f);
-  }
+  texCoords.Zero();
 
   IModelHandleGeosetAdd(
       model, positions, normals, texCoords, primVertIndices, groupVertex, groupCounts, matrices, primitives, tex, GxBlend_Alpha, 0,
-      NTempest::CImVector(0xFFFFFFFF)
+      NTempest::CImVector(0xFF, 0xFF, 0xFF, 0xFF)
   );
 }
 
@@ -2903,10 +2868,11 @@ ModelIntersectResult ModelIntersectLineSegmentEx(
   IModelGetBoundingSphere(modelptr, shared, &bounds);
   TransformBounds(modelptr->m_modelToWorld, scale, &bounds);
 
-  float hitLinePos = INFINITY;
-  *centerDistSq = INFINITY;
   ModelIntersectResult result = MODEL_INTERSECT_NO_HIT;
-  float                lineLength = (b - a).Mag();
+  float                hitLinePos = INFINITY;
+  *centerDistSq = INFINITY;
+  NTempest::C3Vector lineSegment = b - a;
+  float              lineLength = lineSegment.Mag();
 
   if (hitTestFlags & 0x1) {
     PointSegmentDistSq(bounds.c, a, b, centerDistSq, &hitLinePos);

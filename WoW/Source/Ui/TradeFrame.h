@@ -6,11 +6,11 @@
 #include "Object/ObjectClient/Bag_C.h"
 
 struct TradeItemData {
-  UINT      entryID;
-  UINT      displayID;
-  UINT      count;
-  UINT      enchantmentID;
-  DWORDLONG creator;
+  UINT    entryID;
+  UINT    displayID;
+  UINT    count;
+  UINT    enchantmentID;
+  WOWGUID creator;
 };
 
 enum TRADE_STATUS {
@@ -41,15 +41,15 @@ class CGTradeInfo {
   static void TargetAccept(int accept);
   static void ClearAccept();
   static void Update(TradeItemData items[]);
-  static void SetTradePartner(DWORDLONG partner);
-  static DWORDLONG GetTradePartner() {
+  static void SetTradePartner(WOWGUID partner);
+  static WOWGUID GetTradePartner() {
     return m_tradingPlayer;
   }
-  static BOOL      SetPlayerItem(int index, DWORDLONG guid, DWORDLONG bag, BYTE slot);
-  static DWORDLONG GetPlayerTradeSlot(int index) {
+  static BOOL    SetPlayerItem(int index, WOWGUID guid, WOWGUID bag, BYTE slot);
+  static WOWGUID GetPlayerTradeSlot(int index) {
     return index >= 0 && index < 8 ? m_playerItems[index] : 0;
   }
-  static void      GetPlayerItemInfo(int index, DWORDLONG &guid, DWORDLONG &bag, BYTE &slot) {
+  static void      GetPlayerItemInfo(int index, WOWGUID &guid, WOWGUID &bag, BYTE &slot) {
     guid = GetPlayerTradeSlot(index);
     if (guid) {
       bag = m_playerItemBag[index];
@@ -69,13 +69,19 @@ class CGTradeInfo {
     return 0;
   }
   static int GetTargetTradeItemEnachantment(int index) {
-    return index >= 0 && index < 8 ? m_targetItemEnchantment[index] : 0;
+    if (index >= 0 && index < 8) {
+      return m_targetItemEnchantment[index];
+    }
+    return 0;
   }
-  static DWORDLONG GetTargetTradeItemCreator(int index) {
-    return index >= 0 && index < 8 ? m_targetItemCreator[index] : 0;
+  static WOWGUID GetTargetTradeItemCreator(int index) {
+    if (index >= 0 && index < 8) {
+      return m_targetItemCreator[index];
+    }
+    return 0;
   }
-  static void RemovePlayerItem(DWORDLONG guid);
-  static void UpdatePlayerItem(DWORDLONG guid);
+  static void RemovePlayerItem(WOWGUID guid);
+  static void UpdatePlayerItem(WOWGUID guid);
   static int GetPlayerEnchantSlot() {
     return m_playerEnchantSlot;
   }
@@ -86,20 +92,20 @@ class CGTradeInfo {
   static GAME_ERROR_TYPE GetGameError(BAG_RESULT bagResult, int myFailure);
 
  protected:
-  static DWORDLONG m_tradingPlayer;
-  static int       m_playerAccepted;
-  static int       m_targetAccepted;
-  static DWORDLONG m_playerItems[8];
-  static DWORDLONG m_playerItemBag[8];
-  static BYTE      m_playerItemSlot[8];
-  static int       m_targetItems[8];
-  static int       m_targetItemCount[8];
-  static int       m_targetItemEnchantment[8];
-  static DWORDLONG m_targetItemCreator[8];
-  static int       m_playerEnchantSlot;
-  static int       m_targetEnchantSlot;
-  static UINT      m_playerMoney;
-  static UINT      m_targetMoney;
+  static WOWGUID m_tradingPlayer;
+  static int     m_playerAccepted;
+  static int     m_targetAccepted;
+  static WOWGUID m_playerItems[8];
+  static WOWGUID m_playerItemBag[8];
+  static BYTE    m_playerItemSlot[8];
+  static int     m_targetItems[8];
+  static int     m_targetItemCount[8];
+  static int     m_targetItemEnchantment[8];
+  static WOWGUID m_targetItemCreator[8];
+  static int     m_playerEnchantSlot;
+  static int     m_targetEnchantSlot;
+  static UINT    m_playerMoney;
+  static UINT    m_targetMoney;
 };
 
 #endif

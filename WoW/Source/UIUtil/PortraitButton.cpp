@@ -2,9 +2,9 @@
 #include <Frame/CSimpleTop.h>
 #include <Frame/CSimpleModel.h>
 #include <WowConst.h>
-#include "UIUtil/Camera.h"
 #include "UIUtil/InputControl.h"
 #include "UIUtil/Tooltip.h"
+#include "Object/ObjectClient/Unit_C.h"
 #include <MapDefs.h>
 #include <WorldClient/World.h>
 #include "Ui/GameUI.h"
@@ -29,8 +29,8 @@
 #include <stdio.h>
 #include <storm.h>
 
-void Script_SendUnitSignal(const DWORDLONG &guid, int signal);
-void SetPortraitTexture(CSimpleTexture *texture, UINT race, UINT sex, DWORDLONG guid);
+void Script_SendUnitSignal(const WOWGUID &guid, int signal);
+void SetPortraitTexture(CSimpleTexture *texture, UINT race, UINT sex, WOWGUID guid);
 
 #define PORTRAIT_SIZE_SMALL 64
 
@@ -74,7 +74,7 @@ struct ITEMPORTRAIT : public TSHashObject<ITEMPORTRAIT, HASHKEY_STR> {
 };
 
 NODEDECL(DIRTYFACE) {
-  DWORDLONG guid;
+  WOWGUID guid;
 };
 
 LISTDECL(DIRTYFACE, s_dirtyList);
@@ -82,8 +82,6 @@ LISTDECL(DIRTYFACE, s_freeList);
 static TSHashTable<PLAYERPORTRAIT, CHashKeyGUID> s_playerPortraits;
 static TSHashTable<UNITPORTRAIT, HASHKEY_NONE>   s_unitPortraits;
 static TSHashTable<ITEMPORTRAIT, HASHKEY_STR>    s_itemPortraits;
-
-#include "Object/ObjectClient/Unit_C.h"
 
 static const TSFixedArray<BYTE> &GetAlphaMask(UINT size) {
   static TSFixedArray<BYTE> alphaMasks[2];
@@ -95,13 +93,12 @@ static const TSFixedArray<BYTE> &GetAlphaMask(UINT size) {
     int      loaded = 0;
     CTgaFile alpha;
     LPCSTR   alphaFile = NULL;
-    if (size == 128) {
+    if (size == 128)
       alphaFile = "Interface\\CharacterFrame\\TempPortraitAlphaMask.tga";
-    } else if (size == 64) {
+    else if (size == 64)
       alphaFile = "Interface\\CharacterFrame\\TempPortraitAlphaMaskSmall.tga";
-    } else {
+    else
       ASSERT(!"Unknown portrait size");
-    }
 
     if (alpha.Open(alphaFile)) {
       ASSERT(alpha.Width() == size);
@@ -115,13 +112,12 @@ static const TSFixedArray<BYTE> &GetAlphaMask(UINT size) {
     if (!loaded) {
       CBLPFile image;
       LPCSTR   imageFile = NULL;
-      if (size == 128) {
+      if (size == 128)
         imageFile = "Interface\\CharacterFrame\\TempPortraitAlphaMask.blp";
-      } else if (size == 64) {
+      else if (size == 64)
         imageFile = "Interface\\CharacterFrame\\TempPortraitAlphaMaskSmall.blp";
-      } else {
+      else
         ASSERT(!"Unknown portrait size");
-      }
 
       if (image.Open(imageFile)) {
         ASSERT(image.Width() == size);
@@ -323,7 +319,7 @@ void PortraitShutdown() {
 
 void UpdatePortraits() {
   while (DIRTYFACE *dirty = s_dirtyList.Head()) {
-    DWORDLONG       guid = dirty->guid;
+    WOWGUID         guid = dirty->guid;
     UINT            hashval = guid;
     CHashKeyGUID    hashkey(guid);
     PLAYERPORTRAIT *portrait = s_playerPortraits.Ptr(hashval, hashkey);
@@ -335,7 +331,7 @@ void UpdatePortraits() {
   }
 }
 
-void UpdatePortraitTexture(const DWORDLONG &guid) {
+void UpdatePortraitTexture(const WOWGUID &guid) {
   DIRTYFACE *dirty;
   ITERATELIST(DIRTYFACE, s_dirtyList, existingDirty) {
     if (existingDirty->guid == guid) {
@@ -353,13 +349,13 @@ void UpdatePortraitTexture(const DWORDLONG &guid) {
 }
 
 void SetPortraitTexture(CSimpleTexture *texture, const CGUnit_C *unit) {
-  if (!texture || !unit) {
+  if (!texture || !unit)
     return;
-  }
 
   if (unit->IsA(ID_PLAYER)) {
+    UINT            hashval = unit->GetGUID();
     CHashKeyGUID    hashkey(unit->GetGUID());
-    PLAYERPORTRAIT *playerPortrait = s_playerPortraits.Ptr(unit->GetGUID(), hashkey);
+    PLAYERPORTRAIT *playerPortrait = s_playerPortraits.Ptr(hashval, hashkey);
     if (playerPortrait && !playerPortrait->dirty) {
       texture->SetTexture(playerPortrait->portrait.texture);
       return;
@@ -378,11 +374,7 @@ void SetPortraitTexture(CSimpleTexture *texture, const CGUnit_C *unit) {
 #else
   GxCapsScreenSize(screenRect);
 #endif
-  NTempest::CRect viewRect;
-  viewRect.l = 0.0f;
-  viewRect.b = 0.6f;
-  viewRect.t = 0.6f - 38.400002f / screenRect.Height();
-  viewRect.r = 51.200001f / screenRect.Width();
+  NTempest::CRect viewRect(0.6f - 38.400002f / screenRect.Height(), 0.0f, 0.6f, 51.200001f / screenRect.Width());
 
   HMODEL  model = NULL;
   HCAMERA camera = NULL;
@@ -396,9 +388,8 @@ void SetPortraitTexture(CSimpleTexture *texture, const CGUnit_C *unit) {
     } else {
       texture->SetTexture("Interface\\CharacterFrame\\TempPortrait", 0);
     }
-    if (model) {
+    if (model)
       HandleClose(model);
-    }
     return;
   }
 
@@ -428,12 +419,7 @@ void SetPortraitTexture(CSimpleTexture *texture, const CGUnit_C *unit) {
   NTempest::C3Vector         center;
   ModelSetSequence(model, 0, 13);
   ModelResetGlobalSequenceTimes(model, 0);
-  ModelAnimateCameras(
-      model, NTempest::C34Matrix(
-                 identity.a0, identity.a1, identity.a2, identity.b0, identity.b1, identity.b2, identity.c0, identity.c1, identity.c2, identity.d0,
-                 identity.d1, identity.d2
-             )
-  );
+  ModelAnimateCameras(model, identity);
   DataMgrGetCoord(camera, 7, &eye);
   DataMgrGetCoord(camera, 8, &center);
 
@@ -473,12 +459,13 @@ void SetPortraitTexture(CSimpleTexture *texture, const CGUnit_C *unit) {
 
   PortraitData *portrait;
   if (unit->IsA(ID_PLAYER)) {
+    UINT            hashval = unit->GetGUID();
     CHashKeyGUID    hashkey(unit->GetGUID());
-    PLAYERPORTRAIT *playerPortrait = s_playerPortraits.Ptr(unit->GetGUID(), hashkey);
+    PLAYERPORTRAIT *playerPortrait = s_playerPortraits.Ptr(hashval, hashkey);
     if (playerPortrait) {
       playerPortrait->dirty = 0;
     } else {
-      playerPortrait = s_playerPortraits.New(unit->GetGUID(), hashkey, 0, 0);
+      playerPortrait = s_playerPortraits.New(hashval, hashkey, 0, 0);
     }
     portrait = &playerPortrait->portrait;
   } else {
@@ -497,15 +484,18 @@ void SetPortraitTexture(CSimpleTexture *texture, const CGUnit_C *unit) {
     pixels[i].a = alphaMask[i];
   }
 
-  if (portrait->texture) {
-    GxTexUpdate(TextureGetGxTex(portrait->texture, 1, 0), pixRect, 1);
+  HTEXTURE portraitTexture = portrait->texture;
+  if (portraitTexture) {
+    CGxTex *gxTex = TextureGetGxTex(portraitTexture, 1, 0);
+    GxTexUpdate(gxTex, pixRect, 1);
   } else {
     CGxTex *gxTex;
     GxTexCreate(64, 64, GxTex_Argb8888, CGxTexFlags(GxTex_Linear, 0, 0, 0, 0, 0, 1), &pixels, TextureUpdate, gxTex);
-    portrait->texture = TextureCreate(gxTex);
+    portraitTexture = TextureCreate(gxTex);
+    portrait->texture = portraitTexture;
   }
 
-  texture->SetTexture(portrait->texture);
+  texture->SetTexture(portraitTexture);
   GxXformSetProjection(saved_proj);
   GxXformSetView(saved_view);
   GxXformSetViewport(minX, maxX, minY, maxY, minZ, maxZ);
@@ -514,7 +504,7 @@ void SetPortraitTexture(CSimpleTexture *texture, const CGUnit_C *unit) {
   HandleClose(camera);
 }
 
-void SetPortraitTexture(CSimpleTexture *texture, UINT race, UINT sex, DWORDLONG guid) {
+void SetPortraitTexture(CSimpleTexture *texture, UINT race, UINT sex, WOWGUID guid) {
   if (guid) {
     PLAYERPORTRAIT *playerPortrait = s_playerPortraits.Ptr(guid, guid);
     if (playerPortrait && playerPortrait->portrait.texture) {

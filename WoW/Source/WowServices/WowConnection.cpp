@@ -19,14 +19,14 @@
 #include "WDataStore.h"
 #include "WowConnectionNet.h"
 
-#include <new>
+#include <new.h>
 #include <string.h>
 
-static UINT s_destroyed;
-bool (*WowConnection::m_verifyAddr)(const NETADDR *);
-static WowConnectionNet *s_network;
+static UINT s_destroyed = 0;
+bool (*WowConnection::m_verifyAddr)(const NETADDR *) = NULL;
+static WowConnectionNet *s_network = NULL;
 
-UINT WowConnectionInitializer::count;
+UINT WowConnectionInitializer::count = 0;
 
 int WowConnection::CreateSocket() {
   return socket(AF_INET, SOCK_STREAM, 0);
@@ -80,9 +80,7 @@ WowConnection::~WowConnection() {
 
   FREEIFUSED(m_readBuffer);
 
-  SENDNODE *next;
-  for (SENDNODE *sn = m_sendList.Head(); sn; sn = next) {
-    next = m_sendList.Next(sn);
+  SAFEITERATELIST(SENDNODE, m_sendList, sn) {
     m_sendList.UnlinkNode(sn);
     FreeSendNode(sn);
   }

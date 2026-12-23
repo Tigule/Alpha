@@ -4,7 +4,7 @@
 #include <WorldClient/World.h>
 #include "Net/NetClient/NetClient.h"
 #include <Frame/CSimpleTop.h>
-#include "Object/ObjectClient/Unit_C.h"
+#include "Unit_C.h"
 #include "ObjectMgrClient/ObjectMgrClient.h"
 #include "SoundInterface/SoundInterface.h"
 #include "UIUtil/InputControl.h"
@@ -35,7 +35,7 @@
 #include <Services/SysMessage.h>
 #include <Tempest/caasphere.h>
 
-void            ClntObjMgrShowObject(DWORDLONG guid);
+void            ClntObjMgrShowObject(WOWGUID guid);
 void            SpellVisualsBlizzardDestroy(BlizzardObject *&blizzard);
 BlizzardObject *SpellVisualsBlizzardCreate(const NTempest::C3Vector &pos, float radius, int spellID, const SpellVisualKitRec *kitRec);
 void            SpellVisualsPlayCameraShakeID(UINT shakeID, const NTempest::C3Vector &position);
@@ -56,7 +56,7 @@ inline float CGDynamicObject::GetRadius() const {
   return m_dynamicObj->m_radius;
 }
 
-inline DWORDLONG CGDynamicObject::GetCaster() const {
+inline WOWGUID CGDynamicObject::GetCaster() const {
   return m_dynamicObj->m_caster;
 }
 

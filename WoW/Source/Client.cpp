@@ -47,10 +47,11 @@ BOOL AutoReleaseFlush(LPCVOID, LPVOID);
 #include "Ui/WorldFrame.h"
 #include "UIUtil/InputControl.h"
 #include "WowSvcs/WowSvcsClient/ClientConnection.h"
+#include "Object/Object.h"
+#include "DB/DBClient/DBCacheInstances.h"
 #include <MapDefs.h>
 #include <Gxu/IGxuLight.h>
 #include "SoundInterface/SoundInterface.h"
-#include "DB/DBClient/DBCacheInstances.h"
 #include "DB/DBClient/AutoCode/MapRec.h"
 #include "Game/GameTime.h"
 #include "Object/MovementData.h"
@@ -76,7 +77,7 @@ UINT ClientSetTimer(UINT timeout, CLIENTTIMERHANDLER handler, LPVOID param) {
   return EventSetTimer(timeout, handler, param);
 }
 
-UINT ClientSetTimer(UINT timeout, CLIENTGUIDTIMERHANDLER handler, DWORDLONG guid, LPVOID param) {
+UINT ClientSetTimer(UINT timeout, CLIENTGUIDTIMERHANDLER handler, WOWGUID guid, LPVOID param) {
   return EventSetTimer(timeout, handler, guid, param);
 }
 
@@ -179,7 +180,7 @@ static CVar              *s_desktopGammaCvar;
 static CVar              *s_gammaCvar;
 static CVar              *s_profanityFilterCvar;
 static UINT               s_cacheUpdateTimerHandle;
-static int                clientGameInitialized;
+static int                clientGameInitialized = 0;
 static BYTE               s_newZoneID;
 static NTempest::C3Vector s_newPosition;
 static float              s_newFacing;
@@ -210,7 +211,7 @@ static BOOL NewWorldHandler(LPVOID, NETMESSAGE msgID, DWORD timestamp, CDataStor
 static BOOL ClientIdle(LPCVOID data, LPVOID);
 static BOOL ClientFocus(LPCVOID packetData, LPVOID);
 
-typedef DWORDLONG (*GETLOCALTARGETPROC)(CGPlayer_C *);
+typedef WOWGUID (*GETLOCALTARGETPROC)(CGPlayer_C *);
 
 static bool ErrorDisplayCallback(CVar *h, LPCSTR oldValue, LPCSTR newValue, LPVOID arg);
 static bool ErrorDisplayMinLevelCallback(CVar *h, LPCSTR oldValue, LPCSTR newValue, LPVOID arg);
@@ -259,7 +260,7 @@ static BOOL ClientChannelListHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *msg)
 
 static BOOL DebugAIStateHandler(LPVOID, NETMESSAGE msgID, DWORD timestamp, CDataStore *msg) {
   CGTooltip *tooltip = CGGameUI::m_gameTooltip;
-  DWORDLONG  unit;
+  WOWGUID    unit;
   msg->Get(unit);
   if (tooltip && tooltip->GetDebugUnit() != unit) {
     tooltip = NULL;
@@ -289,10 +290,10 @@ static BOOL MovementFallLoggingHandler(LPVOID param, NETMESSAGE msgId, DWORD tim
       CMovement::FallLogWrite("Local mover guid (0x%016" FMT_I64 "X)\n", CGUnit_C::GetActiveMover());
     }
 
-    DWORDLONG   guid = ClntObjMgrGetActivePlayer();
+    WOWGUID     guid = ClntObjMgrGetActivePlayer();
     CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
     if (object) {
-      DWORDLONG target = ((CGPlayer_C *)object)->GetLocalTarget();
+      WOWGUID target = ((CGPlayer_C *)object)->GetLocalTarget();
       CMovement::FallLogWrite("Local target guid (0x%016" FMT_I64 "X)\n", target);
     }
   } else {
@@ -856,11 +857,11 @@ static BOOL CCommand_Bug(LPCSTR command, LPCSTR args) {
   UINT reportType;
 
   if (!SStrCmpI(command, "bug", 0x7FFFFFFF)) {
-    reportType = 0;
+    reportType = REPORT_TYPE_BUG;
   } else if (!SStrCmpI(command, "suggestion", 0x7FFFFFFF)) {
-    reportType = 1;
+    reportType = REPORT_TYPE_SUGGESTION;
   } else if (!SStrCmpI(command, "note", 0x7FFFFFFF)) {
-    reportType = 2;
+    reportType = REPORT_TYPE_NOTE;
   } else {
     return TRUE;
   }
@@ -1344,8 +1345,8 @@ static BOOL ClientIsValidPointer(LPCVOID address, DWORD size, int forWriting) {
 }
 
 static void LogObjectInfo(LPCSTR label, CGObject_C *object, char *log, DWORD size) {
-  char      text[MAX_PATH];
-  DWORDLONG guid;
+  char    text[MAX_PATH];
+  WOWGUID guid;
 
   if (!ClientIsValidPointer(object, 0x30, FALSE)) {
     return;
@@ -1361,7 +1362,7 @@ static void LogObjectInfo(LPCSTR label, CGObject_C *object, char *log, DWORD siz
 static BOOL APIENTRY WowLogHeader(char *log, DWORD size) {
   CGPlayer_C *player;
   CGObject_C *object;
-  DWORDLONG   guid;
+  WOWGUID     guid;
 
   SStrPrintf(log, size, "WoWBuild: %d\r\n", BUILD_VERSION);
 

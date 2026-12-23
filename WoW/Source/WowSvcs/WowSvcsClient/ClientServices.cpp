@@ -2,7 +2,7 @@
 #include <WowConst.h>
 
 #include <ctype.h>
-#include <new>
+#include <new.h>
 
 #include "ClientServices.h"
 
@@ -33,20 +33,55 @@
 #include "WowSvcs/WowSvcsClient/ClientConnection.h"
 #include <regex/regex.h>
 
+enum BOT_AI_PLAN {
+  BOT_AI_PLAN_NONE,
+  BOT_AI_PLAN_INITIALIZE,
+  BOT_AI_PLAN_FOLLOW,
+  BOT_AI_PLAN_TARGET_HOSTILE,
+  BOT_AI_PLAN_TARGET_MONSTER,
+  BOT_AI_PLAN_TARGET_PLAYER
+};
+
+enum BOT_AI_MOVE {
+  BOT_AI_MOVE_STOPPED,
+  BOT_AI_MOVE_WALKING,
+  BOT_AI_MOVE_RUNNING
+};
+
+enum BOT_AI_TURN {
+  BOT_AI_TURN_STRAIGHT,
+  BOT_AI_TURN_LEFT,
+  BOT_AI_TURN_RIGHT
+};
+
+enum BOT_AI_ATTACK {
+  BOT_AI_TARGET_NONE,
+  BOT_AI_TARGET_ACQUIRE,
+  BOT_AI_TARGET_ATTACK,
+  BOT_AI_TARGET_KILL,
+  BOT_AI_TARGET_MERCHANT,
+  BOT_AI_TARGET_LOOT
+};
+
+enum BOT_STATE {
+  STATE_CONNECTING,
+  STATE_LOGGING_ON,
+  STATE_CREATING,
+  STATE_GETTING_LIST,
+  STATE_GOT_LIST,
+  STATE_RUNNING,
+  STATE_STOPPED
+};
+
+enum BOT_EXTERNAL_STATE {
+  BOT_EXTERNAL_IDLE,
+  BOT_EXTERNAL_MOVE_TO,
+  BOT_EXTERNAL_ATTACKING,
+  BOT_EXTERNAL_LOOT
+};
+
 void BotClientSetAccount(LPCSTR accountName, LPCSTR password);
 
-static char              text[0x100];
-static LPCSTR            s_vendors[4] = {"Unknown", "intel", "AMD", "PPC"};
-static DWORDLONG         mhzCutoff = 990000000ui64;
-static const char        verstr[] = "WoW [" BUILD_TYPE "] Build " STRINGIFY(BUILD_VERSION) " (" __DATE__ " " __TIME__ ")";
-static LPCSTR            s_sexNames[3] = {"Male", "Female", "Neuter"};
-static BYTE              s_accountNameValid;
-static char              s_accountName[64];
-static char              s_redirectServer[64];
-ClientConnection        *g_clientConnection;
-static ClientConnection *s_currentConnection;
-static CVar             *s_realmListVar;
-static SRP6_Random       s_srpRandom(OsGetAsyncTimeMs());
 static LPCSTR            s_errorCodeTokens[0x42] = {
     "RESPONSE_SUCCESS",
     "RESPONSE_FAILURE",
@@ -115,6 +150,17 @@ static LPCSTR            s_errorCodeTokens[0x42] = {
     "CHAR_NAME_FAILURE",
     "CHAR_NAME_SUCCESS"
 };
+static LPCSTR            s_vendors[4] = {"Unknown", "intel", "AMD", "PPC"};
+static DWORDLONG         mhzCutoff = 990000000ui64;
+static const char        verstr[] = "WoW [" BUILD_TYPE "] Build " STRINGIFY(BUILD_VERSION) " (" __DATE__ " " __TIME__ ")";
+static LPCSTR            s_sexNames[3] = {"Male", "Female", "Neuter"};
+static BYTE              s_accountNameValid;
+static char              s_accountName[64];
+static char              s_redirectServer[64];
+ClientConnection        *g_clientConnection = NULL;
+static ClientConnection *s_currentConnection = NULL;
+static CVar             *s_realmListVar = NULL;
+static SRP6_Random       s_srpRandom(OsGetAsyncTimeMs());
 extern CVar *g_realmNameVar;
 static void  RealmEnum_InternalCallback(CDataStore *data, LPVOID param);
 
@@ -279,6 +325,8 @@ int ClientServices_PollStatus(WOWCS_OPS &op, LPCSTR &msg, int &result, int &erro
 
   int status = s_currentConnection->PollStatus(op, errorCode, result);
   if (status) {
+    static char text[0x100];
+
     LPCSTR localized = NULL;
     if (errorCode >= 0 && errorCode < 0x42) {
       localized = FrameScript_GetText(s_errorCodeTokens[errorCode], -1, GENDER_NOT_APPLICABLE);
@@ -683,7 +731,7 @@ BOOL ClientConnection::HandleCharacterLoginFailed(NETMESSAGE msgId, DWORD time, 
   return TRUE;
 }
 
-void ClientConnection::CharacterLogin(DWORDLONG id) {
+void ClientConnection::CharacterLogin(WOWGUID id) {
   m_cleanup = 0;
   m_statusCop = COP_LOGIN_CHARACTER;
   m_errorCode = 48;
@@ -702,7 +750,7 @@ void ClientConnection::CharacterLogin(DWORDLONG id) {
   m_playing = 1;
 }
 
-void ClientServices_CharacterLogin(DWORDLONG id, UINT continentID, NTempest::C3Vector position) {
+void ClientServices_CharacterLogin(WOWGUID id, UINT continentID, NTempest::C3Vector position) {
   ASSERT(s_currentConnection);
   s_currentConnection->CharacterLogin(id);
 }
@@ -865,7 +913,7 @@ BOOL ClientConnection::HandleCharacterDelete(NETMESSAGE msgId, DWORD time, CData
   return TRUE;
 }
 
-void ClientConnection::CharacterDelete(DWORDLONG guid) {
+void ClientConnection::CharacterDelete(WOWGUID guid) {
   m_cleanup = 0;
   m_statusCop = COP_DELETE_CHARACTER;
   m_errorCode = 45;
@@ -883,7 +931,7 @@ void ClientConnection::CharacterDelete(DWORDLONG guid) {
   Send(&netMsg);
 }
 
-void ClientServices_CharacterDelete(DWORDLONG guid) {
+void ClientServices_CharacterDelete(WOWGUID guid) {
   ASSERT(s_currentConnection);
   s_currentConnection->CharacterDelete(guid);
 }
@@ -1190,7 +1238,7 @@ bool ClientServices_Report(UINT reportType, LPCSTR text, LPCSTR category) {
         SStrPrintf(line, sizeof(line), "Position:\t%f %f %f, %f\n", v.x, v.y, v.z, player->GetFacing());
         SStrPack(message, line, sizeof(message));
 
-        const DWORDLONG &lockedTarget = CGGameUI::GetLockedTarget();
+        const WOWGUID &lockedTarget = CGGameUI::GetLockedTarget();
         if (lockedTarget) {
           CGObject_C *targetObject = ClntObjMgrObjectPtr(lockedTarget, __FILE__, __LINE__);
           CGUnit_C   *target = (CGUnit_C *)targetObject;

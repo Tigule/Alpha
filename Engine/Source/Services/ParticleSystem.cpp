@@ -3,9 +3,9 @@
 #include <BLPFile/blp.h>
 #include "Os/OsTime.h"
 
+#include "Services/GfxSingletonManager.h"
 #include "Services/ParticleSystem.h"
 #include "Services/ParticleSystem2.h"
-
 #include "Anim/WorldMatrix.h"
 #include "Base/Activity.h"
 #include "Tempest/cmath.h"
@@ -72,23 +72,17 @@ CParticleEmitter::CParticleEmitter(const CParticleEmitter &rhs) : m_refCount(1) 
   Copy(rhs);
 }
 
-CParticleEmitter &CParticleEmitter::operator=(const CParticleEmitter &rhs) {
-  Destroy();
-  Copy(rhs);
-  return *this;
-}
-
 void CParticleEmitter::SyncAllocation() {
   UINT count = (UINT)(m_particleLifeSpan * m_particleEmissionRate * 1.15f);
-  UINT u = m_particles.Count();
-  if (u >= count) {
+  if (m_particles.Count() >= count) {
     return;
   }
+  UINT oldSize = m_particles.Count();
 
   m_particles.SetCount(count);
   m_alive.SetCount(count);
   m_dead.SetCount(count);
-  for (; u != count; ++u) {
+  for (UINT u = oldSize; u != count; ++u) {
     m_dead.Push(u);
   }
 }
@@ -127,6 +121,12 @@ void CParticleEmitter::MoveParticle(CParticle &p, float elapsedTime) {
   NTempest::C3Vector acceleration(0.0f, 0.0f, -m_acceleration);
   p.m_position += p.m_velocity * elapsedTime + acceleration * (0.5f * elapsedTime * elapsedTime);
   p.m_velocity += acceleration * elapsedTime;
+}
+
+CParticleEmitter &CParticleEmitter::operator=(const CParticleEmitter &rhs) {
+  Destroy();
+  Copy(rhs);
+  return *this;
 }
 
 CParticleEmitter::~CParticleEmitter() {

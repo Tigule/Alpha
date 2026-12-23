@@ -2,8 +2,8 @@
 #define WOW_SOURCE_WORLDCLIENT_MAP_H
 
 #include "MapDefs.h"
-#include "WorldClient/World.h"
-#include "WorldClient/CMapObj.h"
+#include "World.h"
+#include "CMapObj.h"
 #include "Tempest/crange.h"
 #include "Tempest/c22matrix.h"
 #include "Tempest/c2ivector.h"
@@ -278,7 +278,11 @@ class CMapLight : public CMapBaseObj {
   float    attenDenom;
   BYTE     dynamic;
 
-  void           SetAtten(float attenStart, float attenEnd);
+  void SetAtten(float attenStart, float attenEnd) {
+    this->attenStart = attenStart;
+    this->attenEnd = attenEnd;
+    attenDenom = 1.0f / (attenEnd - attenStart);
+  }
   static CGxTex *GetPointAttenTex();
 
   CMapLight();
@@ -331,8 +335,8 @@ class CMapStaticEntity : public CMapBaseObj {
 };
 
 struct CMapEntity : public CMapStaticEntity {
-  int (*handler)(LPVOID, DWORD, DWORDLONG, DWORD);
-  DWORDLONG           param64;
+  int (*handler)(LPVOID, DWORD, uint64, DWORD);
+  uint64              param64;
   DWORD               param32;
   NTempest::C3Vector  oldPos;
   UINT                rFrameCount;
@@ -406,7 +410,7 @@ class CMapObjDef : public CMapBaseObj, public TSHashObject<CMapObjDef, HASHKEY_N
   TSGrowableArray<CMapLight *> lightList;
   UINT                         rCount;
   NTempest::CImVector          ambient;
-  DWORDLONG                    param64;
+  uint64                       param64;
   LINKDECLEX(CMapStaticEntity, sceneLink);
 
   CMapObjDef();
@@ -852,7 +856,9 @@ class CMap {
   static int  counts[Cnt_Num];
   static int  freeCounts[Cnt_Num];
   static UINT uniqueId;
-  static UINT GetUniqueId();
+  static UINT GetUniqueId() {
+    return uniqueId--;
+  }
   static bool enablePixelShaders;
   static bool enableSpecular;
   static bool enableSpecularTerrain;
@@ -976,9 +982,9 @@ class CMap {
   static UINT                  nGbChunksPrepared;
   static TSGrowableArray<CGxVertexPC> testQueryVerts;
   static TSGrowableArray<WORD>        testQueryIndices;
-  static int (*entityHandler)(LPVOID handlerParam, DWORD event, DWORDLONG guid, DWORD flags);
+  static int (*entityHandler)(LPVOID handlerParam, DWORD event, uint64 guid, DWORD flags);
   static LPVOID entityHandlerParam;
-  static int (*entityCollisionHandler)(DWORDLONG guid, DWORD flags, WorldObjCollisionHandlerData *data);
+  static int (*entityCollisionHandler)(uint64 guid, DWORD flags, WorldObjCollisionHandlerData *data);
   static LPVOID         oldSelectLightParm;
   static CMapLight     *sunLight;
   static void           GetCounts(int counts[]);

@@ -7,9 +7,7 @@
 
 typedef short RCStringIndex;
 
-enum {
-  MAX_RCSTRING_LENGTH = 0x400
-};
+#define MAX_RCSTRING_LENGTH 0x400
 
 class CStringManager;
 class RCString;

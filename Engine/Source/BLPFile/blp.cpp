@@ -281,19 +281,20 @@ int CBLPFile::Lock(PIXEL_FORMAT format, UINT mipLevel, BYTE *&data, UINT &stride
 
           C2iVector mipSize(m_header.width >> mipLevel, m_header.height >> mipLevel);
           Blit(mipSize, BlitAlpha_0, tempBuffer, CalcRowStride(srcFormat, m_header.width) >> mipLevel, srcFormat, data, stride, dstBlitFormat);
-          return 1;
+          break;
         }
 
         case PIXEL_DXT1:
         case PIXEL_DXT3:
         case PIXEL_DXT5:
           data = (BYTE *)tempBuffer;
-          return 1;
+          break;
 
         default:
           ASSERT(0);
-          return 1;
+          break;
       }
+      return 1;
 
     default:
       ASSERT(!"JPEG decompresion not enabled");
@@ -502,18 +503,13 @@ void CBLPFile::DecompPalARGB4444(BYTE *data, LPCVOID tempBuffer, UINT colorSize)
   pPix = (WORD *)data;
 
   switch (m_header.alphaSize) {
-    case 1: {
-      UINT alphaBit = 1;
+    case 8:
       for (i = 0; i < colorSize; ++i) {
-        *pPix++ |= s_oneBitAlphaShort[*pComp & alphaBit];
-        alphaBit <<= 1;
-        if (alphaBit >= 0x100) {
-          alphaBit = 1;
-          ++pComp;
-        }
+        *pPix |= (*pComp & 0xF0) << 8;
+        ++pPix;
+        ++pComp;
       }
       break;
-    }
 
     case 4:
       for (i = 0; i < colorSize; ++i) {
@@ -527,11 +523,19 @@ void CBLPFile::DecompPalARGB4444(BYTE *data, LPCVOID tempBuffer, UINT colorSize)
       }
       break;
 
-    case 8:
+    case 1: {
+      UINT alphaBit = 1;
       for (i = 0; i < colorSize; ++i) {
-        *pPix++ |= (*pComp++ & 0xF0) << 8;
+        *pPix |= s_oneBitAlphaShort[*pComp & alphaBit];
+        ++pPix;
+        alphaBit <<= 1;
+        if (alphaBit >= 0x100) {
+          alphaBit = 1;
+          ++pComp;
+        }
       }
       break;
+    }
   }
 }
 

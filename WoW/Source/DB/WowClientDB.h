@@ -3,7 +3,7 @@
 #include <Base/SFileExtras.h>
 #include <DB/WowLocale.h>
 #include <storm.h>
-#include <new>
+#include <new.h>
 #include <string.h>
 
 template <class RECORD>
@@ -127,3 +127,10 @@ class WowClientDB {
   int      m_maxID;
   BOOL     m_loaded;
 };
+
+template <class T>
+inline int SFileReadTyped(SFile *file, T *data, DWORD bytes) {
+  int result = 0;
+  result = SFile::Read(file, data, bytes, 0, 0, 0);
+  return result;
+}

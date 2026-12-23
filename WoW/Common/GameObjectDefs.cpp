@@ -258,6 +258,15 @@ static const CGameObjectDef::ValueInfo *s_ritualPropertyValues[] = {
     (const CGameObjectDef::ValueInfo *)&s_ritualSpellValue
 };
 
+LPCSTR g_gameobjectActions[] = {
+    "-NONE-", "Animate Custom0", "Animate Custom1", "Animate Custom2", "Animate Custom3", "Disturb", "Unlock", "Lock", "Open", "Open + Unlock",
+    "Close", "Toggle Open", "Destroy", "Rebuild", "Creation", "Despawn"
+};
+
+bool g_gameobjectActionsTriggered[] = {true, true, true, true, true, true, true, true, true, false, true, false, true, true, true, false};
+
+bool g_gameobjectActionsAllowed[] = {true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true};
+
 static const ObjectInfo s_objectInfo[CGameObjectDef::NUM_GAMEOBJECT_TYPE] = {
     {0, "door", 3, s_doorPropertiesList, s_doorPropertyValues},
     {1, "button", 3, s_buttonPropertiesList, s_buttonPropertyValues},

@@ -46,7 +46,7 @@ struct OSEVENT {
   int     param[4];
 };
 
-static OSWINDOWPROC  s_windowProc;
+static OS_MOUSE_MODE s_mouseMode = OS_MOUSE_MODE_NORMAL;
 static long          s_savedResize;
 static RECT          s_defaultwindowrect;
 static int           s_screenIsWindow = 1;
@@ -59,7 +59,7 @@ static int           s_queueTail;
 static POINT         s_mousePos;
 static HWND          s_mouseWnd;
 static POINT         s_mouseCenter;
-static OS_MOUSE_MODE s_mouseMode;
+static OSWINDOWPROC  s_windowProc = NULL;
 static short         s_numlockState;
 
 static UINT latin1lookup[0x20] = {0xFFFEu, 0xFFFEu, 0x201Au, 0x0192u, 0x201Eu, 0x2026u, 0x2020u, 0x2021u, 0x02C6u, 0x2030u, 0x0160u,

@@ -13,7 +13,7 @@ void WriteBinC3VectorSection(CMsgBuffer &, DWORD, const TSGrowableArray<NTempest
 BOOL ReadBinC3VectorSection(CMsgBuffer &, DWORD, LPCSTR, TSGrowableArray<NTempest::C3Vector> *, UINT *, CMDLStatus *);
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadCollision(Parser &, MDLDATA &, CMDLStatus *);
   BOOL         WriteCollision(const MDLDATA &, TSGrowableArray<char> &, CMDLStatus *);
@@ -28,10 +28,10 @@ static void ICollisionAddErrors(TSet &errors) {
 }
 
 static void IReadTriangleIndices(Parser &parse, TSGrowableArray<WORD> *triIndices) {
-  UINT   savedtoken;
-  LPCSTR tokentext;
-  long   actual = 0;
-  long   count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
+  MDLTOKEN savedtoken;
+  LPCSTR   tokentext;
+  long     actual = 0;
+  long     count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
   if (count > 0) {
     triIndices->ReserveSpace(3 * count);
   }
@@ -78,8 +78,8 @@ BOOL MDL::ReadCollision(Parser &parse, MDLDATA &data, CMDLStatus *status) {
   TSet errors;
   ICollisionAddErrors(errors);
   parse.Expect('{');
-  LPCSTR tokentext;
-  UINT   token;
+  LPCSTR   tokentext;
+  MDLTOKEN token;
   for (token = parse.Token(&tokentext, 0); token != '}'; token = parse.Token(&tokentext, 0)) {
     if (!token) {
       break;

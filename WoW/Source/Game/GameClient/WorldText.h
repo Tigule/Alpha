@@ -71,7 +71,7 @@ struct WORLDTEXTCREATEPARAMS {
 };
 
 void          WorldTextClearStrings();
-HWORLDTEXT WorldTextCreate(WORLDTEXTTYPE type, LPCSTR text, DWORDLONG object, const NTempest::CImVector *colorOverride);
+HWORLDTEXT WorldTextCreate(WORLDTEXTTYPE type, LPCSTR text, WOWGUID object, const NTempest::CImVector *colorOverride);
 void          WorldTextShow(HWORLDTEXT text, int show);
 void          WorldTextRender(HWORLDTEXT text);
 void          WorldTextUpdate(HWORLDTEXT text, float elapsed, const NTempest::C44Matrix &matrix, const NTempest::C3Vector *position);

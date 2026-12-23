@@ -10,7 +10,7 @@
 class CDataStore;
 
 struct CHARACTER_INFO {
-  DWORDLONG          guid;
+  WOWGUID            guid;
   char               name[48];
   UINT               mapID;
   UINT               zoneID;
@@ -58,11 +58,11 @@ class ClientConnection : public NetClient {
   int               GetCharacterListCount();
   int               EnumerateCharacters(void (*fcn)(CHARACTER_INFO &info, LPVOID param), LPVOID param);
   void              CharacterCreate(const CHARACTER_CREATE_INFO &info);
-  void              CharacterLogin(DWORDLONG id);
+  void              CharacterLogin(WOWGUID id);
   void              CharacterSetInGame(int state);
   void              CharacterLogout(bool exitAfterLogout, bool instant);
   BOOL              CharacterLoggingOut();
-  void              CharacterDelete(DWORDLONG guid);
+  void              CharacterDelete(WOWGUID guid);
   void              CharacterRemoveFromGame();
   void              CharacterAbortLogout();
   void              CharacterForceLogout();

@@ -5,22 +5,22 @@
 
 class CGContainerInfo {
  public:
-  static void      EnterWorld();
-  static void      LeaveWorld();
-  static void      UpdateContainers();
-  static void      UpdateContents(DWORDLONG guid);
-  static void      UpdateCooldowns();
-  static DWORDLONG GetContainer(INT index) {
+  static void    EnterWorld();
+  static void    LeaveWorld();
+  static void    UpdateContainers();
+  static void    UpdateContents(WOWGUID guid);
+  static void    UpdateCooldowns();
+  static WOWGUID GetContainer(INT index) {
     if (index < sizeof(m_containers) / sizeof(m_containers[0])) {
       return m_containers[index];
     }
     return 0;
   }
-  static void OpenContainer(DWORDLONG container);
-  static void UpdateItem(DWORDLONG item);
+  static void OpenContainer(WOWGUID container);
+  static void UpdateItem(WOWGUID item);
 
  protected:
-  static DWORDLONG m_containers[10];
+  static WOWGUID m_containers[10];
 };
 
 #endif

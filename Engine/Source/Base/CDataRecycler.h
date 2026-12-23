@@ -2,7 +2,7 @@
 
 #include <storm.h>
 
-#include <new>
+#include <new.h>
 
 template <class T>
 class TExtraInstanceRecycler;

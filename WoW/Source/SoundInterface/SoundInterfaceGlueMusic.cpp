@@ -4,6 +4,7 @@
 #include <WowConst.h>
 
 #include "Console/ConsoleVar.h"
+#include "Object/Object.h"
 #include "Glue/CGlueMgr.h"
 #include "Os/W32/OsSound.h"
 
@@ -11,8 +12,8 @@
 
 static const float FADEOUT_TIME = 3.0f;
 
-static char   s_musicFile[0x104];
-static Sound *s_glueMusic;
+static char   s_musicFile[0x104] = "";
+static Sound *s_glueMusic = NULL;
 
 void InitializeGlueMusic() {
 }

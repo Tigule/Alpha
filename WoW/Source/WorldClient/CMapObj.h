@@ -4,7 +4,7 @@
 #include "AaBsp.h"
 #include "Gx/Gx.h"
 #include "MapDefs.h"
-#include "WorldClient/World.h"
+#include "World.h"
 
 #include "Tempest/c2ivector.h"
 #include "Tempest/c2vector.h"

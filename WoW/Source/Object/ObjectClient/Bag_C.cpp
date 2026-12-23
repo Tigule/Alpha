@@ -60,12 +60,12 @@ int CGBag_C::GetHeight(UINT offset) const {
 }
 
 CGItem_C *CGBag_C::FindItemOfType(int entryID, UINT flags) const {
-  DWORDLONG bagGUID;
-  UINT      slot;
+  WOWGUID bagGUID;
+  UINT    slot;
   return FindItem(FindItemIDCallback, &entryID, bagGUID, slot, flags);
 }
 
-CGItem_C *CGBag_C::FindItemOfType(int entryID, DWORDLONG &bagGUID, UINT &slot, UINT flags) const {
+CGItem_C *CGBag_C::FindItemOfType(int entryID, WOWGUID &bagGUID, UINT &slot, UINT flags) const {
   return FindItem(FindItemIDCallback, &entryID, bagGUID, slot, flags);
 }
 
@@ -83,24 +83,24 @@ static BOOL FindItemClassCallback(const CGItem_C *item, LPVOID param) {
 }
 
 CGItem_C *CGBag_C::FindItemOfClass(int classID, int subclassMask, UINT flags) const {
-  DWORDLONG         bagGUID;
+  WOWGUID           bagGUID;
   UINT              slot;
   FindItemClassData data(classID, subclassMask);
   return FindItem(FindItemClassCallback, &data, bagGUID, slot, flags);
 }
 
-CGItem_C *CGBag_C::FindItemOfClass(int classID, int subclassMask, DWORDLONG &bagGUID, UINT &slot, UINT flags) const {
+CGItem_C *CGBag_C::FindItemOfClass(int classID, int subclassMask, WOWGUID &bagGUID, UINT &slot, UINT flags) const {
   FindItemClassData data(classID, subclassMask);
   return FindItem(FindItemClassCallback, &data, bagGUID, slot, flags);
 }
 
 CGItem_C *CGBag_C::FindItem(BOOL (*func)(const CGItem_C *, LPVOID), LPVOID param, UINT flags) const {
-  DWORDLONG bagGUID;
-  UINT      slot;
+  WOWGUID bagGUID;
+  UINT    slot;
   return FindItem(func, param, bagGUID, slot, flags);
 }
 
-CGItem_C *CGBag_C::FindItem(BOOL (*func)(const CGItem_C *, LPVOID), LPVOID param, DWORDLONG &bagGUID, UINT &slot, UINT flags) const {
+CGItem_C *CGBag_C::FindItem(BOOL (*func)(const CGItem_C *, LPVOID), LPVOID param, WOWGUID &bagGUID, UINT &slot, UINT flags) const {
   static const UINT inventoryFlags = 7;
   FATALASSERT(func);
 

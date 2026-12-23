@@ -1,6 +1,7 @@
 #ifndef WOW_SOURCE_CLIENT_H
 #define WOW_SOURCE_CLIENT_H
 
+#include <WowConst.h>
 #include "Tempest/crandom.h"
 #include "Tempest/c3vector.h"
 
@@ -32,10 +33,10 @@ class CWOWClientStatus : public CStatus {
 extern NTempest::CRndSeed g_rndSeed;
 
 typedef BOOL (*CLIENTTIMERHANDLER)(LPCVOID data, LPVOID param);
-typedef BOOL (*CLIENTGUIDTIMERHANDLER)(LPCVOID data, DWORDLONG guid, LPVOID param);
+typedef BOOL (*CLIENTGUIDTIMERHANDLER)(LPCVOID data, WOWGUID guid, LPVOID param);
 
 UINT ClientSetTimer(UINT timeout, CLIENTTIMERHANDLER handler, LPVOID param);
-UINT ClientSetTimer(UINT timeout, CLIENTGUIDTIMERHANDLER handler, DWORDLONG guid, LPVOID param);
+UINT ClientSetTimer(UINT timeout, CLIENTGUIDTIMERHANDLER handler, WOWGUID guid, LPVOID param);
 void ClientKillTimer(UINT timerId, CLIENTTIMERHANDLER handler, LPCSTR handlerName);
 
 bool DrawingLoadingScreen();

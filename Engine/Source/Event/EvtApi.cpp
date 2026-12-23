@@ -191,7 +191,7 @@ void EventUnregister(EVENTID id, EVENTHANDLER handler) {
 
 void EventUnregisterEx(EVENTID id, EVENTHANDLER handler, LPVOID param, UINT flags) {
   INSTANCELOCK instanceLock;
-  DWORD        contextId = (DWORD)PropGet(PROP_EVENTCONTEXT);
+  INSTANCEID   contextId = (INSTANCEID)PropGet(PROP_EVENTCONTEXT);
   EvtContext  *context = EvtContext::GetTable().Lock(contextId, 0, instanceLock, __FILE__, __LINE__);
   if (context) {
     IEvtQueueUnregister(context, id, handler, param, flags);
@@ -220,7 +220,7 @@ int EventInputProcess(HEVENTCONTEXT hContext) {
 
 UINT EventSetTimer(float timeout, EVENTHANDLER handler, LPVOID param) {
   UINT         timerId = 0;
-  DWORD        contextId = (DWORD)PropGet(PROP_EVENTCONTEXT);
+  INSTANCEID   contextId = (INSTANCEID)PropGet(PROP_EVENTCONTEXT);
   INSTANCELOCK instanceLock;
   EvtContext  *context = EvtContext::GetTable().Lock(contextId, 0, instanceLock, __FILE__, __LINE__);
   if (context) {
@@ -232,7 +232,7 @@ UINT EventSetTimer(float timeout, EVENTHANDLER handler, LPVOID param) {
 
 UINT EventSetTimer(float timeout, EVENTGUIDHANDLER handler, DWORDLONG param, LPVOID param2) {
   UINT         timerId = 0;
-  DWORD        contextId = (DWORD)PropGet(PROP_EVENTCONTEXT);
+  INSTANCEID   contextId = (INSTANCEID)PropGet(PROP_EVENTCONTEXT);
   INSTANCELOCK instanceLock;
   EvtContext  *context = EvtContext::GetTable().Lock(contextId, 0, instanceLock, __FILE__, __LINE__);
   if (context) {
@@ -244,7 +244,7 @@ UINT EventSetTimer(float timeout, EVENTGUIDHANDLER handler, DWORDLONG param, LPV
 
 UINT EventSetTimer(UINT timeout, EVENTHANDLER handler, LPVOID param) {
   UINT         timerId = 0;
-  DWORD        contextId = (DWORD)PropGet(PROP_EVENTCONTEXT);
+  INSTANCEID   contextId = (INSTANCEID)PropGet(PROP_EVENTCONTEXT);
   INSTANCELOCK instanceLock;
   EvtContext  *context = EvtContext::GetTable().Lock(contextId, 0, instanceLock, __FILE__, __LINE__);
   if (context) {
@@ -256,7 +256,7 @@ UINT EventSetTimer(UINT timeout, EVENTHANDLER handler, LPVOID param) {
 
 UINT EventSetTimer(UINT timeout, EVENTGUIDHANDLER handler, DWORDLONG param, LPVOID param2) {
   UINT         timerId = 0;
-  DWORD        contextId = (DWORD)PropGet(PROP_EVENTCONTEXT);
+  INSTANCEID   contextId = (INSTANCEID)PropGet(PROP_EVENTCONTEXT);
   INSTANCELOCK instanceLock;
   EvtContext  *context = EvtContext::GetTable().Lock(contextId, 0, instanceLock, __FILE__, __LINE__);
   if (context) {
@@ -268,7 +268,7 @@ UINT EventSetTimer(UINT timeout, EVENTGUIDHANDLER handler, DWORDLONG param, LPVO
 
 UINT EventSetTimerAbsolute(DWORD triggerTime, EVENTHANDLER handler, LPVOID param) {
   UINT         timerId = 0;
-  DWORD        contextId = (DWORD)PropGet(PROP_EVENTCONTEXT);
+  INSTANCEID   contextId = (INSTANCEID)PropGet(PROP_EVENTCONTEXT);
   INSTANCELOCK instanceLock;
   EvtContext  *context = EvtContext::GetTable().Lock(contextId, 0, instanceLock, __FILE__, __LINE__);
   if (context) {
@@ -280,7 +280,7 @@ UINT EventSetTimerAbsolute(DWORD triggerTime, EVENTHANDLER handler, LPVOID param
 
 UINT EventSetTimerAbsolute(DWORD triggerTime, EVENTGUIDHANDLER handler, DWORDLONG param, LPVOID param2) {
   UINT         timerId = 0;
-  DWORD        contextId = (DWORD)PropGet(PROP_EVENTCONTEXT);
+  INSTANCEID   contextId = (INSTANCEID)PropGet(PROP_EVENTCONTEXT);
   INSTANCELOCK instanceLock;
   EvtContext  *context = EvtContext::GetTable().Lock(contextId, 0, instanceLock, __FILE__, __LINE__);
   if (context) {
@@ -292,7 +292,7 @@ UINT EventSetTimerAbsolute(DWORD triggerTime, EVENTGUIDHANDLER handler, DWORDLON
 
 void EventKillTimer(UINT timerId, EVENTHANDLER handlerFunction, LPCSTR functionName) {
   INSTANCELOCK instanceLock;
-  DWORD        contextId = (DWORD)PropGet(PROP_EVENTCONTEXT);
+  INSTANCEID   contextId = (INSTANCEID)PropGet(PROP_EVENTCONTEXT);
   EvtContext  *context = EvtContext::GetTable().Lock(contextId, 0, instanceLock, __FILE__, __LINE__);
   if (context) {
     IEvtTimerKill(context, timerId, handlerFunction, functionName);
@@ -301,7 +301,7 @@ void EventKillTimer(UINT timerId, EVENTHANDLER handlerFunction, LPCSTR functionN
 }
 
 float EventGetRemainingTime(UINT timerId) {
-  DWORD        contextId = (DWORD)PropGet(PROP_EVENTCONTEXT);
+  INSTANCEID   contextId = (INSTANCEID)PropGet(PROP_EVENTCONTEXT);
   float        result = 0.0f;
   INSTANCELOCK instanceLock;
   EvtContext  *context = EvtContext::GetTable().Lock(contextId, 0, instanceLock, __FILE__, __LINE__);

@@ -35,7 +35,7 @@ typedef struct _PROCESSING {
 typedef LIST(CMDDEF) CMDDEF_LIST;
 
 static LPCSTR const s_errorstr[] = {"Invalid argument: %s", "The syntax of the command is incorrect.", "Unable to open response file: %s"};
-static BOOL         s_addedoptional;
+static BOOL         s_addedoptional = FALSE;
 static CMDDEF_LIST  s_arglist;
 static CMDDEF_LIST  s_flaglist;
 #define SCMD_ARG_LIST  (&s_arglist)

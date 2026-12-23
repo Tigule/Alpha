@@ -49,6 +49,12 @@ struct CHARACTER_CREATE_INFO {
 };
 
 enum {
+  REPORT_TYPE_BUG,
+  REPORT_TYPE_SUGGESTION,
+  REPORT_TYPE_NOTE
+};
+
+enum {
   REALM_LIST_IN_PROGRESS = 28,
   REALM_LIST_SUCCESS = 29,
   REALM_LIST_FAILED = 30,
@@ -142,10 +148,10 @@ void              ClientServices_CharacterAbortLogout();
 void              ClientServices_CharacterForceLogout();
 BOOL              ClientServices_CharacterLoggingOut();
 void              ClientServices_Exit();
-void              ClientServices_CharacterLogin(DWORDLONG id, UINT continentID, NTempest::C3Vector position);
+void              ClientServices_CharacterLogin(WOWGUID id, UINT continentID, NTempest::C3Vector position);
 int               ClientServices_EnumerateCharacters(void (*fcn)(CHARACTER_INFO &info, LPVOID param), LPVOID param);
 int               ClientServices_EnumerateRealms(void (*fcn)(REALM_INFO &info, LPVOID param), LPVOID param);
-void              ClientServices_CharacterDelete(DWORDLONG guid);
+void              ClientServices_CharacterDelete(WOWGUID guid);
 void              ClientServices_GetRealmList();
 int               ClientServices_GetRealmListCount();
 const REALM_INFO *ClientServices_GetRealmInfoByIndex(int index);

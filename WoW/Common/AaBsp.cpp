@@ -2,6 +2,7 @@
 
 #include "AaBsp.h"
 #include "Tempest/c4plane.h"
+#include "Tempest/cimvector.h"
 
 #include <Ftol.h>
 #include <storm.h>

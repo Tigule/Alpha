@@ -26,7 +26,7 @@ UINT         g_sndInterfaceFlags;
 
 static HASHKEY_NONE                               s_nullHashKey;
 static TSHashTable<SOUNDDEFINITION, HASHKEY_NONE> s_fileNameHash;
-static UINT                                       s_numFileNameEntries;
+static UINT                                       s_numFileNameEntries = 0;
 static TSGrowableArray<REVERBINFO>                s_reverbTable;
 TSHashTable<UISOUNDLOOKUP, HASHKEY_STRI>          g_uiSoundLookups;
 TSFixedArray<IMPACTSOUNDARRAY>                    g_impactSounds;
@@ -61,25 +61,27 @@ static void ParseWeaponImpactArmorField(const WeaponImpactSoundsRec *rec);
 UINT        BuildSoundFilesRec(TSCArray<FILENAMEENTRY, 10> &array, const SoundEntriesRec *rec, LPCSTR directory, int *equalFreqsPtr);
 
 LPCSTR SOUNDDEFINITION::GetRandomFileName(int index) {
-  UINT targetFreq;
-
-  if (!m_fileNames.Count() || !m_totalFrequency) {
+  int count = m_fileNames.Count();
+  if (!count || !m_totalFrequency) {
     return NULL;
   }
 
   if (index != -1) {
-    m_lastPlayed = min((int)m_fileNames.Count() - 1, index);
+    m_lastPlayed = min(count - 1, index);
     m_loopCounter = 0;
-  } else if (m_equalFreqs) {
-    if (!(m_loopCounter++ % m_fileNames.Count())) {
+    return m_fileNames[m_lastPlayed].fileName;
+  }
+
+  if (m_equalFreqs) {
+    if (!(m_loopCounter++ % count)) {
       m_primeStepIndex = NTempest::CRandom::dice_(sizeof(s_primes) / sizeof(s_primes[0]), g_rndSeed);
     }
 
-    m_lastPlayed = (s_primes[m_primeStepIndex] + m_lastPlayed) % m_fileNames.Count();
+    m_lastPlayed = (s_primes[m_primeStepIndex] + m_lastPlayed) % count;
   } else {
-    targetFreq = NTempest::CRandom::dice_(m_totalFrequency, g_rndSeed);
+    UINT targetFreq = NTempest::CRandom::dice_(m_totalFrequency, g_rndSeed);
     m_lastPlayed = 0;
-    for (int i = 0; i < (int)m_fileNames.Count(); ++i) {
+    for (int i = 0; i < count; ++i) {
       if (targetFreq < m_fileNames[i].accumulatedFreq) {
         m_lastPlayed = i;
         break;
@@ -157,53 +159,9 @@ void SOUNDDEFINITION::Clear() {
   m_fileNames.SetCount(0);
 }
 
-UINT BuildSoundFilesRec(TSCArray<FILENAMEENTRY, 10> &array, const SoundEntriesRec *rec, LPCSTR directory, int *equalFreqsPtr) {
-  char           buff[MAX_PATH];
-  UINT           totalFreq = 0;
-  int            lastFreq = 0;
-  int            equalFreqs = 1;
-  UINT           i;
-  LPCSTR         separator;
-  LPCSTR         lastSlash;
-  UINT           index;
-  FILENAMEENTRY *newNode;
-
-  for (i = 0; i < 10; ++i) {
-    if (!rec->m_File[i][0] || !rec->m_Freq[i]) {
-      continue;
-    }
-
-    if (directory) {
-      lastSlash = SStrChrR(directory, '\\');
-      separator = (*directory && (!lastSlash || lastSlash[1])) ? "\\" : "";
-    } else {
-      separator = "";
-    }
-
-    SStrPrintf(buff, sizeof(buff), "%s%s%s", directory, separator, rec->m_File[i]);
-
-    index = array.Count();
-    array.SetCount(index + 1);
-    newNode = &array[index];
-    ASSERT(newNode);
-
-    totalFreq += rec->m_Freq[i];
-    newNode->SetName(buff, totalFreq);
-    if (equalFreqs && i > 0 && lastFreq != rec->m_Freq[i]) {
-      equalFreqs = 0;
-    }
-    lastFreq = rec->m_Freq[i];
-  }
-
-  if (equalFreqsPtr) {
-    *equalFreqsPtr = equalFreqs;
-  }
-  return totalFreq;
-}
-
-static void ReadFiles() {
-  UINT                   numNewEntries = 0;
+static inline void ReadSoundEntries() {
   int                    numEntries = g_soundEntriesDB.GetNumRecords();
+  UINT                   numNewEntries = 0;
   int                    i;
   const SoundEntriesRec *rec;
   SOUNDDEFINITION       *sound;
@@ -233,12 +191,17 @@ static void ReadFiles() {
     sound->m_minDistance = rec->m_minDistance;
     sound->m_maxDistance = 10000.0f;
     sound->m_distanceCutoffSquared = rec->m_distanceCutoff * rec->m_distanceCutoff;
-    sound->m_fileNames.SetCount(0);
-    sound->m_totalFrequency = BuildSoundFilesRec(sound->m_fileNames, rec, rec->m_DirectoryBase, &sound->m_equalFreqs);
+    TSCArray<FILENAMEENTRY, 10> &fileNames = sound->m_fileNames;
+    fileNames.SetCount(0);
+    sound->m_totalFrequency = BuildSoundFilesRec(fileNames, rec, rec->m_DirectoryBase, &sound->m_equalFreqs);
     sound->m_reverbPrefIndex = rec->m_EAXDef;
   }
 
   s_numFileNameEntries += numNewEntries;
+}
+
+static void ReadFiles() {
+  ReadSoundEntries();
 }
 
 static void InitializeUISounds() {
@@ -272,9 +235,10 @@ static void InitializeSheatheSounds() {
     rec = g_sheatheSoundLookupsDB.GetRecordByIndex(i);
     ASSERT(rec);
 
-    hash = g_sheathSoundList.Ptr(rec->m_classID, s_nullHashKey);
+    UINT classID = rec->m_classID;
+    hash = g_sheathSoundList.Ptr(classID, s_nullHashKey);
     if (!hash) {
-      hash = g_sheathSoundList.New(rec->m_classID, s_nullHashKey, 0, 0);
+      hash = g_sheathSoundList.New(classID, s_nullHashKey, 0, 0);
       hash->materialSheathSound.SetCount(numMaterials);
       hash->materialUnsheathSound.SetCount(numMaterials);
 
@@ -284,16 +248,14 @@ static void InitializeSheatheSounds() {
       }
     }
 
-    if (rec->m_checkMaterial) {
-      if ((UINT)rec->m_material < numMaterials) {
-        hash->materialSheathSound[rec->m_material] = rec->m_sheatheSound;
-        hash->materialUnsheathSound[rec->m_material] = rec->m_unsheatheSound;
-      }
-    } else {
+    if (!rec->m_checkMaterial) {
       for (j = 0; j < numMaterials; ++j) {
         hash->materialSheathSound[j] = rec->m_sheatheSound;
         hash->materialUnsheathSound[j] = rec->m_unsheatheSound;
       }
+    } else if ((UINT)rec->m_material < numMaterials) {
+      hash->materialSheathSound[rec->m_material] = rec->m_sheatheSound;
+      hash->materialUnsheathSound[rec->m_material] = rec->m_unsheatheSound;
     }
   }
 }
@@ -416,4 +378,50 @@ _FSOUND_REVERB_CHANNELPROPERTIES *GetReverbType(int index) {
   }
 
   return &s_reverbTable[index].prefs;
+}
+
+UINT BuildSoundFilesRec(TSCArray<FILENAMEENTRY, 10> &array, const SoundEntriesRec *rec, LPCSTR directory, int *equalFreqsPtr) {
+  char           buff[MAX_PATH];
+  UINT           totalFreq = 0;
+  int            lastFreq = 0;
+  int            equalFreqs = 1;
+  UINT           i;
+  LPCSTR         separator;
+  LPCSTR         lastSlash;
+  UINT           index;
+  FILENAMEENTRY *newNode;
+
+  for (i = 0; i < 10; ++i) {
+    if (!rec->m_File[i][0] || !rec->m_Freq[i]) {
+      continue;
+    }
+
+    char needSlash = 0;
+    if (directory) {
+      lastSlash = SStrChrR(directory, '\\');
+      needSlash = *directory;
+      if (*directory && lastSlash && !lastSlash[1]) {
+        needSlash = 0;
+      }
+    }
+
+    SStrPrintf(buff, sizeof(buff), "%s%s%s", directory, needSlash ? "\\" : "", rec->m_File[i]);
+
+    index = array.Count();
+    array.SetCount(index + 1);
+    newNode = &array[index];
+    ASSERT(newNode);
+
+    totalFreq += rec->m_Freq[i];
+    newNode->SetName(buff, totalFreq);
+    if (equalFreqs && i > 0 && lastFreq != rec->m_Freq[i]) {
+      equalFreqs = 0;
+    }
+    lastFreq = rec->m_Freq[i];
+  }
+
+  if (equalFreqsPtr) {
+    *equalFreqsPtr = equalFreqs;
+  }
+  return totalFreq;
 }

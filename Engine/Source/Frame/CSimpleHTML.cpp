@@ -133,7 +133,6 @@ void CSimpleHTML::ParseP(const XMLNode *node, HTML_TEXT_TYPE textType, CStatus *
   CSimpleFontStringAttributes *attrib;
   int                          extralen;
   int                          offset;
-  UINT                         flag;
 
   attrib = &m_attrib[textType];
 
@@ -141,13 +140,15 @@ void CSimpleHTML::ParseP(const XMLNode *node, HTML_TEXT_TYPE textType, CStatus *
     attrib = &m_attrib[HTML_TEXT_NORMAL];
   }
 
-  attrib->m_styleFlags = (attrib->m_styleFlags & ~0x7U) | 0x1;
-  attrib->m_flags |= CSimpleFontStringAttributes::FLAG_STYLE_UPDATE;
+  attrib->SetHorizontalAlignment(0x1);
 
   LPCSTR value = node->GetAttributeByName("align");
-  if (value && *value && StringToJustify(value, flag)) {
-    attrib->m_styleFlags = (attrib->m_styleFlags & ~0x7U) | (flag & 0x7);
-    attrib->m_flags |= CSimpleFontStringAttributes::FLAG_STYLE_UPDATE;
+  if (value && *value) {
+    UINT flag;
+
+    if (StringToJustify(value, flag)) {
+      attrib->SetHorizontalAlignment(flag);
+    }
   }
 
   body = node->GetBody();
@@ -158,12 +159,11 @@ void CSimpleHTML::ParseP(const XMLNode *node, HTML_TEXT_TYPE textType, CStatus *
   for (child = node->GetChild(); child; child = child->GetSibling()) {
     if (!SStrCmpI(child->GetName(), "BR", 0x7FFFFFFF)) {
       char *newText = (char *)ALLOC(SStrLen(text) + 2);
-      UINT  childOffset = child->GetParentBodyOffset() + offset;
 
-      SStrCopy(newText, text, childOffset + 1);
+      SStrCopy(newText, text, child->GetParentBodyOffset() + offset + 1);
       SStrPack(newText, "\n", 0x7FFFFFFF);
-      if (text[childOffset]) {
-        SStrPack(newText, text + childOffset + 1, 0x7FFFFFFF);
+      if (text[child->GetParentBodyOffset() + offset]) {
+        SStrPack(newText, text + child->GetParentBodyOffset() + offset + 1, 0x7FFFFFFF);
       }
 
       FREE(text);
@@ -175,16 +175,15 @@ void CSimpleHTML::ParseP(const XMLNode *node, HTML_TEXT_TYPE textType, CStatus *
       if (body && *body && link && *link) {
         extralen = SStrLen(link) + SStrLen(body) + 6;
         char *newText = (char *)ALLOC(SStrLen(text) + extralen + 1);
-        UINT  childOffset = child->GetParentBodyOffset() + offset;
 
-        SStrCopy(newText, text, childOffset + 2);
+        SStrCopy(newText, text, child->GetParentBodyOffset() + offset + 2);
         SStrPack(newText, "|H", 0x7FFFFFFF);
         SStrPack(newText, link, 0x7FFFFFFF);
         SStrPack(newText, "|h", 0x7FFFFFFF);
         SStrPack(newText, body, 0x7FFFFFFF);
         SStrPack(newText, "|h", 0x7FFFFFFF);
-        if (text[childOffset]) {
-          SStrPack(newText, text + childOffset + 1, 0x7FFFFFFF);
+        if (text[child->GetParentBodyOffset() + offset]) {
+          SStrPack(newText, text + child->GetParentBodyOffset() + offset + 1, 0x7FFFFFFF);
         }
 
         FREE(text);

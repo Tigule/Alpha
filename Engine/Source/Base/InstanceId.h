@@ -5,6 +5,8 @@
 
 DECLARE_STRICT_HANDLE(INSTANCELOCK);
 
+typedef DWORD INSTANCEID;
+
 template <class T>
 class TInstanceId : public TSLinkedNode<T> {
  public:
@@ -14,16 +16,16 @@ class TInstanceId : public TSLinkedNode<T> {
   virtual ~TInstanceId() {
   }
 
-  void SetId(DWORD id) {
+  void SetId(INSTANCEID id) {
     m_id = id;
   }
 
-  DWORD Id() const {
+  INSTANCEID Id() const {
     return m_id;
   }
 
  private:
-  DWORD m_id;
+  INSTANCEID m_id;
 };
 
 template <class T, UINT SLOTCOUNT>
@@ -38,49 +40,49 @@ class TInstanceIdTable {
     return SLOTCOUNT;
   }
 
-  DWORD Link(T *instance) {
-    DWORD id;
-    UINT  slot;
-    int   found;
+  INSTANCEID Link(T *instance) {
+    INSTANCEID id = instance->Id();
 
-    m_idCritsect.Enter();
-    for (;;) {
-      id = ++m_id;
-      if (!id) {
-        m_idWrapped = TRUE;
-        continue;
-      }
-      if (!m_idWrapped) {
-        break;
-      }
+    if (!id) {
+      m_idCritsect.Enter();
+      for (;;) {
+        id = ++m_id;
+        if (!id) {
+          m_idWrapped = TRUE;
+          continue;
+        }
+        if (!m_idWrapped) {
+          break;
+        }
 
-      slot = id & (SLOTCOUNT - 1);
-      m_idLock[slot].Enter(0);
-      found = 0;
-      ITERATELIST(T, m_idList[slot], ptr) {
-        if (ptr->Id() == id) {
-          found = 1;
+        UINT slot = id & (SLOTCOUNT - 1);
+        m_idLock[slot].Enter(0);
+        int found = 0;
+        ITERATELIST(T, m_idList[slot], ptr) {
+          if (ptr->Id() == id) {
+            found = 1;
+            break;
+          }
+        }
+        m_idLock[slot].Leave(0);
+        if (!found) {
           break;
         }
       }
-      m_idLock[slot].Leave(0);
-      if (!found) {
-        break;
-      }
-    }
 
-    instance->SetId(id);
-    slot = id & (SLOTCOUNT - 1);
-    m_idLock[slot].Enter(1);
-    m_idList[slot].LinkNode(instance, LIST_TAIL, 0);
-    m_idLock[slot].Leave(1);
-    m_idCritsect.Leave();
+      instance->SetId(id);
+      UINT slot = id & (SLOTCOUNT - 1);
+      m_idLock[slot].Enter(1);
+      m_idList[slot].LinkNode(instance, LIST_TAIL, 0);
+      m_idLock[slot].Leave(1);
+      m_idCritsect.Leave();
+    }
     return id;
   }
 
   void Unlink(T *instance) {
-    DWORD id = instance->Id();
-    UINT  slot;
+    INSTANCEID id = instance->Id();
+    UINT       slot;
 
     if (!id) {
       return;
@@ -93,7 +95,7 @@ class TInstanceIdTable {
     m_idLock[slot].Leave(1);
   }
 
-  T *Lock(DWORD id, int forWriting, INSTANCELOCK &instanceLock, LPCSTR, DWORD) {
+  T *Lock(INSTANCEID id, int forWriting, INSTANCELOCK &instanceLock, LPCSTR, DWORD) {
     int slot;
     if (id) {
       slot = id & (SLOTCOUNT - 1);
@@ -175,10 +177,10 @@ class TInstanceIdTable {
 
   friend class Iterator;
 
-  SCritSect m_idCritsect;
-  DWORD     m_id;
-  BOOL      m_idWrapped;
-  CSRWLock  m_idLock[SLOTCOUNT];
+  SCritSect  m_idCritsect;
+  INSTANCEID m_id;
+  BOOL       m_idWrapped;
+  CSRWLock   m_idLock[SLOTCOUNT];
   LISTDECL(T, m_idList[SLOTCOUNT]);
 
   TInstanceIdTable &operator=(const TInstanceIdTable &);

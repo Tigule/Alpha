@@ -41,7 +41,8 @@
 #define	_REGEX_H_
 
 /* types */
-typedef long regoff_t;
+#include <sys/types.h>
+typedef off_t regoff_t;
 
 typedef struct regex_t {
 	int re_magic;

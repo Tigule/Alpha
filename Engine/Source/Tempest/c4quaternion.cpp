@@ -13,7 +13,7 @@
 #include "Tempest/c44matrix.h"
 #include "Tempest/c4ivector.h"
 #include "Tempest/c4plane.h"
-#include "Tempest/c4quaternion.h"
+#include "c4quaternion.h"
 #include "Tempest/c4quaternioncompressed.h"
 #include "Tempest/c4vector.h"
 #include "Tempest/caabox.h"
@@ -202,12 +202,12 @@ namespace NTempest {
     C4Quaternion qm;
     C4Quaternion qp;
     if (time0 <= time1) {
-      C4Quaternion prev = q0.x * q1.x + q0.y * q1.y + q0.z * q1.z + q0.w * q1.w < 0.0f ? C4Quaternion(-q0) : q0;
+      C4Quaternion prev = C4Vector::Dot(q0, q1) < 0.0f ? C4Quaternion(-C4Quaternion(q0)) : q0;
       C4Quaternion p0 = prev.UnitInverse() * q1;
       qm = p0.Log();
     }
     if (time1 <= time2) {
-      C4Quaternion next = q1.x * q2.x + q1.y * q2.y + q1.z * q2.z + q1.w * q2.w < 0.0f ? C4Quaternion(-q2) : q2;
+      C4Quaternion next = C4Vector::Dot(q1, q2) < 0.0f ? C4Quaternion(-C4Quaternion(q2)) : q2;
       C4Quaternion p1 = q1.UnitInverse() * next;
       qp = p1.Log();
     }
@@ -234,12 +234,8 @@ namespace NTempest {
     float ksm = 1.0f - (1.0f - tension) * (1.0f - continuity) * (1.0f + bias) * prevRatio * 0.5f;
     float ksp = (1.0f - tension) * (1.0f + continuity) * (1.0f - bias) * prevRatio * -0.5f;
 
-    C4Quaternion qa(
-        0.5f * (qp.w * kdp + qm.w * kdm), 0.5f * (qp.x * kdp + qm.x * kdm), 0.5f * (qp.y * kdp + qm.y * kdm), 0.5f * (qp.z * kdp + qm.z * kdm)
-    );
-    C4Quaternion qb(
-        0.5f * (qp.w * ksp + qm.w * ksm), 0.5f * (qp.x * ksp + qm.x * ksm), 0.5f * (qp.y * ksp + qm.y * ksm), 0.5f * (qp.z * ksp + qm.z * ksm)
-    );
+    C4Quaternion qa = C4Quaternion(qm * kdm + qp * kdp) * 0.5f;
+    C4Quaternion qb = C4Quaternion(qm * ksm + qp * ksp) * 0.5f;
     a = q1 * qa.Exp();
     b = q1 * qb.Exp();
   }

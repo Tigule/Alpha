@@ -5,6 +5,7 @@
 #include "UIUtil/Camera.h"
 #include "UIUtil/InputControl.h"
 #include "UIUtil/Tooltip.h"
+#include "Object/Object.h"
 #include <MapDefs.h>
 #include <WorldClient/World.h>
 #include "Ui/GameUI.h"
@@ -19,7 +20,7 @@
 
 static const float HPBAR_RED_THRESHOLD = 0.2f;
 
-static BOOL SimpleHealthUpdateHandler(DWORDLONG guid, UINT, UINT, LPCVOID data, LPVOID parameter) {
+static BOOL SimpleHealthUpdateHandler(WOWGUID guid, UINT, UINT, LPCVOID data, LPVOID parameter) {
   FATALASSERT(parameter);
 
   CGSimpleHealthBar *healthBar = (CGSimpleHealthBar *)parameter;

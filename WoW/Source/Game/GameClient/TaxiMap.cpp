@@ -335,10 +335,10 @@ HMODEL TaxiGetRouteModel(float width, float height) {
   }
 
   int                                numVertices = lines * 2;
-  TSStackArray<NTempest::C3Vector>   verts(_alloca(numVertices * sizeof(NTempest::C3Vector)), numVertices, numVertices);
-  TSStackArray<NTempest::C3Vector>   normals(_alloca(numVertices * sizeof(NTempest::C3Vector)), numVertices, numVertices);
-  TSStackArray<NTempest::C2Vector>   texCoords(_alloca(numVertices * sizeof(NTempest::C2Vector)), numVertices, numVertices);
-  TSStackArray<WORD>                 primVerts(_alloca(numVertices * sizeof(WORD)), numVertices, numVertices);
+  TSStackArray<NTempest::C3Vector>   verts(_alloca(numVertices * sizeof(NTempest::C3Vector)), numVertices, TRUE);
+  TSStackArray<NTempest::C3Vector>   normals(_alloca(numVertices * sizeof(NTempest::C3Vector)), numVertices, TRUE);
+  TSStackArray<NTempest::C2Vector>   texCoords(_alloca(numVertices * sizeof(NTempest::C2Vector)), numVertices, TRUE);
+  TSStackArray<WORD>                 primVerts(_alloca(numVertices * sizeof(WORD)), numVertices, TRUE);
   NTempest::C3Vector                 normal(0.0f, 0.0f, 1.0f);
   NTempest::C2Vector                 top(0.0f, 0.0f);
   NTempest::C2Vector                 bot(1.0f, 1.0f);

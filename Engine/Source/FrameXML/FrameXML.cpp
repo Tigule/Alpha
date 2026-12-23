@@ -23,10 +23,14 @@
 
 class CFrameXMLStatus : public CStatus {
  public:
-  CFrameXMLStatus();
-  virtual ~CFrameXMLStatus();
+  virtual void Add(int, LPCSTR format, ...) {
+    char    buffer[0x200];
+    va_list arguments;
 
-  virtual void Add(int severity, LPCSTR format, ...);
+    va_start(arguments, format);
+    SStrVPrintf(buffer, sizeof(buffer), format, arguments);
+    OsOutputDebugString(buffer);
+  }
 };
 
 struct HashedNode : public TSHashObject<HashedNode, HASHKEY_STRI> {
@@ -38,41 +42,23 @@ struct FrameFactoryNode : public TSHashObject<FrameFactoryNode, HASHKEY_STRI> {
 };
 
 NODEDECL(TREENODE) {
-  TREENODE();
-  ~TREENODE();
+  TREENODE() {
+  }
+
+  ~TREENODE() {
+    XMLTree_Free(tree);
+  }
 
   XMLTree *tree;
 };
 
+static CFrameXMLStatus s_defaultStatus;
+static int             s_debugLevel;
+static LISTDECL(TREENODE, s_treeList);
 static TSHashTable<HashedNode, HASHKEY_STRI>       s_hashedNodes;
 static TSHashTable<FrameFactoryNode, HASHKEY_STRI> s_frameFactories;
-static CFrameXMLStatus                             s_defaultStatus;
-static int                                         s_debugLevel;
-static LISTDECL(TREENODE, s_treeList);
-static int                       s_loadNesting;
-static FRAMELOADPROGRESSCALLBACK s_loadProgressCallback;
-
-CFrameXMLStatus::CFrameXMLStatus() {
-}
-
-CFrameXMLStatus::~CFrameXMLStatus() {
-}
-
-void CFrameXMLStatus::Add(int, LPCSTR format, ...) {
-  char    buffer[0x200];
-  va_list arguments;
-
-  va_start(arguments, format);
-  SStrVPrintf(buffer, sizeof(buffer), format, arguments);
-  OsOutputDebugString(buffer);
-}
-
-TREENODE::TREENODE() {
-}
-
-TREENODE::~TREENODE() {
-  XMLTree_Free(tree);
-}
+static int                                         s_loadNesting;
+static FRAMELOADPROGRESSCALLBACK                   s_loadProgressCallback;
 
 static int      GuessNumFiles(LPCSTR string);
 static XMLTree *FrameXML_LoadXML(LPCSTR filename, CStatus *status);
@@ -113,7 +99,7 @@ BOOL FrameXML_CreateFrames(LPCSTR path, CStatus *status) {
   ++s_loadNesting;
   int index = 0;
 
-  for (;;) {
+  do {
     LPCSTR suffix;
 
     SStrTokenize(&string, filename, sizeof(filename), " \r\n\"", 0);
@@ -136,14 +122,7 @@ BOOL FrameXML_CreateFrames(LPCSTR path, CStatus *status) {
     }
 
     ++index;
-    if (!filename[0]) {
-      break;
-    }
-
-    if (!*string) {
-      break;
-    }
-  }
+  } while (filename[0] && *string);
 
   --s_loadNesting;
   SFile::Unload(buffer);
@@ -165,14 +144,15 @@ static int GuessNumFiles(LPCSTR string) {
   }
 
   count = 0;
-  line = SStrChr(string, '\r');
-  while (line) {
+  while ((line = SStrChr(string, '\r')) != NULL) {
     ++count;
-    if (!*line || !line[1]) {
+    if (!line || !*line) {
       break;
     }
-
-    line = SStrChr(line + 1, '\r');
+    string = line + 1;
+    if (!*string) {
+      break;
+    }
   }
 
   return count;

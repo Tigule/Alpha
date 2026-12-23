@@ -2,6 +2,7 @@
 #define WOW_SOURCE_GLUE_CGLUEMGR_H
 
 #include "DB/WowClientDB.h"
+#include "WowServices/Login.h"
 
 #include <string.h>
 
@@ -51,7 +52,7 @@ class CGlueMgr {
   static void DefaultServerLogin();
   static void ChangeRealm(const REALM_INFO *info);
   static void CreateCharacter(const CHARACTER_CREATE_INFO *info);
-  static void DeleteCharacter(DWORDLONG guid);
+  static void DeleteCharacter(WOWGUID guid);
   static void QuitGame();
   static void EnterWorld();
   static void WorldLoginFailed();

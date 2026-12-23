@@ -10,6 +10,7 @@ class CGBag_C;
 class CGWorldFrame;
 struct HMODEL__;
 typedef HMODEL__ *HMODEL;
+typedef DWORD_PTR HWORLDOBJECT;
 
 HMODEL ObjectModelCreate(LPCSTR filename, OBJECT_TYPE objectType, UINT mdlCreateFlags);
 
@@ -53,7 +54,7 @@ class CGObject_C : public CGObject {
   void  AddWorldObject();
   void  UpdateWorldObject();
   void  RemoveWorldObject();
-  DWORD_PTR GetWorldObject() const {
+  HWORLDOBJECT GetWorldObject() const {
     return m_worldObject;
   }
   static void UpdateAllWorldObjects();
@@ -63,7 +64,7 @@ class CGObject_C : public CGObject {
   static UINT OffsetOf(OBJECT_TYPE_ID type);
 
   float GetObjectHeight() const {
-    return m_objectHeight;
+    return GetScale() * m_objectHeight;
   }
 
   virtual CGBag_C *GetBag() {
@@ -208,7 +209,7 @@ class CGObject_C : public CGObject {
   float  m_objectHeight;
 
  protected:
-  DWORD_PTR m_worldObject;
+  HWORLDOBJECT m_worldObject;
 
  private:
   UINT m_flags;
@@ -217,7 +218,7 @@ class CGObject_C : public CGObject {
   virtual LPCSTR GetObjectName() const {
     return NULL;
   }
-  virtual int GetPageTextID(void (*)(int, const DWORDLONG &, LPVOID, bool)) const {
+  virtual int GetPageTextID(void (*)(int, const WOWGUID &, LPVOID, bool)) const {
     return 0;
   }
   BYTE GetAlpha() const {

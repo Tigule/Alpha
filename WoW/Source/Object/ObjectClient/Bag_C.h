@@ -64,20 +64,20 @@ enum BAG_RESULT {
 
 class CGBag {
  public:
-  CGBag(DWORDLONG guid, UINT *slotCount, DWORDLONG *slots, BYTE isInventory) {
+  CGBag(WOWGUID guid, UINT *slotCount, WOWGUID *slots, BYTE isInventory) {
     m_guid = guid;
     m_slotCount = slotCount;
     m_slots = slots;
     m_isInventory = isInventory;
   }
 
-  DWORDLONG GetItem(UINT slot) const {
+  WOWGUID GetItem(UINT slot) const {
     if (slot >= *m_slotCount) {
       return 0;
     }
     return m_slots[slot];
   }
-  int GetIndexOfObject(DWORDLONG guid) const {
+  int GetIndexOfObject(WOWGUID guid) const {
     for (UINT index = 0; index < NumSlots(); ++index) {
       if (m_slots[index] == guid) {
         return index;
@@ -100,20 +100,20 @@ class CGBag {
   BOOL IsInventory() const {
     return m_isInventory;
   }
-  DWORDLONG GetGUID() const {
+  WOWGUID GetGUID() const {
     return m_guid;
   }
 
  protected:
-  UINT      *m_slotCount;
-  DWORDLONG *m_slots;
-  DWORDLONG  m_guid;
-  BYTE       m_isInventory;
+  UINT    *m_slotCount;
+  WOWGUID *m_slots;
+  WOWGUID  m_guid;
+  BYTE     m_isInventory;
 };
 
 class CGBag_C : public CGBag {
  public:
-  CGBag_C(DWORDLONG guid, UINT *slotCount, DWORDLONG *slots, BYTE isInventory) : CGBag(guid, slotCount, slots, isInventory) {
+  CGBag_C(WOWGUID guid, UINT *slotCount, WOWGUID *slots, BYTE isInventory) : CGBag(guid, slotCount, slots, isInventory) {
   }
   ~CGBag_C() {
   }
@@ -122,10 +122,10 @@ class CGBag_C : public CGBag {
   int                    GetHeight(UINT offset) const;
   int                    GetItemTypeCount(int entryID, UINT flags) const;
   CGItem_C              *FindItemOfType(int entryID, UINT flags) const;
-  CGItem_C              *FindItemOfType(int entryID, DWORDLONG &bagGUID, UINT &slot, UINT flags) const;
+  CGItem_C              *FindItemOfType(int entryID, WOWGUID &bagGUID, UINT &slot, UINT flags) const;
   CGItem_C              *FindItemOfClass(int classID, int subclassMask, UINT flags) const;
-  CGItem_C              *FindItemOfClass(int classID, int subclassMask, DWORDLONG &bagGUID, UINT &slot, UINT flags) const;
+  CGItem_C              *FindItemOfClass(int classID, int subclassMask, WOWGUID &bagGUID, UINT &slot, UINT flags) const;
   CGItem_C              *FindItem(BOOL (*func)(const CGItem_C *, LPVOID), LPVOID param, UINT flags) const;
-  CGItem_C              *FindItem(BOOL (*func)(const CGItem_C *, LPVOID), LPVOID param, DWORDLONG &bagGUID, UINT &slot, UINT flags) const;
+  CGItem_C              *FindItem(BOOL (*func)(const CGItem_C *, LPVOID), LPVOID param, WOWGUID &bagGUID, UINT &slot, UINT flags) const;
   static GAME_ERROR_TYPE GetGameError(BAG_RESULT result);
 };

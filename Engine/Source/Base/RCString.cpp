@@ -8,7 +8,7 @@
 
 CStringRep      CStringRep::s_nullRep;
 RCString        RCString::s_nullString;
-CStringManager *CStringManager::s_stringManager;
+CStringManager *CStringManager::s_stringManager = NULL;
 
 CStringManager *CStringManager::Get() {
   if (!s_stringManager) {
@@ -172,27 +172,24 @@ RCString &RCString::operator+=(const RCString &r) {
 
 RCString RCString::SubString(RCStringIndex start, RCStringIndex end) const {
   char *str = (char *)GetString();
+  if (!str)
+    return s_nullString;
+  UINT len = SStrLen(str);
+  VALIDATE2(len<(unsigned short)-1);
 
-  if (str) {
-    UINT len = SStrLen(str);
+  if (!len || start > (RCStringIndex)len)
+    return s_nullString;
 
-    VALIDATE2(len<(unsigned short)-1);
+  if (end >= (RCStringIndex)len)
+    end = len;
 
-    if (len && start <= (RCStringIndex)len) {
-      if (end >= (RCStringIndex)len) {
-        end = len;
-      }
-
-      char *endp = &str[end];
-      char  save = *endp;
-      *endp = 0;
-      RCString rstr(&str[start]);
-      *endp = save;
-      return rstr;
-    }
-  }
-
-  return s_nullString;
+  char *startp = &str[start];
+  char *endp = &str[end];
+  char  save = *endp;
+  *endp = 0;
+  RCString rstr(startp);
+  *endp = save;
+  return rstr;
 }
 
 void RCString::Get(char *buf, RCStringIndex bufSize) const {

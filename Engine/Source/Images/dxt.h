@@ -44,10 +44,10 @@ struct C4LargePixel {
   }
 
   C4LargePixel &operator+=(const C4LargePixel &value) {
-    b += value.b;
-    g += value.g;
-    r += value.r;
     a += value.a;
+    r += value.r;
+    g += value.g;
+    b += value.b;
     return *this;
   }
 

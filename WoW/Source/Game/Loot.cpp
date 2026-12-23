@@ -6,11 +6,11 @@
 #define MAX_CURRENCY_TYPES 3
 
 static int  s_currencyMultiplier[3];
-static BYTE s_lootInitialized;
+static BYTE s_lootInitialized = 0;
 
 int CurrencyMultiplier(int denomination) {
   FATALASSERT(s_lootInitialized);
-  FATALASSERT(denomination >= 0 && denomination < MAX_CURRENCY_TYPES);
+  ASSERT(denomination >= 0 && denomination < MAX_CURRENCY_TYPES);
   return s_currencyMultiplier[denomination];
 }
 

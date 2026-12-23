@@ -1,13 +1,13 @@
 #include <Base/Base.h>
 
-#include "Frame/CSimpleFrame.h"
+#include "CSimpleFrame.h"
 
 #include "Base/ConvertUTF.h"
 #include "Base/Status.h"
 #include "Event/CMouseEvent.h"
 #include "Frame/CBackdropGenerator.h"
 #include "Frame/SimpleFrameRegistry.h"
-#include "Frame/CSimpleTop.h"
+#include "CSimpleTop.h"
 #include "FrameXML/FrameXML.h"
 #include "FrameXML/LoadXML.h"
 #include "FrameXML/XMLTree.h"

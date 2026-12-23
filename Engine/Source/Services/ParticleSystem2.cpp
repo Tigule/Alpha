@@ -3,8 +3,8 @@
 #include <BLPFile/blp.h>
 #include "Os/OsTime.h"
 
+#include "GfxSingletonManager.h"
 #include "ParticleSystem2.h"
-
 #include "Base/Activity.h"
 #include "Tempest/c33matrix.h"
 #include "Tempest/c3segment.h"
@@ -22,8 +22,6 @@ NTempest::CPriorityQ<CSortableParticleRecord, CSortableParticleRecord> CParticle
 const float                                                            CParticleEmitter2::VEL_UPDATE_TIME = 1.0f / 30.0f;
 const float                                                            CParticleEmitter2::MIN_ZSOURCE = 0.001f;
 float                                                                  CParticleEmitter2::m_rndTable[128];
-UINT                                                                   CParticleEmitter2::s_vertexNdx;
-UINT                                                                   CParticleEmitter2::s_indexNdx;
 UINT                                                                   CParticleEmitter2::s_renderedParticles;
 UINT                                                                   CParticleEmitter2::s_renderedIndices;
 UINT                                                                   CParticleEmitter2::s_maxParticles;
@@ -418,9 +416,7 @@ BOOL CParticleEmitter2::IRenderParticle(CParticle2 &p, CGxVertexPNCT0 *vtx) {
   float               scale;
   m_particleKeys[p.m_keyFrame].Interpolate(p.m_age, color, headCell, tailCell, scale);
 
-  if (GxCaps().m_colorFormat == GxCF_rgba) {
-    color = NTempest::CImVector(color.a, color.b, color.g, color.r);
-  }
+  GxFormatColor(color);
   if (m_twinkleScaleRange != 0.0f) {
     scale *= m_rndTable[randomIndex] * m_twinkleScaleRange + m_twinkleScaleMin;
   }
@@ -435,7 +431,7 @@ BOOL CParticleEmitter2::IRenderParticle(CParticle2 &p, CGxVertexPNCT0 *vtx) {
     float tv = (headCell >> m_textureLog) * m_ooTextureHeight;
 
     if (!*(DWORD *)&m_particleAngularVelocity) {
-      for (UINT i = 0; i < 4; ++i, ++vtx) {
+      for (UINT i = 0; i != 4; ++i, ++vtx) {
         if (m_xyQuads) {
           vtx->p = scale * s_quadVectors[i] + vp;
         } else {
@@ -460,10 +456,9 @@ BOOL CParticleEmitter2::IRenderParticle(CParticle2 &p, CGxVertexPNCT0 *vtx) {
           NTempest::C33Matrix spinMtx = NTempest::C33Matrix::Rotation(theta, m_xyAxis, true);
           vtx->p = (spinMtx * s_quadVectors[i]) * scale + vp;
         } else {
-          float x = scale * vc[i][0];
-          float y = scale * vc[i][1];
-          vtx->p.x = x * ct - y * st + vp.x;
-          vtx->p.y = y * ct + x * st + vp.y;
+          NTempest::C2Vector xy(scale * vc[i][0], scale * vc[i][1]);
+          vtx->p.x = xy.x * ct - xy.y * st + vp.x;
+          vtx->p.y = xy.y * ct + xy.x * st + vp.y;
           vtx->p.z = vp.z;
         }
         vtx->n = s_particleNormal;
@@ -483,9 +478,9 @@ BOOL CParticleEmitter2::IRenderParticle(CParticle2 &p, CGxVertexPNCT0 *vtx) {
       tailLength = p.m_age;
     }
 
-    NTempest::C4Vector viewVel4d = tmpV * s_particleToView;
-    NTempest::C3Vector viewVel3d = tailLength * (NTempest::C3Vector)viewVel4d;
-    NTempest::C3Vector viewVel2d = (NTempest::C2Vector)viewVel3d;
+    NTempest::C4Vector viewVel4d = (tmpV * s_particleToView) * tailLength;
+    NTempest::C3Vector viewVel3d = (NTempest::C3Vector)viewVel4d;
+    NTempest::C3Vector viewVel2d(viewVel3d.x, viewVel3d.y, 0.0f);
     float              velMag2d = viewVel2d.SquaredMag();
 
     if (velMag2d >= 0.00077160494f) {
@@ -515,7 +510,7 @@ BOOL CParticleEmitter2::IRenderParticle(CParticle2 &p, CGxVertexPNCT0 *vtx) {
       vtx->c = color;
       vtx->tc[0] = NTempest::C2Vector(tc[3][0] * m_ooTextureWidth + tu, tc[3][1] * m_ooTextureHeight + tv);
     } else {
-      for (UINT i = 0; i < 4; ++i, ++vtx) {
+      for (UINT i = 0; i != 4; ++i, ++vtx) {
         vtx->p = NTempest::C3Vector(scale * vc[i][0] + vp.x, scale * vc[i][1] + vp.y, vp.z);
         vtx->n = s_particleNormal;
         vtx->c = color;
@@ -1103,23 +1098,22 @@ void CParticleEmitter2::StepUpdate(float elapsedTime, int suppressNewParticles) 
         m_dead.Push(m_alive[loop]);
         m_alive.Remove(loop);
         --loop;
-      } else {
-        for (UINT ce = 0; ce < MAX_CHILD_EMITTERS; ++ce) {
-          CParticleEmitter2 *child = m_childEmitter[ce];
-          if (child) {
-            NTempest::C3Vector saveTrans = *m_modelToWorld.Row3AsVec3();
-            *m_modelToWorld.Row3AsVec3() = p->m_position;
+        continue;
+      }
 
-            if (child->m_instantVelLin) {
-              child->m_frameInstantVelLin = p->m_velocity;
-            }
-            if (child->m_extrude) {
-              child->m_prevModelToWorldTrans = prevPos;
-            }
+      for (UINT ce = 0; ce < MAX_CHILD_EMITTERS; ++ce) {
+        CParticleEmitter2 *child = m_childEmitter[ce];
+        if (child) {
+          NTempest::C3Vector saveTrans = *m_modelToWorld.Row3AsVec3();
+          *m_modelToWorld.Row3AsVec3() = p->m_position;
 
-            child->EmitNewParticles(elapsedTime, m_modelToWorld);
-            *m_modelToWorld.Row3AsVec3() = saveTrans;
-          }
+          if (child->m_instantVelLin)
+            child->m_frameInstantVelLin = p->m_velocity;
+          if (child->m_extrude)
+            child->m_prevModelToWorldTrans = prevPos;
+
+          child->EmitNewParticles(elapsedTime, m_modelToWorld);
+          *m_modelToWorld.Row3AsVec3() = saveTrans;
         }
       }
     } else {
@@ -1130,11 +1124,9 @@ void CParticleEmitter2::StepUpdate(float elapsedTime, int suppressNewParticles) 
     }
   }
 
-  for (UINT index = 0; index < MAX_CHILD_EMITTERS; ++index) {
-    if (m_childEmitter[index]) {
+  for (UINT index = 0; index < MAX_CHILD_EMITTERS; ++index)
+    if (m_childEmitter[index])
       m_childEmitter[index]->InternalUpdate(elapsedTime, 1);
-    }
-  }
 }
 
 void CParticleEmitter2::Squirt() {

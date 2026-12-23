@@ -24,7 +24,7 @@ struct HCOLLISIONDATA__;
 typedef HCOLLISIONDATA__ *HCOLLISIONDATA;
 struct WorldObjCollisionHandlerData;
 
-BOOL ObjectCollisionProc(DWORDLONG param64, DWORD param32, WorldObjCollisionHandlerData *data);
+BOOL ObjectCollisionProc(uint64 param64, DWORD param32, WorldObjCollisionHandlerData *data);
 
 struct CGGameObjectData {
   int                    m_displayID;
@@ -117,7 +117,7 @@ class CGGameObject_C_TypeBase {
   }
   virtual bool               CanUse() const;
   virtual bool               CanUseNow(GAME_ERROR_TYPE *reason = 0) const;
-  virtual bool               Use(const DWORDLONG &activator);
+  virtual bool               Use(const WOWGUID &activator);
   virtual void               UpdateState(int oldState, int newState);
   virtual void               HandleAnimEvent(LPCSTR eventName, const NTempest::C3Vector &position);
   virtual void               HandleAnimFinished() {
@@ -294,7 +294,7 @@ class CGGameObject_C_Type_SpellFocus : public CGGameObject_C_TypeAnimated {
 class CGGameObject_C_Type_Text : public CGGameObject_C_TypeAnimated {
  public:
   CGGameObject_C_Type_Text(CGGameObject_C *owner);
-  virtual bool Use(const DWORDLONG &activator);
+  virtual bool Use(const WOWGUID &activator);
   virtual void PostInit();
   virtual void StartInteraction();
   virtual void CloseInteraction();
@@ -358,7 +358,7 @@ class CGGameObject_C_Type_Ritual : public CGGameObject_C_TypeAnimated {
 };
 
 class CGGameObject_C : public CGObject_C, public CGGameObject {
-  friend BOOL ObjectCollisionProc(DWORDLONG param64, DWORD param32, WorldObjCollisionHandlerData *data);
+  friend BOOL ObjectCollisionProc(uint64 param64, DWORD param32, WorldObjCollisionHandlerData *data);
   friend class CGGameObject_C_TypeAnimated;
   friend class CGGameObject_C_Type_AreaDamage;
   friend class CGGameObject_C_Type_Door;
@@ -378,7 +378,7 @@ class CGGameObject_C : public CGObject_C, public CGGameObject {
   virtual void Disable(int shutdown);
   virtual void Reenable();
   virtual void PostReenable();
-  UINT_PTR     CreateWorldObject(DWORDLONG guid);
+  UINT_PTR     CreateWorldObject(WOWGUID guid);
   void         SetMirrorHandlers();
   void         UnsetMirrorHandlers();
 
@@ -450,7 +450,7 @@ class CGGameObject_C : public CGObject_C, public CGGameObject {
   UINT                        GetPropertyValue(UINT index) const;
   const LockRec              *GetLockRec() const;
   bool                        IsValidOpenAction(int action) const;
-  bool                        IsValidTargetForSpell(const DWORDLONG &caster, int spellID) const;
+  bool                        IsValidTargetForSpell(const WOWGUID &caster, int spellID) const;
   bool                        IsLocked(int *spellID, int *spellSkill, int *lockSkill, CGItem_C **itemPtr, int *openIndex) const;
   bool                        CanChangeCursor() const;
   bool                        CanUse() const;
@@ -491,7 +491,7 @@ class CGGameObject_C : public CGObject_C, public CGGameObject {
   virtual LPCSTR GetObjectName() const {
     return GetName();
   }
-  virtual int GetPageTextID(void (*func)(int, const DWORDLONG &, LPVOID, bool)) const;
+  virtual int GetPageTextID(void (*func)(int, const WOWGUID &, LPVOID, bool)) const;
   int            GetPageTextLanguage() const;
   int            GetPageTextMaterial() const;
 };

@@ -52,7 +52,7 @@ class CCharSelectInfo {
   static int             GetNumCharacters();
   static int             GetSelectionIndex();
   static CHARACTER_INFO *GetSelectedCharacterInfo();
-  static void            GuildCallback(int guildID, const DWORDLONG &guid, LPVOID arg, bool granted);
+  static void            GuildCallback(int guildID, const WOWGUID &guid, LPVOID arg, bool granted);
 
  protected:
   static void UpdateCharacterInfo();

@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -24,7 +24,7 @@
 #include "Client.h"
 
 #include <math.h>
-#include <new>
+#include <new.h>
 #include <string.h>
 
 struct LODIndexFix {
@@ -143,36 +143,37 @@ void WaterRadWave::Init(const NTempest::C3Vector &p_pos, float len, float time, 
 }
 
 void LODArrays::GenFixes(UINT p_nFixes, UINT vertsPerSide, UINT tilesPerSide) {
+  UINT lp;
+  UINT index = 0;
+  WORD from;
+  WORD to;
+  WORD from2;
+  WORD to2;
+
   nFixes = p_nFixes;
   fixes.SetCount(4 * p_nFixes);
 
-  UINT index = 0;
-  WORD from = 1;
-  UINT lp;
-  for (lp = 0; lp < nFixes; ++lp) {
+  for (from = 1, lp = 0; lp < nFixes; ++lp, from += 2) {
     fixes[index++].Set(from, from - 1);
-    from += 2;
   }
 
-  from = 2 * vertsPerSide - 1;
-  WORD to = from - 2 * vertsPerSide + 1;
-  WORD opposite = from + 2 * vertsPerSide;
-  WORD to2 = opposite + 1;
+  from = vertsPerSide * 2 - 1;
+  to = from - vertsPerSide * 2 + 1;
+  from2 = vertsPerSide * 4 - 1;
+  to2 = from2 + 1;
   for (lp = 0; lp < nFixes / 2; ++lp) {
     fixes[index++].Set(from, to);
-    fixes[index++].Set(opposite, to2);
-    to = to + 4 * vertsPerSide;
-    from = from + 4 * vertsPerSide;
-    opposite = opposite + 4 * vertsPerSide;
-    to2 = to2 + 4 * vertsPerSide;
+    fixes[index++].Set(from2, to2);
+    from += vertsPerSide * 4;
+    to = from - vertsPerSide * 2 + 1;
+    from2 += vertsPerSide * 4;
+    to2 = from2 + 1;
   }
 
   to = vertsPerSide * tilesPerSide;
   from = to + 1;
-  for (lp = 0; lp < nFixes; ++lp) {
+  for (lp = 0; lp < nFixes; ++lp, from += 2, to += 2) {
     fixes[index++].Set(from, to);
-    from += 2;
-    to += 2;
   }
 
   from = tilesPerSide * tilesPerSide - 1;
@@ -186,20 +187,21 @@ void LODArrays::GenFixes(UINT p_nFixes, UINT vertsPerSide, UINT tilesPerSide) {
 
 void LODArrays::GenVerts(UINT lod) {
   UINT vertsPerSide = lod + 2;
+  UINT tilesPerSide = vertsPerSide - 1;
+  UINT x;
+  UINT y;
   UINT vertexCount = vertsPerSide * vertsPerSide;
+
   geov.SetCount(vertexCount);
   texv.SetCount(vertexCount);
 
-  UINT vertex = 0;
-  UINT y = 0;
-  UINT x;
-  while (y < vertsPerSide) {
-    float ty = (float)y / (float)(lod + 1);
+  UINT index = 0;
+  for (y = 0; y < vertsPerSide; ++y) {
+    float ty = (float)y / tilesPerSide;
     for (x = 0; x < vertsPerSide; ++x) {
-      float tx = (float)x / (float)(lod + 1);
-      geov[vertex].Set(tx * -4.1666665f, ty * -4.1666665f);
-      texv[vertex].Set(tx, ty);
-      ++vertex;
+      geov[index].Set((float)x / tilesPerSide * -4.1666665f, ty * -4.1666665f);
+      texv[index].Set((float)x / tilesPerSide, ty);
+      ++index;
     }
 
     ++y;
@@ -207,37 +209,32 @@ void LODArrays::GenVerts(UINT lod) {
       break;
     }
 
-    ty = (float)y / (float)(lod + 1);
+    ty = (float)y / tilesPerSide;
     do {
       --x;
-      float tx = (float)x / (float)(lod + 1);
-      geov[vertex].Set(tx * -4.1666665f, ty * -4.1666665f);
-      texv[vertex].Set(tx, ty);
-      ++vertex;
-    } while (x);
-    ++y;
+      geov[index].Set((float)x / tilesPerSide * -4.1666665f, ty * -4.1666665f);
+      texv[index].Set((float)x / tilesPerSide, ty);
+      ++index;
+    } while (x > 0);
   }
 
-  UINT indexCount = 2 * vertsPerSide * (lod + 1) + 2;
+  UINT indexCount = tilesPerSide * vertsPerSide * 2 + 2;
   idx.SetCount(indexCount);
-  UINT index = 0;
+
+  index = 0;
   int row1 = 0;
-  int row2 = 2 * vertsPerSide - 1;
-  y = lod + 1;
-  while (y) {
-    x = vertsPerSide;
-    do {
+  int row2 = vertsPerSide * 2 - 1;
+  for (y = 0; y < tilesPerSide; ++y) {
+    for (x = 0; x < vertsPerSide; ++x) {
       idx[index++] = row1++;
       idx[index++] = row2--;
-      --x;
-    } while (x);
+    }
     row1 = row2 + 1;
-    row2 += 2 * vertsPerSide;
-    --y;
+    row2 = row1 + vertsPerSide * 2 - 1;
   }
   idx[index++] = row1;
-  if ((lod + 1) & 1) {
-    idx[index] = row1 + lod + 1;
+  if (tilesPerSide & 1) {
+    idx[index] = row1 + tilesPerSide;
   } else {
     idx[index] = row1;
   }
@@ -254,7 +251,7 @@ void LODArrays::GenVerts(UINT lod) {
     case 3:
     case 7:
     case 15:
-      GenFixes((lod + 1) / 2, lod + 2, lod + 1);
+      GenFixes((lod + 1) / 2, vertsPerSide, tilesPerSide);
       break;
     default:
       nFixes = 0;
@@ -287,12 +284,12 @@ void CMap::WaterDiffTexCallback(EGxTexCommand cmd, UINT w, UINT h, UINT d, UINT 
       DNInfo              *dnInfo = DayNightGetInfo();
       NTempest::CImVector  shallowClr = dnInfo->light.WaterArray[index];
       NTempest::CImVector  deepClr = dnInfo->light.WaterArray[index + 1];
-      UINT                 redDelta = ((deepClr.r - shallowClr.r) << 8) >> 6;
-      UINT                 greenDelta = ((deepClr.g - shallowClr.g) << 8) >> 6;
-      UINT                 blueDelta = ((deepClr.b - shallowClr.b) << 8) >> 6;
       UINT                 red = shallowClr.r << 8;
       UINT                 green = shallowClr.g << 8;
       UINT                 blue = shallowClr.b << 8;
+      UINT                 redDelta = ((deepClr.r - shallowClr.r) << 8) >> 6;
+      UINT                 greenDelta = ((deepClr.g - shallowClr.g) << 8) >> 6;
+      UINT                 blueDelta = ((deepClr.b - shallowClr.b) << 8) >> 6;
       NTempest::CImVector *tex = pixels;
 
       for (UINT y = 0; y < h; ++y) {
@@ -301,7 +298,7 @@ void CMap::WaterDiffTexCallback(EGxTexCommand cmd, UINT w, UINT h, UINT d, UINT 
         rowColor.Set(0xFF, (BYTE)(red >> 8), (BYTE)(green >> 8), (BYTE)(blue >> 8));
 
         if (y == h - 1 && !userArg) {
-          NTempest::C3Vector rgb = rowColor;
+          NTempest::C3Vector rgb = rowColor.operator NTempest::C3Vector();
           NTempest::C3Vector hsv;
 
           NTempest::RGBtoHSV(rgb, hsv);
@@ -315,8 +312,8 @@ void CMap::WaterDiffTexCallback(EGxTexCommand cmd, UINT w, UINT h, UINT d, UINT 
         }
 
         red += redDelta;
-        green += greenDelta;
         blue += blueDelta;
+        green += greenDelta;
         tex += w;
       }
 
@@ -431,15 +428,18 @@ void CMapObjGroup::QueryLiquidSounds(const NTempest::C3Vector &pos, int *lbool, 
   SMOLTile *tile = liquidTileList;
   SMOLVert *vert = liquidVertexList;
   for (int y = 0; y < liquidTiles.y; ++y) {
-    for (int x = 0; x < liquidTiles.x; ++x) {
+    for (int x = 0; x < liquidTiles.x; ++x, ++tile, ++vert) {
       UINT liquid = tile->GetLiquid();
       if (liquid != LIQUID_NONE) {
         float height = 0.0f;
         switch (liquid & 3) {
           case 0:
+            height = vert->waterVert.height;
+            break;
+
           case 2:
           case 3:
-            height = vert->waterVert.height;
+            height = vert->magmaVert.height;
             break;
 
           default:
@@ -447,20 +447,14 @@ void CMapObjGroup::QueryLiquidSounds(const NTempest::C3Vector &pos, int *lbool, 
             break;
         }
 
-        NTempest::C3Vector d;
-        d.x = liquidCorner.x - x * SMOLTILE_SIZE - pos.x;
-        d.y = liquidCorner.y + y * SMOLTILE_SIZE - pos.y;
-        d.z = height - pos.z;
-        lbool[liquid] = 1;
+        NTempest::C3Vector d = NTempest::C3Vector(liquidCorner.x - x * SMOLTILE_SIZE, liquidCorner.y + y * SMOLTILE_SIZE, height) - pos;
         float distanceSquared = d.SquaredMag();
+        lbool[liquid] = 1;
         if (distanceSquared < ldsquared[liquid]) {
           ldelta[liquid] = d;
           ldsquared[liquid] = distanceSquared;
         }
       }
-
-      ++tile;
-      ++vert;
     }
     ++vert;
   }
@@ -575,6 +569,7 @@ void CMap::OceanFFT() {
 }
 
 static void fft2(float data[], DWORD nn[], int ndim, float isign) {
+  DWORD i1, i2, i3;
   DWORD ntot = 1;
   int   idim;
   for (idim = 1; idim <= ndim; ++idim) {
@@ -589,12 +584,9 @@ static void fft2(float data[], DWORD nn[], int ndim, float isign) {
     DWORD ip2 = ip1 * n;
     DWORD ip3 = ip2 * nrem;
     DWORD i2rev = 1;
-    DWORD i2;
     for (i2 = 1; i2 <= ip2; i2 += ip1) {
       if (i2 < i2rev) {
-        DWORD i1;
         for (i1 = i2; i1 <= i2 + ip1 - 2; i1 += 2) {
-          DWORD i3;
           for (i3 = i1; i3 <= ip3; i3 += ip2) {
             DWORD i3rev = i2rev + i3 - i2;
             float temp = data[i3];
@@ -623,23 +615,21 @@ static void fft2(float data[], DWORD nn[], int ndim, float isign) {
       float wpi = sin(theta);
       float wr = 1.0f;
       float wi = 0.0f;
-      DWORD i3;
       for (i3 = 1; i3 <= ifp1; i3 += ip1) {
-        DWORD i1;
         for (i1 = i3; i1 <= i3 + ip1 - 2; i1 += 2) {
-          DWORD i2a;
-          for (i2a = i1; i2a <= ip3; i2a += ifp2) {
-            DWORD k1 = i2a + ifp1;
-            float tempr = wr * data[k1] - wi * data[k1 + 1];
-            float tempi = wr * data[k1 + 1] + wi * data[k1];
-            data[k1] = data[i2a] - tempr;
-            data[k1 + 1] = data[i2a + 1] - tempi;
-            data[i2a] += tempr;
-            data[i2a + 1] += tempi;
+          for (i2 = i1; i2 <= ip3; i2 += ifp2) {
+            DWORD k1 = i2;
+            DWORD k2 = k1 + ifp1;
+            float tempr = wr * data[k2] - wi * data[k2 + 1];
+            float tempi = wi * data[k2];
+            tempi += wr * data[k2 + 1];
+            data[k2] = data[k1] - tempr;
+            data[k2 + 1] = data[k1 + 1] - tempi;
+            data[k1] += tempr;
+            data[k1 + 1] += tempi;
           }
         }
-        wtemp = wr;
-        wr = wr * wpr - wi * wpi + wr;
+        wr = (wtemp = wr) * wpr - wi * wpi + wr;
         wi = wi * wpr + wtemp * wpi + wi;
       }
       ifp1 = ifp2;
@@ -796,28 +786,21 @@ void WaveTrain::Move(float deltat) {
 
   pos += deltat * velocity;
 
-  NTempest::C2Vector corner = pos - NTempest::C2Vector(
-                                        halfSize.x * localToWorld.a0 + halfSize.y * localToWorld.b0,
-                                        halfSize.x * localToWorld.a1 + halfSize.y * localToWorld.b1
-                                    );
+  NTempest::C2Vector corner = pos - halfSize * localToWorld;
   float              deltax = deltat * speed;
   float             *grid = phaseGrid;
 
   for (int phy = 0; phy < phaseSize.y; ++phy) {
-    for (int phx = 0; phx < phaseSize.x; ++phx) {
+    for (int phx = 0; phx < phaseSize.x; ++phx, ++grid) {
       NTempest::C2Vector localPos(phx * PHASE_GRID_SIZE, phy * PHASE_GRID_SIZE);
-      NTempest::C2Vector worldPos(
-          localPos.x * localToWorld.a0 + localPos.y * localToWorld.b0, localPos.x * localToWorld.a1 + localPos.y * localToWorld.b1
-      );
-
-      worldPos += corner;
-      float depth = -CWorld::CalcAltitude(worldPos.x, worldPos.y, 1.0f);
+      NTempest::C2Vector worldPos = localPos * localToWorld + corner;
+      float              depth = -CWorld::CalcAltitude(worldPos.x, worldPos.y, 1.0f);
 
       depth = min(depth, MAX_WAVE_DEPTH);
       depth = DEPTH_RANGE_SCALE * depth;
       depth = max(depth, 0.1f);
       depth = tanh(depth * 0.0025f);
-      *grid++ += (1.0f / NTempest::CMath::sqrt_(depth) - 1.0f) * deltax * 0.0025f;
+      *grid += (1.0f / NTempest::CMath::sqrt_(depth) - 1.0f) * deltax * 0.0025f;
     }
   }
 }
@@ -854,8 +837,11 @@ void WaveTrain::Init(const NTempest::C2Vector &pPos, const NTempest::C2Vector &p
   pos = pPos;
   halfSize = 0.5f * pSize;
 
-  NTempest::C2Vector phaseExtent = (1.0f / PHASE_GRID_SIZE) * pSize;
-  phaseSize = NTempest::C2iVector((int)ceil(phaseExtent.x) + 1, (int)ceil(phaseExtent.y) + 1);
+  float phaseY = (1.0f / PHASE_GRID_SIZE) * pSize.y;
+  float phaseX = (1.0f / PHASE_GRID_SIZE) * pSize.x;
+  int px = (int)ceil(phaseX) + 1;
+  int py = (int)ceil(phaseY) + 1;
+  phaseSize = NTempest::C2iVector(px, py);
   speed = pSpeed;
   localToWorld = NTempest::C22Matrix::Rotation(radAngle);
 
@@ -866,8 +852,8 @@ void WaveTrain::Init(const NTempest::C2Vector &pPos, const NTempest::C2Vector &p
   float             *grid = phaseGrid;
 
   for (int phy = 0; phy < phaseSize.y; ++phy) {
-    for (int phx = 0; phx < phaseSize.x; ++phx) {
-      *grid++ = phx + phasePos.x;
+    for (int phx = 0; phx < phaseSize.x; ++phx, ++grid) {
+      *grid = phx + phasePos.x;
     }
   }
 }
@@ -883,10 +869,7 @@ void CMap::WaterInitialize() {
 
   {
     for (UINT i = 0; i < NUM_RIPPLES; ++i) {
-      LPVOID        storage = SMemAlloc(sizeof(WaterRadWave), typeid(WaterRadWave).INTERNALRAWNAME(), SERR_LINECODE_OBJECT, SMEM_FLAG_ZEROMEMORY);
-      WaterRadWave *wave = storage ? new (storage) WaterRadWave : 0;
-
-      waterRipplesFree.LinkNode(wave, LIST_TAIL, 0);
+      waterRipplesFree.NewNode(LIST_TAIL, 0, 0);
     }
   }
 
@@ -919,14 +902,12 @@ void CMap::WaterInitialize() {
       if (thetai == 0.0f) {
         fs = 0.021111846f;
       } else {
-        fs = sin(thetat - thetai) / sin(thetat + thetai);
-        float tanRatio = tan(thetat - thetai) / tan(thetat + thetai);
-        fs = (tanRatio * tanRatio + fs * fs) * 0.5f;
+        fs = NTempest::CMath::sin_(thetat - thetai) / NTempest::CMath::sin_(thetat + thetai);
+        float rp = NTempest::CMath::tan_(thetat - thetai) / NTempest::CMath::tan_(thetat + thetai);
+        fs = (fs * fs + rp * rp) * 0.5f;
       }
 
-      s_reflectivity[i].Set(
-          (BYTE)(fs * 255.0f), (BYTE)(fs * 255.0f), (BYTE)(fs * 255.0f), (BYTE)(fs * 255.0f)
-      );
+      s_reflectivity[i].Set((BYTE)(fs * 255.0f), (BYTE)(fs * 255.0f), (BYTE)(fs * 255.0f), (BYTE)(fs * 255.0f));
     }
   }
 
@@ -939,12 +920,12 @@ void CMap::WaterInitialize() {
   }
 
   GxTexCreate(
-      Gx_MinTexAspect * WATERTEX_HEIGHT, WATERTEX_HEIGHT, GxTex_Argb8888, CGxTexFlags(GxTex_Linear, 0, 0, 0, 0, 0, 1),
-      (LPVOID)1, WaterDiffTexCallback, riverDiffTexid
+      Gx_MinTexAspect * WATERTEX_HEIGHT, WATERTEX_HEIGHT, GxTex_Argb8888, CGxTexFlags(GxTex_Linear, 0, 0, 0, 0, 0, 1), (LPVOID)1,
+      WaterDiffTexCallback, riverDiffTexid
   );
   GxTexCreate(
-      Gx_MinTexAspect * WATERTEX_HEIGHT, WATERTEX_HEIGHT, GxTex_Argb8888, CGxTexFlags(GxTex_Linear, 0, 0, 0, 0, 0, 1), 0,
-      WaterDiffTexCallback, oceanDiffTexid
+      Gx_MinTexAspect * WATERTEX_HEIGHT, WATERTEX_HEIGHT, GxTex_Argb8888, CGxTexFlags(GxTex_Linear, 0, 0, 0, 0, 0, 1), 0, WaterDiffTexCallback,
+      oceanDiffTexid
   );
   GxPixelShaderCreate(psOcean0, "Shaders\\Pixel\\Ocean0.bls");
 }
@@ -1020,109 +1001,95 @@ static void SetupBufCmd(CGxBuf *gxBuf, CGxBufCommand &cmd, CGxVertexPCT0 *&vtx, 
 #pragma optimize("", off)
 
 void CChunkLiquid::RenderOcean0V(CGxVertexPNT0 *vtx) {
-  UINT               tx;
-  UINT               vrowx;
-  float              fx;
-  UINT               ty;
-  float              dy;
   NTempest::C3Vector vertWorldPos;
   NTempest::C3Vector dumbNormal(0.0f, 0.0f, 1.0f);
   NTempest::C2Vector farCorner(
       (float)(chunk->cOffset.x + 1) * 33.333332f, (float)(chunk->cOffset.y + 1) * 33.333332f
   );
-  float              dx;
-  float              temp;
 
-  temp = -farCorner.x + 17066.666f;
+  float temp = -farCorner.x + 17066.666f;
   farCorner.x = -farCorner.y + 17066.666f;
   farCorner.y = temp;
-  dy = (farCorner.x - chunk->corner.x) / 8.0f;
-  dx = (farCorner.y - chunk->corner.y) / 8.0f;
+  float dx = (farCorner.x - chunk->corner.x) / 8.0f;
+  float dy = (farCorner.y - chunk->corner.y) / 8.0f;
 
-  for (ty = 0; ty < 9; ++ty) {
-    vrowx = ty * 9;
-    fx = chunk->corner.x + (float)ty * dy;
-    for (tx = 0; tx < 9; ++tx, ++vtx) {
-      vertWorldPos.x = fx;
-      vertWorldPos.y = chunk->corner.y + (float)tx * dx;
-      vtx->p = vertWorldPos - chunk->corner;
-      vtx->n = dumbNormal;
-      vtx->tc[0] = NTempest::C2Vector(0.5f, s_oceanDepthCoordTable[verts[vrowx + tx].oceanVert.depth]);
+  {
+    for (UINT ty = 0; ty < 9; ++ty) {
+      UINT  vrowx = ty * 9;
+      float fx = chunk->corner.x + (float)ty * dx;
+      {
+        for (UINT tx = 0; tx < 9; ++tx, ++vtx) {
+          vertWorldPos.x = fx;
+          vertWorldPos.y = chunk->corner.y + (float)tx * dy;
+          vtx->p = vertWorldPos - chunk->corner;
+          vtx->n = dumbNormal;
+          vtx->tc[0] = NTempest::C2Vector(0.5f, s_oceanDepthCoordTable[verts[vrowx + tx].oceanVert.depth]);
+        }
+      }
     }
   }
 }
 
 void CChunkLiquid::RenderRiver0V(CGxVertexPNT0 *vtx) {
-  float              dsq;
-  UINT               vrow1;
-  UINT               tx;
-  float              fx;
-  UINT               ty;
-  float              dy;
   const float        OO_MAX_RIVER_COLOR_DSQ = 1.0f / 225.0f;
   NTempest::C3Vector dumbNormal(0.0f, 0.0f, 1.0f);
   NTempest::C2Vector farCorner(
       (float)(chunk->cOffset.x + 1) * 33.333332f, (float)(chunk->cOffset.y + 1) * 33.333332f
   );
-  float              dx;
-  float              temp;
 
-  temp = -farCorner.x + 17066.666f;
+  float temp = -farCorner.x + 17066.666f;
   farCorner.x = -farCorner.y + 17066.666f;
   farCorner.y = temp;
-  dy = (farCorner.x - chunk->corner.x) / 8.0f;
-  dx = (farCorner.y - chunk->corner.y) / 8.0f;
+  float dx = (farCorner.x - chunk->corner.x) / 8.0f;
+  float dy = (farCorner.y - chunk->corner.y) / 8.0f;
 
-  for (ty = 0; ty < 9; ++ty) {
-    fx = chunk->corner.x + (float)ty * dy;
-    for (tx = 0; tx < 9; ++tx, ++vtx) {
-      vrow1 = ty * 9 + tx;
-      SWVert            &waterVert = verts[vrow1].waterVert;
-      NTempest::C3Vector vertWorldPos(fx, chunk->corner.y + (float)tx * dx, waterVert.height);
-      vtx->p = vertWorldPos - chunk->corner;
-      vtx->n = dumbNormal;
-      if (!CWorldScene::camLiquid) {
-        NTempest::C3Vector diffv = vertWorldPos - CWorldScene::camPos;
-        dsq = NTempest::C3Vector::Dot(diffv, diffv);
-        vtx->tc[0] = NTempest::C2Vector(0.5f, dsq * OO_MAX_RIVER_COLOR_DSQ);
-      } else {
-        vtx->tc[0] = NTempest::C2Vector(0.5f, s_riverDepthCoordTable[waterVert.depth]);
+  {
+    for (UINT ty = 0; ty < 9; ++ty) {
+      float fx = chunk->corner.x + (float)ty * dx;
+      {
+        for (UINT tx = 0; tx < 9; ++tx, ++vtx) {
+          UINT               vrow1 = ty * 9 + tx;
+          const SWVert      &waterVert = verts[vrow1].waterVert;
+          NTempest::C3Vector vertWorldPos(fx, chunk->corner.y + (float)tx * dy, waterVert.height);
+          vtx->p = vertWorldPos - chunk->corner;
+          vtx->n = dumbNormal;
+          if (!CWorldScene::camLiquid) {
+            NTempest::C3Vector diffv = vertWorldPos - CWorldScene::camPos;
+            float              dsq = NTempest::C3Vector::Dot(diffv, diffv);
+            vtx->tc[0] = NTempest::C2Vector(0.5f, dsq * OO_MAX_RIVER_COLOR_DSQ);
+          } else {
+            vtx->tc[0] = NTempest::C2Vector(0.5f, s_riverDepthCoordTable[waterVert.depth]);
+          }
+        }
       }
     }
   }
 }
 
 void CChunkLiquid::RenderMagma0V(CGxVertexPCT0 *vtx) {
-  UINT                vrow1;
-  float               fx;
-  float               dy;
   const float         MAGMA_TILES = 3.0f;
   const float         MAGMA_TEX_SCALE = MAGMA_TILES / 256.0f;
   const float         MAGMA_SCROLL_RATE = 0.025f;
-  float               dx;
-  float               scrollx;
-  float               cycles;
-  float               temp;
 
-  cycles = CWorld::GetCurTimeSec() * MAGMA_SCROLL_RATE;
-  scrollx = cycles - (float)Fast_ftol(cycles);
+  float cycles = CWorld::GetCurTimeSec() * MAGMA_SCROLL_RATE;
+  float scrollx = cycles - (float)Fast_ftol(cycles);
   NTempest::C2Vector farCorner(
       (float)(chunk->cOffset.x + 1) * 33.333332f, (float)(chunk->cOffset.y + 1) * 33.333332f
   );
-  temp = -farCorner.x + 17066.666f;
+  float temp = -farCorner.x + 17066.666f;
   farCorner.x = -farCorner.y + 17066.666f;
   farCorner.y = temp;
-  dy = (farCorner.x - chunk->corner.x) / 8.0f;
-  dx = (farCorner.y - chunk->corner.y) / 8.0f;
+  float dx = (farCorner.x - chunk->corner.x) / 8.0f;
+  float dy = (farCorner.y - chunk->corner.y) / 8.0f;
 
   NTempest::C2iVector t(0);
   NTempest::C2iVector v(0);
   for (v.y = 0, t.y = 0; (UINT)v.y < 9; ++v.y) {
-    fx = chunk->corner.x + (float)v.y * dy;
+    float fx = chunk->corner.x + (float)v.y * dx;
     for (v.x = 0, t.x = 0; (UINT)v.x < 9; ++v.x, ++vtx) {
-      vrow1 = v.y * 9 + v.x;
-      SMVert            &magmaVert = verts[vrow1].magmaVert;
-      NTempest::C3Vector vertWorldPos(fx, chunk->corner.y + (float)v.x * dx, magmaVert.height);
+      UINT               vrow1 = v.y * 9 + v.x;
+      const SMVert      &magmaVert = verts[vrow1].magmaVert;
+      NTempest::C3Vector vertWorldPos(fx, chunk->corner.y + (float)v.x * dy, magmaVert.height);
       vtx->p = vertWorldPos - chunk->corner;
       vtx->c = 0xFFFFFFFF;
       vtx->tc[0] = NTempest::C2Vector((float)magmaVert.s * MAGMA_TEX_SCALE + scrollx, (float)magmaVert.t * MAGMA_TEX_SCALE);
@@ -1255,7 +1222,8 @@ void CChunkLiquid::Render(UINT type) {
   switch (type) {
     case 0: {
       if (!CMap::riverDiffTexUpdated) {
-        NTempest::CiRect texRect(0, 0, CMap::WATERTEX_HEIGHT, Gx_MinTexAspect * CMap::WATERTEX_HEIGHT);
+        NTempest::C2iVector size(Gx_MinTexAspect * CMap::WATERTEX_HEIGHT, CMap::WATERTEX_HEIGHT);
+        NTempest::CiRect    texRect(0, 0, size.y, size.x);
         GxTexUpdate(CMap::riverDiffTexid, texRect, 0);
         CMap::riverDiffTexUpdated = true;
       }
@@ -1264,7 +1232,8 @@ void CChunkLiquid::Render(UINT type) {
     }
     case 1: {
       if (!CMap::oceanDiffTexUpdated) {
-        NTempest::CiRect texRect(0, 0, CMap::WATERTEX_HEIGHT, Gx_MinTexAspect * CMap::WATERTEX_HEIGHT);
+        NTempest::C2iVector size(Gx_MinTexAspect * CMap::WATERTEX_HEIGHT, CMap::WATERTEX_HEIGHT);
+        NTempest::CiRect    texRect(0, 0, size.y, size.x);
         GxTexUpdate(CMap::oceanDiffTexid, texRect, 0);
         CMap::oceanDiffTexUpdated = true;
       }
@@ -1298,8 +1267,8 @@ void Particulate::InitMovement() {
 
   movement.dir.Normalize();
   movement.time = 0.0f;
-  movement.freq = (NTempest::CRandom::real_(g_rndSeed) + 1.0f) * 0.0125f;
-  movement.amplitude = (NTempest::CRandom::real_(g_rndSeed) + 1.0f) * 0.005f;
+  movement.freq = NTempest::CRandom::real_(g_rndSeed) * 0.0125f + 0.0125f;
+  movement.amplitude = NTempest::CRandom::real_(g_rndSeed) * 0.005f + 0.005f;
 }
 
 NTempest::C3Vector Particulate::ComputeMovement(float elapsedTime) {

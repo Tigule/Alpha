@@ -234,6 +234,8 @@ enum {
   MDLTOK_LEX_FATAL = -2
 };
 
+typedef UINT MDLTOKEN;
+
 class CMDLStatus;
 class mdl_scan;
 union UTokenData {
@@ -251,28 +253,28 @@ class Parser {
   void   FatalDuplicate(LPCSTR found);
   void   FatalUnmatched(LPCSTR item1, UINT count1, LPCSTR item2, UINT count2);
   void   FatalNotFound(LPCSTR expected);
-  void   FatalNotFound(UINT what);
+  void   FatalNotFound(MDLTOKEN what);
   void   FatalUnexpected(LPCSTR found);
   void   FatalExpected(LPCSTR expected, LPCSTR found);
-  void   FatalExpected(UINT what, LPCSTR found);
+  void   FatalExpected(MDLTOKEN what, LPCSTR found);
   void   FatalEOF();
   void   WarningCount(LPCSTR item, long expected, long actual);
   BOOL   FoundError() {
     return m_flags & 1;
   }
-  void   Expect(UINT what);
-  void   Expect(UINT what, UINT cachedToken, LPCSTR tokenText);
-  long   ExpectInt();
-  long   ExpectInt(UINT cachedToken, LPCSTR tokenText, UTokenData *cachedValue);
-  float  ExpectFloat();
-  LPCSTR ExpectString();
-  LPCSTR ExpectString(UINT cachedToken, LPCSTR tokenText, UTokenData *cachedValue);
-  long   GetOptionalInt(UINT *token, LPCSTR *tokenText, UTokenData *savedValue);
-  long   GetOptionalInt(UINT cachedToken, UTokenData *cachedValue, UINT *token, LPCSTR *tokenText);
-  BOOL   GetOptionalToken(UINT expected, UINT *token, LPCSTR *tokenText);
-  BOOL   GetOptionalToken(UINT expected, UINT cachedToken, UINT *token, LPCSTR *tokenText);
-  UINT   Token(LPCSTR *tokenText, UTokenData *data);
-  int    GetLineNumber();
+  void     Expect(MDLTOKEN what);
+  void     Expect(MDLTOKEN what, MDLTOKEN cachedToken, LPCSTR tokenText);
+  long     ExpectInt();
+  long     ExpectInt(MDLTOKEN cachedToken, LPCSTR tokenText, UTokenData *cachedValue);
+  float    ExpectFloat();
+  LPCSTR   ExpectString();
+  LPCSTR   ExpectString(MDLTOKEN cachedToken, LPCSTR tokenText, UTokenData *cachedValue);
+  long     GetOptionalInt(MDLTOKEN *token, LPCSTR *tokenText, UTokenData *savedValue);
+  long     GetOptionalInt(MDLTOKEN cachedToken, UTokenData *cachedValue, MDLTOKEN *token, LPCSTR *tokenText);
+  BOOL     GetOptionalToken(MDLTOKEN expected, MDLTOKEN *token, LPCSTR *tokenText);
+  BOOL     GetOptionalToken(MDLTOKEN expected, MDLTOKEN cachedToken, MDLTOKEN *token, LPCSTR *tokenText);
+  MDLTOKEN Token(LPCSTR *tokenText, UTokenData *data);
+  int      GetLineNumber();
 
  private:
   Parser &operator=(const Parser &);

@@ -30,17 +30,17 @@
 
 #include <FrameScript/FrameScript.h>
 
-static LPCSTR token;
-static int    s_lastNumber;
+static LPCSTR token = NULL;
+static int    s_lastNumber = 0;
 
 int  Spell_C_GetSpellLevel(int id, BOOL isPet);
 int  Spell_C_GetManaCost(int id, BOOL isPet);
 int  Spell_C_GetManaCostPerSecond(int id, BOOL isPet);
 void Spell_C_GetMinMaxPoints(const SpellRec *srec, int effectIndex, int *min, int *max, UINT level, BOOL isPet);
 
-bool QuestParserParseText(LPCSTR text, char *buf, UINT size, const DWORDLONG &target, int restoreToken);
+bool QuestParserParseText(LPCSTR text, char *buf, UINT size, const WOWGUID &target, int restoreToken);
 
-static bool QuestParserGenderConditional(char *buf, UINT size, const DWORDLONG &target, const NameCache *nc) {
+static bool QuestParserGenderConditional(char *buf, UINT size, const WOWGUID &target, const NameCache *nc) {
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(target, __FILE__, __LINE__));
   if (!unit && !nc) {
     return false;
@@ -99,7 +99,7 @@ static bool QuestParserGenderConditional(char *buf, UINT size, const DWORDLONG &
   return true;
 }
 
-static bool QuestParserReplaceText(char *buf, UINT size, const DWORDLONG &target, const NameCache *nc) {
+static bool QuestParserReplaceText(char *buf, UINT size, const WOWGUID &target, const NameCache *nc) {
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(target, __FILE__, __LINE__));
   if (!unit && !nc) {
     return false;
@@ -165,7 +165,7 @@ static bool QuestParserReplaceText(char *buf, UINT size, const DWORDLONG &target
   return true;
 }
 
-bool QuestParserParseText(LPCSTR text, char *buf, UINT size, const DWORDLONG &target, int restoreToken) {
+bool QuestParserParseText(LPCSTR text, char *buf, UINT size, const WOWGUID &target, int restoreToken) {
   LPCSTR           oldToken;
   const NameCache *nc;
   UINT             length;

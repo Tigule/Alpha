@@ -38,12 +38,12 @@
 void CursorModelSetSequence(CURSORANIMATIONS sequence);
 bool Spell_C_IsTargeting();
 
-DWORDLONG  CGMerchantInfo::m_merchant;
+WOWGUID    CGMerchantInfo::m_merchant = 0;
 VendorItem CGMerchantInfo::m_items[128];
-int        CGMerchantInfo::m_itemCount;
-UINT       CGMerchantInfo::m_callbackCount;
+int        CGMerchantInfo::m_itemCount = 0;
+UINT       CGMerchantInfo::m_callbackCount = 0;
 
-static void MerchantItemStatsCallback(int id, const DWORDLONG &guid, LPVOID, bool) {
+static void MerchantItemStatsCallback(int id, const WOWGUID &guid, LPVOID, bool) {
   CGMerchantInfo::DecrementCallbackCount();
 }
 
@@ -57,7 +57,7 @@ void CGMerchantInfo::LeaveWorld() {
   CloseMerchant();
 }
 
-void CGMerchantInfo::SetMerchant(DWORDLONG merchantGUID, VendorItem *items, int count) {
+void CGMerchantInfo::SetMerchant(WOWGUID merchantGUID, VendorItem *items, int count) {
   if (m_itemCount) {
     for (int index = 0; index < 128; ++index) {
       if (m_items[index].m_itemType) {
@@ -81,13 +81,13 @@ void CGMerchantInfo::CloseMerchant() {
     CGGameUI::ClearInteractTarget(m_merchant);
     m_merchant = 0;
     m_itemCount = 0;
-    if (CGGameUI::GetCursorType() == UICURSOR_MERCHANT && CGGameUI::GetCursorVirtualItem()) {
+    if (CGGameUI::GetCursorType() == UICURSOR_MERCHANT ? CGGameUI::GetCursorVirtualItem() : 0) {
       CGGameUI::ClearCursor(1);
     }
   }
 }
 
-void CGMerchantInfo::UpdateItemQuantity(DWORDLONG vendor, DWORD muid, int newQuantity) {
+void CGMerchantInfo::UpdateItemQuantity(WOWGUID vendor, DWORD muid, int newQuantity) {
   if (vendor == m_merchant) {
     for (int index = 0; index < 128; ++index) {
       if (m_items[index].m_muid == muid) {
@@ -213,7 +213,7 @@ static int Script_PickupMerchantItem(lua_State *L) {
   if (!player) {
     return 0;
   }
-  DWORDLONG cursorItem = CGGameUI::GetCursorItem();
+  WOWGUID cursorItem = CGGameUI::GetCursorItem();
   if (cursorItem) {
     player->SellItem(CGMerchantInfo::GetMerchant(), cursorItem, CGGameUI::GetCursorStackSplit());
     CGGameUI::ClearCursor(0);

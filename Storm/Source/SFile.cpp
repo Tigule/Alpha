@@ -277,16 +277,16 @@ namespace Storm {
   namespace SFile {
 
     StormGlobals  s_g = {2, 0, 0, 0, 0x20000, 1, 0, 0, 0, "", 0, 0};
-    DWORD        *s_hashsource = NULL;
-    DWORD         s_cdthreadid = 0;
-    IDirectSound *s_directsound = NULL;
-    LPVOID        s_cdthread = NULL;
-    LPVOID        s_explodebuffer = NULL;
-    LPVOID        s_soundreadbuffer = NULL;
-    LPVOID        s_cdevent = NULL;
-    int           s_cdshutdown = 0;
-    REQUEST      *s_cdrequest = NULL;
-    int           s_closingDirectSound = 0;
+    DWORD        *s_hashsource;
+    DWORD         s_cdthreadid;
+    IDirectSound *s_directsound;
+    LPVOID        s_cdthread;
+    LPVOID        s_explodebuffer;
+    LPVOID        s_soundreadbuffer;
+    LPVOID        s_cdevent;
+    int           s_cdshutdown;
+    REQUEST      *s_cdrequest;
+    int           s_closingDirectSound;
 
     CCritSect s_cdlock;
     LISTDECL(REQUEST, s_cdreqlist);
@@ -1139,12 +1139,6 @@ void Storm::SFile::AddFileRef(FILEREC *file) {
   }
 }
 
-void Storm::SFile::AddStreamRef(AUDIOSTREAM *stream) {
-  if (stream) {
-    stream->refcount++;
-  }
-}
-
 static void              FillSoundBuffer(SFileRequestData *request);
 static SFileRequestData *IssueRequest(
     SFileRecData         *file,
@@ -1188,6 +1182,12 @@ void Storm::SFile::RemoveStreamRef(AUDIOSTREAM *stream) {
     if (stream->refcount == 0) {
       delete stream;
     }
+  }
+}
+
+void Storm::SFile::AddStreamRef(AUDIOSTREAM *stream) {
+  if (stream) {
+    stream->refcount++;
   }
 }
 #ifdef _WIN32
@@ -1786,7 +1786,7 @@ GetFileBlockEntry(HSARCHIVE archivehandle, LPCSTR filename, DWORD flags, SFileAr
   exists = 0;
   if (!archivehandle || baseArchive) {
     archiveNode = Storm::SFile::s_archivelist.Head();
-    for (;;) {
+    do {
       if ((!baseArchive || archiveNode == baseArchive) && (!archiveNode || archiveNode->disableCount <= 0)) {
         searchArchive = archiveNode;
         if (archiveNode && archiveNode->parentArchive) {
@@ -1808,42 +1808,46 @@ GetFileBlockEntry(HSARCHIVE archivehandle, LPCSTR filename, DWORD flags, SFileAr
               SStrCopy(diskname, localfilename, MAX_PATH);
             }
             exists = 2;
-            break;
+            goto done;
           }
         }
 
         if (archiveNode) {
           index = SearchHashTable(searchArchive, searchName, s_languageId, s_platformId);
           if (index != 0xFFFFFFFF) {
-            exists = 1;
-            blockentry = GetBlockEntry(searchArchive, index);
-            if (!(blockentry->flags & MPQ_ALLOCATED) || ((flags & 4) && (blockentry->flags & 0x1FF00))) {
-              exists = 0;
-              SErrSetLastError(ERROR_FILE_INVALID);
-            } else {
-              if (archive) {
-                Storm::SFile::AddArchiveRef(searchArchive);
-                *archive = searchArchive;
-              }
-              if (block) {
-                *block = blockentry;
-              }
-            }
             break;
           }
         }
       }
+    } while (archiveNode && (archiveNode = archiveNode->Next()) != NULL);
 
-      if (archiveNode) {
-        archiveNode = archiveNode->Next();
+    if (!archiveNode) {
+      SErrSetLastError(ERROR_FILE_NOT_FOUND);
+      goto done;
+    }
+
+    exists = 1;
+    blockentry = GetBlockEntry(searchArchive, index);
+    if (!(blockentry->flags & MPQ_ALLOCATED)) {
+      exists = 0;
+      SErrSetLastError(ERROR_FILE_INVALID);
+      goto done;
+    }
+    if ((flags & 4) && (blockentry->flags & 0x1FF00)) {
+      exists = 0;
+      SErrSetLastError(ERROR_FILE_INVALID);
+    } else {
+      if (archive) {
+        Storm::SFile::AddArchiveRef(searchArchive);
+        *archive = searchArchive;
       }
-      if (!archiveNode) {
-        SErrSetLastError(ERROR_FILE_NOT_FOUND);
-        break;
+      if (block) {
+        *block = blockentry;
       }
     }
   }
 
+done:
   Storm::SFile::s_archivelock.Leave();
   return exists;
 }
@@ -3324,7 +3328,7 @@ extern "C" BOOL APIENTRY SFileOpenFileAsArchive(HSARCHIVE ownerarchive, LPCSTR f
 extern "C" DWORD APIENTRY SFileOpenFileEx(HSARCHIVE archivehandle, LPCSTR filename, DWORD flags, HSFILE *handle) {
   typedef void(APIENTRY * SFileLoadNotifyProc)(LPCSTR, LPVOID);
   char                 localfilename[MAX_PATH];
-  DWORD                result = 0;
+  DWORD                result;
   DWORD                sectors;
   DWORD               *sectoroffsettable;
   SFileArchiveRecData *archiveptr;
@@ -3340,6 +3344,7 @@ extern "C" DWORD APIENTRY SFileOpenFileEx(HSARCHIVE archivehandle, LPCSTR filena
 
   Initialize();
   archiveptr = NULL;
+  result = 0;
   DWORD source =
       GetFileBlockEntry(archivehandle, filename, flags, &archiveptr, &block, localfilename);
 

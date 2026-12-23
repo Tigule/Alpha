@@ -22,9 +22,9 @@ namespace NTempest {
     };
 
     enum EAxis {
-      C3AXIS_X = 0,
-      C3AXIS_Y = 1,
-      C3AXIS_Z = 2
+      C3AXIS_X,
+      C3AXIS_Y,
+      C3AXIS_Z
     };
 
     C3Vector(float value = 0.0f) : x(value), y(value), z(value) {
@@ -190,13 +190,8 @@ namespace NTempest {
       return C3Vector(a.x + (b.x - a.x) * t.x, a.y + (b.y - a.y) * t.y, a.z + (b.z - a.z) * t.z);
     }
 
-    static float Dot(const C3Vector &l, const C3Vector &r) {
-      return l.x * r.x + l.y * r.y + l.z * r.z;
-    }
-
-    static C3Vector Cross(const C3Vector &l, const C3Vector &r) {
-      return C3Vector(l.y * r.z - l.z * r.y, l.z * r.x - l.x * r.z, l.x * r.y - l.y * r.x);
-    }
+    static float Dot(const C3Vector &l, const C3Vector &r);
+    static C3Vector Cross(const C3Vector &l, const C3Vector &r);
 
     static C3Vector Cross(const C2Vector &l, const C3Vector &r) {
       return C3Vector(l.y * r.z, -l.x * r.z, l.x * r.y - l.y * r.x);
@@ -231,6 +226,14 @@ namespace NTempest {
     return l.x != r.x || l.y != r.y || l.z != r.z;
   }
 
+  inline bool operator<=(const C3Vector &l, const C3Vector &r) {
+    return l.x <= r.x && l.y <= r.y && l.z <= r.z;
+  }
+
+  inline bool operator>=(const C3Vector &l, const C3Vector &r) {
+    return l.x >= r.x && l.y >= r.y && l.z >= r.z;
+  }
+
   inline C3Vector operator+(const C3Vector &l, const C3Vector &r) {
     return C3Vector(l.x + r.x, l.y + r.y, l.z + r.z);
   }
@@ -251,20 +254,24 @@ namespace NTempest {
     return C3Vector(l.x * r, l.y * r, l.z * r);
   }
 
-  inline C3Vector operator*(float l, const C3Vector &r) {
-    return C3Vector(l * r.x, l * r.y, l * r.z);
-  }
-
   inline C3Vector operator/(const C3Vector &l, float r) {
     return C3Vector(l.x / r, l.y / r, l.z / r);
   }
 
-  inline bool operator<=(const C3Vector &l, const C3Vector &r) {
-    return l.x <= r.x && l.y <= r.y && l.z <= r.z;
+  inline C3Vector operator*(float l, const C3Vector &r) {
+    return C3Vector(l * r.x, l * r.y, l * r.z);
   }
 
-  inline bool operator>=(const C3Vector &l, const C3Vector &r) {
-    return l.x >= r.x && l.y >= r.y && l.z >= r.z;
+  inline C3Vector operator/(float l, const C3Vector &r) {
+    return C3Vector(l / r.x, l / r.y, l / r.z);
+  }
+
+  inline float C3Vector::Dot(const C3Vector &l, const C3Vector &r) {
+    return l.x * r.x + l.y * r.y + l.z * r.z;
+  }
+
+  inline C3Vector C3Vector::Cross(const C3Vector &l, const C3Vector &r) {
+    return C3Vector(l.y * r.z - l.z * r.y, l.z * r.x - l.x * r.z, l.x * r.y - l.y * r.x);
   }
 
   inline CDataStore &operator<<(CDataStore &s_, const C3Vector &d_) {

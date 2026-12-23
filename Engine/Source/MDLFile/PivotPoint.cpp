@@ -7,7 +7,7 @@
 
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadPivotPoints(Parser &, MDLDATA &, CMDLStatus *);
   BOOL         WritePivotPoints(const MDLDATA &, TSGrowableArray<char> &, CMDLStatus *);
@@ -16,10 +16,10 @@ namespace MDL {
 }  // namespace MDL
 
 static void IReadPivots(Parser &parse, TSGrowableArray<NTempest::C3Vector> *pivots) {
-  UINT   savedToken;
-  LPCSTR tokenText;
-  long   actual = 0;
-  long   count = parse.GetOptionalInt(&savedToken, &tokenText, 0);
+  MDLTOKEN savedToken;
+  LPCSTR   tokenText;
+  long     actual = 0;
+  long     count = parse.GetOptionalInt(&savedToken, &tokenText, 0);
   if (count > 0) {
     pivots->ReserveSpace(count);
   }

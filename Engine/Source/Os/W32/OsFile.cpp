@@ -11,13 +11,12 @@
 #include <storm.h>
 #include <stdio.h>
 
-enum {
-  OS_CREATE_NEW = 1,
-  OS_TRUNCATE_EXISTING = 5
-};
+#define OS_CREATE_NEW        1
+#define OS_TRUNCATE_EXISTING 5
 
 DWORD OsPathGetRootChars(LPCSTR path);
 void  OsPathStripFilename(char *buffer);
+BOOL  OsFileList(LPCSTR inDir, LPCSTR inPattern, int (*inCallback)(OS_FILE_DATA &, LPVOID), LPVOID inCBParam, int returnHidden);
 
 static void UTF16ToUTF8(const WORD *src, char *dest, DWORD destLength) {
   DWORD stringLength;
@@ -236,48 +235,6 @@ struct RemoveDirectoryRecurseData {
   DWORD  flags;
 };
 
-BOOL OsFileList(LPCSTR inDir, LPCSTR inPattern, int (*inCallback)(OS_FILE_DATA &, LPVOID), LPVOID inCBParam, int returnHidden) {
-  char             findPath[MAX_PATH];
-  WIN32_FIND_DATAW findData;
-  HANDLE           findHandle;
-
-  SStrCopy(findPath, inDir, 0x7FFFFFFF);
-  OsPathStripFilename(findPath);
-  SStrPack(findPath, inPattern, 0x7FFFFFFF);
-  {
-    WORD findPath16[MAX_PATH];
-    SUniConvertUTF8to16(findPath16, MAX_PATH, findPath, 0x7FFFFFFF, 0, 0);
-    findHandle = FindFirstFileW(findPath16, &findData);
-  }
-  int result = 0;
-  if (findHandle != INVALID_HANDLE_VALUE) {
-    OS_FILE_DATA osfData;
-    for (;;) {
-      UTF16ToUTF8(findData.cFileName, osfData.fileName, sizeof(osfData.fileName));
-      osfData.size = findData.nFileSizeLow;
-      osfData.flags = 0;
-      if (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-        osfData.flags = FILE_ATTRIBUTE_DIRECTORY;
-      }
-      if (findData.dwFileAttributes & FILE_ATTRIBUTE_READONLY) {
-        osfData.flags |= FILE_ATTRIBUTE_READONLY;
-      }
-      if (findData.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) {
-        osfData.flags |= FILE_ATTRIBUTE_HIDDEN;
-      }
-      if ((returnHidden || !(findData.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN)) && inCallback(osfData, inCBParam)) {
-        result = 1;
-        break;
-      }
-      if (!FindNextFileW(findHandle, &findData)) {
-        break;
-      }
-    }
-    FindClose(findHandle);
-  }
-  return result;
-}
-
 static BOOL EnumRemoveDirectoryRecurse(OS_FILE_DATA &file, LPVOID param) {
   RemoveDirectoryRecurseData *data = (RemoveDirectoryRecurseData *)param;
   LPCSTR                      pathSlash;
@@ -337,6 +294,48 @@ BOOL OsGetCurrentDirectory(DWORD pathLen, char *pathName) {
 
   UTF16ToUTF8(pathNameW, pathName, pathLen);
   return TRUE;
+}
+
+BOOL OsFileList(LPCSTR inDir, LPCSTR inPattern, int (*inCallback)(OS_FILE_DATA &, LPVOID), LPVOID inCBParam, int returnHidden) {
+  char             findPath[MAX_PATH];
+  WIN32_FIND_DATAW findData;
+  HANDLE           findHandle;
+
+  SStrCopy(findPath, inDir, 0x7FFFFFFF);
+  OsPathStripFilename(findPath);
+  SStrPack(findPath, inPattern, 0x7FFFFFFF);
+  {
+    WORD findPath16[MAX_PATH];
+    SUniConvertUTF8to16(findPath16, MAX_PATH, findPath, 0x7FFFFFFF, 0, 0);
+    findHandle = FindFirstFileW(findPath16, &findData);
+  }
+  int result = 0;
+  if (findHandle != INVALID_HANDLE_VALUE) {
+    OS_FILE_DATA osfData;
+    for (;;) {
+      UTF16ToUTF8(findData.cFileName, osfData.fileName, sizeof(osfData.fileName));
+      osfData.size = findData.nFileSizeLow;
+      osfData.flags = 0;
+      if (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+        osfData.flags = FILE_ATTRIBUTE_DIRECTORY;
+      }
+      if (findData.dwFileAttributes & FILE_ATTRIBUTE_READONLY) {
+        osfData.flags |= FILE_ATTRIBUTE_READONLY;
+      }
+      if (findData.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) {
+        osfData.flags |= FILE_ATTRIBUTE_HIDDEN;
+      }
+      if ((returnHidden || !(findData.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN)) && inCallback(osfData, inCBParam)) {
+        result = 1;
+        break;
+      }
+      if (!FindNextFileW(findHandle, &findData)) {
+        break;
+      }
+    }
+    FindClose(findHandle);
+  }
+  return result;
 }
 
 BOOL OsFileAssocGetIdentifier(LPCSTR inFileExt, char *inBuffer, int inBufSize) {

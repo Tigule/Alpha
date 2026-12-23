@@ -68,7 +68,7 @@ enum UNITSTANDSTATE {
   UNIT_NUMCHAIRSTATES = 3
 };
 
-extern bool g_standStateAllowsSheathing[12];
+extern bool g_standStateAllowsSheathing[UNIT_NUMSTANDSTATES];
 
 enum GAME_ERROR_TYPE {
   GERR_INV_FULL = 0,
@@ -395,14 +395,14 @@ enum WEAPONMODE {
 };
 
 struct CGUnitData {
-  DWORDLONG       charm;
-  DWORDLONG       summon;
-  DWORDLONG       charmedBy;
-  DWORDLONG       summonedBy;
-  DWORDLONG       createdBy;
-  DWORDLONG       target;
-  DWORDLONG       comboTarget;
-  DWORDLONG       channelObject;
+  WOWGUID         charm;
+  WOWGUID         summon;
+  WOWGUID         charmedBy;
+  WOWGUID         summonedBy;
+  WOWGUID         createdBy;
+  WOWGUID         target;
+  WOWGUID         comboTarget;
+  WOWGUID         channelObject;
   int             health;
   int             power[4];
   int             maxHealth;
@@ -461,7 +461,7 @@ class CGUnit {
   friend class CGCamera;
   friend class CGGameObject_C_Type_Chair;
   friend class CGInputControl;
-  friend void OnMoveUpdate(DWORDLONG unit, DWORD eventTime);
+  friend void OnMoveUpdate(WOWGUID unit, DWORD eventTime);
   friend BOOL MoveHeartBeatHandler(LPCVOID packetData, LPVOID param);
   friend BOOL Player_C_AppFocusMovementHandler(int focus);
 
@@ -548,42 +548,42 @@ class CGUnit {
   }
   int      GetModDamageTaken(UINT school) const;
   int      GetModCreatureDamageDone(UINT creatureType) const;
-  const DWORDLONG &GetCharm() const {
+  const WOWGUID &GetCharm() const {
     return m_unit->charm;
   }
-  const DWORDLONG &GetSummon() const {
+  const WOWGUID &GetSummon() const {
     return m_unit->summon;
   }
-  const DWORDLONG &GetControlledGUID() const {
+  const WOWGUID &GetControlledGUID() const {
     return m_unit->charm ? m_unit->charm : m_unit->summon;
   }
-  const DWORDLONG &GetCharmedBy() const {
+  const WOWGUID &GetCharmedBy() const {
     return m_unit->charmedBy;
   }
-  BYTE             IsCharmedBy(const DWORDLONG &guid) const;
+  BYTE             IsCharmedBy(const WOWGUID &guid) const;
   BYTE IsCharmed() const {
     return m_unit->charmedBy != 0;
   }
-  const DWORDLONG &GetSummonedBy() const {
+  const WOWGUID &GetSummonedBy() const {
     return m_unit->summonedBy;
   }
-  BYTE             IsSummonedBy(const DWORDLONG &guid) const;
-  BYTE             IsSummoned() const;
-  const DWORDLONG &GetCreatedBy() const {
+  BYTE           IsSummonedBy(const WOWGUID &guid) const;
+  BYTE           IsSummoned() const;
+  const WOWGUID &GetCreatedBy() const {
     return m_unit->createdBy;
   }
-  BYTE             IsCreatedBy(const DWORDLONG &guid) const;
+  BYTE             IsCreatedBy(const WOWGUID &guid) const;
   BYTE             IsCreated() const;
   int GetCreatedBySpell() const {
     return m_unit->createdBySpell;
   }
-  const DWORDLONG &GetControlGUID() const {
+  const WOWGUID &GetControlGUID() const {
     return m_unit->charmedBy ? m_unit->charmedBy : m_unit->summonedBy;
   }
-  const DWORDLONG &GetOwnerGUID() const {
+  const WOWGUID &GetOwnerGUID() const {
     return m_unit->charmedBy ? m_unit->charmedBy : m_unit->createdBy;
   }
-  BYTE IsPossessedBy(const DWORDLONG &guid) const {
+  BYTE IsPossessedBy(const WOWGUID &guid) const {
     return IsPossessed() && guid == GetOwnerGUID();
   }
   BYTE IsPossessed() const {
@@ -606,13 +606,13 @@ class CGUnit {
   int GetChannelSpell() const {
     return m_unit->channelSpell;
   }
-  DWORDLONG GetChannelObject() const {
+  WOWGUID GetChannelObject() const {
     return m_unit->channelObject;
   }
   int ModCastSpeed() const {
     return m_unit->modCastingSpeed;
   }
-  DWORDLONG GetComboTarget() const {
+  WOWGUID GetComboTarget() const {
     return m_unit->comboTarget;
   }
   UINT GetComboPoints() const {
@@ -770,7 +770,7 @@ class CGUnit {
     return IsMerchant() || IsQuestGiver() || IsTaxiNode() || IsTrainer() || IsBinder() || IsBanker() || IsNpcPetition() || IsTabardVendor();
   }
   int  GetMountDisplayID() const;
-  DWORDLONG GetTarget() const {
+  WOWGUID GetTarget() const {
     return m_unit->target;
   }
   UINT GetStandState() const {
@@ -806,13 +806,13 @@ class CGUnit {
   }
   BYTE                    IsUsingRangedWeapon() const;
   bool                    GetSheathed() const;
-  virtual UNITAFFILIATION GetGUIDAffiliation(DWORDLONG) const {
+  virtual UNITAFFILIATION GetGUIDAffiliation(WOWGUID) const {
     return AFFILIATION_OTHER;
   }
   void                    SetWaterSurfaceElevation(float elevation);
 
  protected:
-  CGUnit(DWORD *storage, const NTempest::C3Vector &position, float facing, const DWORDLONG &guid)
+  CGUnit(DWORD *storage, const NTempest::C3Vector &position, float facing, const WOWGUID &guid)
       : m_unit((CGUnitData *)storage), m_move(position, facing, guid) {
   }
 

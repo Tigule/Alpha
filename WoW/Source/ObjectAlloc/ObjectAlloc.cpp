@@ -7,9 +7,7 @@
 #include <storm.h>
 #include <stpl.h>
 
-enum {
-  MAX_HEAPS = 32
-};
+#define MAX_HEAPS 32
 
 static BOOL CCommand_HeapUsage(LPCSTR command, LPCSTR arguments);
 

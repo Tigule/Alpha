@@ -33,15 +33,6 @@ inline CDataStore &operator>>(CDataStore &s_, CMovementStatus &d_) {
   return s_;
 }
 
-CDataStore &operator<<(CDataStore &packet, const CClientMoveUpdate &update) {
-  packet << update.status;
-  packet << update.timeFallen << update.walkSpeed << update.runSpeed << update.swimSpeed << update.turnRate;
-  if (update.status.moveFlags & 0x04000000) {
-    packet << update.spline;
-  }
-  return packet;
-}
-
 CDataStore &operator>>(CDataStore &packet, CClientMoveUpdate &update) {
   packet >> update.status;
   packet >> update.timeFallen >> update.walkSpeed >> update.runSpeed >> update.swimSpeed >> update.turnRate;
@@ -88,4 +79,13 @@ float CalculateFacingTo(const NTempest::C3Vector &position, const NTempest::C3Ve
   }
 
   return atan2(diff.y, diff.x);
+}
+
+CDataStore &operator<<(CDataStore &packet, const CClientMoveUpdate &update) {
+  packet << update.status;
+  packet << update.timeFallen << update.walkSpeed << update.runSpeed << update.swimSpeed << update.turnRate;
+  if (update.status.moveFlags & 0x04000000) {
+    packet << update.spline;
+  }
+  return packet;
 }

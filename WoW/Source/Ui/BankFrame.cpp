@@ -38,20 +38,20 @@ void Spell_C_StopTargeting();
 
 class CGBankInfo {
  public:
-  static void      EnterWorld();
-  static void      LeaveWorld();
-  static void      OpenBank(const DWORDLONG &guid);
-  static void      CloseBank();
-  static void      OnCloseBank();
-  static void      PickupItem(int slot, BOOL isBag, int slotIsButtonID);
-  static void      SplitItem(int slot, int split);
-  static DWORDLONG GetBanker() {
+  static void    EnterWorld();
+  static void    LeaveWorld();
+  static void    OpenBank(const WOWGUID &guid);
+  static void    CloseBank();
+  static void    OnCloseBank();
+  static void    PickupItem(int slot, BOOL isBag, int slotIsButtonID);
+  static void    SplitItem(int slot, int split);
+  static WOWGUID GetBanker() {
     return m_unit;
   }
-  static DWORDLONG m_unit;
+  static WOWGUID m_unit;
 };
 
-DWORDLONG CGBankInfo::m_unit;
+WOWGUID CGBankInfo::m_unit = 0;
 
 static UINT GetBankSlotCost(int bankSlot) {
   const BankBagSlotPricesRec *record = g_bankBagSlotPricesDB.GetRecord(bankSlot);
@@ -127,14 +127,14 @@ static int Script_PutItemInBankBag(lua_State *L) {
   int         slot = (int)lua_tonumber(L, 1) - 1;
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   if (slot >= 63 && slot <= 68 && player && CGGameUI::HasPlayerControl()) {
-    DWORDLONG cursorItem;
-    DWORDLONG cursorItemPack;
-    UINT      cursorItemSlot;
+    WOWGUID cursorItem;
+    WOWGUID cursorItemPack;
+    UINT    cursorItemSlot;
     CGGameUI::GetCursorItem(cursorItem, cursorItemPack, cursorItemSlot);
     UINT virtualItem;
     UINT virtualSlot;
     CGGameUI::GetCursorVirtualItem(virtualItem, virtualSlot);
-    DWORDLONG slotItem = player->CGPlayer_C::GetBag()->GetItem(slot);
+    WOWGUID slotItem = player->CGPlayer_C::GetBag()->GetItem(slot);
     if (!slotItem) {
       CGBankInfo::PickupItem(slot, 1, 0);
       return 0;
@@ -160,8 +160,9 @@ static int Script_PutItemInBankBag(lua_State *L) {
           }
         }
       } else if ((cursorItemPack != slotItem || (cursorItemPack == player->GetGUID() && cursorItemSlot <= 23)) && cursorItem) {
-        if (CGGameUI::GetCursorStackSplit()) {
-          player->SplitItem(cursorItem, cursorItemPack, cursorItemSlot, slotItem, 255, CGGameUI::GetCursorStackSplit());
+        int stackSplit = CGGameUI::GetCursorStackSplit();
+        if (stackSplit) {
+          player->SplitItem(cursorItem, cursorItemPack, cursorItemSlot, slotItem, 255, stackSplit);
           CGGameUI::ClearCursor(0);
           return 0;
         }
@@ -230,14 +231,14 @@ static int Script_PickupBagFromBankSlot(lua_State *L) {
   }
   int slot = lua_tonumber(L, 1) - 1.0;
   if (slot >= 63 && slot <= 68) {
-    DWORDLONG cursorItem;
-    DWORDLONG cursorItemPack;
-    UINT      cursorItemSlot;
+    WOWGUID cursorItem;
+    WOWGUID cursorItemPack;
+    UINT    cursorItemSlot;
     CGGameUI::GetCursorItem(cursorItem, cursorItemPack, cursorItemSlot);
     if (cursorItem) {
       CGGameUI::ClearCursor(1);
     }
-    DWORDLONG itemGUID = player->CGPlayer_C::GetBag()->GetItem(slot);
+    WOWGUID itemGUID = player->CGPlayer_C::GetBag()->GetItem(slot);
     if (!itemGUID) {
       CGBankInfo::PickupItem(slot, 1, 0);
       return 0;
@@ -252,7 +253,7 @@ static int Script_PickupBagFromBankSlot(lua_State *L) {
   return 0;
 }
 
-static BOOL BankUpdateHandler(DWORDLONG, UINT, UINT, LPCVOID, LPVOID) {
+static BOOL BankUpdateHandler(WOWGUID, UINT, UINT, LPCVOID, LPVOID) {
   SignalBankSlotsChanged();
   return TRUE;
 }
@@ -269,16 +270,16 @@ void CGBankInfo::PickupItem(int slot, BOOL isBag, int slotIsButtonID) {
     slot = ButtonIDToSlotID(slot, isBag);
   }
 
-  DWORDLONG cursorItem;
-  DWORDLONG cursorItemPack;
-  UINT      cursorItemSlot;
+  WOWGUID cursorItem;
+  WOWGUID cursorItemPack;
+  UINT    cursorItemSlot;
   CGGameUI::GetCursorItem(cursorItem, cursorItemPack, cursorItemSlot);
   UINT virtualItem;
   UINT virtualSlot;
   CGGameUI::GetCursorVirtualItem(virtualItem, virtualSlot);
 
-  CGBag_C  *inventory = player->CGPlayer_C::GetBag();
-  DWORDLONG slotItem = inventory->GetItem(slot);
+  CGBag_C *inventory = player->CGPlayer_C::GetBag();
+  WOWGUID  slotItem = inventory->GetItem(slot);
   if (!cursorItem) {
     if (!virtualItem && slotItem) {
       CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(slotItem, __FILE__, __LINE__));
@@ -324,16 +325,16 @@ void CGBankInfo::SplitItem(int slot, int split) {
   if (!player) {
     return;
   }
-  int       invSlot = ButtonIDToSlotID(slot, 0);
-  DWORDLONG cursorItem;
-  DWORDLONG cursorItemPack;
-  UINT      cursorItemSlot;
+  int     invSlot = ButtonIDToSlotID(slot, 0);
+  WOWGUID cursorItem;
+  WOWGUID cursorItemPack;
+  UINT    cursorItemSlot;
   CGGameUI::GetCursorItem(cursorItem, cursorItemPack, cursorItemSlot);
   UINT virtualItem;
   UINT virtualSlot;
   CGGameUI::GetCursorVirtualItem(virtualItem, virtualSlot);
   CGBag_C  *inventory = player->CGPlayer_C::GetBag();
-  DWORDLONG itemGUID = inventory->GetItem(invSlot);
+  WOWGUID   itemGUID = inventory->GetItem(invSlot);
   CGItem_C *itemPtr = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(itemGUID, __FILE__, __LINE__));
   if (!itemPtr || itemPtr->IsLocked() || split < 1 || split > itemPtr->GetStackCount()) {
     return;
@@ -348,7 +349,7 @@ void CGBankInfo::SplitItem(int slot, int split) {
   CGGameUI::LockItem(itemGUID);
 }
 
-void CGBankInfo::OpenBank(const DWORDLONG &guid) {
+void CGBankInfo::OpenBank(const WOWGUID &guid) {
   OnCloseBank();
   if (guid) {
     m_unit = guid;
@@ -369,13 +370,13 @@ void CGBankInfo::OnCloseBank() {
 }
 
 void CGBankInfo::EnterWorld() {
-  DWORDLONG player = ClntObjMgrGetActivePlayer();
+  WOWGUID player = ClntObjMgrGetActivePlayer();
   ClntObjMgrSetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, numBankSlots), sizeof(((CGPlayerData *)0)->numBankSlots), BankUpdateHandler, 0, HANDLER_PRIORITY_NORMAL);
   SignalBankSlotsChanged();
 }
 
 void CGBankInfo::LeaveWorld() {
-  DWORDLONG player = ClntObjMgrGetActivePlayer();
+  WOWGUID player = ClntObjMgrGetActivePlayer();
   ClntObjMgrUnsetObjMirrorHandler(player, CGPlayer_C::OffsetOf(ID_PLAYER) + offsetof(CGPlayerData, numBankSlots), BankUpdateHandler, 0);
 }
 

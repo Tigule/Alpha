@@ -40,19 +40,16 @@ class CBasicDlgTemplate {
 };
 #pragma pack(pop)
 
-static HINSTANCE                     sAppInstance;
-static LPVOID                        s_GxDevWindow;
+static HINSTANCE                     sAppInstance = NULL;
+static LPVOID                        s_GxDevWindow = NULL;
 static TSGrowableArray<COsDialog *>  sDialogs;
 static TSGrowableArray<COsMenuBar *> sMenubars;
-static int                           sMenuHotkeysEnabled = 1;
 static int                           sMasterTooltipsEnabled = 1;
-static HWND                          sGlobalTips;
-static int                           sIdleTimerID;
+static int                           sMenuHotkeysEnabled = 1;
+static HWND                          sGlobalTips = NULL;
 static LPCSTR const                  OsGuiPointerProp = "OsGuiPointer";
 
-enum {
-  OSGUI_CONTROL_ID_BASE = 10
-};
+#define OSGUI_CONTROL_ID_BASE 10
 
 enum {
   OSGUI_CALLBACK_MENU = 0,
@@ -64,13 +61,9 @@ struct OsGuiCallbackInfo {
   void (*function)(const OsGuiCallbackParams &);
   LPVOID userParam;
 };
-static OsGuiCallbackInfo sCallbacks[2];
+static OsGuiCallbackInfo sCallbacks[2] = {0};
+static int               sIdleTimerID = 0;
 
-static const UINT ControlStyles[20] = {0x00010000, 0x00000080, 0x00000100, 0x0000010E, 0x00810080, 0x00210003, 0x00A10001,
-                                       0x00010006, 0x00800001, 0x00000001, 0x00810033, 0x0000000B, 0x00000007, 0x00000020,
-                                       0x00000009, 0x00000000, 0x00A1000D, 0x00001100, 0x00000000, 0x00040100};
-static const UINT ControlStylesExt[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-static const UINT ControlFont[20] = {0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 LPCSTR            ControlClassName[20] = {
     "BUTTON",
     "BUTTON",
@@ -93,16 +86,6 @@ LPCSTR            ControlClassName[20] = {
     "SCROLLBAR",
     "STATIC"
 };
-
-void OsGuiSetMenuCommandCallback(void (*inFunc)(const OsGuiCallbackParams &), LPVOID inParam) {
-  sCallbacks[0].function = inFunc;
-  sCallbacks[0].userParam = inParam;
-}
-
-void OsGuiSetIdleCallback(void (*inFunc)(const OsGuiCallbackParams &), LPVOID inParam) {
-  sCallbacks[1].function = inFunc;
-  sCallbacks[1].userParam = inParam;
-}
 
 typedef LRESULT (*OSWINDOWPROC)(LPVOID, UINT, WPARAM, LPARAM);
 void              OsSetWindowProc(OSWINDOWPROC windowproc);
@@ -219,54 +202,6 @@ static void sCiRectToWinRect(const NTempest::CiRect *inRect, tagRECT *outRect) {
   outRect->bottom = inRect->b;
 }
 
-NTempest::CiRect OsGuiGetWindowRect(LPVOID inWindow, int inClientOnly) {
-  WINDOWINFO windInfo;
-  windInfo.cbSize = sizeof(windInfo);
-  GetWindowInfo((HWND)inWindow, &windInfo);
-
-  RECT             wRect = inClientOnly ? windInfo.rcClient : windInfo.rcWindow;
-  NTempest::CiRect outRect;
-  sWinRectToCiRect(&wRect, &outRect);
-  return outRect;
-}
-
-NTempest::CiRect OsGuiGetWindowRestoredRect(LPVOID inWindow) {
-  WINDOWPLACEMENT wp;
-  wp.length = sizeof(wp);
-  GetWindowPlacement((HWND)inWindow, &wp);
-
-  NTempest::CiRect restRect;
-  sWinRectToCiRect(&wp.rcNormalPosition, &restRect);
-  return restRect;
-}
-
-NTempest::CImVector OsGuiGetColor(int inColorType) {
-  NTempest::CImVector color;
-  DWORD               value;
-  int                 index = -1;
-
-  switch (inColorType) {
-    case 0:
-      index = COLOR_BTNFACE;
-      break;
-    case 1:
-      index = COLOR_WINDOW;
-      break;
-  }
-
-  if (index == -1) {
-    return color;
-  }
-
-  value = GetSysColor(index);
-  color.r = GetRValue(value);
-  color.g = GetGValue(value);
-  color.b = GetBValue(value);
-  color.a = 0xFF;
-
-  return color;
-}
-
 void OsGuiInitialize() {
   OsSetWindowProc(OsGuiWindowProc);
   INITCOMMONCONTROLSEX initCtrls;
@@ -286,6 +221,16 @@ void OsGuiDestroy() {
 
 void OsGuiSetApplicationInfo(LPVOID inData) {
   sAppInstance = (HINSTANCE)inData;
+}
+
+void OsGuiSetMenuCommandCallback(void (*inFunc)(const OsGuiCallbackParams &), LPVOID inParam) {
+  sCallbacks[0].function = inFunc;
+  sCallbacks[0].userParam = inParam;
+}
+
+void OsGuiSetIdleCallback(void (*inFunc)(const OsGuiCallbackParams &), LPVOID inParam) {
+  sCallbacks[1].function = inFunc;
+  sCallbacks[1].userParam = inParam;
 }
 
 BOOL OsGuiProcessMessage(LPVOID inMsgData) {
@@ -727,221 +672,12 @@ COsControl::COsControl(LPVOID inWindow, int inType, short inID, UINT inFlags) {
   Initialize(inWindow, inType, inID, inFlags);
 }
 
-void COsControl::Initialize(LPVOID inWindow, int inType, short inID, UINT inFlags) {
-  ASSERT(inType >= 0 && inType < NUM_OSGUI_CONTROL_TYPES);
-  ASSERT(inID == -1 || inID >= OSGUI_CONTROL_ID_BASE);
-
-  mID = inID;
-  mCallback = NULL;
-  mCallbackParam = NULL;
-  mContextMenu = NULL;
-  mRedrawLevel = 0;
-  mType = inType;
-  mFlags = inFlags;
-  mContextMenuEnabled = 1;
-
-  UINT style = ControlStyles[inType] | WS_CHILD | WS_VISIBLE;
-  UINT extFlags = ControlStylesExt[inType];
-  if (inFlags & 0x8) {
-    style &= ~WS_VISIBLE;
-  }
-  if (inFlags & 0x1) {
-    style |= WS_THICKFRAME;
-  }
-  if (inFlags & 0x2) {
-    style |= WS_HSCROLL;
-  }
-  if (inFlags & 0x4) {
-    style |= WS_VSCROLL;
-  }
-  if (inFlags & 0x10) {
-    style |= WS_BORDER;
-  }
-  if (inFlags & 0x20) {
-    extFlags |= WS_EX_TRANSPARENT;
-  }
-
-  switch (inType) {
-    case OSGUI_CONTROL_STATICTEXT:
-      if (inFlags & 0x10000) {
-        style |= SS_SUNKEN;
-      }
-      break;
-    case OSGUI_CONTROL_EDITBOX:
-      if (inFlags & 0x10000) {
-        style = (style & ~(ES_AUTOHSCROLL | ES_MULTILINE | ES_AUTOVSCROLL)) | ES_MULTILINE | ES_AUTOVSCROLL;
-      }
-      if (inFlags & 0x20000) {
-        style |= ES_WANTRETURN;
-      }
-      break;
-    case OSGUI_CONTROL_LISTBOX:
-      if (inFlags & 0x10000) {
-        style |= LBS_MULTIPLESEL | LBS_EXTENDEDSEL;
-      }
-      break;
-    case OSGUI_CONTROL_RADIOBUTTON:
-      if (inFlags & 0x10000) {
-        style |= WS_GROUP | WS_TABSTOP;
-      }
-      break;
-    case OSGUI_CONTROL_TREEVIEW:
-      if (inFlags & 0x10000) {
-        style &= ~TVS_DISABLEDRAGDROP;
-      }
-      if (inFlags & 0x20000) {
-        style |= TVS_EDITLABELS;
-      }
-      if (inFlags & 0x80000) {
-        style = (style & ~TVS_HASBUTTONS) | TVS_SINGLEEXPAND;
-      }
-      break;
-    case OSGUI_CONTROL_STATICBOX:
-      if (inFlags & 0x10000) {
-        style = (style & ~SS_BLACKFRAME) | SS_WHITERECT;
-      }
-      if (inFlags & 0x20000) {
-        style = (style & ~SS_BLACKFRAME) | SS_ETCHEDFRAME;
-      }
-      if (inFlags & 0x40000) {
-        style = (style & ~SS_BLACKFRAME) | SS_OWNERDRAW;
-      }
-      break;
-    case OSGUI_CONTROL_SPINBUTTON:
-      if (inFlags & 0x10000) {
-        style |= UDS_HORZ;
-      }
-      if (inFlags & 0x20000) {
-        style |= UDS_WRAP;
-      }
-      break;
-    case OSGUI_CONTROL_SCROLLBAR:
-      if (inFlags & 0x10000) {
-        style |= SBS_VERT;
-      }
-      if (inFlags & 0x20000) {
-        style |= WS_TABSTOP;
-      }
-      break;
-  }
-
-  ASSERT(sAppInstance != 0);
-  mHandle = CreateWindowExA(
-      extFlags, ControlClassName[mType], "", style, 0, 0, 0, 0, (HWND)inWindow, (HMENU)((int)mID),
-      sAppInstance, 0
-  );
-  if (!mHandle) {
-    DWORD error = GetLastError();
-    if (!(error == 0L)) {
-      SErrDisplayErrorFmt(
-          STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
-          isprint((error >> 24) & 0xFF) && isprint((error >> 16) & 0xFF) && isprint((error >> 8) & 0xFF) && isprint(error & 0xFF)
-              ? "\"%s\", %s = %ld (0x%08X, '%c%c%c%c')"
-              : "\"%s\", %s = %ld (0x%08X)",
-          "error == 0L", "error", error, error, (error >> 24) & 0xFF, (error >> 16) & 0xFF, (error >> 8) & 0xFF, error & 0xFF
-      );
-    }
-  }
-
-  SetFont(ControlFont[mType]);
-  sSetOsGuiPointer((HWND)mHandle, this);
-}
-
 COsControl::~COsControl() {
   if (!mDialog) {
     sRemoveOsGuiPointer((HWND)mHandle);
     DestroyWindow((HWND)mHandle);
   }
   DELIFUSED(mContextMenu);
-}
-
-void COsControl::SetRedraw(int inVal) {
-  int send = 0;
-  if (!inVal) {
-    send = mRedrawLevel == 0;
-    ++mRedrawLevel;
-  } else {
-    send = mRedrawLevel == 1;
-    if (mRedrawLevel > 0) {
-      --mRedrawLevel;
-    }
-  }
-  if (send) {
-    SendMessageA((HWND)mHandle, WM_SETREDRAW, inVal, 0);
-  }
-}
-
-void COsControl::Refresh(int inErase) {
-  InvalidateRect((HWND)mHandle, 0, inErase);
-}
-
-void COsControl::SetCallback(void (*inFunc)(const OsGuiCallbackParams &), LPVOID inParam) {
-  mCallback = inFunc;
-  mCallbackParam = inParam;
-}
-
-BOOL COsControl::OnEvent(int inItemID, int inNotifyCode, int inCode) {
-  if (mCallback) {
-    OsGuiCallbackParams params;
-
-    params.type = inItemID;
-    params.subType = inNotifyCode;
-    params.code = inCode;
-    params.user = mCallbackParam;
-    mCallback(params);
-    return TRUE;
-  }
-
-  return FALSE;
-}
-
-void COsControl::SetFont(int inFont) {
-  HGDIOBJ font;
-  switch (inFont) {
-    case 0:
-      font = GetStockObject(ANSI_VAR_FONT);
-      break;
-    case 1:
-      font = GetStockObject(SYSTEM_FONT);
-      break;
-    case 2:
-      font = GetStockObject(ANSI_FIXED_FONT);
-      break;
-    default:
-      return;
-  }
-  if (font) {
-    SendMessageA((HWND)mHandle, WM_SETFONT, (WPARAM)font, 1);
-  }
-}
-
-void COsControl::SetInputFocus() {
-  if (mDialog->GetHandle() == OsGuiGetWindow(1)) {
-    SetFocus((HWND)mHandle);
-  }
-}
-
-void COsControl::LoseInputFocus() {
-  if (HasInputFocus()) {
-    SetFocus(GetParent((HWND)mHandle));
-  }
-}
-
-BOOL COsControl::HasInputFocus() {
-  return GetFocus() == mHandle;
-}
-
-void COsControl::SetText(LPCSTR inText) {
-  SetWindowTextA((HWND)mHandle, inText);
-  OnTextChange();
-}
-
-void COsControl::GetText(char *outText, int inBufSize) {
-  GetWindowTextA((HWND)mHandle, outText, inBufSize);
-}
-
-int COsControl::GetTextLength() {
-  return GetWindowTextLengthA((HWND)mHandle);
 }
 
 void COsControl::GetTextSize(LPCSTR inText, int *outW, int *outH) {
@@ -962,79 +698,6 @@ void COsControl::GetTextSize(int *outW, int *outH) {
   char text[MAX_PATH];
   GetText(text, sizeof(text));
   GetTextSize(text, outW, outH);
-}
-
-void COsControl::Show(int inVal) {
-  ShowWindow((HWND)mHandle, inVal ? SW_SHOW : SW_HIDE);
-}
-
-BOOL COsControl::IsShowing() {
-  return IsWindowVisible((HWND)mHandle);
-}
-
-void COsControl::Enable(int inVal) {
-  EnableWindow((HWND)mHandle, inVal);
-}
-
-BOOL COsControl::IsEnabled() {
-  return IsWindowEnabled((HWND)mHandle);
-}
-
-void COsControl::SetPosition(int inX, int inY) {
-  SetWindowPos((HWND)mHandle, 0, inX, inY, 0, 0, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE);
-}
-
-void COsControl::GetPosition(int *outX, int *outY, int inParentRelative) {
-  RECT rect;
-  GetWindowRect((HWND)mHandle, &rect);
-  int x = rect.left;
-  int y = rect.top;
-  if (inParentRelative) {
-    HWND parent = GetParent((HWND)mHandle);
-    if (parent) {
-      NTempest::CiRect prect = OsGuiGetWindowRect(parent, 1);
-      x -= prect.l;
-      y -= prect.t;
-    }
-  }
-  *outX = x;
-  *outY = y;
-}
-
-void COsControl::SetSize(int inW, int inH) {
-  SetWindowPos((HWND)mHandle, 0, 0, 0, inW, inH, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE);
-  OnSizeChange();
-}
-
-void COsControl::GetSize(int *outW, int *outH) {
-  RECT rect;
-  GetWindowRect((HWND)mHandle, &rect);
-  *outW = rect.right - rect.left;
-  *outH = rect.bottom - rect.top;
-}
-
-void COsControl::SetTooltip(LPCSTR inText) {
-  HWND tips;
-  HWND owner;
-  if (!mDialog) {
-    tips = sGetGlobalTips();
-    owner = GetParent((HWND)mHandle);
-  } else {
-    tips = (HWND)mDialog->GetTooltips();
-    owner = (HWND)mDialog->GetHandle();
-  }
-  if (tips) {
-    TOOLINFOA toolinfo;
-    toolinfo.cbSize = sizeof(toolinfo);
-    toolinfo.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
-    toolinfo.hwnd = owner;
-    toolinfo.uId = (UINT_PTR)mHandle;
-    toolinfo.hinst = sAppInstance;
-    toolinfo.lpszText = (char *)inText;
-    if (!SendMessageA(tips, TTM_ADDTOOLA, 0, (LPARAM)&toolinfo)) {
-      OsOutputDebugString("Warning: COsControl::SetTooltip - TTM_ADDTOOL failed\n");
-    }
-  }
 }
 
 COsMenu::COsMenu(BYTE inID, LPCSTR inTitle) {
@@ -1343,6 +1006,10 @@ void COsDialog::ApplyModality(int inVal) {
   }
 }
 
+LPVOID COsDialog::GetParentWindow() {
+  return GetParent((HWND)mHandle);
+}
+
 LPVOID COsDialog::GetTooltips() {
   if (!mTooltips) {
     mTooltips = sCreateTooltips((HWND)mHandle);
@@ -1350,18 +1017,18 @@ LPVOID COsDialog::GetTooltips() {
   return mTooltips;
 }
 
+void COsDialog::EnableTooltips(int inVal) {
+  mTooltipsEnabled = inVal;
+  if (mTooltips) {
+    SendMessageA((HWND)mTooltips, TTM_ACTIVATE, inVal, 0);
+  }
+}
+
 void COsDialog::AddControl(COsControl *inControl) {
   *mControls.New() = inControl;
   HWND parent = GetParent((HWND)inControl->GetHandle());
   if (parent != mHandle) {
     SetParent((HWND)inControl->GetHandle(), (HWND)mHandle);
-  }
-}
-
-void COsDialog::EnableTooltips(int inVal) {
-  mTooltipsEnabled = inVal;
-  if (mTooltips) {
-    SendMessageA((HWND)mTooltips, TTM_ACTIVATE, inVal, 0);
   }
 }
 
@@ -1389,10 +1056,6 @@ void COsDialog::DetachControl(COsControl *inControl) {
     mControls[index] = mControls[last];
     mControls.SetCount(last);
   }
-}
-
-LPVOID COsDialog::GetParentWindow() {
-  return GetParent((HWND)mHandle);
 }
 
 COsControl *COsDialog::FindControl(LPVOID inHandle) {
@@ -1624,6 +1287,20 @@ BOOL COsDialog::OnMouseMove(int inX, int inY) {
   return FALSE;
 }
 
+BOOL COsDialog::OnEvent(int inItemID, int inNotifyCode, int inCode) {
+  if (mCallback) {
+    OsGuiCallbackParams params;
+
+    params.type = inItemID;
+    params.subType = inNotifyCode;
+    params.code = inCode;
+    params.user = mCallbackParam;
+    mCallback(params);
+  }
+
+  return TRUE;
+}
+
 BOOL COsDialog::OnControlTab() {
   int         controlCount = (int)mControls.Count();
   COsControl *control = NULL;
@@ -1639,10 +1316,6 @@ BOOL COsDialog::OnControlTab() {
     return FALSE;
   }
   return ((COsTabControl *)control)->OnControlTab();
-}
-
-BOOL COsDialog::HasFlag(UINT inFlag) {
-  return (mFlags & inFlag) != 0;
 }
 
 void COsDialog::SetContextMenu(COsMenu *inMenu) {
@@ -1661,6 +1334,10 @@ int COsDialog::OnContextMenu(int inX, int inY) {
   return itemID ? OnEvent(-3, itemID | 0xFFFF0000, 0) : 0;
 }
 
+BOOL COsDialog::HasFlag(UINT inFlag) {
+  return (mFlags & inFlag) != 0;
+}
+
 BOOL COsDialog::CanDoClipboardAction(int inAction) {
   COsControl *control = FindControl(GetFocus());
   return control ? control->CanDoClipboardAction(inAction) : 0;
@@ -1669,6 +1346,346 @@ BOOL COsDialog::CanDoClipboardAction(int inAction) {
 BOOL COsDialog::DoClipboardAction(int inAction) {
   COsControl *control = FindControl(GetFocus());
   return control ? control->DoClipboardAction(inAction) : 0;
+}
+
+static const UINT ControlStyles[20] = {0x00010000, 0x00000080, 0x00000100, 0x0000010E, 0x00810080, 0x00210003, 0x00A10001,
+                                       0x00010006, 0x00800001, 0x00000001, 0x00810033, 0x0000000B, 0x00000007, 0x00000020,
+                                       0x00000009, 0x00000000, 0x00A1000D, 0x00001100, 0x00000000, 0x00040100};
+static const UINT ControlStylesExt[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+static const UINT ControlFont[20] = {0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+
+void COsControl::Initialize(LPVOID inWindow, int inType, short inID, UINT inFlags) {
+  ASSERT(inType >= 0 && inType < NUM_OSGUI_CONTROL_TYPES);
+  ASSERT(inID == -1 || inID >= OSGUI_CONTROL_ID_BASE);
+
+  mID = inID;
+  mCallback = NULL;
+  mCallbackParam = NULL;
+  mContextMenu = NULL;
+  mRedrawLevel = 0;
+  mType = inType;
+  mFlags = inFlags;
+  mContextMenuEnabled = 1;
+
+  UINT style = ControlStyles[inType] | WS_CHILD | WS_VISIBLE;
+  UINT extFlags = ControlStylesExt[inType];
+  if (inFlags & 0x8) {
+    style &= ~WS_VISIBLE;
+  }
+  if (inFlags & 0x1) {
+    style |= WS_THICKFRAME;
+  }
+  if (inFlags & 0x2) {
+    style |= WS_HSCROLL;
+  }
+  if (inFlags & 0x4) {
+    style |= WS_VSCROLL;
+  }
+  if (inFlags & 0x10) {
+    style |= WS_BORDER;
+  }
+  if (inFlags & 0x20) {
+    extFlags |= WS_EX_TRANSPARENT;
+  }
+
+  switch (inType) {
+    case OSGUI_CONTROL_STATICTEXT:
+      if (inFlags & 0x10000) {
+        style |= SS_SUNKEN;
+      }
+      break;
+    case OSGUI_CONTROL_EDITBOX:
+      if (inFlags & 0x10000) {
+        style = (style & ~(ES_AUTOHSCROLL | ES_MULTILINE | ES_AUTOVSCROLL)) | ES_MULTILINE | ES_AUTOVSCROLL;
+      }
+      if (inFlags & 0x20000) {
+        style |= ES_WANTRETURN;
+      }
+      break;
+    case OSGUI_CONTROL_LISTBOX:
+      if (inFlags & 0x10000) {
+        style |= LBS_MULTIPLESEL | LBS_EXTENDEDSEL;
+      }
+      break;
+    case OSGUI_CONTROL_RADIOBUTTON:
+      if (inFlags & 0x10000) {
+        style |= WS_GROUP | WS_TABSTOP;
+      }
+      break;
+    case OSGUI_CONTROL_TREEVIEW:
+      if (inFlags & 0x10000) {
+        style &= ~TVS_DISABLEDRAGDROP;
+      }
+      if (inFlags & 0x20000) {
+        style |= TVS_EDITLABELS;
+      }
+      if (inFlags & 0x80000) {
+        style = (style & ~TVS_HASBUTTONS) | TVS_SINGLEEXPAND;
+      }
+      break;
+    case OSGUI_CONTROL_STATICBOX:
+      if (inFlags & 0x10000) {
+        style = (style & ~SS_BLACKFRAME) | SS_WHITERECT;
+      }
+      if (inFlags & 0x20000) {
+        style = (style & ~SS_BLACKFRAME) | SS_ETCHEDFRAME;
+      }
+      if (inFlags & 0x40000) {
+        style = (style & ~SS_BLACKFRAME) | SS_OWNERDRAW;
+      }
+      break;
+    case OSGUI_CONTROL_SPINBUTTON:
+      if (inFlags & 0x10000) {
+        style |= UDS_HORZ;
+      }
+      if (inFlags & 0x20000) {
+        style |= UDS_WRAP;
+      }
+      break;
+    case OSGUI_CONTROL_SCROLLBAR:
+      if (inFlags & 0x10000) {
+        style |= SBS_VERT;
+      }
+      if (inFlags & 0x20000) {
+        style |= WS_TABSTOP;
+      }
+      break;
+  }
+
+  ASSERT(sAppInstance != 0);
+  mHandle = CreateWindowExA(
+      extFlags, ControlClassName[mType], "", style, 0, 0, 0, 0, (HWND)inWindow, (HMENU)((int)mID),
+      sAppInstance, 0
+  );
+  if (!mHandle) {
+    DWORD error = GetLastError();
+    if (!(error == 0L)) {
+      SErrDisplayErrorFmt(
+          STORM_ERROR_ASSERTION, __FILE__, __LINE__, FALSE, 1,
+          isprint((error >> 24) & 0xFF) && isprint((error >> 16) & 0xFF) && isprint((error >> 8) & 0xFF) && isprint(error & 0xFF)
+              ? "\"%s\", %s = %ld (0x%08X, '%c%c%c%c')"
+              : "\"%s\", %s = %ld (0x%08X)",
+          "error == 0L", "error", error, error, (error >> 24) & 0xFF, (error >> 16) & 0xFF, (error >> 8) & 0xFF, error & 0xFF
+      );
+    }
+  }
+
+  SetFont(ControlFont[mType]);
+  sSetOsGuiPointer((HWND)mHandle, this);
+}
+
+void COsControl::SetRedraw(int inVal) {
+  int send = 0;
+  if (!inVal) {
+    send = mRedrawLevel == 0;
+    ++mRedrawLevel;
+  } else {
+    send = mRedrawLevel == 1;
+    if (mRedrawLevel > 0) {
+      --mRedrawLevel;
+    }
+  }
+  if (send) {
+    SendMessageA((HWND)mHandle, WM_SETREDRAW, inVal, 0);
+  }
+}
+
+void COsControl::Refresh(int inErase) {
+  InvalidateRect((HWND)mHandle, 0, inErase);
+}
+
+void COsControl::SetCallback(void (*inFunc)(const OsGuiCallbackParams &), LPVOID inParam) {
+  mCallback = inFunc;
+  mCallbackParam = inParam;
+}
+
+BOOL COsControl::OnEvent(int inItemID, int inNotifyCode, int inCode) {
+  if (mCallback) {
+    OsGuiCallbackParams params;
+
+    params.type = inItemID;
+    params.subType = inNotifyCode;
+    params.code = inCode;
+    params.user = mCallbackParam;
+    mCallback(params);
+    return TRUE;
+  }
+
+  return FALSE;
+}
+
+BOOL COsControl::SendEvent(int inEvent, int inCode) {
+  if (OnEvent(mID, inEvent, inCode)) {
+    return TRUE;
+  }
+
+  if (mDialog) {
+    return mDialog->OnEvent(mID, inEvent, inCode);
+  }
+
+  return FALSE;
+}
+
+void COsControl::SetFont(int inFont) {
+  HGDIOBJ font;
+  switch (inFont) {
+    case 0:
+      font = GetStockObject(ANSI_VAR_FONT);
+      break;
+    case 1:
+      font = GetStockObject(SYSTEM_FONT);
+      break;
+    case 2:
+      font = GetStockObject(ANSI_FIXED_FONT);
+      break;
+    default:
+      return;
+  }
+  if (font) {
+    SendMessageA((HWND)mHandle, WM_SETFONT, (WPARAM)font, 1);
+  }
+}
+
+void COsControl::SetInputFocus() {
+  if (mDialog->GetHandle() == OsGuiGetWindow(1)) {
+    SetFocus((HWND)mHandle);
+  }
+}
+
+void COsControl::LoseInputFocus() {
+  if (HasInputFocus()) {
+    SetFocus(GetParent((HWND)mHandle));
+  }
+}
+
+BOOL COsControl::HasInputFocus() {
+  return GetFocus() == mHandle;
+}
+
+void COsControl::SetText(LPCSTR inText) {
+  SetWindowTextA((HWND)mHandle, inText);
+  OnTextChange();
+}
+
+void COsControl::GetText(char *outText, int inBufSize) {
+  GetWindowTextA((HWND)mHandle, outText, inBufSize);
+}
+
+int COsControl::GetTextLength() {
+  return GetWindowTextLengthA((HWND)mHandle);
+}
+
+void COsControl::Show(int inVal) {
+  ShowWindow((HWND)mHandle, inVal ? SW_SHOW : SW_HIDE);
+}
+
+BOOL COsControl::IsShowing() {
+  return IsWindowVisible((HWND)mHandle);
+}
+
+void COsControl::Enable(int inVal) {
+  EnableWindow((HWND)mHandle, inVal);
+}
+
+BOOL COsControl::IsEnabled() {
+  return IsWindowEnabled((HWND)mHandle);
+}
+
+void COsControl::SetPosition(int inX, int inY) {
+  SetWindowPos((HWND)mHandle, 0, inX, inY, 0, 0, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE);
+}
+
+void COsControl::GetPosition(int *outX, int *outY, int inParentRelative) {
+  RECT rect;
+  GetWindowRect((HWND)mHandle, &rect);
+  int x = rect.left;
+  int y = rect.top;
+  if (inParentRelative) {
+    HWND parent = GetParent((HWND)mHandle);
+    if (parent) {
+      NTempest::CiRect prect = OsGuiGetWindowRect(parent, 1);
+      x -= prect.l;
+      y -= prect.t;
+    }
+  }
+  *outX = x;
+  *outY = y;
+}
+
+void COsControl::SetSize(int inW, int inH) {
+  SetWindowPos((HWND)mHandle, 0, 0, 0, inW, inH, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE);
+  OnSizeChange();
+}
+
+void COsControl::GetSize(int *outW, int *outH) {
+  RECT rect;
+  GetWindowRect((HWND)mHandle, &rect);
+  *outW = rect.right - rect.left;
+  *outH = rect.bottom - rect.top;
+}
+
+void COsControl::SetTooltip(LPCSTR inText) {
+  HWND tips;
+  HWND owner;
+  if (!mDialog) {
+    tips = sGetGlobalTips();
+    owner = GetParent((HWND)mHandle);
+  } else {
+    tips = (HWND)mDialog->GetTooltips();
+    owner = (HWND)mDialog->GetHandle();
+  }
+  if (tips) {
+    TOOLINFOA toolinfo;
+    toolinfo.cbSize = sizeof(toolinfo);
+    toolinfo.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
+    toolinfo.hwnd = owner;
+    toolinfo.uId = (UINT_PTR)mHandle;
+    toolinfo.hinst = sAppInstance;
+    toolinfo.lpszText = (char *)inText;
+    if (!SendMessageA(tips, TTM_ADDTOOLA, 0, (LPARAM)&toolinfo)) {
+      OsOutputDebugString("Warning: COsControl::SetTooltip - TTM_ADDTOOL failed\n");
+    }
+  }
+}
+
+void COsControl::SetContextMenu(COsMenu *inMenu) {
+  DELIFUSED(mContextMenu);
+  mContextMenu = inMenu;
+  ASSERT(mContextMenu->GetID() == 0xFF);
+}
+
+int COsControl::OnContextMenu(int inX, int inY) {
+  if (!mContextMenuEnabled || !mContextMenu) {
+    return 0;
+  }
+
+  SendEvent(17, 0);
+  int result =
+      TrackPopupMenu((HMENU)mContextMenu->GetMenuHandle(), TPM_RETURNCMD | TPM_NONOTIFY, inX, inY, 0, (HWND)mHandle, 0);
+  if (!result) {
+    return 0;
+  }
+  int code = result | (mID << 16);
+  return OnEvent(-3, code, 0);
+}
+
+BOOL COsControl::IsHandleFromControl(LPVOID inHandle) {
+  return inHandle == mHandle;
+}
+
+int COsControl::OnNotify(int inCode, LPVOID) {
+  int event = sNCodeToItemCode(inCode, mType);
+  return event == -1 ? 0 : SendEvent(event, 0);
+}
+
+int COsControl::OnCommand(int inParam) {
+  int event = sNCodeToItemCode(HIWORD(inParam), mType);
+  return event == -1 ? 0 : SendEvent(event, 0);
+}
+
+int COsControl::OnScroll(int inParam) {
+  int event = sNCodeToItemCode(LOWORD(inParam), mType);
+  return event == -1 ? 0 : SendEvent(event, 0);
 }
 
 COsButton::COsButton(COsDialog *inDialog, short inID, UINT inFlags) : COsControl(inDialog, 0, inID, inFlags) {
@@ -1693,6 +1710,105 @@ void COsButton::SetHighlight(int inVal) {
   Enable(enabled);
 }
 
+void COsImageButton::OnDestroy() {
+  HBITMAP bitmap = (HBITMAP)SendMessageA((HWND)mHandle, BM_GETIMAGE, IMAGE_BITMAP, 0);
+  if (bitmap) {
+    DeleteObject(bitmap);
+  }
+}
+
+void COsImageButton::SetImage(int inWidth, int inHeight, LPVOID inData) {
+  HDC     dc = GetDC((HWND)mHandle);
+  HBITMAP bitmap = sBitmapFromImageData(inWidth, inHeight, inData, dc);
+  HBITMAP oldBitmap =
+      (HBITMAP)SendMessageA((HWND)mHandle, BM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
+  if (oldBitmap) {
+    DeleteObject(oldBitmap);
+  }
+  ReleaseDC((HWND)mHandle, dc);
+}
+
+void COsImageButton::SetHighlight(int inVal) {
+  int enabled = IsEnabled();
+  Enable(0);
+  SendMessageA((HWND)mHandle, BM_SETSTATE, inVal, 0);
+  Enable(enabled);
+}
+
+BOOL COsImageButton::IsPushed() {
+  return SendMessageA((HWND)mHandle, BM_GETSTATE, 0, 0) == BST_PUSHED;
+}
+
+void COsStaticText::Initialize() {
+  mTextColor.a = 0;
+}
+
+void COsStaticText::SetJustification(int inJust) {
+  LONG style = GetWindowLongA((HWND)mHandle, GWL_STYLE);
+  style &= ~3;
+  switch (inJust) {
+    case 0:
+      style |= SS_LEFT;
+      break;
+    case 1:
+      style |= SS_CENTER;
+      break;
+    case 2:
+      style |= SS_RIGHT;
+      break;
+  }
+  SetWindowLongA((HWND)mHandle, GWL_STYLE, style);
+}
+
+void COsStaticText::SetTextColor(const NTempest::CImVector &inColor) {
+  NTempest::CImVector newColor(inColor);
+  newColor.a = 0xFF;
+  if (*mTextColor.IV_() != *newColor.IV_()) {
+    mTextColor = newColor;
+    Refresh(1);
+  }
+}
+
+LPVOID COsStaticText::OnSetColors(LPVOID inContext) {
+  if (!mTextColor.a) {
+    return NULL;
+  }
+
+  HDC dc = (HDC)inContext;
+  ::SetTextColor(dc, RGB(mTextColor.r, mTextColor.g, mTextColor.b));
+  SetBkColor(dc, GetSysColor(COLOR_BTNFACE));
+  return GetSysColorBrush(COLOR_BTNFACE);
+}
+
+void COsStaticImage::OnDestroy() {
+  HBITMAP bitmap = (HBITMAP)SendMessageA((HWND)mHandle, STM_GETIMAGE, IMAGE_BITMAP, 0);
+  if (bitmap) {
+    DeleteObject(bitmap);
+  }
+}
+
+void COsStaticImage::SetImage(int inWidth, int inHeight, LPVOID inData) {
+  HDC     dc = GetDC((HWND)mHandle);
+  HBITMAP bitmap = sBitmapFromImageData(inWidth, inHeight, inData, dc);
+  HBITMAP oldBitmap =
+      (HBITMAP)SendMessageA((HWND)mHandle, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
+  if (oldBitmap) {
+    DeleteObject(oldBitmap);
+  }
+  ReleaseDC((HWND)mHandle, dc);
+}
+
+void COsStaticImage::ClearImage() {
+  int sizeX;
+  int sizeY;
+  GetSize(&sizeX, &sizeY);
+  HBITMAP bitmap = (HBITMAP)SendMessageA((HWND)mHandle, STM_SETIMAGE, IMAGE_BITMAP, 0);
+  if (bitmap) {
+    DeleteObject(bitmap);
+  }
+  SetSize(sizeX, sizeY);
+}
+
 COsCheckbox::COsCheckbox(COsDialog *inDialog, short inID) : COsControl(inDialog, 7, inID, 0) {
   mSettingSize = FALSE;
   mMaxWidth = 0;
@@ -1703,61 +1819,6 @@ COsCheckbox::COsCheckbox(LPVOID inWindow, short inID) : COsControl(inWindow, 7, 
   mSettingSize = FALSE;
   mMaxWidth = 0;
   OnTextChange();
-}
-
-void COsCheckbox::SetMaxWidth(int inWidth) {
-  mMaxWidth = inWidth;
-  OnTextChange();
-}
-
-void COsCheckbox::SetValue(int inVal) {
-  SendMessageA((HWND)mHandle, BM_SETCHECK, inVal != 0, 0);
-}
-
-BOOL COsCheckbox::GetValue() {
-  return SendMessageA((HWND)mHandle, BM_GETCHECK, 0, 0) == BST_CHECKED;
-}
-
-void COsCheckbox::ClearValue() {
-  SendMessageA((HWND)mHandle, BM_SETCHECK, BST_INDETERMINATE, 0);
-}
-
-BOOL COsCheckbox::HasValue() {
-  return SendMessageA((HWND)mHandle, BM_GETCHECK, 0, 0) != BST_INDETERMINATE;
-}
-
-BOOL COsCheckbox::OnEvent(int inItemID, int inNotifyCode, int inCode) {
-  if (inNotifyCode == 2 && !HasValue()) {
-    SetValue(0);
-  }
-  return COsControl::OnEvent(inItemID, inNotifyCode, inCode);
-}
-
-void COsCheckbox::OnTextChange() {
-  int textW;
-  GetTextSize(&textW, 0);
-  int width = textW + 20;
-  if (mMaxWidth > 0 && width >= mMaxWidth) {
-    width = mMaxWidth;
-  }
-
-  int ctrlW;
-  int ctrlH;
-  GetSize(&ctrlW, &ctrlH);
-  if (ctrlW != width || ctrlH != 16) {
-    mSettingSize = TRUE;
-    SetSize(width, 16);
-    mSettingSize = FALSE;
-  }
-}
-
-void COsCheckbox::OnSizeChange() {
-  if (!mSettingSize) {
-    char text[MAX_PATH];
-    GetText(text, sizeof(text));
-    OsOutputDebugString("Unnecessary COsCheckbox::SetSize for '%s'\n", text);
-    OnTextChange();
-  }
 }
 
 COsEditBox::COsEditBox(COsDialog *inDialog, short inID, UINT inFlags) : COsControl(inDialog, 4, inID, inFlags) {
@@ -1814,6 +1875,51 @@ void COsEditBox::SetFilter(UINT inFilter, int inVal) {
   }
 }
 
+static BOOL sIsCharacterAllowed(char inChar, UINT inFilters) {
+  if (inChar >= 0 && inChar < 0x20) {
+    return TRUE;
+  }
+
+  if (inFilters & 0x01) {
+    if (inChar >= 'a' && inChar <= 'z') {
+      return TRUE;
+    }
+    if (inChar >= 'A' && inChar <= 'Z') {
+      return TRUE;
+    }
+  }
+
+  if ((inFilters & 0x02) && inChar >= '0' && inChar <= '9') {
+    return TRUE;
+  }
+
+  if ((inFilters & 0x04) && (inChar == '+' || inChar == '-')) {
+    return TRUE;
+  }
+
+  if ((inFilters & 0x08) && inChar == '.') {
+    return TRUE;
+  }
+
+  if ((inFilters & 0x10) && inChar == ' ') {
+    return TRUE;
+  }
+
+  if ((inFilters & 0x20) && inChar == '_') {
+    return TRUE;
+  }
+
+  return (inFilters & 0x40) && inChar >= 0 && inChar < 0x7F;
+}
+
+BOOL COsEditBox::IsCharacterAllowed(char inChar) {
+  if (!mFiltersEnabled) {
+    return TRUE;
+  }
+
+  return sIsCharacterAllowed(inChar, mFilters);
+}
+
 BOOL COsEditBox::CanDoClipboardAction(int inAction) {
   switch (inAction) {
     case 0:
@@ -1860,6 +1966,73 @@ BOOL COsEditBox::DoClipboardAction(int inAction) {
     default:
       return FALSE;
   }
+}
+
+void COsPopupMenu::SetSize(int inW, int inH) {
+  mBaseHeight = inH;
+  COsControl::SetSize(inW, inH);
+  AdjustHeight();
+}
+
+void COsPopupMenu::SetValue(int inVal) {
+  SendMessageA((HWND)mHandle, CB_SETCURSEL, inVal, 0);
+}
+
+int COsPopupMenu::GetValue() {
+  return SendMessageA((HWND)mHandle, CB_GETCURSEL, 0, 0);
+}
+
+void COsPopupMenu::ClearItems() {
+  SendMessageA((HWND)mHandle, CB_RESETCONTENT, 0, 0);
+}
+
+int COsPopupMenu::GetNumItems() {
+  return SendMessageA((HWND)mHandle, CB_GETCOUNT, 0, 0);
+}
+
+void COsPopupMenu::InsertItem(LPCSTR inText, int inPos) {
+  BOOL wasEmpty = GetNumItems() == 0;
+  SendMessageA((HWND)mHandle, CB_INSERTSTRING, inPos, (LPARAM)inText);
+  AdjustHeight();
+  if (wasEmpty) {
+    SetValue(0);
+  }
+}
+
+void COsPopupMenu::SetItemHeight(int inHeight) {
+  SendMessageA((HWND)mHandle, CB_SETITEMHEIGHT, 0, inHeight);
+  AdjustHeight();
+}
+
+int COsPopupMenu::GetItemHeight() {
+  return SendMessageA((HWND)mHandle, CB_GETITEMHEIGHT, 0, 0);
+}
+
+void COsPopupMenu::AdjustHeight() {
+  int itemHeight = GetItemHeight();
+  int height = (GetNumItems() + 2) * itemHeight;
+  if (height >= mMaxHeight) {
+    height = mMaxHeight;
+  }
+  int sizeX;
+  int sizeY;
+  GetSize(&sizeX, &sizeY);
+  COsControl::SetSize(sizeX, height);
+}
+
+void COsPopupMenu::SetMaxHeight(int inHeight) {
+  mMaxHeight = inHeight;
+  AdjustHeight();
+}
+
+void COsPopupMenu::DeleteItem(int inPos) {
+  SendMessageA((HWND)mHandle, CB_DELETESTRING, inPos, 0);
+  AdjustHeight();
+}
+
+void COsPopupMenu::SetItemText(int inPos, LPCSTR inText) {
+  DeleteItem(inPos);
+  InsertItem(inText, inPos);
 }
 
 COsListBox::COsListBox(COsDialog *inDialog, short inID, UINT inFlags) : COsControl(inDialog, 6, inID, inFlags) {
@@ -1966,6 +2139,61 @@ BOOL COsListBox::OnReturn() {
   return SendEvent(9, 0);
 }
 
+void COsCheckbox::SetMaxWidth(int inWidth) {
+  mMaxWidth = inWidth;
+  OnTextChange();
+}
+
+void COsCheckbox::SetValue(int inVal) {
+  SendMessageA((HWND)mHandle, BM_SETCHECK, inVal != 0, 0);
+}
+
+BOOL COsCheckbox::GetValue() {
+  return SendMessageA((HWND)mHandle, BM_GETCHECK, 0, 0) == BST_CHECKED;
+}
+
+void COsCheckbox::ClearValue() {
+  SendMessageA((HWND)mHandle, BM_SETCHECK, BST_INDETERMINATE, 0);
+}
+
+BOOL COsCheckbox::HasValue() {
+  return SendMessageA((HWND)mHandle, BM_GETCHECK, 0, 0) != BST_INDETERMINATE;
+}
+
+BOOL COsCheckbox::OnEvent(int inItemID, int inNotifyCode, int inCode) {
+  if (inNotifyCode == 2 && !HasValue()) {
+    SetValue(0);
+  }
+  return COsControl::OnEvent(inItemID, inNotifyCode, inCode);
+}
+
+void COsCheckbox::OnTextChange() {
+  int textW;
+  GetTextSize(&textW, 0);
+  int width = textW + 20;
+  if (mMaxWidth > 0 && width >= mMaxWidth) {
+    width = mMaxWidth;
+  }
+
+  int ctrlW;
+  int ctrlH;
+  GetSize(&ctrlW, &ctrlH);
+  if (ctrlW != width || ctrlH != 16) {
+    mSettingSize = TRUE;
+    SetSize(width, 16);
+    mSettingSize = FALSE;
+  }
+}
+
+void COsCheckbox::OnSizeChange() {
+  if (!mSettingSize) {
+    char text[MAX_PATH];
+    GetText(text, sizeof(text));
+    OsOutputDebugString("Unnecessary COsCheckbox::SetSize for '%s'\n", text);
+    OnTextChange();
+  }
+}
+
 COsListView::COsListView(COsDialog *inDialog, short inID, UINT inFlags) : COsControl(inDialog, 16, inID, inFlags) {
   static const UINT lvExtStyle = LVS_EX_FULLROWSELECT;
   SendMessageA((HWND)mHandle, LVM_SETEXTENDEDLISTVIEWSTYLE, lvExtStyle, lvExtStyle);
@@ -1982,227 +2210,6 @@ COsListView::COsListView(COsDialog *inDialog, short inID, UINT inFlags) : COsCon
 COsListView::~COsListView() {
 }
 
-void COsListView::InsertColumn(int inPos) {
-  if (inPos == -1) {
-    inPos = GetNumColumns();
-  }
-
-  LVCOLUMNA colInfo;
-  colInfo.mask = LVCF_FMT | LVCF_WIDTH | LVCF_TEXT | LVCF_SUBITEM;
-  colInfo.fmt = LVCFMT_LEFT;
-  colInfo.cx = 50;
-  colInfo.iSubItem = inPos;
-  colInfo.pszText = "";
-  SendMessageA((HWND)mHandle, LVM_INSERTCOLUMNA, inPos, (LPARAM)&colInfo);
-  ++mNumCols;
-}
-
-void COsListView::DeleteColumn(int inPos) {
-  SendMessageA((HWND)mHandle, LVM_DELETECOLUMN, inPos, 0);
-  --mNumCols;
-}
-
-int COsListView::GetNumColumns() {
-  return mNumCols;
-}
-
-void COsListView::InsertRow(int inPos) {
-  if (inPos == -1) {
-    inPos = GetNumRows();
-  }
-
-  LVITEMA item;
-  item.mask = LVIF_PARAM;
-  item.iItem = inPos;
-  item.iSubItem = 0;
-  item.lParam = 0;
-  SendMessageA((HWND)mHandle, LVM_INSERTITEMA, 0, (LPARAM)&item);
-}
-
-void COsListView::DeleteRow(int inPos) {
-  SendMessageA((HWND)mHandle, LVM_DELETEITEM, inPos, 0);
-}
-
-void COsListView::ClearRows() {
-  SendMessageA((HWND)mHandle, LVM_DELETEALLITEMS, 0, 0);
-}
-
-int COsListView::GetNumRows() {
-  return SendMessageA((HWND)mHandle, LVM_GETITEMCOUNT, 0, 0);
-}
-
-void COsListView::SetRowColor(int inPos, const NTempest::CImVector &inColor) {
-  LVITEMA item;
-  item.lParam = *inColor.IV_();
-  item.mask = LVIF_PARAM;
-  item.iItem = inPos;
-  item.iSubItem = 0;
-  SendMessageA((HWND)mHandle, LVM_SETITEMA, 0, (LPARAM)&item);
-}
-
-NTempest::CImVector COsListView::GetRowColor(int inPos) {
-  LVITEMA item;
-  item.mask = LVIF_PARAM;
-  item.iItem = inPos;
-  item.iSubItem = 0;
-  SendMessageA((HWND)mHandle, LVM_GETITEMA, 0, (LPARAM)&item);
-  return NTempest::CImVector((DWORD)item.lParam);
-}
-
-void COsListView::SetItemText(int inRow, int inCol, LPCSTR inText) {
-  LVITEMA item;
-  item.mask = LVIF_TEXT;
-  item.pszText = (char *)inText;
-  item.iItem = inRow;
-  item.iSubItem = inCol;
-  SendMessageA((HWND)mHandle, LVM_SETITEMA, 0, (LPARAM)&item);
-}
-
-void COsListView::GetItemText(int inRow, int inCol, char *inBuf, int inBufSize) {
-  LVITEMA item;
-  item.mask = LVIF_TEXT;
-  item.pszText = inBuf;
-  item.cchTextMax = inBufSize;
-  item.iItem = inRow;
-  item.iSubItem = inCol;
-  SendMessageA((HWND)mHandle, LVM_GETITEMA, 0, (LPARAM)&item);
-}
-
-void COsListView::SetColumnWidth(int inCol, int inWidth) {
-  SendMessageA((HWND)mHandle, LVM_SETCOLUMNWIDTH, inCol, (WORD)inWidth);
-}
-
-int COsListView::GetColumnWidth(int inCol) {
-  return SendMessageA((HWND)mHandle, LVM_GETCOLUMNWIDTH, inCol, 0);
-}
-
-void COsListView::SetColumnTitle(int inCol, LPCSTR inText) {
-  LVCOLUMNA colInfo;
-  colInfo.mask = LVCF_TEXT;
-  colInfo.pszText = (char *)inText;
-  SendMessageA((HWND)mHandle, LVM_SETCOLUMNA, inCol, (LPARAM)&colInfo);
-}
-
-void COsListView::GetColumnTitle(int inCol, char *inBuf, int inBufSize) {
-  LVCOLUMNA colInfo;
-  colInfo.mask = LVCF_TEXT;
-  colInfo.pszText = inBuf;
-  colInfo.cchTextMax = inBufSize;
-  SendMessageA((HWND)mHandle, LVM_GETCOLUMNA, inCol, (LPARAM)&colInfo);
-}
-
-void COsListView::SetColumnJustification(int inCol, int inJustify) {
-  int format;
-  switch (inJustify) {
-    case 0:
-      format = LVCFMT_LEFT;
-      break;
-    case 1:
-      format = LVCFMT_CENTER;
-      break;
-    case 2:
-      format = LVCFMT_RIGHT;
-      break;
-    default:
-      return;
-  }
-
-  LVCOLUMNA colInfo;
-  colInfo.mask = LVCF_FMT;
-  colInfo.fmt = format;
-  SendMessageA((HWND)mHandle, LVM_SETCOLUMNA, inCol, (LPARAM)&colInfo);
-}
-
-void COsListView::EnsureRowVisible(int inRow) {
-  SendMessageA((HWND)mHandle, LVM_ENSUREVISIBLE, inRow, 0);
-}
-
-void COsListView::SetValue(int inVal) {
-  if (inVal < 0 || inVal >= GetNumRows()) {
-    inVal = -1;
-  }
-
-  static const UINT SelectedState = LVIS_FOCUSED | LVIS_SELECTED;
-  LVITEMA           item;
-  item.iItem = inVal;
-  item.iSubItem = 0;
-  item.mask = LVIF_STATE;
-  item.stateMask = SelectedState;
-  item.state = inVal == -1 ? 0 : SelectedState;
-  SendMessageA((HWND)mHandle, LVM_SETITEMSTATE, inVal, (LPARAM)&item);
-}
-
-int COsListView::GetValue() {
-  int numRows = GetNumRows();
-  for (int i = 0; i < numRows; ++i) {
-    if (SendMessageA((HWND)mHandle, LVM_GETITEMSTATE, i, LVIS_SELECTED)) {
-      return i;
-    }
-  }
-  return -1;
-}
-
-void COsListView::OnSizeChange() {
-}
-
-void COsListView::OnSelectionChange() {
-  SendEvent(2, 0);
-}
-
-void COsListView::OnColumnClick(int inCol) {
-  SendEvent(15, inCol);
-}
-
-int COsListView::OnNotify(int inCode, LPVOID inParam) {
-  switch (inCode) {
-    case LVN_KEYDOWN:
-      switch (((NMLVKEYDOWN *)inParam)->wVKey) {
-        case VK_DELETE:
-          return SendEvent(10, 0);
-        case VK_RETURN:
-          return OnReturn();
-      }
-      break;
-    case -301:
-      return SendEvent(16, 0);
-    case LVN_COLUMNCLICK:
-      OnColumnClick(((NMLISTVIEW *)inParam)->iSubItem);
-      return 1;
-    case NM_CUSTOMDRAW: {
-      NMLVCUSTOMDRAW *drawInfo = (NMLVCUSTOMDRAW *)inParam;
-      switch (drawInfo->nmcd.dwDrawStage) {
-        case CDDS_PREPAINT:
-          if (mDialog) {
-            SetWindowLongPtrA((HWND)mDialog->GetHandle(), DWLP_MSGRESULT, CDRF_NOTIFYITEMDRAW);
-          }
-          return CDRF_NOTIFYITEMDRAW;
-        case CDDS_ITEMPREPAINT: {
-          NTempest::CImVector color = GetRowColor((int)drawInfo->nmcd.dwItemSpec);
-          if (color.a) {
-            drawInfo->clrText = RGB(color.r, color.g, color.b);
-          }
-          break;
-        }
-      }
-      break;
-    }
-    case LVN_ITEMCHANGED: {
-      NMLISTVIEW *listInfo = (NMLISTVIEW *)inParam;
-      if ((listInfo->uChanged & LVIF_STATE) && ((listInfo->uOldState ^ listInfo->uNewState) & LVIS_SELECTED)) {
-        OnSelectionChange();
-        return 1;
-      }
-      break;
-    }
-  }
-
-  return COsControl::OnNotify(inCode, inParam);
-}
-
-BOOL COsListView::OnReturn() {
-  return SendEvent(9, 0);
-}
-
 COsToolBar::COsToolBar(COsDialog *inDialog, short inID, UINT inFlags) : COsControl(inDialog, 17, inID, inFlags) {
   InitializeToolBar();
 }
@@ -2215,138 +2222,6 @@ COsToolBar::~COsToolBar() {
   ImageList_Destroy((HIMAGELIST)mImageList);
 }
 
-void COsToolBar::InitializeToolBar() {
-  SendMessageA((HWND)mHandle, TB_SETEXTENDEDSTYLE, 0, TBSTYLE_EX_MIXEDBUTTONS);
-  mImageList = ImageList_Create(16, 16, 0x21, 1, 1);
-  SendMessageA((HWND)mHandle, TB_SETIMAGELIST, 0, (LPARAM)mImageList);
-}
-
-void COsToolBar::SetButtonSize(int inW, int inH) {
-  SendMessageA((HWND)mHandle, TB_SETBUTTONSIZE, 0, MAKELPARAM(inW, inH));
-}
-
-void COsToolBar::GetButtonSize(int *outW, int *outH) {
-  UINT size = SendMessageA((HWND)mHandle, TB_GETBUTTONSIZE, 0, 0);
-  *outW = LOWORD(size);
-  *outH = HIWORD(size);
-}
-
-void COsToolBar::Clear() {
-  for (int i = GetNumButtons(); i >= 0; --i) {
-    RemoveButton(i);
-  }
-}
-
-void COsToolBar::AddButton(int inPos) {
-  if (inPos == -1) {
-    inPos = GetNumButtons();
-  }
-
-  TBBUTTON buttonInfo;
-  buttonInfo.iBitmap = -2;
-  buttonInfo.idCommand = inPos;
-  buttonInfo.fsState = TBSTATE_ENABLED;
-  buttonInfo.fsStyle = TBSTYLE_BUTTON;
-  buttonInfo.dwData = 0;
-  buttonInfo.iString = 0;
-  SendMessageA((HWND)mHandle, TB_INSERTBUTTON, inPos, (LPARAM)&buttonInfo);
-}
-
-void COsToolBar::AddSeparator(int inPos) {
-  if (inPos == -1) {
-    inPos = GetNumButtons();
-  }
-
-  TBBUTTON buttonInfo;
-  buttonInfo.iBitmap = -2;
-  buttonInfo.idCommand = inPos;
-  buttonInfo.fsState = 0;
-  buttonInfo.fsStyle = TBSTYLE_SEP;
-  buttonInfo.dwData = 0;
-  buttonInfo.iString = -1;
-  SendMessageA((HWND)mHandle, TB_INSERTBUTTON, inPos, (LPARAM)&buttonInfo);
-}
-
-void COsToolBar::RemoveButton(int inPos) {
-  SendMessageA((HWND)mHandle, TB_DELETEBUTTON, inPos, 0);
-}
-
-int COsToolBar::GetNumButtons() {
-  return SendMessageA((HWND)mHandle, TB_BUTTONCOUNT, 0, 0);
-}
-
-void COsToolBar::SetButtonImage(int inPos, int inWidth, int inHeight, LPVOID inData) {
-  TBBUTTONINFOA buttonInfo;
-  buttonInfo.cbSize = sizeof(buttonInfo);
-  buttonInfo.dwMask = 0x80000001;
-  SendMessageA((HWND)mHandle, TB_GETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
-
-  HDC     dc = GetDC((HWND)mHandle);
-  HBITMAP bitmap = sBitmapFromImageData(inWidth, inHeight, inData, dc);
-  HBITMAP hmask = sMaskFromImageData(inWidth, inHeight, inData, dc);
-  if (buttonInfo.iImage != -2) {
-    ImageList_Replace((HIMAGELIST)mImageList, buttonInfo.iImage, bitmap, hmask);
-    Refresh(1);
-  } else {
-    int imageIndex = ImageList_Add((HIMAGELIST)mImageList, bitmap, hmask);
-    if (imageIndex != -1) {
-      buttonInfo.iImage = imageIndex;
-      SendMessageA((HWND)mHandle, TB_SETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
-    }
-  }
-
-  DeleteObject(bitmap);
-  DeleteObject(hmask);
-  ReleaseDC((HWND)mHandle, dc);
-}
-
-void COsToolBar::SetButtonText(int inPos, LPCSTR inText) {
-  TBBUTTONINFOA buttonInfo;
-  buttonInfo.cbSize = sizeof(buttonInfo);
-  buttonInfo.dwMask = 0x80000002;
-  buttonInfo.pszText = (char *)inText;
-  SendMessageA((HWND)mHandle, TB_SETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
-}
-
-void COsToolBar::GetButtonText(int inPos, char *inBuf, int inBufSize) {
-  TBBUTTONINFOA buttonInfo;
-  buttonInfo.cbSize = sizeof(buttonInfo);
-  buttonInfo.dwMask = 2;
-  buttonInfo.pszText = inBuf;
-  buttonInfo.cchText = inBufSize;
-  SendMessageA((HWND)mHandle, TB_GETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
-}
-
-void COsToolBar::EnableButton(int inPos, int inVal) {
-  TBBUTTONINFOA buttonInfo;
-  buttonInfo.cbSize = sizeof(buttonInfo);
-  buttonInfo.dwMask = 0x80000004;
-  SendMessageA((HWND)mHandle, TB_GETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
-  if (inVal) {
-    buttonInfo.fsState |= TBSTATE_ENABLED;
-  } else {
-    buttonInfo.fsState &= ~TBSTATE_ENABLED;
-  }
-  SendMessageA((HWND)mHandle, TB_SETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
-}
-
-void COsToolBar::CheckButton(int inPos, int inVal) {
-  TBBUTTONINFOA buttonInfo;
-  buttonInfo.cbSize = sizeof(buttonInfo);
-  buttonInfo.dwMask = 0x80000004;
-  SendMessageA((HWND)mHandle, TB_GETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
-  if (inVal) {
-    buttonInfo.fsState |= TBSTATE_CHECKED;
-  } else {
-    buttonInfo.fsState &= ~TBSTATE_CHECKED;
-  }
-  SendMessageA((HWND)mHandle, TB_SETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
-}
-
-int COsToolBar::OnCommand(int inParam) {
-  return SendEvent(0, inParam);
-}
-
 COsPopupMenu::COsPopupMenu(COsDialog *inDialog, short inID) : COsControl(inDialog, 5, inID, 0) {
   NTempest::CiRect sb = OsGuiGetScreenBounds();
   mMaxHeight = sb.Height() / 2 - 20;
@@ -2354,73 +2229,6 @@ COsPopupMenu::COsPopupMenu(COsDialog *inDialog, short inID) : COsControl(inDialo
 }
 
 COsPopupMenu::~COsPopupMenu() {
-}
-
-void COsPopupMenu::SetSize(int inW, int inH) {
-  mBaseHeight = inH;
-  COsControl::SetSize(inW, inH);
-  AdjustHeight();
-}
-
-void COsPopupMenu::SetValue(int inVal) {
-  SendMessageA((HWND)mHandle, CB_SETCURSEL, inVal, 0);
-}
-
-int COsPopupMenu::GetValue() {
-  return SendMessageA((HWND)mHandle, CB_GETCURSEL, 0, 0);
-}
-
-void COsPopupMenu::ClearItems() {
-  SendMessageA((HWND)mHandle, CB_RESETCONTENT, 0, 0);
-}
-
-int COsPopupMenu::GetNumItems() {
-  return SendMessageA((HWND)mHandle, CB_GETCOUNT, 0, 0);
-}
-
-void COsPopupMenu::InsertItem(LPCSTR inText, int inPos) {
-  BOOL wasEmpty = GetNumItems() == 0;
-  SendMessageA((HWND)mHandle, CB_INSERTSTRING, inPos, (LPARAM)inText);
-  AdjustHeight();
-  if (wasEmpty) {
-    SetValue(0);
-  }
-}
-
-void COsPopupMenu::SetItemHeight(int inHeight) {
-  SendMessageA((HWND)mHandle, CB_SETITEMHEIGHT, 0, inHeight);
-  AdjustHeight();
-}
-
-int COsPopupMenu::GetItemHeight() {
-  return SendMessageA((HWND)mHandle, CB_GETITEMHEIGHT, 0, 0);
-}
-
-void COsPopupMenu::AdjustHeight() {
-  int itemHeight = GetItemHeight();
-  int height = (GetNumItems() + 2) * itemHeight;
-  if (height >= mMaxHeight) {
-    height = mMaxHeight;
-  }
-  int sizeX;
-  int sizeY;
-  GetSize(&sizeX, &sizeY);
-  COsControl::SetSize(sizeX, height);
-}
-
-void COsPopupMenu::SetMaxHeight(int inHeight) {
-  mMaxHeight = inHeight;
-  AdjustHeight();
-}
-
-void COsPopupMenu::DeleteItem(int inPos) {
-  SendMessageA((HWND)mHandle, CB_DELETESTRING, inPos, 0);
-  AdjustHeight();
-}
-
-void COsPopupMenu::SetItemText(int inPos, LPCSTR inText) {
-  DeleteItem(inPos);
-  InsertItem(inText, inPos);
 }
 
 COsProgressBar::COsProgressBar(COsDialog *inDialog, short inID) : COsControl(inDialog, 8, inID, 0) {
@@ -2435,14 +2243,6 @@ int COsProgressBar::GetValue() {
 }
 
 COsRadioButton::COsRadioButton(COsDialog *inDialog, short inID, UINT inFlags) : COsControl(inDialog, 14, inID, inFlags) {
-}
-
-void COsRadioButton::SetValue(int inVal) {
-  SendMessageA((HWND)mHandle, BM_SETCHECK, inVal != 0, 0);
-}
-
-BOOL COsRadioButton::GetValue() {
-  return SendMessageA((HWND)mHandle, BM_GETCHECK, 0, 0) == BST_CHECKED;
 }
 
 COsSlider::COsSlider(COsDialog *inDialog, short inID) : COsControl(inDialog, 9, inID, 0) {
@@ -2462,58 +2262,6 @@ void COsSlider::SetValue(int inVal) {
 
 int COsSlider::GetValue() {
   return SendMessageA((HWND)mHandle, TBM_GETPOS, 0, 0);
-}
-
-void COsControl::SetContextMenu(COsMenu *inMenu) {
-  DELIFUSED(mContextMenu);
-  mContextMenu = inMenu;
-  ASSERT(mContextMenu->GetID() == 0xFF);
-}
-
-int COsControl::OnContextMenu(int inX, int inY) {
-  if (!mContextMenuEnabled || !mContextMenu) {
-    return 0;
-  }
-
-  SendEvent(17, 0);
-  int result =
-      TrackPopupMenu((HMENU)mContextMenu->GetMenuHandle(), TPM_RETURNCMD | TPM_NONOTIFY, inX, inY, 0, (HWND)mHandle, 0);
-  if (!result) {
-    return 0;
-  }
-  int code = result | (mID << 16);
-  return OnEvent(-3, code, 0);
-}
-
-BOOL COsControl::IsHandleFromControl(LPVOID inHandle) {
-  return inHandle == mHandle;
-}
-
-int COsControl::OnNotify(int inCode, LPVOID) {
-  int event = sNCodeToItemCode(inCode, mType);
-  return event == -1 ? 0 : SendEvent(event, 0);
-}
-
-int COsControl::OnCommand(int inParam) {
-  int event = sNCodeToItemCode(HIWORD(inParam), mType);
-  return event == -1 ? 0 : SendEvent(event, 0);
-}
-
-int COsControl::OnScroll(int inParam) {
-  int event = sNCodeToItemCode(LOWORD(inParam), mType);
-  return event == -1 ? 0 : SendEvent(event, 0);
-}
-
-BOOL COsControl::SendEvent(int inEvent, int inCode) {
-  if (OnEvent(mID, inEvent, inCode)) {
-    return TRUE;
-  }
-
-  if (mDialog) {
-    return mDialog->OnEvent(mID, inEvent, inCode);
-  }
-
-  return FALSE;
 }
 
 static HBITMAP sBitmapFromImageData(int inWidth, int inHeight, LPVOID inData, HDC inDC) {
@@ -2576,113 +2324,11 @@ COsImageButton::COsImageButton(LPVOID inWindow, short inID, UINT inFlags) : COsC
 COsImageButton::~COsImageButton() {
 }
 
-void COsImageButton::OnDestroy() {
-  HBITMAP bitmap = (HBITMAP)SendMessageA((HWND)mHandle, BM_GETIMAGE, IMAGE_BITMAP, 0);
-  if (bitmap) {
-    DeleteObject(bitmap);
-  }
-}
-
-void COsImageButton::SetImage(int inWidth, int inHeight, LPVOID inData) {
-  HDC     dc = GetDC((HWND)mHandle);
-  HBITMAP bitmap = sBitmapFromImageData(inWidth, inHeight, inData, dc);
-  HBITMAP oldBitmap =
-      (HBITMAP)SendMessageA((HWND)mHandle, BM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
-  if (oldBitmap) {
-    DeleteObject(oldBitmap);
-  }
-  ReleaseDC((HWND)mHandle, dc);
-}
-
-void COsImageButton::SetHighlight(int inVal) {
-  int enabled = IsEnabled();
-  Enable(0);
-  SendMessageA((HWND)mHandle, BM_SETSTATE, inVal, 0);
-  Enable(enabled);
-}
-
-BOOL COsImageButton::IsPushed() {
-  return SendMessageA((HWND)mHandle, BM_GETSTATE, 0, 0) == BST_PUSHED;
-}
-
 COsTextButton::COsTextButton(COsDialog *inDialog, short inID) : COsControl(inDialog, 11, inID, 0) {
   mActiveColor.Set(0xFF000000);
   mPushedColor.Set(0xFFFFFFFF);
   mGreyedColor.Set(0xFF808080);
   mUnderline = 1;
-}
-
-BOOL COsTextButton::OnDraw(LPVOID inContext, UINT inState, NTempest::CiRect &inRect) {
-  HDC                 dc = (HDC)inContext;
-  NTempest::CImVector color = mActiveColor;
-  if (inState & 1) {
-    color = mGreyedColor;
-  } else if (inState & 4) {
-    color = mPushedColor;
-  }
-
-  COLORREF winColor = RGB(color.r, color.g, color.b);
-  HPEN     pen = CreatePen(PS_SOLID, 1, winColor);
-  HPEN     oldPen = (HPEN)SelectObject(dc, pen);
-  COLORREF oldColor = SetTextColor(dc, winColor);
-
-  RECT drawRect;
-  sCiRectToWinRect(&inRect, &drawRect);
-  HBRUSH bgBrush = CreateSolidBrush(GetBkColor(dc));
-  FillRect(dc, &drawRect, bgBrush);
-
-  char text[MAX_PATH];
-  GetText(text, sizeof(text));
-  int textLength = SStrLen(text);
-  DrawTextA(dc, text, textLength, &drawRect, DT_WORDBREAK);
-
-  if (mUnderline) {
-    SIZE textSize;
-    GetTextExtentPoint32A(dc, text, textLength, &textSize);
-    int y = drawRect.top + textSize.cy;
-    int x = drawRect.left + textSize.cx;
-    MoveToEx(dc, drawRect.left, y, 0);
-    LineTo(dc, x, y);
-  }
-
-  SelectObject(dc, oldPen);
-  SetTextColor(dc, oldColor);
-  DeleteObject(pen);
-  DeleteObject(bgBrush);
-  return TRUE;
-}
-
-void COsStaticBox::ClearTransparentRects() {
-  mTransRect.SetCount(0);
-  Refresh(1);
-}
-
-void COsStaticBox::AddTransparentRect(const NTempest::CiRect &inRect) {
-  *mTransRect.New() = inRect;
-  Refresh(1);
-}
-
-BOOL COsStaticBox::OnDraw(LPVOID inContext, UINT, NTempest::CiRect &inRect) {
-  HDC  dc = (HDC)inContext;
-  RECT drawRect;
-  sCiRectToWinRect(&inRect, &drawRect);
-  HRGN drawRgn = CreateRectRgnIndirect(&drawRect);
-
-  for (UINT i = 0; i < mTransRect.Count(); ++i) {
-    RECT transRect;
-    sCiRectToWinRect(&mTransRect[i], &transRect);
-    HRGN transparentRegion = CreateRectRgnIndirect(&transRect);
-    CombineRgn(drawRgn, drawRgn, transparentRegion, RGN_DIFF);
-    DeleteObject(transparentRegion);
-  }
-
-  int    oldBkMode = SetBkMode(dc, TRANSPARENT);
-  HBRUSH brush = CreateSolidBrush(GetBkColor(dc));
-  FillRgn(dc, drawRgn, brush);
-  SetBkMode(dc, oldBkMode);
-  DeleteObject(brush);
-  DeleteObject(drawRgn);
-  return TRUE;
 }
 
 COsStaticText::COsStaticText(COsDialog *inDialog, short inID, UINT inFlags) : COsControl(inDialog, 2, inID, inFlags), mTextColor(0ul) {
@@ -2693,80 +2339,10 @@ COsStaticText::COsStaticText(LPVOID inWindow, short inID, UINT inFlags) : COsCon
   Initialize();
 }
 
-void COsStaticText::Initialize() {
-  mTextColor.a = 0;
-}
-
-void COsStaticText::SetJustification(int inJust) {
-  LONG style = GetWindowLongA((HWND)mHandle, GWL_STYLE);
-  style &= ~3;
-  switch (inJust) {
-    case 0:
-      style |= SS_LEFT;
-      break;
-    case 1:
-      style |= SS_CENTER;
-      break;
-    case 2:
-      style |= SS_RIGHT;
-      break;
-  }
-  SetWindowLongA((HWND)mHandle, GWL_STYLE, style);
-}
-
-void COsStaticText::SetTextColor(const NTempest::CImVector &inColor) {
-  NTempest::CImVector newColor(inColor);
-  newColor.a = 0xFF;
-  if (*mTextColor.IV_() != *newColor.IV_()) {
-    mTextColor = newColor;
-    Refresh(1);
-  }
-}
-
-LPVOID COsStaticText::OnSetColors(LPVOID inContext) {
-  if (!mTextColor.a) {
-    return NULL;
-  }
-
-  HDC dc = (HDC)inContext;
-  ::SetTextColor(dc, RGB(mTextColor.r, mTextColor.g, mTextColor.b));
-  SetBkColor(dc, GetSysColor(COLOR_BTNFACE));
-  return GetSysColorBrush(COLOR_BTNFACE);
-}
-
 COsStaticImage::COsStaticImage(COsDialog *inDialog, short inID) : COsControl(inDialog, 3, inID, 0) {
 }
 
 COsStaticImage::~COsStaticImage() {
-}
-
-void COsStaticImage::OnDestroy() {
-  HBITMAP bitmap = (HBITMAP)SendMessageA((HWND)mHandle, STM_GETIMAGE, IMAGE_BITMAP, 0);
-  if (bitmap) {
-    DeleteObject(bitmap);
-  }
-}
-
-void COsStaticImage::SetImage(int inWidth, int inHeight, LPVOID inData) {
-  HDC     dc = GetDC((HWND)mHandle);
-  HBITMAP bitmap = sBitmapFromImageData(inWidth, inHeight, inData, dc);
-  HBITMAP oldBitmap =
-      (HBITMAP)SendMessageA((HWND)mHandle, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
-  if (oldBitmap) {
-    DeleteObject(oldBitmap);
-  }
-  ReleaseDC((HWND)mHandle, dc);
-}
-
-void COsStaticImage::ClearImage() {
-  int sizeX;
-  int sizeY;
-  GetSize(&sizeX, &sizeY);
-  HBITMAP bitmap = (HBITMAP)SendMessageA((HWND)mHandle, STM_SETIMAGE, IMAGE_BITMAP, 0);
-  if (bitmap) {
-    DeleteObject(bitmap);
-  }
-  SetSize(sizeX, sizeY);
 }
 
 static INT_PTR CALLBACK sEditBoxProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -2785,123 +2361,6 @@ static INT_PTR CALLBACK sEditBoxProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
     }
   }
   return CallWindowProcA((WNDPROC)GetClassLongPtrA(hwnd, GCLP_WNDPROC), hwnd, msg, wParam, lParam);
-}
-
-static BOOL sIsCharacterAllowed(char inChar, UINT inFilters) {
-  if (inChar >= 0 && inChar < 0x20) {
-    return TRUE;
-  }
-
-  if (inFilters & 0x01) {
-    if (inChar >= 'a' && inChar <= 'z') {
-      return TRUE;
-    }
-    if (inChar >= 'A' && inChar <= 'Z') {
-      return TRUE;
-    }
-  }
-
-  if ((inFilters & 0x02) && inChar >= '0' && inChar <= '9') {
-    return TRUE;
-  }
-
-  if ((inFilters & 0x04) && (inChar == '+' || inChar == '-')) {
-    return TRUE;
-  }
-
-  if ((inFilters & 0x08) && inChar == '.') {
-    return TRUE;
-  }
-
-  if ((inFilters & 0x10) && inChar == ' ') {
-    return TRUE;
-  }
-
-  if ((inFilters & 0x20) && inChar == '_') {
-    return TRUE;
-  }
-
-  return (inFilters & 0x40) && inChar >= 0 && inChar < 0x7F;
-}
-
-BOOL COsTreeView::IsCharacterAllowed(char inChar) {
-  if (!GetEditControl()) {
-    return TRUE;
-  }
-
-  if (!mFiltersEnabled) {
-    return TRUE;
-  }
-
-  return sIsCharacterAllowed(inChar, mFilters);
-}
-
-BOOL COsEditBox::IsCharacterAllowed(char inChar) {
-  if (!mFiltersEnabled) {
-    return TRUE;
-  }
-
-  return sIsCharacterAllowed(inChar, mFilters);
-}
-
-void COsTabControl::SetValue(int inVal) {
-  SendMessageA((HWND)mHandle, TCM_SETCURSEL, inVal, 0);
-}
-
-int COsTabControl::GetValue() {
-  return SendMessageA((HWND)mHandle, TCM_GETCURSEL, 0, 0);
-}
-
-void COsTabControl::InsertItem(LPCSTR inText, int inPos) {
-  TCITEMA itemInfo;
-  itemInfo.mask = TCIF_TEXT;
-  itemInfo.pszText = (char *)inText;
-  if (inPos == -1) {
-    inPos = GetNumItems();
-  }
-  SendMessageA((HWND)mHandle, TCM_INSERTITEMA, inPos, (LPARAM)&itemInfo);
-}
-
-int COsTabControl::GetNumItems() {
-  return (int)SendMessageA((HWND)mHandle, TCM_GETITEMCOUNT, 0, 0);
-}
-
-BOOL COsTabControl::OnControlTab() {
-  int shiftDown = OsGuiIsModifierKeyDown(1);
-  int value = GetValue();
-  int numItems = GetNumItems();
-
-  if (shiftDown) {
-    --value;
-  } else {
-    ++value;
-  }
-
-  if (value < 0) {
-    value = numItems - 1;
-  }
-
-  if (value >= numItems) {
-    value = 0;
-  }
-
-  SetValue(value);
-  SendEvent(2, 0);
-  return TRUE;
-}
-
-BOOL COsDialog::OnEvent(int inItemID, int inNotifyCode, int inCode) {
-  if (mCallback) {
-    OsGuiCallbackParams params;
-
-    params.type = inItemID;
-    params.subType = inNotifyCode;
-    params.code = inCode;
-    params.user = mCallbackParam;
-    mCallback(params);
-  }
-
-  return TRUE;
 }
 
 static INT_PTR CALLBACK sTreeViewProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -3156,9 +2615,14 @@ void COsTreeView::EnsureItemVisible(LPVOID inItem) {
   SendMessageA((HWND)mHandle, TVM_ENSUREVISIBLE, 0, (LPARAM)inItem);
 }
 
-void COsTreeView::EditItem(LPVOID inItem) {
-  SetInputFocus();
-  SendMessageA((HWND)mHandle, TVM_EDITLABELA, 0, (LPARAM)inItem);
+LPVOID COsTreeView::GetSelectedItem() {
+  if (mFlags & 0x40000) {
+    OsGuiTVSelectionInfo info;
+    GetSelectionInfo(&info);
+    return info.firstSelection;
+  }
+
+  return (LPVOID)SendMessageA((HWND)mHandle, TVM_GETNEXTITEM, TVGN_CARET, 0);
 }
 
 struct OsGuiTVSIResults {
@@ -3217,16 +2681,6 @@ BOOL COsTreeView::IsItemSelected(LPVOID inItem) {
   return (SendMessageA((HWND)mHandle, TVM_GETITEMSTATE, (WPARAM)inItem, TVIS_SELECTED) & TVIS_SELECTED) != 0;
 }
 
-LPVOID COsTreeView::GetSelectedItem() {
-  if (mFlags & 0x40000) {
-    OsGuiTVSelectionInfo info;
-    GetSelectionInfo(&info);
-    return info.firstSelection;
-  }
-
-  return (LPVOID)SendMessageA((HWND)mHandle, TVM_GETNEXTITEM, TVGN_CARET, 0);
-}
-
 void COsTreeView::GetSelectionInfo(OsGuiTVSelectionInfo *outInfo) {
   OsGuiTVSIResults results;
   memset(&results, 0, sizeof(results));
@@ -3236,6 +2690,11 @@ void COsTreeView::GetSelectionInfo(OsGuiTVSelectionInfo *outInfo) {
 
 void COsTreeView::SelectAll(int inVal) {
   EnumerateAllItems(sTVSelect, &inVal);
+}
+
+void COsTreeView::EditItem(LPVOID inItem) {
+  SetInputFocus();
+  SendMessageA((HWND)mHandle, TVM_EDITLABELA, 0, (LPARAM)inItem);
 }
 
 BOOL COsTreeView::OnMouseDown() {
@@ -3331,14 +2790,18 @@ int COsTreeView::OnNotify(int inCode, LPVOID inParam) {
     }
     case TVN_BEGINDRAGA: {
       NMTREEVIEWA *treeInfo = (NMTREEVIEWA *)inParam;
-      OnBeginDrag(treeInfo->itemNew.hItem, treeInfo->ptDrag.x, treeInfo->ptDrag.y);
+      POINT        point = treeInfo->ptDrag;
+      OnBeginDrag(treeInfo->itemNew.hItem, point.x, point.y);
       return 1;
     }
-    case TVN_ITEMEXPANDEDA:
-      OnExpandedItem(((NMTREEVIEWA *)inParam)->itemNew.hItem);
+    case TVN_ITEMEXPANDEDA: {
+      NMTREEVIEWA *treeInfo = (NMTREEVIEWA *)inParam;
+      OnExpandedItem(treeInfo->itemNew.hItem);
       return 1;
-    case TVN_KEYDOWN:
-      switch (((NMTVKEYDOWN *)inParam)->wVKey) {
+    }
+    case TVN_KEYDOWN: {
+      NMTVKEYDOWN *keyInfo = (NMTVKEYDOWN *)inParam;
+      switch (keyInfo->wVKey) {
         case VK_ESCAPE:
           return OnEscape();
         case VK_RETURN:
@@ -3349,6 +2812,7 @@ int COsTreeView::OnNotify(int inCode, LPVOID inParam) {
           return SendEvent(11, 0);
       }
       break;
+    }
     case TVN_DELETEITEMA:
       OnDeleteItem(((NMTREEVIEWA *)inParam)->itemOld.hItem);
       break;
@@ -3368,7 +2832,8 @@ int COsTreeView::OnNotify(int inCode, LPVOID inParam) {
         case CDDS_ITEMPREPAINT: {
           LPVOID item = (LPVOID)drawInfo->nmcd.dwItemSpec;
           if (!IsItemSelected(item)) {
-            NTempest::CImVector color = GetParams(item)->color;
+            OsGuiTreeItemParams *params = GetParams(item);
+            NTempest::CImVector  color = params->color;
             if (color.a) {
               drawInfo->clrText = RGB(color.r, color.g, color.b);
             }
@@ -3381,6 +2846,10 @@ int COsTreeView::OnNotify(int inCode, LPVOID inParam) {
   }
 
   return COsControl::OnNotify(inCode, inParam);
+}
+
+LPVOID COsTreeView::GetEditControl() {
+  return (LPVOID)SendMessageA((HWND)mHandle, TVM_GETEDITCONTROL, 0, 0);
 }
 
 BOOL COsTreeView::IsHandleFromControl(LPVOID inHandle) {
@@ -3580,6 +3049,18 @@ void COsTreeView::SetFilter(UINT inFilter, int inVal) {
   }
 }
 
+BOOL COsTreeView::IsCharacterAllowed(char inChar) {
+  if (!GetEditControl()) {
+    return TRUE;
+  }
+
+  if (!mFiltersEnabled) {
+    return TRUE;
+  }
+
+  return sIsCharacterAllowed(inChar, mFilters);
+}
+
 void COsTreeView::SetCanEditFunction(int (*inFunc)(LPVOID, LPVOID), LPVOID inParam) {
   mCanEditFunc = inFunc;
   mCanEditParam = inParam;
@@ -3639,8 +3120,77 @@ OsGuiTreeItemParams *COsTreeView::GetParams(LPVOID inItem) {
   return &mItemParams[paramID];
 }
 
-LPVOID COsTreeView::GetEditControl() {
-  return (LPVOID)SendMessageA((HWND)mHandle, TVM_GETEDITCONTROL, 0, 0);
+BOOL COsTextButton::OnDraw(LPVOID inContext, UINT inState, NTempest::CiRect &inRect) {
+  HDC                 dc = (HDC)inContext;
+  NTempest::CImVector color = mActiveColor;
+  if (inState & 1) {
+    color = mGreyedColor;
+  } else if (inState & 4) {
+    color = mPushedColor;
+  }
+
+  COLORREF winColor = RGB(color.r, color.g, color.b);
+  HPEN     pen = CreatePen(PS_SOLID, 1, winColor);
+  HPEN     oldPen = (HPEN)SelectObject(dc, pen);
+  COLORREF oldColor = SetTextColor(dc, winColor);
+
+  RECT drawRect;
+  sCiRectToWinRect(&inRect, &drawRect);
+  HBRUSH bgBrush = CreateSolidBrush(GetBkColor(dc));
+  FillRect(dc, &drawRect, bgBrush);
+
+  char text[MAX_PATH];
+  GetText(text, sizeof(text));
+  int textLength = SStrLen(text);
+  DrawTextA(dc, text, textLength, &drawRect, DT_WORDBREAK);
+
+  if (mUnderline) {
+    SIZE textSize;
+    GetTextExtentPoint32A(dc, text, textLength, &textSize);
+    int y = drawRect.top + textSize.cy;
+    int x = drawRect.left + textSize.cx;
+    MoveToEx(dc, drawRect.left, y, 0);
+    LineTo(dc, x, y);
+  }
+
+  SelectObject(dc, oldPen);
+  SetTextColor(dc, oldColor);
+  DeleteObject(pen);
+  DeleteObject(bgBrush);
+  return TRUE;
+}
+
+void COsStaticBox::ClearTransparentRects() {
+  mTransRect.SetCount(0);
+  Refresh(1);
+}
+
+void COsStaticBox::AddTransparentRect(const NTempest::CiRect &inRect) {
+  *mTransRect.New() = inRect;
+  Refresh(1);
+}
+
+BOOL COsStaticBox::OnDraw(LPVOID inContext, UINT, NTempest::CiRect &inRect) {
+  HDC  dc = (HDC)inContext;
+  RECT drawRect;
+  sCiRectToWinRect(&inRect, &drawRect);
+  HRGN drawRgn = CreateRectRgnIndirect(&drawRect);
+
+  for (UINT i = 0; i < mTransRect.Count(); ++i) {
+    RECT transRect;
+    sCiRectToWinRect(&mTransRect[i], &transRect);
+    HRGN transparentRegion = CreateRectRgnIndirect(&transRect);
+    CombineRgn(drawRgn, drawRgn, transparentRegion, RGN_DIFF);
+    DeleteObject(transparentRegion);
+  }
+
+  int    oldBkMode = SetBkMode(dc, TRANSPARENT);
+  HBRUSH brush = CreateSolidBrush(GetBkColor(dc));
+  FillRgn(dc, drawRgn, brush);
+  SetBkMode(dc, oldBkMode);
+  DeleteObject(brush);
+  DeleteObject(drawRgn);
+  return TRUE;
 }
 
 static INT_PTR CALLBACK sSpinButtonProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -3677,6 +3227,413 @@ void COsSpinButton::SetValue(int inVal) {
 
 int COsSpinButton::GetValue() {
   return SendMessageA((HWND)mHandle, UDM_GETPOS32, 0, 0);
+}
+
+void COsRadioButton::SetValue(int inVal) {
+  SendMessageA((HWND)mHandle, BM_SETCHECK, inVal != 0, 0);
+}
+
+BOOL COsRadioButton::GetValue() {
+  return SendMessageA((HWND)mHandle, BM_GETCHECK, 0, 0) == BST_CHECKED;
+}
+
+void COsTabControl::SetValue(int inVal) {
+  SendMessageA((HWND)mHandle, TCM_SETCURSEL, inVal, 0);
+}
+
+int COsTabControl::GetValue() {
+  return SendMessageA((HWND)mHandle, TCM_GETCURSEL, 0, 0);
+}
+
+void COsTabControl::InsertItem(LPCSTR inText, int inPos) {
+  TCITEMA itemInfo;
+  itemInfo.mask = TCIF_TEXT;
+  itemInfo.pszText = (char *)inText;
+  if (inPos == -1) {
+    inPos = GetNumItems();
+  }
+  SendMessageA((HWND)mHandle, TCM_INSERTITEMA, inPos, (LPARAM)&itemInfo);
+}
+
+int COsTabControl::GetNumItems() {
+  return (int)SendMessageA((HWND)mHandle, TCM_GETITEMCOUNT, 0, 0);
+}
+
+BOOL COsTabControl::OnControlTab() {
+  int shiftDown = OsGuiIsModifierKeyDown(1);
+  int value = GetValue();
+  int numItems = GetNumItems();
+
+  if (shiftDown) {
+    --value;
+  } else {
+    ++value;
+  }
+
+  if (value < 0) {
+    value = numItems - 1;
+  }
+
+  if (value >= numItems) {
+    value = 0;
+  }
+
+  SetValue(value);
+  SendEvent(2, 0);
+  return TRUE;
+}
+
+void COsListView::InsertColumn(int inPos) {
+  if (inPos == -1) {
+    inPos = GetNumColumns();
+  }
+
+  LVCOLUMNA colInfo;
+  colInfo.mask = LVCF_FMT | LVCF_WIDTH | LVCF_TEXT | LVCF_SUBITEM;
+  colInfo.fmt = LVCFMT_LEFT;
+  colInfo.cx = 50;
+  colInfo.iSubItem = inPos;
+  colInfo.pszText = "";
+  SendMessageA((HWND)mHandle, LVM_INSERTCOLUMNA, inPos, (LPARAM)&colInfo);
+  ++mNumCols;
+}
+
+void COsListView::DeleteColumn(int inPos) {
+  SendMessageA((HWND)mHandle, LVM_DELETECOLUMN, inPos, 0);
+  --mNumCols;
+}
+
+int COsListView::GetNumColumns() {
+  return mNumCols;
+}
+
+void COsListView::InsertRow(int inPos) {
+  if (inPos == -1) {
+    inPos = GetNumRows();
+  }
+
+  LVITEMA item;
+  item.mask = LVIF_PARAM;
+  item.iItem = inPos;
+  item.iSubItem = 0;
+  item.lParam = 0;
+  SendMessageA((HWND)mHandle, LVM_INSERTITEMA, 0, (LPARAM)&item);
+}
+
+void COsListView::DeleteRow(int inPos) {
+  SendMessageA((HWND)mHandle, LVM_DELETEITEM, inPos, 0);
+}
+
+void COsListView::ClearRows() {
+  SendMessageA((HWND)mHandle, LVM_DELETEALLITEMS, 0, 0);
+}
+
+int COsListView::GetNumRows() {
+  return SendMessageA((HWND)mHandle, LVM_GETITEMCOUNT, 0, 0);
+}
+
+void COsListView::SetRowColor(int inPos, const NTempest::CImVector &inColor) {
+  LVITEMA item;
+  item.lParam = *inColor.IV_();
+  item.mask = LVIF_PARAM;
+  item.iItem = inPos;
+  item.iSubItem = 0;
+  SendMessageA((HWND)mHandle, LVM_SETITEMA, 0, (LPARAM)&item);
+}
+
+NTempest::CImVector COsListView::GetRowColor(int inPos) {
+  LVITEMA item;
+  item.mask = LVIF_PARAM;
+  item.iItem = inPos;
+  item.iSubItem = 0;
+  SendMessageA((HWND)mHandle, LVM_GETITEMA, 0, (LPARAM)&item);
+  return NTempest::CImVector((DWORD)item.lParam);
+}
+
+void COsListView::SetItemText(int inRow, int inCol, LPCSTR inText) {
+  LVITEMA item;
+  item.mask = LVIF_TEXT;
+  item.pszText = (char *)inText;
+  item.iItem = inRow;
+  item.iSubItem = inCol;
+  SendMessageA((HWND)mHandle, LVM_SETITEMA, 0, (LPARAM)&item);
+}
+
+void COsListView::GetItemText(int inRow, int inCol, char *inBuf, int inBufSize) {
+  LVITEMA item;
+  item.mask = LVIF_TEXT;
+  item.pszText = inBuf;
+  item.cchTextMax = inBufSize;
+  item.iItem = inRow;
+  item.iSubItem = inCol;
+  SendMessageA((HWND)mHandle, LVM_GETITEMA, 0, (LPARAM)&item);
+}
+
+void COsListView::SetColumnWidth(int inCol, int inWidth) {
+  SendMessageA((HWND)mHandle, LVM_SETCOLUMNWIDTH, inCol, (WORD)inWidth);
+}
+
+int COsListView::GetColumnWidth(int inCol) {
+  return SendMessageA((HWND)mHandle, LVM_GETCOLUMNWIDTH, inCol, 0);
+}
+
+void COsListView::SetColumnTitle(int inCol, LPCSTR inText) {
+  LVCOLUMNA colInfo;
+  colInfo.mask = LVCF_TEXT;
+  colInfo.pszText = (char *)inText;
+  SendMessageA((HWND)mHandle, LVM_SETCOLUMNA, inCol, (LPARAM)&colInfo);
+}
+
+void COsListView::GetColumnTitle(int inCol, char *inBuf, int inBufSize) {
+  LVCOLUMNA colInfo;
+  colInfo.mask = LVCF_TEXT;
+  colInfo.pszText = inBuf;
+  colInfo.cchTextMax = inBufSize;
+  SendMessageA((HWND)mHandle, LVM_GETCOLUMNA, inCol, (LPARAM)&colInfo);
+}
+
+void COsListView::SetColumnJustification(int inCol, int inJustify) {
+  int format;
+  switch (inJustify) {
+    case 0:
+      format = LVCFMT_LEFT;
+      break;
+    case 1:
+      format = LVCFMT_CENTER;
+      break;
+    case 2:
+      format = LVCFMT_RIGHT;
+      break;
+    default:
+      return;
+  }
+
+  LVCOLUMNA colInfo;
+  colInfo.mask = LVCF_FMT;
+  colInfo.fmt = format;
+  SendMessageA((HWND)mHandle, LVM_SETCOLUMNA, inCol, (LPARAM)&colInfo);
+}
+
+void COsListView::EnsureRowVisible(int inRow) {
+  SendMessageA((HWND)mHandle, LVM_ENSUREVISIBLE, inRow, 0);
+}
+
+void COsListView::SetValue(int inVal) {
+  if (inVal < 0 || inVal >= GetNumRows()) {
+    inVal = -1;
+  }
+
+  static const UINT SelectedState = LVIS_FOCUSED | LVIS_SELECTED;
+  LVITEMA           item;
+  item.iItem = inVal;
+  item.iSubItem = 0;
+  item.mask = LVIF_STATE;
+  item.stateMask = SelectedState;
+  item.state = inVal == -1 ? 0 : SelectedState;
+  SendMessageA((HWND)mHandle, LVM_SETITEMSTATE, inVal, (LPARAM)&item);
+}
+
+int COsListView::GetValue() {
+  int numRows = GetNumRows();
+  for (int i = 0; i < numRows; ++i) {
+    if (SendMessageA((HWND)mHandle, LVM_GETITEMSTATE, i, LVIS_SELECTED)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+void COsListView::OnSizeChange() {
+}
+
+void COsListView::OnSelectionChange() {
+  SendEvent(2, 0);
+}
+
+void COsListView::OnColumnClick(int inCol) {
+  SendEvent(15, inCol);
+}
+
+int COsListView::OnNotify(int inCode, LPVOID inParam) {
+  switch (inCode) {
+    case LVN_KEYDOWN:
+      switch (((NMLVKEYDOWN *)inParam)->wVKey) {
+        case VK_DELETE:
+          return SendEvent(10, 0);
+        case VK_RETURN:
+          return OnReturn();
+      }
+      break;
+    case -301:
+      return SendEvent(16, 0);
+    case LVN_COLUMNCLICK:
+      OnColumnClick(((NMLISTVIEW *)inParam)->iSubItem);
+      return 1;
+    case NM_CUSTOMDRAW: {
+      NMLVCUSTOMDRAW *drawInfo = (NMLVCUSTOMDRAW *)inParam;
+      switch (drawInfo->nmcd.dwDrawStage) {
+        case CDDS_PREPAINT:
+          if (mDialog) {
+            SetWindowLongPtrA((HWND)mDialog->GetHandle(), DWLP_MSGRESULT, CDRF_NOTIFYITEMDRAW);
+          }
+          return CDRF_NOTIFYITEMDRAW;
+        case CDDS_ITEMPREPAINT: {
+          NTempest::CImVector color = GetRowColor((int)drawInfo->nmcd.dwItemSpec);
+          if (color.a) {
+            drawInfo->clrText = RGB(color.r, color.g, color.b);
+          }
+          break;
+        }
+      }
+      break;
+    }
+    case LVN_ITEMCHANGED: {
+      NMLISTVIEW *listInfo = (NMLISTVIEW *)inParam;
+      if ((listInfo->uChanged & LVIF_STATE) && ((listInfo->uOldState ^ listInfo->uNewState) & LVIS_SELECTED)) {
+        OnSelectionChange();
+        return 1;
+      }
+      break;
+    }
+  }
+
+  return COsControl::OnNotify(inCode, inParam);
+}
+
+BOOL COsListView::OnReturn() {
+  return SendEvent(9, 0);
+}
+
+void COsToolBar::InitializeToolBar() {
+  SendMessageA((HWND)mHandle, TB_SETEXTENDEDSTYLE, 0, TBSTYLE_EX_MIXEDBUTTONS);
+  mImageList = ImageList_Create(16, 16, 0x21, 1, 1);
+  SendMessageA((HWND)mHandle, TB_SETIMAGELIST, 0, (LPARAM)mImageList);
+}
+
+void COsToolBar::SetButtonSize(int inW, int inH) {
+  SendMessageA((HWND)mHandle, TB_SETBUTTONSIZE, 0, MAKELPARAM(inW, inH));
+}
+
+void COsToolBar::GetButtonSize(int *outW, int *outH) {
+  UINT size = SendMessageA((HWND)mHandle, TB_GETBUTTONSIZE, 0, 0);
+  *outW = LOWORD(size);
+  *outH = HIWORD(size);
+}
+
+void COsToolBar::Clear() {
+  for (int i = GetNumButtons(); i >= 0; --i) {
+    RemoveButton(i);
+  }
+}
+
+void COsToolBar::AddButton(int inPos) {
+  if (inPos == -1) {
+    inPos = GetNumButtons();
+  }
+
+  TBBUTTON buttonInfo;
+  buttonInfo.iBitmap = -2;
+  buttonInfo.idCommand = inPos;
+  buttonInfo.fsState = TBSTATE_ENABLED;
+  buttonInfo.fsStyle = TBSTYLE_BUTTON;
+  buttonInfo.dwData = 0;
+  buttonInfo.iString = 0;
+  SendMessageA((HWND)mHandle, TB_INSERTBUTTON, inPos, (LPARAM)&buttonInfo);
+}
+
+void COsToolBar::AddSeparator(int inPos) {
+  if (inPos == -1) {
+    inPos = GetNumButtons();
+  }
+
+  TBBUTTON buttonInfo;
+  buttonInfo.iBitmap = -2;
+  buttonInfo.idCommand = inPos;
+  buttonInfo.fsState = 0;
+  buttonInfo.fsStyle = TBSTYLE_SEP;
+  buttonInfo.dwData = 0;
+  buttonInfo.iString = -1;
+  SendMessageA((HWND)mHandle, TB_INSERTBUTTON, inPos, (LPARAM)&buttonInfo);
+}
+
+void COsToolBar::RemoveButton(int inPos) {
+  SendMessageA((HWND)mHandle, TB_DELETEBUTTON, inPos, 0);
+}
+
+int COsToolBar::GetNumButtons() {
+  return SendMessageA((HWND)mHandle, TB_BUTTONCOUNT, 0, 0);
+}
+
+void COsToolBar::SetButtonImage(int inPos, int inWidth, int inHeight, LPVOID inData) {
+  TBBUTTONINFOA buttonInfo;
+  buttonInfo.cbSize = sizeof(buttonInfo);
+  buttonInfo.dwMask = 0x80000001;
+  SendMessageA((HWND)mHandle, TB_GETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
+
+  HDC     dc = GetDC((HWND)mHandle);
+  HBITMAP bitmap = sBitmapFromImageData(inWidth, inHeight, inData, dc);
+  HBITMAP hmask = sMaskFromImageData(inWidth, inHeight, inData, dc);
+  if (buttonInfo.iImage != -2) {
+    ImageList_Replace((HIMAGELIST)mImageList, buttonInfo.iImage, bitmap, hmask);
+    Refresh(1);
+  } else {
+    int imageIndex = ImageList_Add((HIMAGELIST)mImageList, bitmap, hmask);
+    if (imageIndex != -1) {
+      buttonInfo.iImage = imageIndex;
+      SendMessageA((HWND)mHandle, TB_SETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
+    }
+  }
+
+  DeleteObject(bitmap);
+  DeleteObject(hmask);
+  ReleaseDC((HWND)mHandle, dc);
+}
+
+void COsToolBar::SetButtonText(int inPos, LPCSTR inText) {
+  TBBUTTONINFOA buttonInfo;
+  buttonInfo.cbSize = sizeof(buttonInfo);
+  buttonInfo.dwMask = 0x80000002;
+  buttonInfo.pszText = (char *)inText;
+  SendMessageA((HWND)mHandle, TB_SETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
+}
+
+void COsToolBar::GetButtonText(int inPos, char *inBuf, int inBufSize) {
+  TBBUTTONINFOA buttonInfo;
+  buttonInfo.cbSize = sizeof(buttonInfo);
+  buttonInfo.dwMask = 2;
+  buttonInfo.pszText = inBuf;
+  buttonInfo.cchText = inBufSize;
+  SendMessageA((HWND)mHandle, TB_GETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
+}
+
+void COsToolBar::EnableButton(int inPos, int inVal) {
+  TBBUTTONINFOA buttonInfo;
+  buttonInfo.cbSize = sizeof(buttonInfo);
+  buttonInfo.dwMask = 0x80000004;
+  SendMessageA((HWND)mHandle, TB_GETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
+  if (inVal) {
+    buttonInfo.fsState |= TBSTATE_ENABLED;
+  } else {
+    buttonInfo.fsState &= ~TBSTATE_ENABLED;
+  }
+  SendMessageA((HWND)mHandle, TB_SETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
+}
+
+void COsToolBar::CheckButton(int inPos, int inVal) {
+  TBBUTTONINFOA buttonInfo;
+  buttonInfo.cbSize = sizeof(buttonInfo);
+  buttonInfo.dwMask = 0x80000004;
+  SendMessageA((HWND)mHandle, TB_GETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
+  if (inVal) {
+    buttonInfo.fsState |= TBSTATE_CHECKED;
+  } else {
+    buttonInfo.fsState &= ~TBSTATE_CHECKED;
+  }
+  SendMessageA((HWND)mHandle, TB_SETBUTTONINFO, inPos, (LPARAM)&buttonInfo);
+}
+
+int COsToolBar::OnCommand(int inParam) {
+  return SendEvent(0, inParam);
 }
 
 static int sConvertScrollMsg(int inWParam) {
@@ -3970,34 +3927,6 @@ COsWindow::~COsWindow() {
   sRemoveOsGuiPointer((HWND)mHandle);
 }
 
-void COsWindow::SetMinSize(int inW, int inH) {
-  mMinSize.x = inW;
-  mMinSize.y = inH;
-}
-
-void COsWindow::GetMinSize(int *outW, int *outH) {
-  *outW = mMinSize.x;
-  *outH = mMinSize.y;
-}
-
-void COsWindow::SetCursor(int inCursor) {
-  HCURSOR cursor = sWinCursor(inCursor);
-  if (cursor) {
-    SetClassLongPtrA((HWND)mHandle, GCLP_HCURSOR, (LONG_PTR)cursor);
-  }
-}
-
-void COsWindow::SetIcon(LPCSTR inName) {
-  OsGuiSetWindowIcon(mHandle, inName);
-}
-
-void COsWindow::SetInputFocus() {
-  SetFocus((HWND)mHandle);
-}
-
-void COsWindow::OnResize() {
-}
-
 HICON sWinCursor(int inCursor) {
   VALIDATE2(inCursor >= 0 && inCursor < OSGUI_NUM_CURSORS);
   LPCSTR cursorName;
@@ -4057,6 +3986,17 @@ void OsGuiSetWindowIcon(LPVOID inWindow, LPCSTR inName) {
   if (oldIcon) {
     DestroyIcon(oldIcon);
   }
+}
+
+NTempest::CiRect OsGuiGetWindowRect(LPVOID inWindow, int inClientOnly) {
+  WINDOWINFO windInfo;
+  windInfo.cbSize = sizeof(windInfo);
+  GetWindowInfo((HWND)inWindow, &windInfo);
+
+  RECT             wRect = inClientOnly ? windInfo.rcClient : windInfo.rcWindow;
+  NTempest::CiRect outRect;
+  sWinRectToCiRect(&wRect, &outRect);
+  return outRect;
 }
 
 void OsGuiSetWindowRect(LPVOID inWindow, const NTempest::CiRect &inRect) {
@@ -4121,6 +4061,16 @@ BOOL OsGuiWindowMinimized(LPVOID inWindow) {
   wp.length = sizeof(wp);
   GetWindowPlacement((HWND)inWindow, &wp);
   return wp.showCmd == SW_SHOWMINIMIZED;
+}
+
+NTempest::CiRect OsGuiGetWindowRestoredRect(LPVOID inWindow) {
+  WINDOWPLACEMENT wp;
+  wp.length = sizeof(wp);
+  GetWindowPlacement((HWND)inWindow, &wp);
+
+  NTempest::CiRect restRect;
+  sWinRectToCiRect(&wp.rcNormalPosition, &restRect);
+  return restRect;
 }
 void OsGuiSetWindowRestoredRect(LPVOID inWindow, const NTempest::CiRect &inRect) {
   WINDOWPLACEMENT wp;
@@ -4228,6 +4178,58 @@ void OsGuiGetHotkeyText(const OsGuiMenuHotkey &inHotkey, char *inBuf, int inBufS
   sGetHotkeyText(inHotkey.keyID, inHotkey.modKeyID, inBuf, inBufSize);
 }
 
+NTempest::CImVector OsGuiGetColor(int inColorType) {
+  NTempest::CImVector color;
+  DWORD               value;
+  int                 index = -1;
+
+  switch (inColorType) {
+    case 0:
+      index = COLOR_BTNFACE;
+      break;
+    case 1:
+      index = COLOR_WINDOW;
+      break;
+  }
+
+  if (index == -1) {
+    return color;
+  }
+
+  value = GetSysColor(index);
+  color.r = GetRValue(value);
+  color.g = GetGValue(value);
+  color.b = GetBValue(value);
+  color.a = 0xFF;
+
+  return color;
+}
+
+void COsWindow::SetMinSize(int inW, int inH) {
+  mMinSize.x = inW;
+  mMinSize.y = inH;
+}
+
+void COsWindow::GetMinSize(int *outW, int *outH) {
+  *outW = mMinSize.x;
+  *outH = mMinSize.y;
+}
+
+void COsWindow::SetCursor(int inCursor) {
+  HCURSOR cursor = sWinCursor(inCursor);
+  if (cursor) {
+    SetClassLongPtrA((HWND)mHandle, GCLP_HCURSOR, (LONG_PTR)cursor);
+  }
+}
+
+void COsWindow::SetIcon(LPCSTR inName) {
+  OsGuiSetWindowIcon(mHandle, inName);
+}
+
+void COsWindow::SetInputFocus() {
+  SetFocus((HWND)mHandle);
+}
+
 LRESULT OsGuiWindowProc(LPVOID _hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
   HWND hwnd = (HWND)_hWnd;
   switch (uMsg) {
@@ -4306,4 +4308,7 @@ LRESULT OsGuiWindowProc(LPVOID _hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
     }
   }
   return DefWindowProcA(hwnd, uMsg, wParam, lParam);
+}
+
+void COsWindow::OnResize() {
 }

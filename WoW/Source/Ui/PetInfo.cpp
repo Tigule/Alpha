@@ -43,10 +43,10 @@ int Spell_C_GetSpellCooldown(int spell, BOOL isPet, UINT *duration, DWORD *start
 static const char s_petModeTokens[3][32] = {"PASSIVE", "DEFENSIVE", "AGGRESSIVE"};
 static const char s_petOrdersTokens[4][32] = {"WAIT", "FOLLOW", "ATTACK", "DISMISS"};
 
-DWORDLONG CGPetInfo::m_pet;
+WOWGUID   CGPetInfo::m_pet = 0;
 UINT      CGPetInfo::m_petMode;
 PetAction CGPetInfo::m_actions[10];
-DWORD     CGPetInfo::m_expirationTime;
+DWORD     CGPetInfo::m_expirationTime = 0;
 
 void CGPetInfo::InitializeGame() {
 }
@@ -62,7 +62,7 @@ void CGPetInfo::LeaveWorld() {
 void CGPetInfo::ShutdownGame() {
 }
 
-void CGPetInfo::SetPet(DWORDLONG pet, DWORD expirationTime) {
+void CGPetInfo::SetPet(WOWGUID pet, DWORD expirationTime) {
   m_pet = pet;
   if (expirationTime) {
     m_expirationTime = OsGetAsyncTimeMs() + expirationTime;
@@ -199,8 +199,8 @@ void CGPetInfo::UpdateCooldowns() {
   FrameScript_SignalEvent(334);
 }
 
-void CGPetInfo::SendPetAction(const PetAction &action, const DWORDLONG &target) {
-  DWORDLONG actionTarget = target ? target : CGGameUI::GetLockedTarget();
+void CGPetInfo::SendPetAction(const PetAction &action, const WOWGUID &target) {
+  WOWGUID actionTarget = target ? target : CGGameUI::GetLockedTarget();
   switch (action.GetActionType()) {
     case 6:
       SetPetMode(action.GetActionID());
@@ -264,7 +264,7 @@ void CGPetInfo::PetFollow() {
   SendPetAction(action, 0);
 }
 
-void CGPetInfo::PetAttackTarget(const DWORDLONG &targetGUID) {
+void CGPetInfo::PetAttackTarget(const WOWGUID &targetGUID) {
   PetAction action(0x07000002);
   SendPetAction(action, targetGUID);
 }
@@ -289,7 +289,7 @@ void CGPetInfo::PetRename(LPCSTR newName) {
     CGGameUI::DisplayError(GERR_NO_PET);
     return;
   }
-  DWORDLONG player = ClntObjMgrGetActivePlayer();
+  WOWGUID player = ClntObjMgrGetActivePlayer();
   if (pet->GetSummonedBy() != player) {
     CGGameUI::DisplayError(GERR_NOTYOURPET);
     return;
@@ -364,16 +364,16 @@ static int Script_GetPetActionInfo(lua_State *L) {
       lua_pushnumber(L, 1.0);
       if (CGPetInfo::GetPetMode() == action->GetActionID()) {
         lua_pushnumber(L, 1.0);
-      } else {
-        lua_pushnil(L);
-      }
+        } else {
+          lua_pushnil(L);
+        }
       break;
     }
     case 7: {
       char buf[64];
       SStrPrintf(buf, sizeof(buf), "PET_ACTION_%s", CGPetInfo::GetOrdersToken(action->GetActionID()));
       lua_pushstring(L, buf);
-      lua_pushnil(L);
+        lua_pushnil(L);
       SStrPrintf(buf, sizeof(buf), "PET_%s_TEXTURE", CGPetInfo::GetOrdersToken(action->GetActionID()));
       lua_pushstring(L, buf);
       lua_pushnumber(L, 1.0);
@@ -383,7 +383,7 @@ static int Script_GetPetActionInfo(lua_State *L) {
         lua_pushnil(L);
       }
       break;
-    }
+      }
     default:
       FATALASSERT(!"Unknown pet action type");
       break;
@@ -583,7 +583,7 @@ static int Script_PetRename(lua_State *L) {
 static int Script_PetCanBeAbandoned(lua_State *L) {
   CGUnit_C *pet = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(CGPetInfo::GetPet(), __FILE__, __LINE__));
   if (pet) {
-    DWORDLONG player = ClntObjMgrGetActivePlayer();
+    WOWGUID player = ClntObjMgrGetActivePlayer();
     if (pet->GetSummonedBy() == player && (pet->GetUnitFlags() & 0x20)) {
       lua_pushnumber(L, 1.0);
       return 1;
@@ -596,7 +596,7 @@ static int Script_PetCanBeAbandoned(lua_State *L) {
 static int Script_PetCanBeRenamed(lua_State *L) {
   CGUnit_C *pet = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(CGPetInfo::GetPet(), __FILE__, __LINE__));
   if (pet) {
-    DWORDLONG player = ClntObjMgrGetActivePlayer();
+    WOWGUID player = ClntObjMgrGetActivePlayer();
     if (pet->GetSummonedBy() == player && (pet->GetUnitFlags() & 0x10)) {
       lua_pushnumber(L, 1.0);
       return 1;

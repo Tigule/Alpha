@@ -160,4 +160,16 @@ namespace NTempest {
     }
   };
 
+  inline C2iVector operator-(const C2iVector &l, const C2iVector &r) {
+    return C2iVector(l.x - r.x, l.y - r.y);
+  }
+
+  inline bool operator>=(const C2iVector &l, LONG r) {
+    return l.x >= r && l.y >= r;
+  }
+
+  inline bool operator<(const C2iVector &l, const C2iVector &r) {
+    return l.x < r.x && l.y < r.y;
+  }
+
 }  // namespace NTempest

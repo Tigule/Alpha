@@ -809,12 +809,12 @@ static void InitializeTextureHoldLayers() {
 static void InitializeFacialHairVariations() {
   int               records = g_characterFacialHairStylesDB.GetNumRecords();
   int               MAX_PLAYER_RACE_ID = g_chrRacesDB.GetMaxID();
-  TSStackArray<int> maxVariationID(_alloca(MAX_PLAYER_RACE_ID * 2 * sizeof(int)), MAX_PLAYER_RACE_ID * 2, MAX_PLAYER_RACE_ID * 2);
-  int               j;
+  int               count = MAX_PLAYER_RACE_ID * 2;
+  TSStackArray<int> maxVariationID(_alloca(count * sizeof(int)), count, TRUE);
   int               i;
 
-  for (j = 0; j < MAX_PLAYER_RACE_ID * 2; ++j) {
-    maxVariationID[j] = -1;
+  for (i = 0; i < count; ++i) {
+    maxVariationID[i] = -1;
   }
 
   for (i = 0; i < records; ++i) {
@@ -830,7 +830,7 @@ static void InitializeFacialHairVariations() {
   }
 
   for (i = 1; i <= MAX_PLAYER_RACE_ID; ++i) {
-    for (j = 0; j < 2; ++j) {
+    for (UINT j = 0; j < 2; ++j) {
       s_characterVariations[i][j].facialVariations.facialGeosets.SetCount(maxVariationID[j + 2 * i - 2] + 1);
     }
   }

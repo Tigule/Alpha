@@ -1,11 +1,11 @@
 #include "Base/Base.h"
-#include "Gx/Gx.h"
 #include "Services/ParticleSystem2.h"
+#include "Services/GfxSingletonManager.h"
 #include <WowConst.h>
 #include "AaBsp.h"
 #include <MapDefs.h>
 
-#include "WorldClient/World.h"
+#include "World.h"
 #include "WorldClient/Map.h"
 #include "WorldClient/WorldParam.h"
 #include "WorldClient/DetailDoodad.h"
@@ -18,12 +18,12 @@
 
 #include "Base/Activity.h"
 #include "Base/Status.h"
-#include "Gxu/IGxuLight.h"
+#include "Gxu/GxuLight.h"
 #include "Services/Texture.h"
 #include "Tempest/cmath.h"
 #include "Tempest/crect.h"
 
-#include <new>
+#include <new.h>
 
 static const float OO_COORD_TO_CHUNK = 1.0f / ((150.0f / 36.0f) * 8);
 
@@ -364,7 +364,7 @@ void CMap::LinkLightToMapObjDefs(CMapLight *light) {
       continue;
     }
     NTempest::C3Vector tCen = lCen * mapObjDef->invMat;
-    const NTempest::C33Matrix &tMat = mapObjDef->invMat;
+    NTempest::C33Matrix tMat = mapObjDef->invMat.operator NTempest::C33Matrix();
     CWorldMath::TransformAABox(tMat, lBox, tBox);
     tBox.Offset(tCen);
 

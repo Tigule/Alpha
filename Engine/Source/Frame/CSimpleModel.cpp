@@ -291,17 +291,12 @@ void CSimpleModel::UpdateModel() {
 }
 
 void CSimpleModel::RenderModel(LPVOID param) {
-  CSimpleModel *simpleModel = (CSimpleModel *)param;
-  if (!simpleModel->m_model) {
-    return;
-  }
-
+  CSimpleModel   *simpleModel = (CSimpleModel *)param;
   NTempest::CRect viewRect(0.0f);
-  if (!simpleModel->GetRect(&viewRect)) {
-    if (!simpleModel->m_model || !simpleModel->ModelJustLoaded()) {
-      return;
-    }
 
+  if (!simpleModel->m_model || !simpleModel->GetRect(&viewRect)) {
+    if (!simpleModel->m_model || !simpleModel->ModelJustLoaded())
+      return;
     simpleModel->FinishLoadingModel();
     if (!simpleModel->GetRect(&viewRect)) {
       return;
@@ -340,71 +335,75 @@ void CSimpleModel::RenderModel(LPVOID param) {
   viewRect.r = max(viewRect.r, 0.0f);
   viewRect.t = max(viewRect.t, 0.0f);
   viewRect.b = max(viewRect.b, 0.0f);
-  if (viewRect.l != viewRect.r && viewRect.t != viewRect.b) {
-    GxXformSetViewport(viewRect.l, viewRect.r, viewRect.t, viewRect.b, 0.0f, 1.0f);
-    GxSceneClear(2);
-
-    CGxLight nullLight;
-
-    nullLight.m_enabled = 0;
-
-    HMODEL model = simpleModel->m_model;
-
-    if (simpleModel->m_light.m_enabled) {
-      GxLightSet(0, simpleModel->m_light, NTempest::C3Vector(0.0f));
-      for (UINT i = 1; i < 8; ++i) {
-        GxLightSet(i, nullLight, NTempest::C3Vector(0.0f));
-      }
-    } else {
-      UINT numLights = ModelGetNumLights(model);
-
-      UINT i;
-      for (i = 0; i < numLights; ++i) {
-        const CGxLight *modelLight = ModelGetLight(model, i);
-
-        ASSERT(modelLight);
-
-        CGxLight light = *modelLight;
-
-        if (camera && light.m_isOmni) {
-          light.m_dir -= cameraPos;
-        }
-
-        GxLightSet(i, light, NTempest::C3Vector(0.0f));
-      }
-
-      for (; i < 8; ++i) {
-        GxLightSet(i, nullLight, NTempest::C3Vector(0.0f));
-      }
-    }
-
-    const int fogEnabled = GxMasterEnable(GxMasterEnable_Fog);
-
-    GxRsPush();
-    if (simpleModel->m_flags & 0x2) {
-      GxMasterEnableSet(GxMasterEnable_Fog, 1);
-      GxRsSet(GxRs_Fog, 1);
-      GxRsSet(GxRs_FogStyle, 0);
-      GxRsSet(GxRs_FogStart, simpleModel->m_fogNear);
-      GxRsSet(GxRs_FogEnd, simpleModel->m_fogFar);
-      GxRsSet(GxRs_FogColor, simpleModel->GetFogColor());
-    } else {
-      GxMasterEnableSet(GxMasterEnable_Fog, 0);
-    }
-
-    simpleModel->UpdateModel();
-
-    NTempest::C3Vector cameraDir = cameraTarg - cameraPos;
-
-    cameraDir.SafeNormalize();
-    ModelScenePlaceCamera(cameraPos, cameraDir);
-    ModelAddToScene(model, 0);
-    ModelRenderScene(0);
-
-    GxRsPop();
-    GxMasterEnableSet(GxMasterEnable_Fog, fogEnabled);
+  if (viewRect.l == viewRect.r || viewRect.t == viewRect.b) {
+    GxXformSetProjection(saved_proj);
+    GxXformSetView(saved_view);
+    GxXformSetViewport(minX, maxX, minY, maxY, minZ, maxZ);
+    return;
   }
 
+  GxXformSetViewport(viewRect.l, viewRect.r, viewRect.t, viewRect.b, 0.0f, 1.0f);
+  GxSceneClear(2);
+
+  CGxLight nullLight;
+
+  nullLight.m_enabled = 0;
+
+  HMODEL model = simpleModel->m_model;
+
+  if (simpleModel->m_light.m_enabled) {
+    GxLightSet(0, simpleModel->m_light, NTempest::C3Vector(0.0f));
+    for (UINT i = 1; i < 8; ++i) {
+      GxLightSet(i, nullLight, NTempest::C3Vector(0.0f));
+    }
+  } else {
+    UINT numLights = ModelGetNumLights(model);
+
+    UINT i;
+    for (i = 0; i < numLights; ++i) {
+      const CGxLight *modelLight = ModelGetLight(model, i);
+
+      ASSERT(modelLight);
+
+      CGxLight light = *modelLight;
+
+      if (camera && light.m_isOmni) {
+        light.m_dir -= cameraPos;
+      }
+
+      GxLightSet(i, light, NTempest::C3Vector(0.0f));
+    }
+
+    for (; i < 8; ++i) {
+      GxLightSet(i, nullLight, NTempest::C3Vector(0.0f));
+    }
+  }
+
+  const int fogEnabled = GxMasterEnable(GxMasterEnable_Fog);
+
+  GxRsPush();
+  if (simpleModel->m_flags & 0x2) {
+    GxMasterEnableSet(GxMasterEnable_Fog, 1);
+    GxRsSet(GxRs_Fog, 1);
+    GxRsSet(GxRs_FogStyle, 0);
+    GxRsSet(GxRs_FogStart, simpleModel->GetFogNear());
+    GxRsSet(GxRs_FogEnd, simpleModel->GetFogFar());
+    GxRsSet(GxRs_FogColor, simpleModel->GetFogColor());
+  } else {
+    GxMasterEnableSet(GxMasterEnable_Fog, 0);
+  }
+
+  simpleModel->UpdateModel();
+
+  NTempest::C3Vector cameraDir = cameraTarg - cameraPos;
+
+  cameraDir.SafeNormalize();
+  ModelScenePlaceCamera(cameraPos, cameraDir);
+  ModelAddToScene(model, 0);
+  ModelRenderScene(0);
+
+  GxRsPop();
+  GxMasterEnableSet(GxMasterEnable_Fog, fogEnabled);
   GxXformSetProjection(saved_proj);
   GxXformSetView(saved_view);
   GxXformSetViewport(minX, maxX, minY, maxY, minZ, maxZ);

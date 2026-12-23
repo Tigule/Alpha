@@ -27,10 +27,10 @@
 #include <Gx/CGxDevice.h>
 #include <Gx/Gx.h>
 
-static int s_debugCollision;
+static int s_debugCollision = 0;
 
 BOOL ToggleCollisionInfo() {
-  DWORDLONG watchTarget = 0;
+  WOWGUID watchTarget = 0;
 
   s_debugCollision = !s_debugCollision;
   if (s_debugCollision) {
@@ -56,8 +56,8 @@ void RenderCollisionInfo() {
   debugLight.m_enabled = 1;
   debugLight.m_isOmni = 0;
   debugLight.m_dir.Set(0.0f, 0.0f, -1.0f);
-  debugLight.m_ambColor = NTempest::CImVector(0xFFFFFFFF);
-  debugLight.m_dirColor = NTempest::CImVector(0xFFFFFFFF);
+  debugLight.m_ambColor = 0xFFFFFFFF;
+  debugLight.m_dirColor = 0xFFFFFFFF;
   debugLight.m_ambIntensity = 0.3f;
   debugLight.m_dirIntensity = 1.0f;
   GxLightSet(0, debugLight, NTempest::C3Vector(0.0f));
@@ -90,7 +90,8 @@ void RenderCollisionInfo() {
   }
 
   if (g_debugBoxVerts.Count() > 0 || g_debugBoxIndices.Count() > 0) {
-    GxRsSet(GxRs_MatDiffuse, NTempest::CImVector(0x80FF0000));
+    NTempest::CImVector red(0x80FF0000);
+    GxRsSet(GxRs_MatDiffuse, red);
     GxPrimLockVertexPtrs(
         g_debugBoxVerts.Count(), g_debugBoxVerts.Ptr(), sizeof(NTempest::C3Vector), g_debugBoxNormals.Ptr(), sizeof(NTempest::C3Vector), 0, 0, 0, 0,
         0, 0, 0, 0

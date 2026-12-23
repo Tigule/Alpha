@@ -39,9 +39,9 @@ BOOL IEvtTimerDispatch(EvtContext *context) {
       } else {
         ASSERT(timer->guidHandler);
 
+        EVENTGUIDHANDLER handler = timer->guidHandler;
         DWORDLONG        param = timer->guidParam;
         LPVOID           param2 = timer->guidParam2;
-        EVENTGUIDHANDLER handler = timer->guidHandler;
 
         queue->Dequeue();
         table->Free(timer->id);
@@ -159,8 +159,6 @@ UINT IEvtTimerSet(
 ) {
   EvtIdTable<EvtTimer *> *table;
   EvtTimerQueue          *queue;
-  EvtTimer               *timer;
-  UINT                    id;
 
   VALIDATE2(context);
 
@@ -169,12 +167,11 @@ UINT IEvtTimerSet(
   }
 
   context->TimerLockIdTableAndQueue(table, queue);
-  id = table->Alloc();
-  timer = (*table)[id];
 
+  UINT      id = table->Alloc();
+  EvtTimer *timer = (*table)[id];
   if (!timer) {
-    timer = NEW(EvtTimer);
-    (*table)[id] = timer;
+    timer = (*table)[id] = NEW(EvtTimer);
   }
 
   timer->targetTime.Set(OsGetAsyncTimeMs() - (long)(timeout * -1000.0f));
@@ -201,8 +198,6 @@ UINT IEvtTimerSet(
 ) {
   EvtIdTable<EvtTimer *> *table;
   EvtTimerQueue          *queue;
-  EvtTimer               *timer;
-  UINT                    id;
 
   VALIDATE2(context);
 
@@ -211,12 +206,11 @@ UINT IEvtTimerSet(
   }
 
   context->TimerLockIdTableAndQueue(table, queue);
-  id = table->Alloc();
-  timer = (*table)[id];
 
+  UINT      id = table->Alloc();
+  EvtTimer *timer = (*table)[id];
   if (!timer) {
-    timer = NEW(EvtTimer);
-    (*table)[id] = timer;
+    timer = (*table)[id] = NEW(EvtTimer);
   }
 
   timer->targetTime.Set(OsGetAsyncTimeMs() + timeout);
@@ -243,8 +237,6 @@ UINT IEvtTimerSetAbsolute(
 ) {
   EvtIdTable<EvtTimer *> *table;
   EvtTimerQueue          *queue;
-  EvtTimer               *timer;
-  UINT                    id;
 
   VALIDATE2(context);
 
@@ -253,12 +245,11 @@ UINT IEvtTimerSetAbsolute(
   }
 
   context->TimerLockIdTableAndQueue(table, queue);
-  id = table->Alloc();
-  timer = (*table)[id];
 
+  UINT      id = table->Alloc();
+  EvtTimer *timer = (*table)[id];
   if (!timer) {
-    timer = NEW(EvtTimer);
-    (*table)[id] = timer;
+    timer = (*table)[id] = NEW(EvtTimer);
   }
 
   DWORD currTime = OsGetAsyncTimeMs();

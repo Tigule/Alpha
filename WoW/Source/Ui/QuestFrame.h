@@ -55,7 +55,7 @@ class CGQuestInfo {
  public:
   static void EnterWorld();
   static void LeaveWorld();
-  static void SetState(DWORDLONG guid, QUEST_STATE state, LPCSTR text, int quest);
+  static void SetState(WOWGUID guid, QUEST_STATE state, LPCSTR text, int quest);
   static void SetLogDescription(LPCSTR desc);
   static void AddQuest(int quest, LPCSTR desc, int questLevel, int turnIn);
   static void AddQuestInProgress(int quest, LPCSTR desc, int questLevel);
@@ -73,9 +73,9 @@ class CGQuestInfo {
       int    money,
       int    autoLaunched
   );
-  static void             AddItemRequest(LPCSTR title, int items[], int itemAmount[], int itemDisplay[], int numItems, int completed, int autoLaunched);
-  static void             QuestGiverFinished();
-  static const DWORDLONG &GetQuestGiver() {
+  static void           AddItemRequest(LPCSTR title, int items[], int itemAmount[], int itemDisplay[], int numItems, int completed, int autoLaunched);
+  static void           QuestGiverFinished();
+  static const WOWGUID &GetQuestGiver() {
     return m_npc;
   }
   static int GetCurrentQuest() {
@@ -139,7 +139,7 @@ class CGQuestInfo {
   static int GetInProgressLevel(UINT index) {
     return index < m_numInProgress ? m_inProgress[index].level : 0;
   }
-  static void ConfirmAcceptQuest(int questID, LPCSTR questTitle, const DWORDLONG &initiatedBy);
+  static void ConfirmAcceptQuest(int questID, LPCSTR questTitle, const WOWGUID &initiatedBy);
   static int  GetPendingConfirmQuest() {
     return m_pendingQuest;
   }
@@ -161,7 +161,7 @@ class CGQuestInfo {
   }
 
  protected:
-  static DWORDLONG     m_npc;
+  static WOWGUID       m_npc;
   static QUEST_STATE   m_state;
   static int           m_currentQuest;
   static int           m_completable;

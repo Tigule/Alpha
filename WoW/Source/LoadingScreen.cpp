@@ -4,6 +4,7 @@
 
 #include "Client.h"
 #include <Base/CDataStore.h>
+#include "Object/Object.h"
 
 #include "Console/ConsoleClient.h"
 #include "Console/ConsoleCommand.h"
@@ -28,7 +29,7 @@
 #undef LoadImage
 #endif
 
-static bool   s_loadingScreenEnabled;
+static bool   s_loadingScreenEnabled = false;
 static HLAYER s_loadingScreenLayer;
 
 enum TEXTURETYPE {

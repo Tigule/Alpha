@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Tempest/c3vector.h"
-#include "Tempest/cdyntable.h"
+#include "cdyntable.h"
 
 namespace NTempest {
 

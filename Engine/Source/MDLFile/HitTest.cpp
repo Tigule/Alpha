@@ -7,7 +7,7 @@
 #include <string.h>
 
 namespace MDL {
-  LPCSTR       TokenText(UINT token);
+  LPCSTR       TokenText(MDLTOKEN token);
   void __cdecl WriteLine(TSGrowableArray<char> &buffer, LPCSTR format, ...);
   BOOL         ReadHitTest(Parser &, MDLDATA &, CMDLStatus *);
   BOOL         WriteHitTests(const MDLDATA &, TSGrowableArray<char> &, CMDLStatus *);
@@ -28,7 +28,7 @@ BOOL MDL::ReadHitTest(Parser &parse, MDLDATA &data, CMDLStatus *status) {
   TSGrowableArray<NTempest::C3Vector> vertices;
   float                               radius = 0.0f;
   LPCSTR                              tokentext;
-  UINT                                token;
+  MDLTOKEN                            token;
   for (token = parse.Token(&tokentext, 0); token != '}'; token = parse.Token(&tokentext, 0)) {
     if (!token) {
       break;
@@ -93,7 +93,6 @@ BOOL MDL::ReadHitTest(Parser &parse, MDLDATA &data, CMDLStatus *status) {
 }
 
 static void IWriteHitTestSection(const MDLDATA &data, const MDLHITTESTSHAPE &section, int needObjIds, TSGrowableArray<char> &buffer) {
-  Vector3 top;
   WriteObjectHeader(data, section, MDLTOK_HITTESTSHAPE, needObjIds, buffer);
   switch (section.type) {
     case SHAPE_BOX:
@@ -107,6 +106,7 @@ static void IWriteHitTestSection(const MDLDATA &data, const MDLHITTESTSHAPE &sec
       MDL::WriteLine(buffer, "\t%s,\n", MDL::TokenText(MDLTOK_CYLINDER));
       MDL::WriteLine(buffer, "\t%s 2 {\n", MDL::TokenText(MDLTOK_VERTICES));
       MDL::WriteLine(buffer, "\t\t{ %g, %g, %g },\n", section.shape.cylinder.base.x, section.shape.cylinder.base.y, section.shape.cylinder.base.z);
+      Vector3 top;
       top = section.shape.cylinder.base;
       top.z += section.shape.cylinder.height;
       MDL::WriteLine(buffer, "\t\t{ %g, %g, %g },\n", top.x, top.y, top.z);

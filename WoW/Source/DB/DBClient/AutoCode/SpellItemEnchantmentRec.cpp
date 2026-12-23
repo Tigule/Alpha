@@ -18,10 +18,10 @@ bool SpellItemEnchantmentRec::Read(SFile *f, LPCSTR stringBuffer) {
   int  error = 0;
 
   error |= (SFileReadTyped(f, &m_ID) == 0);
-  error |= (SFileReadTyped(f, &m_effect) == 0);
-  error |= (SFileReadTyped(f, &m_effectPointsMin) == 0);
-  error |= (SFileReadTyped(f, &m_effectPointsMax) == 0);
-  error |= (SFileReadTyped(f, &m_effectArg) == 0);
+  error |= (SFileReadTyped(f, m_effect, sizeof(m_effect)) == 0);
+  error |= (SFileReadTyped(f, m_effectPointsMin, sizeof(m_effectPointsMin)) == 0);
+  error |= (SFileReadTyped(f, m_effectPointsMax, sizeof(m_effectPointsMax)) == 0);
+  error |= (SFileReadTyped(f, m_effectArg, sizeof(m_effectArg)) == 0);
   error |= (SFileReadTyped(f, &tempname_langIndices[0]) == 0);
   error |= (SFileReadTyped(f, &tempname_langIndices[1]) == 0);
   error |= (SFileReadTyped(f, &tempname_langIndices[2]) == 0);

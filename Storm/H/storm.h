@@ -165,10 +165,11 @@ typedef struct _SYSTEMTIME  SYSTEMTIME;
 typedef struct _CONTEXT     CONTEXT;
 #endif
 
-#include <climits>
-#include <cmath>
-#include <cstdlib>
-#include <cstring>
+#include <limits.h>
+#include <math.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
 
 typedef unsigned int  uint;
 #ifdef __linux__
@@ -290,9 +291,9 @@ class CDebugSRWLock : private CSRWLock {
 
   CDebugSRWLock &operator=(const CDebugSRWLock &);
   CDebugSRWLock(const CDebugSRWLock &);
-  CDebugSRWLock();
 
  public:
+  CDebugSRWLock();
   ~CDebugSRWLock();
   void        Enter(int forwriting, LPCSTR fileName, DWORD line);
   void        Leave(int fromwriting, LPCSTR fileName, DWORD line);

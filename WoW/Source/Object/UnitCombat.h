@@ -84,10 +84,10 @@ struct LOGBASE {
 };
 
 struct DAMAGELOGBASE : public LOGBASE {
-  DAMAGELOGBASE(DWORDLONG attacker, DWORDLONG victim);
+  DAMAGELOGBASE(WOWGUID attacker, WOWGUID victim);
 
-  DWORDLONG  attacker;
-  DWORDLONG  victim;
+  WOWGUID    attacker;
+  WOWGUID    victim;
   float      intellectBonus;
   float      DPSScaler;
   float      modDamageTaken;
@@ -131,17 +131,17 @@ struct ATTACKROUNDINFO : public DAMAGELOGBASE {
 };
 
 struct SPELLLOG : public DAMAGELOGBASE {
-  SPELLLOG(DWORDLONG attacker, UINT spellID);
-  SPELLLOG(DWORDLONG attacker, DWORDLONG victim, int spellID);
+  SPELLLOG(WOWGUID attacker, UINT spellID);
+  SPELLLOG(WOWGUID attacker, WOWGUID victim, int spellID);
   SPELLLOG(
-      DWORDLONG attacker,
-      DWORDLONG victim,
-      UINT      spellID,
-      float     intellectBonus,
-      float     DPSScaler,
-      UINT      damageType,
-      UINT      auraEffectID,
-      float     resistanceCoefficient
+      WOWGUID attacker,
+      WOWGUID victim,
+      UINT    spellID,
+      float   intellectBonus,
+      float   DPSScaler,
+      UINT    damageType,
+      UINT    auraEffectID,
+      float   resistanceCoefficient
   );
 
   SPELLLOG(const SPELLLOG &);
@@ -156,21 +156,21 @@ struct SPELLLOG : public DAMAGELOGBASE {
 };
 
 struct SPELLMISSLOG : public LOGBASE {
-  DWORDLONG attacker;
-  DWORDLONG victim;
-  UINT      spellID;
-  UINT      reason;
-  float     hitRoll;
-  float     hitRollNeeded;
-  float     dodgeRoll;
-  float     dodgeRollNeeded;
-  float     parryRoll;
-  float     parryRollNeeded;
-  float     blockRoll;
-  float     blockRollNeeded;
-  UINT      flags;
+  WOWGUID attacker;
+  WOWGUID victim;
+  UINT    spellID;
+  UINT    reason;
+  float   hitRoll;
+  float   hitRollNeeded;
+  float   dodgeRoll;
+  float   dodgeRollNeeded;
+  float   parryRoll;
+  float   parryRollNeeded;
+  float   blockRoll;
+  float   blockRollNeeded;
+  UINT    flags;
 
-  SPELLMISSLOG(DWORDLONG attacker, DWORDLONG victim, UINT spellID);
+  SPELLMISSLOG(WOWGUID attacker, WOWGUID victim, UINT spellID);
   SPELLMISSLOG(const SPELLMISSLOG &);
 
   virtual void PI(CDataStore &msg, int debug) const;
@@ -178,15 +178,15 @@ struct SPELLMISSLOG : public LOGBASE {
 };
 
 struct RESISTLOG : public LOGBASE {
-  DWORDLONG attacker;
-  DWORDLONG victim;
-  int       spell;
-  float     resistRollNeeded;
-  float     resistRoll;
-  int       flags;
-  int       castLevel;
+  WOWGUID attacker;
+  WOWGUID victim;
+  int     spell;
+  float   resistRollNeeded;
+  float   resistRoll;
+  int     flags;
+  int     castLevel;
 
-  RESISTLOG() {
+  RESISTLOG() : flags(0) {
   }
 
   RESISTLOG(const RESISTLOG &);
@@ -196,18 +196,18 @@ struct RESISTLOG : public LOGBASE {
 };
 
 struct ENCHANTMENTLOG : public LOGBASE {
-  DWORDLONG attacker;
-  DWORDLONG victim;
-  int       enchantment;
-  int       itemID;
-  int       flags;
+  WOWGUID attacker;
+  WOWGUID victim;
+  int     enchantment;
+  int     itemID;
+  int     flags;
 
   virtual void PI(CDataStore &msg, int debug) const;
   virtual void UI(CDataStore &msg);
 };
 
 struct ENVIRONMENTALDAMAGE : public LOGBASE {
-  ENVIRONMENTALDAMAGE(DWORDLONG victim, int school, int amount);
+  ENVIRONMENTALDAMAGE(WOWGUID victim, int school, int amount);
 
   ENVIRONMENTALDAMAGE() {
   }
@@ -217,19 +217,19 @@ struct ENVIRONMENTALDAMAGE : public LOGBASE {
   virtual void PI(CDataStore &msg, int debug) const;
   virtual void UI(CDataStore &msg);
 
-  DWORDLONG victim;
-  int       school;
-  int       amount;
+  WOWGUID victim;
+  int     school;
+  int     amount;
 };
 
 struct MIRRORTIMERDAMAGE : public LOGBASE {
-  int       damage;
-  DWORDLONG victim;
-  int       amount;
+  int     damage;
+  WOWGUID victim;
+  int     amount;
 
   virtual void PI(CDataStore &msg, int debug) const;
   virtual void UI(CDataStore &msg);
-  MIRRORTIMERDAMAGE(UNIT_MIRROR_TIMER damage, DWORDLONG victim, int amount);
+  MIRRORTIMERDAMAGE(UNIT_MIRROR_TIMER damage, WOWGUID victim, int amount);
 
   MIRRORTIMERDAMAGE() {
   }
@@ -238,19 +238,19 @@ struct MIRRORTIMERDAMAGE : public LOGBASE {
 };
 
 struct PARTYKILLLOG : public LOGBASE {
-  PARTYKILLLOG(DWORDLONG killer = 0, DWORDLONG victim = 0);
+  PARTYKILLLOG(WOWGUID killer = 0, WOWGUID victim = 0);
 
   PARTYKILLLOG(const PARTYKILLLOG &other) : killer(other.killer), victim(other.victim) {
   }
 
-  DWORDLONG killer;
-  DWORDLONG victim;
+  WOWGUID killer;
+  WOWGUID victim;
 
   virtual void PI(CDataStore &msg, int debug) const;
   virtual void UI(CDataStore &msg);
 };
 
-inline DAMAGELOGBASE::DAMAGELOGBASE(DWORDLONG attacker, DWORDLONG victim)
+inline DAMAGELOGBASE::DAMAGELOGBASE(WOWGUID attacker, WOWGUID victim)
     : attacker(attacker),
       victim(victim),
       intellectBonus(0.0f),
@@ -289,24 +289,24 @@ inline ATTACKROUNDINFO::ATTACKROUNDINFO()
       procSpell(0) {
 }
 
-inline SPELLLOG::SPELLLOG(DWORDLONG attacker, DWORDLONG victim, int spellID)
+inline SPELLLOG::SPELLLOG(WOWGUID attacker, WOWGUID victim, int spellID)
     : DAMAGELOGBASE(attacker, victim), auraEffectID(0), spellID(spellID), damageType(0), resistanceCoefficient(0.0f) {
   dmg.Clear();
   dmg.minDamage[0] = 0;
   dmg.maxDamage[0] = 0;
 }
 
-inline SPELLMISSLOG::SPELLMISSLOG(DWORDLONG attacker, DWORDLONG victim, UINT spellID)
+inline SPELLMISSLOG::SPELLMISSLOG(WOWGUID attacker, WOWGUID victim, UINT spellID)
     : attacker(attacker), victim(victim), spellID(spellID), flags(0) {
 }
 
-inline ENVIRONMENTALDAMAGE::ENVIRONMENTALDAMAGE(DWORDLONG victim, int school, int amount) : victim(victim), school(school), amount(amount) {
+inline ENVIRONMENTALDAMAGE::ENVIRONMENTALDAMAGE(WOWGUID victim, int school, int amount) : victim(victim), school(school), amount(amount) {
 }
 
-inline MIRRORTIMERDAMAGE::MIRRORTIMERDAMAGE(UNIT_MIRROR_TIMER damage, DWORDLONG victim, int amount) : damage(damage), victim(victim), amount(amount) {
+inline MIRRORTIMERDAMAGE::MIRRORTIMERDAMAGE(UNIT_MIRROR_TIMER damage, WOWGUID victim, int amount) : damage(damage), victim(victim), amount(amount) {
 }
 
-inline PARTYKILLLOG::PARTYKILLLOG(DWORDLONG killer, DWORDLONG victim) : killer(killer), victim(victim) {
+inline PARTYKILLLOG::PARTYKILLLOG(WOWGUID killer, WOWGUID victim) : killer(killer), victim(victim) {
 }
 
 NODEDECL(ANIMQUEUENODE) {
@@ -326,11 +326,11 @@ class CCombat {
   void GetClientInitData(CClientObjCreate *init) const;
   void SetClientInitData(const CClientObjCreate &init);
 
-  DWORDLONG IsAttacking() const;
-  void      SetAttacking(DWORDLONG victim);
+  WOWGUID IsAttacking() const;
+  void    SetAttacking(WOWGUID victim);
 
  protected:
-  DWORDLONG m_victim;
+  WOWGUID m_victim;
 };
 
 class CCombatClient : public CCombat {
@@ -344,7 +344,7 @@ class CCombatClient : public CCombat {
     m_attackSent = 0;
     m_stopSent = 0;
   }
-  void SetAttacking(DWORDLONG victim) {
+  void SetAttacking(WOWGUID victim) {
     CCombat::SetAttacking(victim);
     m_attackSent = 0;
   }
@@ -353,7 +353,7 @@ class CCombatClient : public CCombat {
     return m_attackSent;
   }
 
-  void SetAttackSent(DWORDLONG victim);
+  void SetAttackSent(WOWGUID victim);
   void ClearAttackSent() {
     m_attackSent = 0;
   }

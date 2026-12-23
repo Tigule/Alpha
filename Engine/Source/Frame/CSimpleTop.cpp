@@ -1,6 +1,7 @@
 #include <Base/Base.h>
 
-#include "Frame/CSimpleTop.h"
+#include "CSimpleTop.h"
+#include "Frame/CSimpleFrame.h"
 
 #include "Base/Activity.h"
 #include "Base/Coordinate.h"
@@ -183,7 +184,8 @@ class CFrameStrata {
   }
 
   CSimpleFrame *GetToplevelFrame(const NTempest::C2Vector &point) {
-    UINT level = topLevel;
+    NTempest::CRect rect;
+    UINT            level = topLevel;
 
     while (level) {
       --level;
@@ -238,6 +240,7 @@ class CFrameStrata {
         if (firstEmpty == (UINT)-1) {
           firstEmpty = level;
         }
+        ++level;
       } else if (firstEmpty != (UINT)-1) {
         UINT delta = level - firstEmpty;
 
@@ -249,10 +252,9 @@ class CFrameStrata {
 
         topLevel -= delta;
         firstEmpty = (UINT)-1;
-        continue;
+      } else {
+        ++level;
       }
-
-      ++level;
     }
 
     if (firstEmpty != (UINT)-1) {
@@ -335,7 +337,7 @@ static const float EVENT_PRIORITY_ABOVE_NORMAL = 1.0f;
 static void PaintCursor(LPVOID, const RECTF *, const RECTF *, float);
 static void PaintScreen(LPVOID, const RECTF *, const RECTF *, float elapsedSec);
 
-CSimpleTop *CSimpleTop::s_instance;
+CSimpleTop *CSimpleTop::s_instance = NULL;
 
 static void PaintCursor(LPVOID, const RECTF *, const RECTF *, float) {
   ActivityBegin(ACTIVITY_FRAMEMANAGER);
@@ -481,19 +483,19 @@ void CSimpleTop::UnregisterForEvent(CSimpleFrame *frame, CSimpleEventType event)
   CSimpleSortedArray<FRAMEPRIORITY *> *queue;
   FRAMEPRIORITY                       *entry;
   UINT                                 count;
-  UINT                                 i;
 
   ASSERT(event < NUM_SIMPLE_EVENTS);
 
   queue = &m_eventqueue[event][frame->GetFrameStrata()];
   count = queue->Count();
-  for (i = 0; i < count; ++i) {
+  {
+  for (UINT i = 0; i < count; ++i) {
     entry = (*queue)[i];
     if (entry->frame == frame) {
       queue->Remove(i);
       DEL(entry);
       if (event == SIMPLE_EVENT_KEY) {
-        for (i = 0; i < KEY_LAST; ++i) {
+        for (UINT i = 0; i < KEY_LAST; ++i) {
           if (frame == m_keydownCapture[i]) {
             m_keydownCapture[i] = NULL;
           }
@@ -510,6 +512,7 @@ void CSimpleTop::UnregisterForEvent(CSimpleFrame *frame, CSimpleEventType event)
       }
       break;
     }
+  }
   }
 }
 
@@ -532,10 +535,11 @@ void CSimpleTop::SetCursor(HMODEL cursor) {
 }
 
 BOOL CSimpleTop::RaiseFrame(const NTempest::C2Vector &pt) {
-  UINT i = NUM_SIMPLEFRAME_DRAWLAYERS;
+  UINT i;
 
-  while (i) {
-    CSimpleFrame *frame = m_strata[--i]->GetToplevelFrame(pt);
+  for (i = NUM_SIMPLEFRAME_DRAWLAYERS; i;) {
+    CFrameStrata *strata = m_strata[--i];
+    CSimpleFrame *frame = strata->GetToplevelFrame(pt);
 
     if (frame) {
       RaiseFrame(frame, 0);

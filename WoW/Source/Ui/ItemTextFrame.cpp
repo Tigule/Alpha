@@ -33,7 +33,7 @@
 #include <lua.h>
 #include <string.h>
 
-DWORDLONG            CGItemText::m_itemGUID;
+WOWGUID              CGItemText::m_itemGUID;
 UINT                 CGItemText::m_currentPage;
 TSGrowableArray<int> CGItemText::m_pages;
 char                 CGItemText::m_text[0x200];
@@ -58,13 +58,13 @@ void CGItemText::LeaveWorld() {
   SetItem(0, 0);
 }
 
-void CGItemText::ItemTextCallback(int id, const DWORDLONG &guid, LPVOID, bool granted) {
+void CGItemText::ItemTextCallback(int id, const WOWGUID &guid, LPVOID, bool granted) {
   if (granted && m_itemGUID == guid) {
     SetItem(guid, 1);
   }
 }
 
-void CGItemText::SetItem(const DWORDLONG &item, int callback) {
+void CGItemText::SetItem(const WOWGUID &item, int callback) {
   if (!callback && item && item == m_itemGUID) {
     CGGameUI::ClearInteractTarget(m_itemGUID);
     FrameScript_SignalEvent(276);
@@ -125,8 +125,8 @@ void CGItemText::SetItem(const DWORDLONG &item, int callback) {
   }
 }
 
-void CGItemText::DisplayText(const DWORDLONG &item, int useSkill) {
-  if (item != m_itemGUID) {
+void CGItemText::DisplayText(const WOWGUID &item, int useSkill) {
+  if (m_itemGUID != item) {
     return;
   }
 
@@ -145,7 +145,7 @@ void CGItemText::DisplayText(const DWORDLONG &item, int useSkill) {
   }
   m_pages[m_currentPage + 1] = text->m_nextPage;
 
-  if (object->GetType() & TYPE_ITEM) {
+  if (object->IsA(ID_ITEM)) {
     CGItem_C *itemObject = (CGItem_C *)object;
     if (itemObject->IsTranslated()) {
       SStrCopy(m_text, text->m_text, sizeof(m_text));
@@ -163,7 +163,7 @@ void CGItemText::DisplayText(const DWORDLONG &item, int useSkill) {
 
       CGChat::TranslateMessage(stats->m_languageID, skill, text->m_text, m_text, sizeof(m_text), 1);
     }
-  } else if (object->GetType() & TYPE_GAMEOBJECT) {
+  } else if (object->IsA(ID_GAMEOBJECT)) {
     UINT language = ((CGGameObject_C *)object)->GetPageTextLanguage();
 
     UINT skill = 0;
