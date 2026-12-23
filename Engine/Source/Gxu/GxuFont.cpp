@@ -501,7 +501,7 @@ UINT GxuFontWrapText(
   return lines;
 }
 float GxuFontGetOneToOneHeight(CGxFont *font) {
-  VALIDATE2(font);
+  VALIDATE2(font, return FALSE);
 
   ASSERT(font->m_cellHeight);
   ASSERT(font->m_cellHeight <= 32);
@@ -530,9 +530,9 @@ GxuFontStripEscapeCodes(LPCSTR inputString, UINT numBytes, UINT flags, char *buf
   UINT   outputBytes;
   UINT   i;
 
-  FATALASSERT(buffer);
+  ASSERT(buffer);
 
-  FATALASSERT(bufferSize);
+  ASSERT(bufferSize);
 
   buffer[0] = 0;
   if (!inputString || !*inputString || !numBytes) {
@@ -634,12 +634,12 @@ BOOL GxuFontGenerateColorString(char *buf, UINT bufSize, const NTempest::CImVect
   return TRUE;
 }
 BOOL GxuFontSetStringColor(CGxString *string, NTempest::CImVector newColor) {
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
   string->SetColor(newColor);
   return TRUE;
 }
 void GxuFontSetStringPosition(CGxString *string, const NTempest::C3Vector &pos) {
-  VALIDATE2VOID(string);
+  VALIDATE2(string, return);
   string->SetStringPosition(pos);
 }
 void GxuFontSetCharSpacing(CGxString *string, float spacing) {
@@ -658,7 +658,7 @@ CGxString *GxuFontDuplicateString(const CGxString *rhs) {
   return rhs ? rhs->Duplicate() : 0;
 }
 BOOL GxuFontGetStringWidth(CGxString *string, float *width) {
-  FATALASSERT(width);
+  ASSERT(width);
 
   if (string) {
     *width = string->GetSavedWidth();
@@ -666,7 +666,7 @@ BOOL GxuFontGetStringWidth(CGxString *string, float *width) {
   return string != NULL;
 }
 BOOL GxuFontGetStringHeight(CGxString *string, float *height) {
-  FATALASSERT(height);
+  ASSERT(height);
 
   if (string) {
     *height = string->GetStringHeight();

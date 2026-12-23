@@ -325,7 +325,7 @@ void CGQuestLog::Update(int resetFilters) {
           break;
         }
       }
-      FATALASSERT(j < (sizeof(m_sortTypes) / sizeof(m_sortTypes[0])));
+      ASSERT(j < (sizeof(m_sortTypes) / sizeof(m_sortTypes[0])));
       if (j == m_numSortTypes) {
         m_sortTypes[j] = quest->m_questSortID;
         ++m_numSortTypes;

@@ -230,7 +230,7 @@ static BOOL ReceiveNewGameTime(LPVOID, NETMESSAGE msgId, DWORD, CDataStore *msg)
 }
 
 BOOL ClientGameTimeTickHandler(LPCVOID data, LPVOID) {
-  FATALASSERT(data);
+  ASSERT(data);
   float elapsedSec = *(const float *)data;
   g_clientGameTime.GameTimeUpdate(elapsedSec);
   return TRUE;
@@ -283,6 +283,6 @@ void SetGameTimeForcedChangeCallback(int set, void (*callback)(UINT oldTime, UIN
   }
 
   if (set) {
-    FATALASSERT(!"Warning, not enough free callback slots, add to MAX_GAMETIMECHANGECALLBACKS!");
+    ASSERT(!"Warning, not enough free callback slots, add to MAX_GAMETIMECHANGECALLBACKS!");
   }
 }

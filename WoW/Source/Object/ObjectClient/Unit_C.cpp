@@ -908,7 +908,7 @@ static void SpellProcStandWalkAnimHandler(
         ASSERT(newDesc->walkAnim < SPELLPROC_WALKSTATE_ANIMS_NUMTYPES);
         newDesc->endTime = 0;
       } else if (action == SPELLPROCREMOVE) {
-        FATALASSERT(newDesc);
+        ASSERT(newDesc);
         s_spellEffectFreeList.Put(newDesc);
       }
 
@@ -951,7 +951,7 @@ static void SpellProcWeaponTrailHandler(
       break;
     }
     case SPELLPROCREMOVE:
-      FATALASSERT(newDesc);
+      ASSERT(newDesc);
       s_spellEffectFreeList.Put(newDesc);
       break;
   }
@@ -978,7 +978,7 @@ static BOOL DodgeAnimEndHandler(LPVOID param, CGUnit_C *ptr);
 
 void CGUnit_C::ApplyObjectCameraSpaceLookAt(const NTempest::C3Vector &target) {
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
+  ASSERT(charModel);
   if (!ModelApplyObjectLookAt(charModel, 6, target)) {
     SysMsgPrintf(SYSMSG_ERROR, 8, "UNITMISSINGBONE|%s|%d", GetUnitName(), 6);
   }
@@ -1146,7 +1146,7 @@ BOOL IsSitStandSleepTransition(UINT animState);
 BOOL IsInSitSleepPosition(UINT animState);
 
 void CGUnit_C::LookAtTarget(CGUnit_C *target) {
-  FATALASSERT(target);
+  ASSERT(target);
 
   float              facing = GetFacing();
   NTempest::C3Vector facingDirection(cos(facing), sin(facing), 0.0f);
@@ -1210,7 +1210,7 @@ void CGUnit_C::SpellDelayed(int delay) {
 
 static BOOL SpellFizzleTimer(LPCVOID, LPVOID userData) {
   CGUnit_C *unitPtr = (CGUnit_C *)userData;
-  FATALASSERT(unitPtr);
+  ASSERT(unitPtr);
   unitPtr->EndSpellEffects(2);
   return TRUE;
 }
@@ -1238,14 +1238,14 @@ void CGUnit_C::NPCAnimEndHandler() {
 
 void OnPendingMoveStateChange(WOWGUID unit, int msgId, DWORD eventTime) {
   CGUnit_C *mover = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
-  FATALASSERT(mover);
+  ASSERT(mover);
   mover->OnPendingMoveStateChange((NETMESSAGE)msgId);
 }
 
 void OnCollideRedirected(WOWGUID unit, DWORD eventTime) {
   if (CGUnit_C::GetActiveMover() == unit) {
     CGUnit_C *mover = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
-    FATALASSERT(mover);
+    ASSERT(mover);
     mover->SendRedirectionMessage();
   }
 }
@@ -1253,7 +1253,7 @@ void OnCollideRedirected(WOWGUID unit, DWORD eventTime) {
 void OnCollideStuck(WOWGUID unit, DWORD eventTime) {
   if (CGUnit_C::GetActiveMover() == unit) {
     CGUnit_C *mover = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
-    FATALASSERT(mover);
+    ASSERT(mover);
 
     CDataStore msg;
     mover->BuildMovementUpdate(MSG_MOVE_COLLIDE_STUCK, &msg);
@@ -1264,13 +1264,13 @@ void OnCollideStuck(WOWGUID unit, DWORD eventTime) {
 
 void OnCollideFallLand(WOWGUID unit, DWORD eventTime) {
   CGUnit_C *mover = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
-  FATALASSERT(mover);
+  ASSERT(mover);
   mover->OnCollideFallLand(eventTime);
 }
 
 void OnCollideFalling(WOWGUID unit, DWORD eventTime) {
   CGUnit_C *mover = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
-  FATALASSERT(mover);
+  ASSERT(mover);
   mover->OnCollideFalling(eventTime);
 }
 
@@ -1280,7 +1280,7 @@ inline void CGUnit::SetWaterSurfaceElevation(float elevation) {
 
 void OnMoveUpdate(WOWGUID unit, DWORD eventTime) {
   CGUnit_C *unitptr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
-  FATALASSERT(unitptr);
+  ASSERT(unitptr);
 
   unitptr->UpdateWorldObject();
 
@@ -1505,7 +1505,7 @@ void CGUnit_C::InitializeExtendedDisplay() {
   }
 
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
+  ASSERT(charModel);
   UINT           race = GetDisplayRace();
   UINT           sex = GetDisplaySex();
   LPCSTR         displayTextureName = GetDisplayTextureName();
@@ -1531,7 +1531,7 @@ void CGUnit_C::InitializeExtendedDisplay() {
       HandleClose(m_texComponent);
     }
     m_texComponent = TexComponentCreate(texture, race, sex, 0, 1, 0);
-    FATALASSERT(m_texComponent);
+    ASSERT(m_texComponent);
     CharCustomizationSetFaceTexture(charModel, m_texComponent, race, sex, FaceID(), SkinVariationID(), 1);
     CharCustomizationSetHairTexture(charModel, m_texComponent, race, sex, HairStyleID(), HairColorID());
     CharCustomizationSetFacialTexture(charModel, m_texComponent, race, sex, FacialHairID(), HairColorID());
@@ -1544,7 +1544,7 @@ void CGUnit_C::InitializeExtendedDisplay() {
     HandleClose(m_geosetHandle);
   }
   m_geosetHandle = CharCustomizationCreateGeosetHandle(charModel);
-  FATALASSERT(m_geosetHandle);
+  ASSERT(m_geosetHandle);
   InitPreferredGeosets();
   if (hasFacialInfo) {
     CharCustomizationInitBaseCharacter(m_geosetHandle, facialData.beardGeoset, facialData.sideBurnGeoset, facialData.moustacheGeoset, 2);
@@ -1567,10 +1567,9 @@ CGUnit_C::~CGUnit_C() {
   m_savedChannelSpellTargets.Clear();
 
   if (IsA(ID_PLAYER)) {
-    UINT guildID = ((CGPlayer_C *)this)->GetGuildID();
-    if (guildID) {
-      g_guildInfoCache.CancelCallback(guildID, PlayerNameGuildCallback, &m_unitNameHandle);
-    }
+    CGPlayer_C *player = (CGPlayer_C *)this;
+    if (player->GetGuildID() != 0)
+      g_guildInfoCache.CancelCallback(player->GetGuildID(), PlayerNameGuildCallback, &m_unitNameHandle);
   }
 
   ClearFishingObject();
@@ -1580,7 +1579,7 @@ CGUnit_C::~CGUnit_C() {
   m_pendingHitAnimVictims.Clear();
   ClearRangedStandTimer();
   ClearActiveAttachmentInfo();
-  FATALASSERT(!m_impactEffectsDesc.Head());
+  ASSERT(!m_impactEffectsDesc.Head());
   m_impactEffectsDesc.Clear();
 
   SetLocalTarget(0);
@@ -1588,8 +1587,7 @@ CGUnit_C::~CGUnit_C() {
     ModelSetEventCallback(m_model, 0, 0, 0);
   }
 
-  UINT index;
-  for (index = 0; index < sizeof(m_auraVisual) / sizeof(m_auraVisual[0]); ++index) {
+  for (UINT index = 0; index < sizeof(m_auraVisual) / sizeof(m_auraVisual[0]); ++index) {
     m_auraVisual[index].Clear();
   }
 
@@ -1614,11 +1612,10 @@ CGUnit_C::~CGUnit_C() {
   m_deathHoldBufferIndices.Clear();
   ClearWeaponTrailHandles();
 
-  for (index = 0; index < sizeof(m_spellEffectLists) / sizeof(m_spellEffectLists[0]); ++index) {
-    ITERATELIST(SPELLEFFECTDESC, m_spellEffectLists[index], effect) {
+  for (UINT list = 0; list < sizeof(m_spellEffectLists) / sizeof(m_spellEffectLists[0]); ++list)
+    ITERATELIST(SPELLEFFECTDESC, m_spellEffectLists[list], effect) {
       s_spellEffectFreeList.Put(effect);
     }
-  }
 
   if (m_channelSpellEffect) {
     s_spellEffectFreeList.Put(m_channelSpellEffect);
@@ -1741,7 +1738,7 @@ void CGUnit_C::Disable(int shutdown) {
   DestroyFadingMounts();
   CGWorldFrame::RegisterObjectFadeoutModel(this, m_texComponent, m_alpha);
   RemoveWorldObject();
-  FATALASSERT(!m_currentDamageInfo);
+  ASSERT(!m_currentDamageInfo);
   m_move.CMovementData::~CMovementData();
 
   if (m_scriptRegistered) {
@@ -1810,7 +1807,7 @@ void CGUnit_C::FootstepAnimEventHit(const NTempest::C3Vector &position, BOOL isL
 }
 
 void CGUnit_C::HandleFootstepAnimEvent(const NTempest::C3Vector &position) {
-  FATALASSERT(m_modelData);
+  ASSERT(m_modelData);
   if (!m_move.IsMovingBackwards() && !(m_modelData->m_flags & 1)) {
     UnitFootprintPlayParticle(this, position, m_terrain, GetScale() * m_footprintParticleScale);
   }
@@ -1819,7 +1816,7 @@ void CGUnit_C::HandleFootstepAnimEvent(const NTempest::C3Vector &position) {
   if (worldFrame) {
     CGCamera *camera = worldFrame->Camera();
     if (camera) {
-      FATALASSERT(m_modelData);
+      ASSERT(m_modelData);
       if (m_modelData->m_footstepShakeSize) {
         camera->AddShake(m_modelData->m_footstepShakeSize, position);
       }
@@ -1828,7 +1825,7 @@ void CGUnit_C::HandleFootstepAnimEvent(const NTempest::C3Vector &position) {
 }
 
 void CGUnit_C::SetupFootprints() {
-  FATALASSERT(m_modelData);
+  ASSERT(m_modelData);
   m_footprintTextureID = m_modelData->m_footprintTextureID;
   m_footprintSize.x = m_modelData->m_footprintTextureWidth / 36.0f;
   m_footprintSize.y = m_modelData->m_footprintTextureLength / 36.0f;
@@ -1977,16 +1974,16 @@ void CGUnit_C::InstallSeqEndHandler(HMODEL model, UINT animID) {
     data->animID = (ANIMENUMERATION)animID;
     m_callbackList[animID] = data;
   } else {
-    FATALASSERT(m_callbackList[animID]->unit == GetGUID());
-    FATALASSERT(m_callbackList[animID]->animID == ANIMENUMERATION(animID));
+    ASSERT(m_callbackList[animID]->unit == GetGUID());
+    ASSERT(m_callbackList[animID]->animID == ANIMENUMERATION(animID));
   }
   ModelSetSeqFinishedHandler(model, animID, ::GenericAnimEndHandler, m_callbackList[animID]);
 }
 
 static BOOL GenericAnimEndHandler(LPVOID param) {
-  FATALASSERT(param);
+  ASSERT(param);
   ANIMENDDATA *animEndData = (ANIMENDDATA *)param;
-  FATALASSERT(animEndData->animID < NUM_OBJECTANIMATIONS);
+  ASSERT(animEndData->animID < NUM_OBJECTANIMATIONS);
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(animEndData->unit, __FILE__, __LINE__));
   if (unit) {
     unit->GenericAnimEndHandler(animEndData->animID, animEndData);
@@ -2002,7 +1999,7 @@ BOOL CGUnit_C::JumpTakeOffFinishedHandler() {
 int CGUnit_C::PlayBaseAnimation(int newAnimState, int newAnim, int forceNoFidget, bool &checkImpacts) {
   checkImpacts = false;
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
+  ASSERT(charModel);
 
   int flag = 0;
   if (s_animInfo[newAnimState].flags & 0x4000) {
@@ -2126,7 +2123,7 @@ void CGUnit_C::ApplyStrafeRotation(UINT newState) {
 }
 
 void CGUnit_C::UpdateBaseAnimation(UINT newState, UINT flags) {
-  FATALASSERT(newState < NUM_ANIMSTATES);
+  ASSERT(newState < NUM_ANIMSTATES);
   if (!newState) {
     return;
   }
@@ -2151,7 +2148,7 @@ void CGUnit_C::UpdateBaseAnimation(UINT newState, UINT flags) {
     return;
   }
 
-  FATALASSERT((GetCurrentBaseAnimState() != ANIM_STATE_DEAD) || (GetCurrentTorsoAnimState() != ANIM_STATE_WOUND));
+  ASSERT((GetCurrentBaseAnimState() != ANIM_STATE_DEAD) || (GetCurrentTorsoAnimState() != ANIM_STATE_WOUND));
   if (m_flags & 4) {
     CheckPendingThrownWeaponReattach(0);
   }
@@ -2187,7 +2184,7 @@ bool CGUnit_C::TorsoAnimOverridesBase() const {
 }
 
 void CGUnit_C::UpdateMountAnimation(UINT newState, UINT flags) {
-  FATALASSERT(newState < NUM_ANIMSTATES);
+  ASSERT(newState < NUM_ANIMSTATES);
 
   if ((m_flags & 0x10) && (m_currentMountAnimState != newState || (flags & 0x100))) {
     m_currentMountAnimState = newState;
@@ -2210,7 +2207,7 @@ BOOL CGUnit_C::SetTorsoSequence(float timeScale, int flags) {
   CheckPendingImpactKit();
 
   HMODEL theModel = GetCharacterModel(0);
-  FATALASSERT(theModel);
+  ASSERT(theModel);
   if (IsPreemptableWoundAnimState(GetCurrentTorsoAnimState())) {
     m_currentWoundStartTime = OsGetAsyncTimeMs();
     if (!ModelGetSequenceDuration(theModel, GetCurrentTorsoAnim(), &m_currentWoundAnimDuration)) {
@@ -2218,7 +2215,7 @@ BOOL CGUnit_C::SetTorsoSequence(float timeScale, int flags) {
       SetTorsoAnimState(ANIM_STATE_NONE);
       return FALSE;
     }
-    FATALASSERT(m_currentWoundAnimDuration);
+    ASSERT(m_currentWoundAnimDuration);
   }
 
   if ((s_animInfo[m_currentBaseAnimState].flags & 4) && !TorsoAnimOverridesBase()) {
@@ -2245,7 +2242,7 @@ BOOL CGUnit_C::SetTorsoSequence(float timeScale, int flags) {
 
 float CGUnit_C::GetAnimTimeScale(UINT sequence, UINT duration, UINT flags) {
   HMODEL theModel = GetCharacterModel(0);
-  FATALASSERT(theModel);
+  ASSERT(theModel);
 
   float timeScale = 1.0f;
   UINT  seqInfoDuration;
@@ -2279,7 +2276,7 @@ void CGUnit_C::ProcessAnimEndCallbacks() {
 }
 
 int CGUnit_C::SetTorsoAnimation(UINT state, DWORD duration, UINT flags) {
-  FATALASSERT(state < NUM_ANIMSTATES);
+  ASSERT(state < NUM_ANIMSTATES);
 
   if (!state) {
     if (!m_currentTorsoAnimState) {
@@ -2354,12 +2351,12 @@ BOOL CGUnit_C::ClearTorsoAnimation(UINT flags) {
 }
 
 BOOL CGUnit_C::ShouldDelayLevelupAnim() {
-  FATALASSERT(GetCurrentTorsoAnimState() < NUM_ANIMSTATES);
+  ASSERT(GetCurrentTorsoAnimState() < NUM_ANIMSTATES);
   return ShouldDelayLevelupAnim(GetCurrentTorsoAnimState());
 }
 
 BOOL CGUnit_C::ShouldDelayLevelupAnim(UINT state) {
-  FATALASSERT(state < NUM_ANIMSTATES);
+  ASSERT(state < NUM_ANIMSTATES);
   return s_animInfo[state].flags & 0x200;
 }
 
@@ -2413,7 +2410,7 @@ void CGUnit_C::SetAuraMirrorHandlers() {
 
 static BOOL AuraMirrorHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   UINT slot = (offset - 200) >> 2;
-  FATALASSERT(prevValue);
+  ASSERT(prevValue);
   int       previousValue = *(const int *)prevValue;
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unit) {
@@ -2442,10 +2439,10 @@ static BOOL OnAuraDecayFinished(LPVOID param) {
 
   if (unit && !decay->visual.IsWorldModel()) {
     GEOCOMPONENTLINKS linkPoint = UnitEffectGetLinkPointFromAttachment(decay->attach);
-    FATALASSERT(linkPoint != ATTACH_NONE);
+    ASSERT(linkPoint != ATTACH_NONE);
 
     HMODEL charModel = unit->GetCharacterModel(0);
-    FATALASSERT(charModel);
+    ASSERT(charModel);
     if (decay->visual.GetModel() && !ModelRemoveLink(charModel, linkPoint, decay->visual.GetModel())) {
       SysMsgPrintf(SYSMSG_WARNING, 16, "UNITMISSINGCONNECTION|%d|%d", unit->GetEntryID(), linkPoint);
     }
@@ -2517,7 +2514,7 @@ void CGUnit_C::RefreshAuraVisuals() {
   memset(highestPrioritiesByKit, 0, sizeof(highestPrioritiesByKit));
 
   ITERATELIST(ACTIVEAURAINFO, m_activeAuraInfo, curr) {
-    FATALASSERT(curr->stateKitRec);
+    ASSERT(curr->stateKitRec);
 
     const SpellRec *spellRec = g_spellDB.GetRecord(m_unit->auras[curr->auraSlot]);
     if (!spellRec) {
@@ -2561,7 +2558,7 @@ void CGUnit_C::RefreshAuraVisuals() {
   }
 
 #define ATTACH_HIGHEST_AURA(attach, field)                                                           \
-  FATALASSERT(!!highestPrioritySpellFoundByKit[attach] == !!highestPrioritiesByKit[attach]);         \
+  ASSERT(!!highestPrioritySpellFoundByKit[attach] == !!highestPrioritiesByKit[attach]);         \
   if (highestPrioritySpellFoundByKit[attach] && highestPrioritiesByKit[attach]) {                    \
     MaybeAttachAura(                                                                                 \
         attach, highestPrioritiesByKit[attach]->field, highestPrioritySpellFoundByKit[attach]->m_ID, \
@@ -2603,13 +2600,13 @@ void CGUnit_C::AddKitAuras(const SpellVisualKitRec *kitRec, const SpellRec *spel
 
 void CGUnit_C::RemoveAuraVisual(UNITEFFECTATTACHPPOINT attach) {
   GEOCOMPONENTLINKS linkPoint = UnitEffectGetLinkPointFromAttachment(attach);
-  FATALASSERT(linkPoint != ATTACH_NONE);
+  ASSERT(linkPoint != ATTACH_NONE);
 
   if (!m_auraVisual[attach].HasArt()) {
     return;
   }
 
-  FATALASSERT(m_auraVisual[attach].GetModel());
+  ASSERT(m_auraVisual[attach].GetModel());
   if (m_auraVisual[attach].IsWorldModel()) {
     HMODEL model = m_auraVisual[attach].GetModel();
     if (!VisualHasDecay(model)) {
@@ -2626,7 +2623,7 @@ void CGUnit_C::RemoveAuraVisual(UNITEFFECTATTACHPPOINT attach) {
   }
 
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
+  ASSERT(charModel);
   if (!VisualHasDecay(m_auraVisual[attach].GetModel())) {
     if (!ModelRemoveLink(charModel, linkPoint, m_auraVisual[attach].GetModel())) {
       SysMsgPrintf(SYSMSG_WARNING, 16, "UNITMISSINGCONNECTION|%d|%d", GetEntryID(), linkPoint);
@@ -2682,8 +2679,8 @@ void CGUnit_C::RemoveAuraEffect(UINT slot, int previousSpell) {
 }
 
 void CGUnit_C::AddAuraEffect(UINT slot, bool startNow) {
-  FATALASSERT(slot < (sizeof(m_unit->auras) / sizeof(m_unit->auras[0])));
-  FATALASSERT(GetObjectModel());
+  ASSERT(slot < (sizeof(m_unit->auras) / sizeof(m_unit->auras[0])));
+  ASSERT(GetObjectModel());
 
   if (FindActiveAuraInfo(slot)) {
     return;
@@ -2789,7 +2786,7 @@ void CGUnit_C::MaybeAttachAura(UNITEFFECTATTACHPPOINT attach, UINT effect, UINT 
     HandleClose(model);
 
     HMODEL charModel = GetCharacterModel(0);
-    FATALASSERT(charModel);
+    ASSERT(charModel);
     if (!ModelAddLink(charModel, UnitEffectGetLinkPointFromAttachment(attach), m_auraVisual[attach].GetModel(), 1.0f)) {
       m_auraVisual[attach].Clear();
     } else {
@@ -2818,7 +2815,7 @@ void CGUnit_C::UnsetAuraMirrorHandler(UINT slot, int (*handler)(WOWGUID, UINT, U
 }
 
 void CGUnit_C::OnAuraChanged(UINT slot, int previousValue) {
-  FATALASSERT(slot < sizeof(m_unit->auras));
+  ASSERT(slot < sizeof(m_unit->auras));
   if (previousValue) {
     RemoveAuraEffect(slot, previousValue);
     if (!m_unit->auras[slot]) {
@@ -3085,7 +3082,7 @@ void CGUnit_C::DeathAnimEndHandler() {
   if (!m_unit->health) {
     m_deathTime = OsGetAsyncTimeMs();
     HMODEL charModel = GetCharacterModel(0);
-    FATALASSERT(charModel);
+    ASSERT(charModel);
     ANIMENUMERATION anim = (m_animFlags & 0x400) && IsUnderWater() ? ANIM_DROWNED : ANIM_DEAD;
     ObjectModelSetSequence(charModel, anim, 2, 0);
     HandleClose(charModel);
@@ -3510,7 +3507,7 @@ void CGUnit_C::OnMonsterMove(DWORD eventTime, CDataStore *msg) {
   msg->Get(flags);
   msg->Get(moveTime);
   msg->Get(numPoints);
-  FATALASSERT(numPoints > 0);
+  ASSERT(numPoints > 0);
 
   TSStackArray<NTempest::C3Vector> points(_alloca((numPoints + 3) * sizeof(NTempest::C3Vector)), numPoints + 3, 0);
   NTempest::C3Vector               position = GetPosition();
@@ -3557,7 +3554,7 @@ void CGUnit_C::OnMonsterMove(DWORD eventTime, CDataStore *msg) {
         closest_index = i;
       }
     }
-    FATALASSERT(closest_index > 1);
+    ASSERT(closest_index > 1);
 
     if (closest_index < points.Count() - 2) {
       NTempest::C3Vector normal = points[closest_index + 1] - points[closest_index];
@@ -3870,7 +3867,7 @@ void CGUnit_C::OnSetRunMode(DWORD eventTime, const CMovementStatus &update, int 
 }
 
 void CGUnit_C::OnToggleCollision(DWORD eventTime, const CMovementStatus &update) {
-  FATALASSERT(GetGUID() != CGUnit_C::GetActiveMover());
+  ASSERT(GetGUID() != CGUnit_C::GetActiveMover());
   ((CMovement &)m_move).UpdateStatus(eventTime, update);
   ((CMovement &)m_move).EnableCollision(eventTime, !m_move.IgnoresCollision());
 }
@@ -3884,7 +3881,7 @@ void CGUnit_C::OnDisableCollisionLocalNoUpdate(DWORD eventTime) {
 }
 
 void CGUnit_C::OnToggleCollisionLocal(DWORD eventTime) {
-  FATALASSERT(GetGUID() == CGUnit_C::GetActiveMover());
+  ASSERT(GetGUID() == CGUnit_C::GetActiveMover());
   ((CMovement &)m_move).ToggleCollision(eventTime);
   SendMovementUpdate(MSG_MOVE_TOGGLE_COLLISION_CHEAT);
 }
@@ -3955,7 +3952,7 @@ void CGUnit_C::OnTeleportAck(DWORD eventTime, const CMovementStatus &update) {
   static const float MAX_SHORT_RANGE_TELEPORT = 30.0f;
   (void)ClntObjMgrGetPlayerType();
   NTempest::C3Vector oldPos = GetPosition();
-  FATALASSERT(GetGUID() == CGUnit_C::GetActiveMover());
+  ASSERT(GetGUID() == CGUnit_C::GetActiveMover());
   ((CMovement &)m_move).UpdateStatusLocal(eventTime, update);
   OnTeleportLocalNoUpdate(eventTime, GetPosition(), GetFacing());
 
@@ -4028,12 +4025,12 @@ void CGUnit_C::StartMoveHeartbeatTimer() {
 }
 
 BOOL CGUnit_C::SetBlock(UINT i, DWORD data) {
-  FATALASSERT(0);
+  ASSERT(0);
   return TRUE;
 }
 
 void CGUnit_C::SetData(LPCVOID data, UINT bytes) {
-  FATALASSERT(bytes <= sizeof(*m_unit));
+  ASSERT(bytes <= sizeof(*m_unit));
   memcpy(m_unit, data, bytes);
 }
 
@@ -4047,7 +4044,7 @@ UINT CGUnit_C::OffsetOf(OBJECT_TYPE_ID type) {
     case ID_UNIT:
       return 24;
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       return -1;
   }
 }
@@ -4128,14 +4125,14 @@ static void ClearQuestIconHandles(int reinitialize) {
       s_interactIconModelInfo[i].model = NULL;
     } else {
       LPCSTR modelName = ClientDBStringLookup(s_interactIconModelInfo[i].string);
-      FATALASSERT(modelName && *modelName);
+      ASSERT(modelName && *modelName);
 
       CModelCreate createData;
       createData.flags = 0x200A;
       createData.sequenceNames = s_interactIconAnimNames;
       createData.numSequences = 2;
       s_interactIconModelInfo[i].model = ModelCreate(modelName, &createData, 0);
-      FATALASSERT(s_interactIconModelInfo[i].model);
+      ASSERT(s_interactIconModelInfo[i].model);
     }
   }
 }
@@ -4143,7 +4140,7 @@ static void ClearQuestIconHandles(int reinitialize) {
 static void InitTalkEmotes() {
   for (int index = g_emotesDB.GetNumRecords(); index;) {
     const EmotesRec *rec = g_emotesDB.GetRecordByIndex(--index);
-    FATALASSERT(rec);
+    ASSERT(rec);
 
     if (rec->m_EmoteFlags & 8) {
       s_talkEmotes[TALKANIM_TALK] = rec;
@@ -4160,7 +4157,7 @@ static void InitTalkEmotes() {
 }
 
 static BOOL OnUnitMoveEventActive(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  FATALASSERT(msg);
+  ASSERT(msg);
   return OnUnitMoveEvent(msgId, eventTime, CGUnit_C::GetActiveMover(), msg);
 }
 
@@ -4176,7 +4173,7 @@ static BOOL OnUnitMoveEvent(NETMESSAGE msgId, DWORD eventTime, WOWGUID guid, CDa
 }
 
 static BOOL OnUnitMoveEventNoActive(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  FATALASSERT(msg);
+  ASSERT(msg);
 
   WOWGUID guid;
   msg->Get(guid);
@@ -4393,7 +4390,7 @@ BOOL CGUnit_C::IsUnderWater() const {
 }
 
 UINT CGUnit_C::ChooseAnimation(UINT state) const {
-  FATALASSERT(state != ANIM_STATE_NONE);
+  ASSERT(state != ANIM_STATE_NONE);
 
   switch (state) {
     case ANIM_STATE_MOUNTED:
@@ -4543,7 +4540,7 @@ void CGUnit_C::SetForcedAnimation(LPCSTR string) {
     return;
   }
 
-  FATALASSERT(GetObjectModel());
+  ASSERT(GetObjectModel());
   ANIMENUMERATION anim = s_forceAnimDescs[animIndex].anim;
   if (animVariation >= ModelGetNumSequenceFidgets(GetObjectModel(), anim)) {
     return;
@@ -4660,7 +4657,7 @@ BOOL CGUnit_C::IsBadFacing() {
 }
 
 void ClearSpecialEffects(HMODEL model) {
-  FATALASSERT(model);
+  ASSERT(model);
   for (UINT i = 0; i < 12; ++i) {
     ModelClearLink(model, g_attachmentPoints[i]);
   }
@@ -4709,7 +4706,7 @@ void CGUnit_C::EndSpellEffects(BYTE status) {
     }
   }
 
-  FATALASSERT(!m_spellFizzleTimer);
+  ASSERT(!m_spellFizzleTimer);
 }
 
 void CGUnit_C::MaybeSaveChannelSpellTargets(int spellID, const TSStackArray<WOWGUID> &targets) {
@@ -4766,7 +4763,7 @@ void CGUnit_C::OnDeath() {
 }
 
 void CGUnit_C::SaveQuestAddItemMessage(int killed, int needed) {
-  FATALASSERT(needed != -1);
+  ASSERT(needed != -1);
   ProcessQuestItemMessages();
   m_questCountNeeded = needed;
   m_questCountKilled = killed;
@@ -4793,7 +4790,7 @@ void CGUnit_C::AddDamageDone(UINT damage, int normalCombatDamage, UINT flags, WO
   }
 
   CGUnit_C *attackerPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(attacker, __FILE__, __LINE__));
-  FATALASSERT(attackerPtr);
+  ASSERT(attackerPtr);
   if (IsCombatSwingSpell(spellID) || ((flags & 4) && attackerPtr->m_combat.IsAttacking())) {
     CGPlayer_C::AddDeferredDamage(normalCombatDamage, flags, damage, GetGUID());
   } else if (flags & 2) {
@@ -4856,7 +4853,7 @@ float CGUnit_C::DetermineWalkRunTimeScale(int currentState) {
     return 0.0f;
   }
   float modelScale = GetScale();
-  FATALASSERT(modelScale > 0.0f);
+  ASSERT(modelScale > 0.0f);
   return movementSpeed / (NTempest::CMath::fabs_(animMovementSpeed) * modelScale);
 }
 
@@ -4908,8 +4905,8 @@ BOOL CGUnit_C::GetSelectionHighlightColor(NTempest::CImVector *outPtr) const {
   static NTempest::CImVector s_partyReactionColor(255, 170, 170, 255);
 
   CGUnit_C *currentPlayer = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-  FATALASSERT(currentPlayer);
-  FATALASSERT(outPtr);
+  ASSERT(currentPlayer);
+  ASSERT(outPtr);
 
   if (IsA(ID_PLAYER) && !IsCharmed() && UnitReaction(currentPlayer) > UNIT_REACTION_HOSTILE) {
     if (GetFlags() & 0x200) {
@@ -4946,8 +4943,8 @@ int CGUnit_C::GetVirtualItemDisplayID(UINT slot) const {
 }
 
 void CGUnit_C::AttachVirtualComponent(UINT slot, bool deferApply) {
-  FATALASSERT(!IsA(TYPE_PLAYER));
-  FATALASSERT(slot < NUM_VIRTUAL_MONSTER_SLOTS);
+  ASSERT(!IsA(TYPE_PLAYER));
+  ASSERT(slot < NUM_VIRTUAL_MONSTER_SLOTS);
 
   int  invSlot;
   bool showHidden = false;
@@ -5007,7 +5004,7 @@ void CGUnit_C::RenderDebugPathing() {
     HTEXTURE  greenTex = TextureCreateSolid(green, 0);
     HMODEL    sphere = ModelCreateSolidSphere(0.5f, greenTex);
     CGCamera *camera = CGWorldFrame::GetActiveCamera();
-    FATALASSERT(camera);
+    ASSERT(camera);
 
     for (UINT i = 0; i < m_numDebugPathNodes; ++i) {
       ModelAnimate(
@@ -5359,7 +5356,7 @@ void CGUnit_C::AddWorldText(WORLDTEXTMISSTYPE type) {
     }
   };
 
-  FATALASSERT(type < WORLDTEXTMISS_NUMTYPES);
+  ASSERT(type < WORLDTEXTMISS_NUMTYPES);
   static const WORLDTEXTINFO s_worldTextInfo[WORLDTEXTMISS_NUMTYPES] = {WORLDTEXTINFO("EVADE_CAPS", WT_MISS),     WORLDTEXTINFO("DODGE_CAPS", WT_MISS),
                                                                   WORLDTEXTINFO("PARRY_CAPS", WT_MISS),     WORLDTEXTINFO("BLOCK_CAPS", WT_MISS),
                                                                   WORLDTEXTINFO("DEFLECTED_CAPS", WT_MISS), WORLDTEXTINFO("IMMUNE_CAPS", WT_MISS),
@@ -5425,7 +5422,7 @@ void CGUnit_C::RemoveInteractIcon() {
 }
 
 void CGUnit_C::UpdateInteractIcon(QUEST_GIVER_STATUS status) {
-  FATALASSERT(status < QUEST_GIVER_NUMITEMS);
+  ASSERT(status < QUEST_GIVER_NUMITEMS);
   if (s_questIconInfo[status] != s_questIconInfo[m_questGiverStatus]) {
     UpdateInteractIcon(s_questIconInfo[status]);
   }
@@ -5435,9 +5432,9 @@ void CGUnit_C::UpdateInteractIcon(QUEST_GIVER_STATUS status) {
 void CGUnit_C::UpdateInteractIcon(INTERACTICONTYPE which) {
   RemoveInteractIcon();
   if (which) {
-    FATALASSERT(which < INTERACTICON_NUMITEMS);
+    ASSERT(which < INTERACTICON_NUMITEMS);
     UINT index = which - 1;
-    FATALASSERT(s_interactIconModelInfo[index].model);
+    ASSERT(s_interactIconModelInfo[index].model);
     m_interactIconModel = ModelDuplicate(s_interactIconModelInfo[index].model, 0);
     if (m_interactIconModel) {
       if (ShouldRenderUnitName(PlayerNameGetUnitNameMode())) {
@@ -5579,7 +5576,7 @@ static void MountedAnimEventCallback(LPCSTR eventName, const NTempest::C3Vector 
 }
 
 void CGUnit_C::UnitInitializeModel(HMODEL model) {
-  FATALASSERT(model);
+  ASSERT(model);
   ModelSetEventCallback(model, AnimEventCallback, this, 0);
   UINT index = g_unitSeqEndList.Count();
   while (index) {
@@ -5625,7 +5622,7 @@ HMODEL CGUnit_C::GetCharacterModel(int *mountedPtr) const {
   if (mountedPtr) {
     *mountedPtr = 1;
   }
-  FATALASSERT(m_tempCharModel);
+  ASSERT(m_tempCharModel);
   return (HMODEL)HandleDuplicate(m_tempCharModel);
 }
 
@@ -5642,8 +5639,8 @@ void CGUnit_C::ClearMountAnimState() {
 
 void CGUnit_C::GetFootprintInfo(UINT *id, NTempest::C2Vector *size) {
   if (IsMounted() && (m_flags & 0x10)) {
-    FATALASSERT(id);
-    FATALASSERT(size);
+    ASSERT(id);
+    ASSERT(size);
     *id = m_mountedFootprintID;
     *size = m_mountedFootprintSize;
   } else {
@@ -5683,7 +5680,7 @@ void CGUnit_C::CreateUnitMount() {
   if (mountModel) {
     UnitInitializeMountModel(mountModel);
     HMODEL charModel = m_model;
-    FATALASSERT(charModel);
+    ASSERT(charModel);
     ModelRemoveObjectLookAt(charModel, 6);
     SetObjectModel(mountModel);
     ModelAddLink(mountModel, 0, charModel, GetRenderScale() / m_fadingMountScale);
@@ -5721,9 +5718,9 @@ void CGUnit_C::DestroyUnitMount(int doNotUpdateAnim) {
   HMODEL charModel;
   UINT   numModels = 1;
   if (ModelGetLinkPoint(GetObjectModel(), 0, &charModel, &numModels)) {
-    FATALASSERT(charModel);
+    ASSERT(charModel);
     HMODEL mountModel = m_model;
-    FATALASSERT(mountModel);
+    ASSERT(mountModel);
     ModelClearLink(mountModel, 0);
     SetObjectModel(charModel);
     HandleClose(mountModel);
@@ -5876,8 +5873,8 @@ float CGUnit_C::GetRenderFacing() const {
 void CGUnit_C::PreAnimate(CGWorldFrame *worldFrame) {
   static DWORD s_lastTargetFlashTime = 0;
   static int s_targetPulseDirection = 0;
-  FATALASSERT(worldFrame);
-  UINT currentTime = OsGetAsyncTimeMs();
+  ASSERT(worldFrame);
+  DWORD currentTime = OsGetAsyncTimeMs();
 
   if (s_drawNameplates && !IsA(ID_PLAYER) && m_unit->health > 0) {
     CGObject_C *target = static_cast<CGObject_C *>(ClntObjMgrObjectPtr(CGWorldFrame::GetActiveCamera()->GetTarget(), __FILE__, __LINE__));
@@ -5949,7 +5946,7 @@ void CGUnit_C::PostAnimate(CGWorldFrame *worldFrame) {
 }
 
 void CGUnit_C::AddUnitNamePlate(CGWorldFrame *worldFrame) {
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
 
   WOWGUID        unit = GetGUID();
   CHashKeyGUID   key(unit);
@@ -5959,14 +5956,14 @@ void CGUnit_C::AddUnitNamePlate(CGWorldFrame *worldFrame) {
     desc = s_monsterNamePlateList.New((UINT)unit, key, 0, 0);
     desc->unit = this;
     desc->namePlate = GetNewNameplateFrame(worldFrame);
-    FATALASSERT(desc->namePlate);
+    ASSERT(desc->namePlate);
     desc->namePlate->Initialize(this);
     CalculateScreenSortOrder(worldFrame, desc);
     desc->namePlate->Show();
     insert = TRUE;
   } else {
-    FATALASSERT(desc->unit);
-    FATALASSERT(this == desc->unit);
+    ASSERT(desc->unit);
+    ASSERT(this == desc->unit);
     insert = CalculateScreenSortOrder(worldFrame, desc);
   }
   if (insert) {
@@ -5979,7 +5976,7 @@ static CGNamePlateFrame *GetNewNameplateFrame(CSimpleFrame *parent) {
   FREENAMEPLATE *freeNamePlate = s_freeNamePlateList.Head();
   if (freeNamePlate) {
     CGNamePlateFrame *frame = freeNamePlate->namePlate;
-    FATALASSERT(frame);
+    ASSERT(frame);
     freeNamePlate->namePlate = NULL;
     s_freeNamePlateList.DeleteNode(freeNamePlate);
     return frame;
@@ -5988,11 +5985,11 @@ static CGNamePlateFrame *GetNewNameplateFrame(CSimpleFrame *parent) {
 }
 
 static BOOL CalculateScreenSortOrder(CGWorldFrame *worldFrame, NAMEPLATEDESC *desc) {
-  FATALASSERT(worldFrame);
-  FATALASSERT(desc);
+  ASSERT(worldFrame);
+  ASSERT(desc);
 
   CGUnit_C *unit = desc->unit;
-  FATALASSERT(unit);
+  ASSERT(unit);
 
   NTempest::C3Vector namePlatePos = unit->GetPosition();
   namePlatePos.z += unit->GetObjectHeight();
@@ -6004,7 +6001,7 @@ static BOOL CalculateScreenSortOrder(CGWorldFrame *worldFrame, NAMEPLATEDESC *de
 }
 
 void CGUnit_C::InsertSortedNamePlate(NAMEPLATEDESC *desc) {
-  FATALASSERT(desc);
+  ASSERT(desc);
   s_namePlateList.UnlinkNode(desc);
   SAFEITERATELIST(NAMEPLATEDESC, s_namePlateList, existing) {
     if (existing->screenSortOrder < desc->screenSortOrder)
@@ -6047,7 +6044,7 @@ void CGUnit_C::RemoveUnitNamePlate() {
 }
 
 void CGUnit_C::UpdateUnitNameplates(CGWorldFrame *worldFrame) {
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   ITERATELIST(NAMEPLATEDESC, s_namePlateList, desc) {
     if (!desc->namePlate) {
       ITERATE_DELETE;
@@ -6058,11 +6055,11 @@ void CGUnit_C::UpdateUnitNameplates(CGWorldFrame *worldFrame) {
 }
 
 void CGUnit_C::ResortAllUnitNameplates(CGWorldFrame *worldFrame) {
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   s_namePlateList.UnlinkAll();
   ITERATELIST(NAMEPLATEDESC, s_monsterNamePlateList, curr) {
     CalculateScreenSortOrder(worldFrame, curr);
-    FATALASSERT(curr->unit);
+    ASSERT(curr->unit);
     curr->unit->InsertSortedNamePlate(curr);
   }
 }
@@ -6117,7 +6114,7 @@ void CGUnit_C::CreateFadeInMount() {
 }
 
 void CGUnit_C::UpdateFadingMountModel(const NTempest::C3Vector &cameraPos, const NTempest::C3Vector &cameraTarg) {
-  FATALASSERT(m_fadingPureMountModel);
+  ASSERT(m_fadingPureMountModel);
 
   int elapsed = OsGetAsyncTimeMs() - m_pureMountFadeStartTime;
   if (elapsed > 1000) {
@@ -6161,7 +6158,7 @@ void CGUnit_C::UpdatePlayerName() {
   }
 
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
+  ASSERT(charModel);
 
   NTempest::C3Vector namePosition(0.0f);
   UINT               objectID = 22 | IsMounted();
@@ -6266,8 +6263,8 @@ void CGUnit_C::CommitTexture(int force) {
 }
 
 UINT CGUnit_C::UpdateUnitNameString(UINT, UINT otherUnitsFlags, char *buffer, UINT bufferSize) const {
-  FATALASSERT(buffer);
-  FATALASSERT(bufferSize);
+  ASSERT(buffer);
+  ASSERT(bufferSize);
 
   UINT added = 0;
   char temp[MAX_PATH];
@@ -6364,7 +6361,7 @@ LPCSTR CGUnit_C::GetUnitTitle() const {
 }
 
 BOOL CGUnit_C::QueueAnim(ANIMQUEUETYPE type, const ATTACKROUNDINFO *roundInfo) {
-  FATALASSERT(type < ANIMQUEUE_NUMTYPES);
+  ASSERT(type < ANIMQUEUE_NUMTYPES);
   if (type == ANIMQUEUE_NONE) {
     return FALSE;
   }
@@ -6388,7 +6385,7 @@ BOOL CGUnit_C::QueueAnim(ANIMQUEUETYPE type, const ATTACKROUNDINFO *roundInfo) {
 }
 
 bool CGUnit_C::CheckAndReportSpellInhibitFlags(const SpellRec *spell, const CGItem_C *item) {
-  VALIDATE2(spell);
+  VALIDATE2(spell, return FALSE);
 
   if (item) {
     if (Spell_C_GetItemCooldown(item->GetEntryID(), 0, 0, 0)) {
@@ -6675,7 +6672,7 @@ void CGUnit_C::StoreSpellMissileEffect(
     UINT                      spellID,
     bool                      wasProc
 ) {
-  FATALASSERT(rec);
+  ASSERT(rec);
   CheckPendingMissileRelease(0);
   int missileEffect = rec->m_missileModel;
   int missileVictimEffect = rec->m_impactKit;
@@ -6746,7 +6743,7 @@ void CGUnit_C::CheckPendingMissileRelease(const NTempest::C3Vector *position) {
 
 void CGUnit_C::ThrownMissileReleased() {
   HMODEL model = GetCharacterModel(0);
-  FATALASSERT(model);
+  ASSERT(model);
   SetAttachmentHidden(OBJATTACH_RANGED, 1);
   HandleClose(model);
   m_flags |= 0x20000;
@@ -6796,7 +6793,7 @@ void CGUnit_C::CheckRendering() {
 void CGUnit_C::UpdateDisplay(DWORD now) {
   CheckRendering();
   if (!m_worldObject) {
-    FATALASSERT(CGPlayer_C::GetActive() == GetGUID());
+    ASSERT(CGPlayer_C::GetActive() == GetGUID());
   } else {
     UpdateLookAtTarget();
     if (m_flags & 0x10000) {
@@ -6844,7 +6841,7 @@ void CGUnit_C::UpdateDisplayInfo() {
 }
 
 BOOL CGUnit_C::DisplayInfoNeedsUpdate(int &playerModelChanged, int &wasPlayerModel) const {
-  FATALASSERT(m_modelData);
+  ASSERT(m_modelData);
   playerModelChanged = 0;
   wasPlayerModel = 0;
 
@@ -6943,13 +6940,13 @@ void CGUnit_C::UpdateBaseRadius(HMODEL model) {
 }
 
 void CGUnit_C::ReinitializeUnitArtwork() {
-  FATALASSERT(m_displayInfo);
-  FATALASSERT(m_modelData);
-  FATALASSERT(m_soundData);
-  FATALASSERT(m_bloodRec);
+  ASSERT(m_displayInfo);
+  ASSERT(m_modelData);
+  ASSERT(m_soundData);
+  ASSERT(m_bloodRec);
 
   int mountShowing = m_flags & 0x10;
-  FATALASSERT(!mountShowing || GetWorldObject());
+  ASSERT(!mountShowing || GetWorldObject());
   HMODEL oldModel = m_model;
   if (!mountShowing) {
     if (oldModel) {
@@ -6985,7 +6982,7 @@ void CGUnit_C::ReinitializeUnitArtwork() {
   }
 
   HMODEL theModel = GetCharacterModel(0);
-  FATALASSERT(theModel);
+  ASSERT(theModel);
   for (UINT index = 0; index < 12; ++index) {
     AuraVisual &visual = m_auraVisual[index];
     if (visual.HasArt() && !visual.IsWorldModel()) {
@@ -7026,13 +7023,13 @@ void CGUnit_C::RefreshDataPointers() {
 
   m_displayInfoExtra = g_creatureDisplayInfoExtraDB.GetRecord(m_displayInfo->m_extendedDisplayInfoID);
   m_modelData = g_creatureModelDataDB.GetRecord(m_displayInfo->m_modelID);
-  FATALASSERT(m_modelData);
+  ASSERT(m_modelData);
 
   m_soundData = g_creatureSoundDataDB.GetRecord(m_displayInfo->m_soundID);
   if (!m_soundData) {
     m_soundData = g_creatureSoundDataDB.GetRecord(m_modelData->m_soundID);
   }
-  FATALASSERT(m_soundData);
+  ASSERT(m_soundData);
 
   m_bloodRec = g_unitBloodLevelsDB.GetRecord(m_displayInfo->m_bloodID);
   if (!m_bloodRec) {
@@ -7041,7 +7038,7 @@ void CGUnit_C::RefreshDataPointers() {
       m_bloodRec = g_unitBloodLevelsDB.GetRecordByIndex(0);
     }
   }
-  FATALASSERT(m_bloodRec);
+  ASSERT(m_bloodRec);
 }
 
 void CGUnit_C::UpdateUnitCollisionBox(HMODEL model, LPCSTR modelFileName) {
@@ -7081,10 +7078,10 @@ void CGUnit_C::SetMirrorHandlers() {
 }
 
 static BOOL UnitFlagUpdateHandler(WOWGUID unit, UINT, UINT, LPCVOID oldValue, LPVOID) {
-  FATALASSERT(oldValue);
+  ASSERT(oldValue);
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (!unitPtr) {
-    FATALASSERT(unitPtr);
+    ASSERT(unitPtr);
     return TRUE;
   }
   unitPtr->OnFlagChanged(*(const UINT *)oldValue);
@@ -7101,7 +7098,7 @@ static BOOL UnitLevelUpdateHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOI
 }
 
 static BOOL UnitModeUpdateHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
-  FATALASSERT(oldValue);
+  ASSERT(oldValue);
   CGUnit_C              *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   const CreatureStats_C *stats = g_creatureDBCache.GetRecord(unitPtr->GetEntryID(), guid, CreatureQueryCallback, 0);
   if (stats) {
@@ -7112,11 +7109,11 @@ static BOOL UnitModeUpdateHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID
 }
 
 static BOOL UnitHealthUpdateHandler(WOWGUID unit, UINT offset, UINT bytes, LPCVOID oldValue, LPVOID param) {
-  FATALASSERT(oldValue);
+  ASSERT(oldValue);
   CGUnit_C *unitPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   int       oldHealth = *(const int *)oldValue;
-  FATALASSERT(unitPtr->IsA(HIER_TYPE_UNIT));
-  FATALASSERT(unitPtr->GetMaxHealth());
+  ASSERT(unitPtr->IsA(HIER_TYPE_UNIT));
+  ASSERT(unitPtr->GetMaxHealth());
 
   if (unitPtr->GetHealthPercent() < 0.2f && unitPtr->GetHealth() > 0) {
     unitPtr->AddBloodPool();
@@ -7264,8 +7261,8 @@ void CGUnit_C::StandStateChanged(UINT oldState) {
   UINT newState = GetStandState();
   OnStandStateChanged(oldState, newState);
   SetSheatheReason(SHEATHE_STANDSTATE, s_mustSheathe[newState], 0);
-  FATALASSERT(newState < UNIT_NUMSTANDSTATES);
-  FATALASSERT(oldState < UNIT_NUMSTANDSTATES);
+  ASSERT(newState < UNIT_NUMSTANDSTATES);
+  ASSERT(oldState < UNIT_NUMSTANDSTATES);
 
   if ((IsInStandSitTransition() || IsInSitSleepPosition()) && (!newState || oldState)) {
     QueueAnim(s_animStandUpTransitions[oldState], 0);
@@ -7420,7 +7417,7 @@ ANIMQUEUENODE *CGUnit_C::ProcessAnimQueue() {
 }
 
 static bool NodesSame(const ANIMQUEUENODE *current, const ANIMQUEUENODE *next) {
-  FATALASSERT(current);
+  ASSERT(current);
   if (!next) {
     return false;
   }
@@ -7446,14 +7443,14 @@ void CGUnit_C::ProcessAnim(ANIMQUEUENODE *node) {
                                                                    ANIM_STATE_SITCHAIRLOW, ANIM_STATE_SITCHAIRMEDIUM, ANIM_STATE_SITCHAIRHIGH,
                                                                    ANIM_STATE_DEAD,        ANIM_STATE_KNEELDOWN,      ANIM_STATE_KNEELUP};
 
-  FATALASSERT(node);
-  FATALASSERT(node->type < ANIMQUEUE_NUMTYPES);
+  ASSERT(node);
+  ASSERT(node->type < ANIMQUEUE_NUMTYPES);
 
   CheckPendingVictimFeedback();
 
   switch (node->type) {
     case ANIMQUEUE_ATTACK:
-      FATALASSERT(!m_currentDamageInfo);
+      ASSERT(!m_currentDamageInfo);
       if (SetAttackerAnimation(&node->roundInfo, 1)) {
         m_currentDamageInfo = node;
         return;
@@ -7477,7 +7474,7 @@ void CGUnit_C::ProcessAnim(ANIMQUEUENODE *node) {
     case ANIMQUEUE_DEAD:
     case ANIMQUEUE_KNEELDOWN:
     case ANIMQUEUE_KNEELUP:
-      FATALASSERT(s_standStateAnims[node->type] != INVALID_ANIM_STATE);
+      ASSERT(s_standStateAnims[node->type] != INVALID_ANIM_STATE);
       UpdateBaseAnimation(s_standStateAnims[node->type], 0);
       m_flags &= ~0x40000u;
       break;
@@ -7492,8 +7489,8 @@ void CGUnit_C::ProcessAnim(ANIMQUEUENODE *node) {
 }
 
 void CGUnit_C::ProcessDiscardedAnim(ANIMQUEUENODE *node, bool doNotProcess) {
-  FATALASSERT(node);
-  FATALASSERT(node->type < ANIMQUEUE_NUMTYPES);
+  ASSERT(node);
+  ASSERT(node->type < ANIMQUEUE_NUMTYPES);
 
   switch (node->type) {
     case ANIMQUEUE_ATTACK:
@@ -7547,7 +7544,7 @@ BOOL CGUnit_C::IsPlayingSittingOrStandingAnim() const {
 
 bool CGUnit_C::SetSpellPreCastingAnimation(ANIMENUMERATION anim) {
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
+  ASSERT(charModel);
 
   bool returnValue = true;
   if (!ModelIsLoaded(charModel, 1)) {
@@ -7578,7 +7575,7 @@ bool CGUnit_C::SetSpellCastingAnimation(ANIMENUMERATION anim, UINT effectKit, UI
   }
 
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
+  ASSERT(charModel);
 
   int exit = 0;
   if (anim >= ANIM_SPELL_SPECIAL1H && (anim <= ANIM_SPELL_SPECIAL2H || anim == ANIM_SPECIALUNARMED)) {
@@ -7625,7 +7622,7 @@ bool CGUnit_C::SetSpellCastingAnimation(ANIMENUMERATION anim, UINT effectKit, UI
       default:
         result = false;
         exit = 1;
-        FATALASSERT(anim != INVALID_ANIMATION);
+        ASSERT(anim != INVALID_ANIMATION);
         break;
     }
   }
@@ -7660,7 +7657,7 @@ int CGUnit_C::PlayEmoteAnimation(UINT emoteID, int flags) {
 }
 
 void CGUnit_C::RequestTalkEmote(TALKANIMATION talkAnim) {
-  FATALASSERT(talkAnim < TALKANIM_NUMTALKANIMS);
+  ASSERT(talkAnim < TALKANIM_NUMTALKANIMS);
 
   if (s_talkEmotes[talkAnim] && !m_move.IsSwimming() && SetEmoteAnimation(s_talkEmotes[talkAnim]->m_ID, 0) &&
       (s_talkEmotes[talkAnim]->m_EmoteFlags & 0x800))
@@ -7726,8 +7723,8 @@ BOOL CGUnit_C::EmoteProcType(UINT emoteID, EMOTESPECPROCS &proc) const {
 }
 
 void CGUnit_C::ChangeStandState(UINT standState) {
-  FATALASSERT(!( ( standState >= UNIT_FIRSTCHAIRSIT ) && ( standState <= UNIT_LASTCHAIRSIT ) ));
-  FATALASSERT(standState < UNIT_NUMSTANDSTATES);
+  ASSERT(!( ( standState >= UNIT_FIRSTCHAIRSIT ) && ( standState <= UNIT_LASTCHAIRSIT ) ));
+  ASSERT(standState < UNIT_NUMSTANDSTATES);
 
   if (!IsInStandSitTransition() && !m_castingSpell && !IsMounted() && StandStateValid((UNITSTANDSTATE)standState)) {
     CDataStore msg;
@@ -7850,7 +7847,7 @@ int CGUnit_C::SetEmoteAnimation(UINT emoteID, int flags) {
 }
 
 bool AnimSheathesWeapon(UINT anim) {
-  FATALASSERT(anim < NUM_OBJECTANIMATIONS);
+  ASSERT(anim < NUM_OBJECTANIMATIONS);
   return (g_seqInformation[anim].flags >> 4) & 1;
 }
 
@@ -7871,32 +7868,32 @@ LPCSTR CGUnit_C::GetDisplayTextureName() const {
 }
 
 UINT CGUnit_C::SkinVariationID() const {
-  FATALASSERT(m_displayInfoExtra);
+  ASSERT(m_displayInfoExtra);
   return m_displayInfoExtra->m_SkinID;
 }
 
 UINT CGUnit_C::FaceID() const {
-  FATALASSERT(m_displayInfoExtra);
+  ASSERT(m_displayInfoExtra);
   return m_displayInfoExtra->m_FaceID;
 }
 
 UINT CGUnit_C::HairStyleID() const {
-  FATALASSERT(m_displayInfoExtra);
+  ASSERT(m_displayInfoExtra);
   return m_displayInfoExtra->m_HairStyleID;
 }
 
 UINT CGUnit_C::HairColorID() const {
-  FATALASSERT(m_displayInfoExtra);
+  ASSERT(m_displayInfoExtra);
   return m_displayInfoExtra->m_HairColorID;
 }
 
 UINT CGUnit_C::FacialHairID() const {
-  FATALASSERT(m_displayInfoExtra);
+  ASSERT(m_displayInfoExtra);
   return m_displayInfoExtra->m_FacialHairID;
 }
 
 void CGUnit_C::InitPreferredGeosets() {
-  FATALASSERT(m_displayInfoExtra);
+  ASSERT(m_displayInfoExtra);
   memset(m_preferredGeosets, 0, sizeof(m_preferredGeosets));
   m_preferredGeosets[CHARGEOSET_HAIR] = m_displayInfoExtra->m_HairStyleID;
 
@@ -7916,8 +7913,8 @@ void CGUnit_C::InitializeNPCItems() {
   }
 
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
-  FATALASSERT(m_geosetHandle);
+  ASSERT(charModel);
+  ASSERT(m_geosetHandle);
 
   for (UINT i = 0; i < 10; ++i) {
     UINT displayID = m_displayInfoExtra->m_NPCItemDisplay[i];
@@ -8022,7 +8019,7 @@ void CGUnit_C::SetImpactKitEffect(int spellID, CGUnit_C *target, const SpellVisu
 }
 
 void CGUnit_C::PlayImpactKit(int spellID, const SpellVisualKitRec *impactKit) {
-  FATALASSERT(impactKit);
+  ASSERT(impactKit);
   UnitEffectOneShot(g_spellVisualEffectNameDB.GetRecord(impactKit->m_headEffect), this, UNITEFFECT_ATTACHHEAD, 0, true, false);
   UnitEffectOneShot(g_spellVisualEffectNameDB.GetRecord(impactKit->m_chestEffect), this, UNITEFFECT_ATTACHCHEST, 0, true, false);
   UnitEffectOneShot(g_spellVisualEffectNameDB.GetRecord(impactKit->m_baseEffect), this, UNITEFFECT_ATTACHBASE, 0, true, false);
@@ -8038,8 +8035,8 @@ void CGUnit_C::PlayImpactKit(int spellID, const SpellVisualKitRec *impactKit) {
 void CGUnit_C::CheckPendingImpactKit() {
   for (IMPACTEFFECTDESC *head = m_impactEffectsDesc.Head(); head; head = m_impactEffectsDesc.Head()) {
     head->Unlink();
-    FATALASSERT(head->impactKit);
-    FATALASSERT(head->victim);
+    ASSERT(head->impactKit);
+    ASSERT(head->victim);
     CGUnit_C *victim = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(head->victim, __FILE__, __LINE__));
     if (victim) {
       victim->PlayImpactKit(head->spellID, head->impactKit);
@@ -8064,14 +8061,14 @@ void CGUnit_C::AddSpellProcAuraEffect(int auraslot, const SpellVisualKitRec *rec
   }
 
   SPELLEFFECTDESC *newDesc = s_spellEffectFreeList.Get(0);
-  FATALASSERT(newDesc);
+  ASSERT(newDesc);
   newDesc->kitPtr = rec;
   newDesc->isOneShot = false;
 
   int spellID;
   if (auraslot == -1) {
     spellID = m_unit->channelSpell;
-    FATALASSERT(!m_channelSpellEffect);
+    ASSERT(!m_channelSpellEffect);
     m_channelSpellEffect = newDesc;
     newDesc->kitPtr = rec;
   } else {
@@ -8105,7 +8102,7 @@ void CGUnit_C::RemoveSpellProcAuraEffect(ACTIVEAURAINFO *rec) {
     if (!rec->stateKitRec) {
       return;
     }
-    FATALASSERT(rec->auraSlot < ( 32 + 8 + 16 ));
+    ASSERT(rec->auraSlot < ( 32 + 8 + 16 ));
     desc = FindSpellEffectProcDesc(rec->stateKitRec);
     kitRec = rec->stateKitRec;
     proc = kitRec->m_characterProcedure;
@@ -8198,7 +8195,7 @@ void CGUnit_C::RemoveEmissiveColor(const NTempest::CImVector &color) {
 
   HMODEL model = GetCharacterModel(0);
   if (model) {
-    FATALASSERT(m_currentEmissive >= C3iVector(0,0,0));
+    ASSERT(m_currentEmissive >= C3iVector(0,0,0));
     ModelSetEmissiveColor(model, NTempest::CImVector(0xFF, acc.x, acc.y, acc.z), 0);
   }
 }
@@ -8229,8 +8226,8 @@ void CGUnit_C::SpellAnimHit(int spellID) {
 }
 
 int CGUnit_C::GetAnimPriority(int state) {
-  FATALASSERT(state >= 0);
-  FATALASSERT(state < (sizeof(s_animInfo) / sizeof(s_animInfo[0])));
+  ASSERT(state >= 0);
+  ASSERT(state < (sizeof(s_animInfo) / sizeof(s_animInfo[0])));
   return s_animInfo[state].basePriority;
 }
 
@@ -8448,7 +8445,7 @@ void CGUnit_C::SetRangedWeaponReleaseAnim() {
 }
 
 void CGUnit_C::SetTorsoAnimState(UINT newState) {
-  FATALASSERT(newState < NUM_ANIMSTATES);
+  ASSERT(newState < NUM_ANIMSTATES);
   if ((m_flags & 0x400) && newState != ANIM_STATE_SPELLPRECAST) {
     ShowHandArrow(0);
     m_flags &= ~0x400U;
@@ -8474,13 +8471,13 @@ void CGUnit_C::SetTorsoAnimState(UINT newState) {
 }
 
 void CGUnit_C::SetBaseAnimState(UINT newState) {
-  FATALASSERT(newState < NUM_ANIMSTATES);
+  ASSERT(newState < NUM_ANIMSTATES);
   m_currentBaseAnimState = newState;
 }
 
 void CGUnit_C::SetBaseAnim(UINT newAnim) {
   SetSheatheReason(SHEATHE_BASEANIM, AnimSheathesWeapon(newAnim), 0);
-  FATALASSERT(newAnim != NUM_OBJECTANIMATIONS);
+  ASSERT(newAnim != NUM_OBJECTANIMATIONS);
   m_currentBaseAnim = newAnim;
 }
 
@@ -8555,7 +8552,7 @@ void CGUnit_C::ClearRangedStandTimer() {
 
 static BOOL RangedStandTimerHandler(LPCVOID, LPVOID userData) {
   CGUnit_C *unitPtr = (CGUnit_C *)userData;
-  FATALASSERT(unitPtr);
+  ASSERT(unitPtr);
   unitPtr->OnRangedStandTimer();
   return TRUE;
 }
@@ -8901,7 +8898,7 @@ void CGUnit_C::SetStandStateAnim(int standAnim) {
 
 void CGUnit_C::SetWalkStateAnim(int walkAnim) {
   if (walkAnim != m_walkStateAnim) {
-    FATALASSERT(walkAnim < NUM_OBJECTANIMATIONS);
+    ASSERT(walkAnim < NUM_OBJECTANIMATIONS);
     m_walkStateAnim = walkAnim;
     if (m_currentBaseAnimState == ANIM_STATE_WALK) {
       UpdateBaseAnimation(ANIM_STATE_WALK, 0x100);
@@ -8922,7 +8919,7 @@ int CGUnit_C::GetWalkStateAnim() const {
 }
 
 const SpellVisualRec *CGUnit_C::GetAppropriateSpellVisual(const SpellRec *spellRec, SpellVisualRec &filled) const {
-  FATALASSERT(spellRec);
+  ASSERT(spellRec);
 
   const SpellVisualRec *spellVisualRec = g_spellVisualDB.GetRecord(spellRec->m_spellVisualID);
   const SpellVisualRec *itemVisual = NULL;
@@ -8977,7 +8974,7 @@ void ACTIVEATTACHMENTINFO::Clear() {
 }
 
 void ACTIVEATTACHMENTINFO::Hide(CGUnit_C *unitPtr, HMODEL charModel, HMODEL paperDollModel, bool hide) {
-  FATALASSERT(charModel);
+  ASSERT(charModel);
   if (hide == ((flags & 2) != 0)) {
     return;
   }
@@ -9039,8 +9036,8 @@ void CGUnit_C::VirtualComponentChanged(int slot, int oldValue) {
 }
 
 void CGUnit_C::DetachVirtualComponent(int vslot, bool defer, bool removeRecord) {
-  FATALASSERT(!IsA(TYPE_PLAYER));
-  FATALASSERT(vslot < NUM_VIRTUAL_MONSTER_SLOTS);
+  ASSERT(!IsA(TYPE_PLAYER));
+  ASSERT(vslot < NUM_VIRTUAL_MONSTER_SLOTS);
 
   int invSlot;
   switch (vslot) {
@@ -9222,7 +9219,7 @@ void CGUnit_C::RemoveObjectComponentByInvSlot(int invSlot, bool deferDeleteFromM
   }
 
   HMODEL model = GetCharacterModel(0);
-  FATALASSERT(model);
+  ASSERT(model);
   if (removeRecord || !deferDeleteFromModel) {
     ClearDeferredAttachment(model, attachmentSlot);
     TSSwap(m_attachments[attachmentSlot], m_deferredAttachments[attachmentSlot]);
@@ -9265,7 +9262,7 @@ bool CGUnit_C::SheatheObjComponent(int slot, bool sheathe) {
   }
 
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
+  ASSERT(charModel);
   ClearDeferredAttachment(charModel, attachmentSlot);
   bool result = ApplyAttachmentInfo(charModel, sheathe, attachmentSlot, 0);
   HandleClose(charModel);
@@ -9273,8 +9270,8 @@ bool CGUnit_C::SheatheObjComponent(int slot, bool sheathe) {
 }
 
 bool CGUnit_C::ApplyAttachmentInfo(HMODEL characterModel, bool sheathe, int attachmentSlot, bool) {
-  FATALASSERT(attachmentSlot < (sizeof(m_attachments) / sizeof(m_attachments[0])));
-  FATALASSERT(characterModel);
+  ASSERT(attachmentSlot < (sizeof(m_attachments) / sizeof(m_attachments[0])));
+  ASSERT(characterModel);
 
   ACTIVEATTACHMENTINFO *info = m_attachments[attachmentSlot];
   if (!info) {
@@ -9372,7 +9369,7 @@ void CGUnit_C::CreatePaperdollModel() {
 
   m_paperDollModel = DuplicateCharacterModel(1);
   CharCustomizationSetPaperDollGeoset(m_geosetHandle, m_paperDollModel);
-  FATALASSERT(m_paperDollModel);
+  ASSERT(m_paperDollModel);
   ClearSpecialEffects(m_paperDollModel);
   if (!ModelSetSequence(m_paperDollModel, 0, 5)) {
     SysMsgPrintf(SYSMSG_WARNING, 4, "UNITNOSTAND|%s", GetUnitName());
@@ -9439,9 +9436,9 @@ void AuraVisual::Clear() {
 
 HMODEL AuraVisual::GetModel() {
   if (flags & 2) {
-    FATALASSERT(obj);
+    ASSERT(obj);
     HMODEL model = CWorld::GetModel(obj);
-    FATALASSERT(model);
+    ASSERT(model);
     return model;
   }
   return theModel;
@@ -9452,11 +9449,11 @@ void CGUnit_C::CheckDeferredSheathing() {
     return;
   }
 
-  FATALASSERT(m_deferredSheatheReason < SHEATHE_NUMREASONS);
+  ASSERT(m_deferredSheatheReason < SHEATHE_NUMREASONS);
 
   bool   sheathe = (m_deferredSheatheFlags & 2) != 0;
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
+  ASSERT(charModel);
 
   for (UINT i = 0; i < NUMHANDS; ++i) {
     const VirtualItemInfo *info = GetVirtualItem(g_monsterHands[i], 1);
@@ -9568,7 +9565,7 @@ void CGUnit_C::HandleSheatheAnimEvent(bool clearSheatheAnim, bool suppressSound)
 
 void CGUnit_C::SheatheAnimEndHandler() {
   HMODEL theModel = GetCharacterModel(0);
-  FATALASSERT(theModel);
+  ASSERT(theModel);
   ModelLockObjectSequence(theModel, 3, 0);
   ModelLockObjectSequence(theModel, 2, 0);
   ModelMatchSequence(theModel, 3, 4, 6);
@@ -9596,7 +9593,7 @@ void CGUnit_C::HandleLocalPlayerSheathing() {
 
 bool CGUnit_C::SetSheathingSequence() {
   HMODEL theModel = GetCharacterModel(0);
-  FATALASSERT(theModel);
+  ASSERT(theModel);
   m_animFlags &= ~0x10000u;
 
   bool             success = true;
@@ -9639,7 +9636,7 @@ int SheatheTypeToSheathePoint(int sheatheType, int invSlot) {
 }
 
 void CGUnit_C::SetWeaponMode(WEAPONMODE mode) {
-  FATALASSERT(mode < WEAPONMODE_NUMMODES);
+  ASSERT(mode < WEAPONMODE_NUMMODES);
 
   CDataStore msg;
   msg.Put(CMSG_SETWEAPONMODE);
@@ -9666,7 +9663,7 @@ void CGUnit_C::AddSpellProcOneShotEffect(int spellID, const SpellVisualKitRec *r
   }
 
   SPELLEFFECTDESC *newDesc = s_spellEffectFreeList.Get(0);
-  FATALASSERT(newDesc);
+  ASSERT(newDesc);
   newDesc->kitPtr = rec;
   newDesc->isOneShot = true;
 
@@ -9852,7 +9849,7 @@ void CGUnit_C::ToggleRunModeLocal(DWORD eventTime) {
 
 void ProcessLocalMoveEvent(UINT msgId) {
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(CGUnit_C::GetActiveMover(), __FILE__, __LINE__));
-  FATALASSERT(unit);
+  ASSERT(unit);
   unit->ProcessLocalMoveEvent((NETMESSAGE)msgId);
 }
 
@@ -9946,7 +9943,7 @@ void AuraVisual::SetWorldObject(HWORLDOBJECT object) {
 }
 
 void CGUnit_C::SaveTrackingTarget(WOWGUID target, TRACKTYPE type, bool snapToTargetOnClear) {
-  FATALASSERT(!target || ( type <= TRACKTYPE_NUMTRACKTYPES ));
+  ASSERT(!target || ( type <= TRACKTYPE_NUMTRACKTYPES ));
   if (GetGUID() != ClntObjMgrGetActivePlayer() || ((!target && !s_trackingTarget) || target == GetGUID())) {
     return;
   }
@@ -10043,7 +10040,7 @@ void CGUnit_C::HandleFollowTarget() {
     return;
   }
 
-  FATALASSERT(s_trackingType <= TRACKTYPE_NUMTRACKTYPES);
+  ASSERT(s_trackingType <= TRACKTYPE_NUMTRACKTYPES);
 
   CGUnit_C *target = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(s_trackingTarget, __FILE__, __LINE__));
   if (!target || target->m_unit->health <= 0 || target->IsOnTaxi()) {
@@ -10132,7 +10129,7 @@ static const OBJATTACHMENTPOINTS s_handAttachments[NUMHANDS] = {OBJATTACH_MAINHA
 
 bool CGUnit_C::WeaponAttached(COMBATHAND hand) const {
   OBJATTACHMENTPOINTS attachmentPoint = s_handAttachments[hand];
-  FATALASSERT(hand < NUMHANDS);
+  ASSERT(hand < NUMHANDS);
 
   ACTIVEATTACHMENTINFO *info = m_attachments[attachmentPoint];
   return info && !(info->flags & flags) && (info->flags & 4);

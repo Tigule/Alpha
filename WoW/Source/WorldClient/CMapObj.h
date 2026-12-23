@@ -555,7 +555,7 @@ class CMapObj : public TSHashObject<CMapObj, HASHKEY_NONE> {
     return &lightList[index];
   }
   const SMOFog &GetFog(UINT index) {
-    FATALASSERT(index < fogCount);
+    ASSERT(index < fogCount);
     return fogList[index];
   }
   UINT GetFogCount() {

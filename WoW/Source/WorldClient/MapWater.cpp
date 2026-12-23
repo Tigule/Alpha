@@ -349,7 +349,7 @@ HTEXTURE CMap::GetLiquidTexture(UINT liquid) {
         }
 
         CStatus status;
-        FATALASSERT(liquidTexBaseName[liquid]);
+        ASSERT(liquidTexBaseName[liquid]);
         SStrPrintf(filename, sizeof(filename), liquidTexBaseName[liquid], i + 1);
         liquidTex[liquid][i] = TextureCreate(filename, CGxTexFlags(filter, 1, 1, 0, 0, 0, CWorld::texMaxAnisotropy), &status, 0);
         SysMsgAdd(status, 2);
@@ -443,7 +443,7 @@ void CMapObjGroup::QueryLiquidSounds(const NTempest::C3Vector &pos, int *lbool, 
             break;
 
           default:
-            FATALASSERT(!"CMapObjGroup::QueryLiquidSounds()\n");
+            ASSERT(!"CMapObjGroup::QueryLiquidSounds()\n");
             break;
         }
 
@@ -463,8 +463,8 @@ void CMapObjGroup::QueryLiquidSounds(const NTempest::C3Vector &pos, int *lbool, 
 void CMap::QueryLiquidSounds(const NTempest::C3Vector &worldPos, float radius, int *lbool, NTempest::C3Vector *ldelta, float *ldsquared) {
   float mx = -(worldPos.y - 17066.666f);
   float my = -(worldPos.x - 17066.666f);
-  FATALASSERT(mx >= 0.0f && my >= 0.0f);
-  FATALASSERT(mx < ((64*16)*((150.0f/36.0f)*8)) && my < ((64*16)*((150.0f/36.0f)*8)));
+  ASSERT(mx >= 0.0f && my >= 0.0f);
+  ASSERT(mx < ((64*16)*((150.0f/36.0f)*8)) && my < ((64*16)*((150.0f/36.0f)*8)));
 
   int mxIndex = Fast_ftol(OO_COORD_TO_SUBCHUNK * mx);
   int myIndex = Fast_ftol(OO_COORD_TO_SUBCHUNK * my);
@@ -493,8 +493,8 @@ void CMap::QueryLiquidSounds(const NTempest::C3Vector &worldPos, float radius, i
 void CMapArea::QueryLiquidSounds(const NTempest::C3Vector &worldPos, float radius, int *lbool, NTempest::C3Vector *ldelta, float *ldsquared) {
   float mx = -(worldPos.y - 17066.666f);
   float my = -(worldPos.x - 17066.666f);
-  FATALASSERT(mx >= 0.0f && my >= 0.0f);
-  FATALASSERT(mx < ((64*16)*((150.0f/36.0f)*8)) && my < ((64*16)*((150.0f/36.0f)*8)));
+  ASSERT(mx >= 0.0f && my >= 0.0f);
+  ASSERT(mx < ((64*16)*((150.0f/36.0f)*8)) && my < ((64*16)*((150.0f/36.0f)*8)));
 
   NTempest::C2iVector sc(Fast_ftol(OO_COORD_TO_CHUNK * mx) & 0xF, Fast_ftol(OO_COORD_TO_CHUNK * my) & 0xF);
   ASSERT(radius / (150.0f/36.0f) < 256.0f);
@@ -819,7 +819,7 @@ BOOL WaveTrain::Phase(const NTempest::C2Vector &worldPos, float &phase) {
   localPos *= 1.0f / PHASE_GRID_SIZE;
 
   NTempest::C2iVector ipos(localPos);
-  FATALASSERT(ipos.x >= 0 || ipos.y >= 0 || ipos.x < phaseSize.x-1 || ipos.y < phaseSize.y-1);
+  ASSERT(ipos.x >= 0 || ipos.y >= 0 || ipos.x < phaseSize.x-1 || ipos.y < phaseSize.y-1);
 
   localPos.x -= ipos.x;
   localPos.y -= ipos.y;
@@ -957,8 +957,8 @@ void CMap::WaterDestroy() {
 }
 
 static void SetupBufCmd(CGxBuf *gxBuf, CGxBufCommand &cmd, CGxVertexPNT0 *&vtx, WORD *&idx) {
-  FATALASSERT(cmd.vertex.op != GxBufOp_Nop);
-  FATALASSERT(cmd.index.op != GxBufOp_Nop);
+  ASSERT(cmd.vertex.op != GxBufOp_Nop);
+  ASSERT(cmd.index.op != GxBufOp_Nop);
 
   if (cmd.vertex.op == GxBufOp_Fill) {
     vtx = (CGxVertexPNT0 *)*cmd.vertex.mem[GxVM_Position];
@@ -978,8 +978,8 @@ static void SetupBufCmd(CGxBuf *gxBuf, CGxBufCommand &cmd, CGxVertexPNT0 *&vtx, 
 }
 
 static void SetupBufCmd(CGxBuf *gxBuf, CGxBufCommand &cmd, CGxVertexPCT0 *&vtx, WORD *&idx) {
-  FATALASSERT(cmd.vertex.op != GxBufOp_Nop);
-  FATALASSERT(cmd.index.op != GxBufOp_Nop);
+  ASSERT(cmd.vertex.op != GxBufOp_Nop);
+  ASSERT(cmd.index.op != GxBufOp_Nop);
 
   if (cmd.vertex.op == GxBufOp_Fill) {
     vtx = (CGxVertexPCT0 *)*cmd.vertex.mem[GxVM_Position];
@@ -1147,7 +1147,7 @@ void CChunkLiquid::RenderOcean0Callback(CGxBufCommand &cmd, CGxBuf *gxBuf) {
   SetupBufCmd(gxBuf, cmd, vtx, idx);
   arg->liquid->RenderOcean0V(vtx);
   arg->indexCount = arg->liquid->Render0I(idx, arg->liquidType);
-  FATALASSERT(arg->indexCount <= gxBuf->IndexCount());
+  ASSERT(arg->indexCount <= gxBuf->IndexCount());
 }
 
 void CChunkLiquid::RenderRiver0Callback(CGxBufCommand &cmd, CGxBuf *gxBuf) {
@@ -1157,7 +1157,7 @@ void CChunkLiquid::RenderRiver0Callback(CGxBufCommand &cmd, CGxBuf *gxBuf) {
   SetupBufCmd(gxBuf, cmd, vtx, idx);
   arg->liquid->RenderRiver0V(vtx);
   arg->indexCount = arg->liquid->Render0I(idx, arg->liquidType);
-  FATALASSERT(arg->indexCount <= gxBuf->IndexCount());
+  ASSERT(arg->indexCount <= gxBuf->IndexCount());
 }
 
 void CChunkLiquid::RenderMagma0Callback(CGxBufCommand &cmd, CGxBuf *gxBuf) {
@@ -1167,7 +1167,7 @@ void CChunkLiquid::RenderMagma0Callback(CGxBufCommand &cmd, CGxBuf *gxBuf) {
   SetupBufCmd(gxBuf, cmd, vtx, idx);
   arg->liquid->RenderMagma0V(vtx);
   arg->indexCount = arg->liquid->Render0I(idx, arg->liquidType);
-  FATALASSERT(arg->indexCount <= gxBuf->IndexCount());
+  ASSERT(arg->indexCount <= gxBuf->IndexCount());
 }
 
 void CChunkLiquid::RenderOcean0() {
@@ -1180,7 +1180,7 @@ void CChunkLiquid::RenderOcean0() {
     gxBuf->UserCallbackSet(RenderOcean0Callback);
     gxBuf->CountSet(81, 192);
     GxBufLock(gxBuf);
-    FATALASSERT(arg.indexCount <= gxBuf->IndexCount());
+    ASSERT(arg.indexCount <= gxBuf->IndexCount());
     GxBufRender(CGxBatch(GxPrim_TriangleStrip, arg.indexCount, 0, 0, gxBuf->VertexCount() - 1));
     GxBufUnlock();
   }
@@ -1196,7 +1196,7 @@ void CChunkLiquid::RenderRiver0(UINT type) {
     gxBuf->UserCallbackSet(RenderRiver0Callback);
     gxBuf->CountSet(81, 192);
     GxBufLock(gxBuf);
-    FATALASSERT(arg.indexCount <= gxBuf->IndexCount());
+    ASSERT(arg.indexCount <= gxBuf->IndexCount());
     GxBufRender(CGxBatch(GxPrim_TriangleStrip, arg.indexCount, 0, 0, gxBuf->VertexCount() - 1));
     GxBufUnlock();
   }
@@ -1212,7 +1212,7 @@ void CChunkLiquid::RenderMagma0(UINT type) {
     gxBuf->UserCallbackSet(RenderMagma0Callback);
     gxBuf->CountSet(81, 192);
     GxBufLock(gxBuf);
-    FATALASSERT(arg.indexCount <= gxBuf->IndexCount());
+    ASSERT(arg.indexCount <= gxBuf->IndexCount());
     GxBufRender(CGxBatch(GxPrim_TriangleStrip, arg.indexCount, 0, 0, gxBuf->VertexCount() - 1));
     GxBufUnlock();
   }

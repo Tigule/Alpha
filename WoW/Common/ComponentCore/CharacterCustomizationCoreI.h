@@ -111,7 +111,7 @@ struct CHARACTERSEXVARIATIONS {
 #line 219
     ASSERT(section < (sizeof(names) / sizeof(names[0])));
 #line 112
-    return names[section][variation % names[section].Count()];
+    return names[section][(UINT)variation % names[section].Count()];
   }
 
   int NumVariations(int section) const {

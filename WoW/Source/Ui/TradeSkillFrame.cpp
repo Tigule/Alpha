@@ -248,8 +248,8 @@ int CGTradeSkillInfo::GetSelectionIndex() {
 }
 
 static int __cdecl QSortSkills(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   TradeSkillInfo *info1 = *(TradeSkillInfo *const *)a;
   TradeSkillInfo *info2 = *(TradeSkillInfo *const *)b;
   UINT            subClassRank1 = 0;
@@ -294,8 +294,8 @@ static int __cdecl QSortSkills(LPCVOID a, LPCVOID b) {
 }
 
 static int __cdecl QSortSubClasses(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   TradeSkillSubClassInfo *info1 = *(TradeSkillSubClassInfo *const *)a;
   TradeSkillSubClassInfo *info2 = *(TradeSkillSubClassInfo *const *)b;
   if (info1->classID == info2->classID) {

@@ -230,7 +230,7 @@ namespace NTempest {
         }
         break;
       default:
-        FATALASSERT(0);
+        ASSERT(0);
         break;
     }
     return false;
@@ -323,7 +323,7 @@ namespace NTempest {
         }
         break;
       default:
-        FATALASSERT(0);
+        ASSERT(0);
         break;
     }
     return false;
@@ -359,7 +359,7 @@ namespace NTempest {
   }
 
   bool Intersect(const C3Vector &point, const C3Vector *polygon, UINT nPoints, C3Vector::EAxis axis) {
-    FATALASSERT(axis <= C3Vector::C3AXIS_Z);
+    ASSERT(axis <= C3Vector::C3AXIS_Z);
 
     bool inside = false;
     UINT e0 = nPoints - 1;
@@ -383,7 +383,7 @@ namespace NTempest {
   }
 
   bool Intersect(const C3Vector &point, const C3Vector *polygon, const WORD *indices, UINT nPoints, C3Vector::EAxis axis) {
-    FATALASSERT(axis <= C3Vector::C3AXIS_Z);
+    ASSERT(axis <= C3Vector::C3AXIS_Z);
 
     bool inside = false;
     UINT idx = 0;
@@ -410,7 +410,7 @@ namespace NTempest {
   bool Intersect(const C3Vector &point, const C3Vector *polygon, const DWORD *indices, UINT nPoints, C3Vector::EAxis axis) {
     ASSERT(polygon);
     ASSERT(indices);
-    FATALASSERT(axis <= C3Vector::C3AXIS_Z);
+    ASSERT(axis <= C3Vector::C3AXIS_Z);
 
     bool inside = false;
     UINT idx = 0;

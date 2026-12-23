@@ -196,7 +196,7 @@ void BaseFileFlush() {
 }
 
 void BaseFileRegisterUncachable(LPCSTR fileName) {
-  VALIDATE2VOID(fileName);
+  VALIDATE2(fileName, return);
 
   s_critSect.Enter();
   if (!s_uncachableFiles.Ptr(fileName)) {
@@ -206,7 +206,7 @@ void BaseFileRegisterUncachable(LPCSTR fileName) {
 }
 
 void BaseFileUnregisterUncachable(LPCSTR fileName) {
-  VALIDATE2VOID(fileName);
+  VALIDATE2(fileName, return);
 
   s_critSect.Enter();
   if (s_uncachableFiles.Ptr(fileName)) {

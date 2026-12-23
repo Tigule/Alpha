@@ -130,7 +130,7 @@ static void ISkipDuplicates(Parser &parse) {
 }
 
 static UINT IVertexList(Parser &parse, TSGrowableArray<WORD> *vertlist) {
-  FATALASSERT(vertlist);
+  ASSERT(vertlist);
   vertlist->New()[0] = parse.ExpectInt();
   UINT     entries = 1;
   LPCSTR   tokentext;
@@ -328,8 +328,8 @@ static void IReadPrimitives(Parser &parse, MDLPRIMITIVES *primitives) {
 }
 
 static void IReadMatrices(Parser &parse, UINT *mtxCount, TSGrowableArray<UINT> *matrixIdList) {
-  FATALASSERT(mtxCount);
-  FATALASSERT(matrixIdList);
+  ASSERT(mtxCount);
+  ASSERT(matrixIdList);
   *mtxCount = 0;
   parse.Expect('{');
   *matrixIdList->New() = parse.ExpectInt();
@@ -1032,7 +1032,7 @@ static BOOL ReadBinGeosetTags(CMsgBuffer &buf, MDLGEOSETSECTION *pGeoset, CMDLSt
   if (magic == 'SAVU') {
     UINT count = buf.GetUint();
     *localBytesRead += 4;
-    FATALASSERT(count);
+    ASSERT(count);
     pGeoset->texCoords.SetCount(count);
     UINT numVertices = pGeoset->vertices.Count();
     UINT floatsToRead = 2 * numVertices;
@@ -1077,13 +1077,13 @@ static BOOL ReadBinGeoset(CMsgBuffer &buffer, MDLGEOSETSECTION *geoset, CMDLStat
   buffer.GetFloatArray(&geoset->bounds.extent.t.x, 3);
   localBytesRead += 24;
   IReadBinAnimBounds(buffer, geoset, &localBytesRead);
-  FATALASSERT(sectionLength == localBytesRead);
+  ASSERT(sectionLength == localBytesRead);
   totalLength += localBytesRead;
   return TRUE;
 }
 
 BOOL MDL::ReadBinGeosets(CMsgBuffer &buf, UINT length, MDLDATA &data, CMDLStatus *status) {
-  VALIDATE2(status != 0);
+  VALIDATE2(status != 0, return FALSE);
   UINT totalRead = 4;
   UINT numGeosets = buf.GetUint();
   data.geosets.SetCount(0);

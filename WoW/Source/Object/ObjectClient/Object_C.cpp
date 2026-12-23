@@ -135,7 +135,7 @@ inline BYTE IsA(OBJECT_TYPE type, OBJECT_TYPE_ID id) {
 }
 
 HMODEL ObjectModelCreate(LPCSTR filename, OBJECT_TYPE objectType, UINT mdlCreateFlags) {
-  VALIDATE2(filename);
+  VALIDATE2(filename, return FALSE);
 
   CStatus      status;
   CModelCreate createData;
@@ -164,7 +164,7 @@ HMODEL ObjectModelCreate(LPCSTR filename, OBJECT_TYPE objectType, UINT mdlCreate
   }
 
   HMODEL model = ModelCreate(filename, &createData, &status);
-  FATALASSERT(model);
+  ASSERT(model);
   SysMsgAdd(status, 0x10);
   return model;
 }
@@ -196,7 +196,7 @@ void CGObject_C::SetTypeID(OBJECT_TYPE_ID typeID) {
       m_obj->m_type = HIER_TYPE_CORPSE;
       break;
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       break;
   }
 }
@@ -269,7 +269,7 @@ BOOL CGObject_C::ObjectModelSetBoneSequence(HMODEL model, UINT sequence, UINT ob
 }
 
 BOOL CGObject_C::InitModelFileName(char *modelFileName, UINT size) {
-  FATALASSERT(modelFileName);
+  ASSERT(modelFileName);
 
   LPCSTR name = NULL;
   switch (GetType()) {
@@ -443,28 +443,28 @@ void CGObject_C::RemoveWorldObject() {
 BOOL CGObject_C::SetBlock(UINT i, DWORD data) {
   switch (GetType()) {
     case HIER_TYPE_OBJECT:
-      FATALASSERT(i < CGObject::TotalFields());
+      ASSERT(i < CGObject::TotalFields());
       break;
     case HIER_TYPE_ITEM:
-      FATALASSERT(i < CGItem::TotalFields());
+      ASSERT(i < CGItem::TotalFields());
       break;
     case HIER_TYPE_CONTAINER:
-      FATALASSERT(i < CGContainer::TotalFields());
+      ASSERT(i < CGContainer::TotalFields());
       break;
     case HIER_TYPE_UNIT:
-      FATALASSERT(i < CGUnit::TotalFields());
+      ASSERT(i < CGUnit::TotalFields());
       break;
     case HIER_TYPE_PLAYER:
-      FATALASSERT(i < CGPlayer::TotalFields());
+      ASSERT(i < CGPlayer::TotalFields());
       break;
     case HIER_TYPE_GAMEOBJECT:
-      FATALASSERT(i < CGGameObject::TotalFields());
+      ASSERT(i < CGGameObject::TotalFields());
       break;
     case HIER_TYPE_DYNAMICOBJECT:
-      FATALASSERT(i < CGDynamicObject::TotalFields());
+      ASSERT(i < CGDynamicObject::TotalFields());
       break;
     case HIER_TYPE_CORPSE:
-      FATALASSERT(i < CGCorpse::TotalFields());
+      ASSERT(i < CGCorpse::TotalFields());
       break;
     default:
       break;
@@ -475,12 +475,12 @@ BOOL CGObject_C::SetBlock(UINT i, DWORD data) {
 }
 
 void CGObject_C::SetData(LPCVOID data, UINT bytes) {
-  FATALASSERT(bytes <= sizeof(*m_obj));
+  ASSERT(bytes <= sizeof(*m_obj));
   memcpy(m_obj, data, bytes);
 }
 
 UINT CGObject_C::OffsetOf(OBJECT_TYPE_ID type) {
-  FATALASSERT(type == ID_OBJECT);
+  ASSERT(type == ID_OBJECT);
   return 0;
 }
 
@@ -542,7 +542,7 @@ ANIMENUMERATION Object_C_GetAnimIndex(LPCSTR animName) {
 }
 
 void CGObject_C::HideHighlightType(HIGHLIGHTTYPE type) {
-  FATALASSERT(type < NUM_HIGHLIGHTTYPES);
+  ASSERT(type < NUM_HIGHLIGHTTYPES);
 
   m_highlightTypes &= ~(1 << type);
   if (!m_highlightTypes) {
@@ -551,7 +551,7 @@ void CGObject_C::HideHighlightType(HIGHLIGHTTYPE type) {
 }
 
 void CGObject_C::ShowHighlightType(HIGHLIGHTTYPE type) {
-  FATALASSERT(type < NUM_HIGHLIGHTTYPES);
+  ASSERT(type < NUM_HIGHLIGHTTYPES);
 
   m_highlightTypes |= 1 << type;
   ModelSetEmissiveColor(m_model, NTempest::CImVector(*(DWORD *)&DayNightGetInfo()->lightInfo.ambColor), 1);
@@ -599,7 +599,7 @@ void CGObject_C::SetObjectModel(HMODEL model) {
 }
 
 int CGObject_C::AddAttachment(HMODEL parent, UINT parentIndex, HMODEL child, float scale) {
-  FATALASSERT(m_model);
+  ASSERT(m_model);
 
   int result = ModelAddLink(parent, parentIndex, child, scale);
   if (!result) {
@@ -696,7 +696,7 @@ inline NTempest::C3Vector CGCamera::Target() const {
 
 void CGObject_C::Animate(const NTempest::C34Matrix &camRelativeMatrix) {
   HMODEL model = m_model;
-  FATALASSERT(model);
+  ASSERT(model);
 
   CGCamera *camera = CGWorldFrame::GetActiveCamera();
   ModelAnimate(
@@ -959,7 +959,7 @@ HMODEL CGObject_C::GetCharacterModel(int *mounted) const {
 }
 
 bool Object_C_AnimHasHitEvent(int anim) {
-  FATALASSERT(anim < NUM_OBJECTANIMATIONS);
+  ASSERT(anim < NUM_OBJECTANIMATIONS);
   return g_seqInformation[anim].flags & 1;
 }
 static BOOL UpdateAllWorldObjectsCallback(WOWGUID obj, LPVOID) {

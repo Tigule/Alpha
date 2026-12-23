@@ -126,7 +126,7 @@ void CGxDeviceOpenGl::GetError() {
 }
 
 void CGxDeviceOpenGl::IAllocVAR() {
-  FATALASSERT(m_nvvarMem == 0);
+  ASSERT(m_nvvarMem == 0);
 
   UINT freqlp;
   UINT order = 3;
@@ -171,20 +171,20 @@ void CGxDeviceOpenGl::IAllocVertexBufferVAR(EGxBufWriteFreq freq, UINT bytes) {
       m_vertexBuffer[freq] = NEW(CGxMemBuffer_VAR)(bytes, (BYTE *)m_nvvarMem + m_nvvarNext);
       m_nvvarNext += bytes;
     } else {
-      FATALASSERT(m_nvvarNext + bytes <= m_nvvarBytes);
+      ASSERT(m_nvvarNext + bytes <= m_nvvarBytes);
     }
   }
 }
 
 void CGxDeviceOpenGl::AllocVertexBuffer(EGxBufWriteFreq freq, UINT bytes) {
-  FATALASSERT(m_vertexBuffer[freq] == 0);
+  ASSERT(m_vertexBuffer[freq] == 0);
   if (glNVVertexArrayRange) {
     IAllocVertexBufferVAR(freq, bytes);
   }
 }
 
 void CGxDeviceOpenGl::AllocIndexBuffer(EGxBufWriteFreq freq, UINT bytes) {
-  FATALASSERT(m_indexBuffer[freq] == 0);
+  ASSERT(m_indexBuffer[freq] == 0);
 }
 
 void CGxDeviceOpenGl::IAllocBuffers() {
@@ -295,7 +295,7 @@ CGxMemBuffer_VAR::~CGxMemBuffer_VAR() {
 }
 
 void CGxMemBuffer_VAR::Lock(LPVOID &mem, UINT bytes, UINT base) {
-  FATALASSERT(bytes <= m_count);
+  ASSERT(bytes <= m_count);
 
   if (base == CGxBuf::BASE_NONE) {
     if (m_next + bytes > m_count) {

@@ -108,12 +108,12 @@ static TSHashTable<ANIMHASH, HASHKEY_STRI> s_animCache;
 
 static int AnimGetReferenceCount(HANIM anim) {
   CAnim *container = (CAnim *)anim;
-  VALIDATE2(container);
+  VALIDATE2(container, return FALSE);
   return container->GetRefCount();
 }
 
 static HANIM GetAnim(LPCSTR modelFName) {
-  FATALASSERT(modelFName);
+  ASSERT(modelFName);
   ANIMHASH *entry = s_animCache.Ptr(modelFName);
   if (!entry) {
     return NULL;
@@ -125,7 +125,7 @@ static HANIM GetAnim(LPCSTR modelFName) {
 }
 
 static void HashNewAnim(LPCSTR modelFName, HANIM anim) {
-  FATALASSERT(modelFName);
+  ASSERT(modelFName);
   ANIMHASH *animHash = s_animCache.New(modelFName, 0, 0);
   animHash->anim = (HANIM)HandleDuplicate(anim);
 }
@@ -154,8 +154,8 @@ static BYTE GetObjectFlags(UINT mdlFlags) {
 
 static BYTE *
 GenericHandlerAnim(BYTE *fileData, CAnimData *shared, CAnimObj *currobj, const UINT *idConversion, UINT *parentIds, MDLTRACKTYPE forceType) {
-  FATALASSERT(shared);
-  FATALASSERT(currobj);
+  ASSERT(shared);
+  ASSERT(currobj);
   UINT  genObjBytes = *(UINT *)fileData;
   BYTE *data = fileData + sizeof(UINT);
   SStrCopy(currobj->name, (LPCSTR)data, sizeof(currobj->name));
@@ -171,14 +171,14 @@ GenericHandlerAnim(BYTE *fileData, CAnimData *shared, CAnimObj *currobj, const U
   data = AnimObjectSetRotation(data, genObjBytes - (data - fileData), shared, currobj, forceType);
   data = AnimObjectSetScaling(data, genObjBytes - (data - fileData), shared, currobj, forceType);
   BYTE *dataDone = fileData + genObjBytes;
-  FATALASSERT(data == dataDone);
+  ASSERT(data == dataDone);
   return data;
 }
 
 static BYTE *CreateBone(BYTE *fileData, CAnimData *shared, const UINT *idConversion, UINT *parentIds, MDLTRACKTYPE forceType) {
-  FATALASSERT(shared);
+  ASSERT(shared);
   CAnimBoneObj *currobj = AnimObjectCreateBone(shared);
-  FATALASSERT(currobj);
+  ASSERT(currobj);
   fileData = GenericHandlerAnim(fileData, shared, currobj, idConversion, parentIds, forceType);
   UINT geosetId = *(UINT *)fileData;
   fileData += sizeof(UINT);
@@ -189,9 +189,9 @@ static BYTE *CreateBone(BYTE *fileData, CAnimData *shared, const UINT *idConvers
 }
 
 static BYTE *CreateHitTestShape(BYTE *fileData, CAnimData *shared, const UINT *idConversion, UINT *parentIds, MDLTRACKTYPE forceType) {
-  FATALASSERT(shared);
+  ASSERT(shared);
   CAnimBoneObj *currobj = AnimObjectCreateBone(shared);
-  FATALASSERT(currobj);
+  ASSERT(currobj);
   UINT sectionLength = *(UINT *)fileData;
   GenericHandlerAnim(fileData + 4, shared, currobj, idConversion, parentIds, forceType);
   currobj->geosetId = 0xFF;
@@ -199,9 +199,9 @@ static BYTE *CreateHitTestShape(BYTE *fileData, CAnimData *shared, const UINT *i
 }
 
 static BYTE *CreateLight(BYTE *fileData, CAnimData *shared, const UINT *idConversion, UINT *parentIds, MDLTRACKTYPE forceType) {
-  FATALASSERT(shared);
+  ASSERT(shared);
   CAnimLightObj *currobj = AnimObjectCreateLight(shared);
-  FATALASSERT(currobj);
+  ASSERT(currobj);
   UINT  sectionLength = *(UINT *)fileData;
   BYTE *data = GenericHandlerAnim(fileData + 4, shared, currobj, idConversion, parentIds, forceType);
   data += 44;
@@ -216,9 +216,9 @@ static BYTE *CreateLight(BYTE *fileData, CAnimData *shared, const UINT *idConver
 }
 
 static BYTE *CreateParticleEmitter2(BYTE *fileData, CAnimData *shared, const UINT *idConversion, UINT *parentIds, MDLTRACKTYPE forceType) {
-  FATALASSERT(shared);
+  ASSERT(shared);
   CAnimEmitter2Obj *currobj = AnimObjectCreateEmitter2(shared);
-  FATALASSERT(currobj);
+  ASSERT(currobj);
   UINT  sectionLength = *(UINT *)fileData;
   BYTE *data = GenericHandlerAnim(fileData + 4, shared, currobj, idConversion, parentIds, forceType);
 
@@ -241,9 +241,9 @@ static BYTE *CreateParticleEmitter2(BYTE *fileData, CAnimData *shared, const UIN
 }
 
 static BYTE *CreateRibbonEmitter(BYTE *fileData, CAnimData *shared, const UINT *idConversion, UINT *parentIds, MDLTRACKTYPE forceType) {
-  FATALASSERT(shared);
+  ASSERT(shared);
   CAnimRibbonObj *currobj = AnimObjectCreateRibbon(shared);
-  FATALASSERT(currobj);
+  ASSERT(currobj);
   UINT  sectionLength = *(UINT *)fileData;
   BYTE *data = GenericHandlerAnim(fileData + 4, shared, currobj, idConversion, parentIds, forceType);
   data += *(UINT *)data;
@@ -258,9 +258,9 @@ static BYTE *CreateRibbonEmitter(BYTE *fileData, CAnimData *shared, const UINT *
 }
 
 static BYTE *CreateEventObject(BYTE *fileData, CAnimData *shared, const UINT *idConversion, UINT *parentIds, MDLTRACKTYPE forceType) {
-  FATALASSERT(shared);
+  ASSERT(shared);
   CAnimEventObj *currobj = AnimObjectCreateEvent(shared);
-  FATALASSERT(currobj);
+  ASSERT(currobj);
   UINT  sectionLength = *(UINT *)fileData;
   BYTE *data = GenericHandlerAnim(fileData + 4, shared, currobj, idConversion, parentIds, forceType);
   data = AnimObjectSetEventTrack(data, fileData + sectionLength - data, shared, currobj);
@@ -269,16 +269,16 @@ static BYTE *CreateEventObject(BYTE *fileData, CAnimData *shared, const UINT *id
 }
 
 static BYTE *CreateHelper(BYTE *fileData, CAnimData *shared, const UINT *idConversion, UINT *parentIds, MDLTRACKTYPE forceType) {
-  FATALASSERT(shared);
+  ASSERT(shared);
   CAnimObj *currobj = AnimObjectCreateHelper(shared);
-  FATALASSERT(currobj);
+  ASSERT(currobj);
   return GenericHandlerAnim(fileData, shared, currobj, idConversion, parentIds, forceType);
 }
 
 static BYTE *CreateAttachmentPoint(BYTE *fileData, CAnimData *shared, const UINT *idConversion, UINT *parentIds, MDLTRACKTYPE forceType) {
-  FATALASSERT(shared);
+  ASSERT(shared);
   CAnimModelObj *currobj = AnimObjectCreateAttachment(shared);
-  FATALASSERT(currobj);
+  ASSERT(currobj);
   UINT  sectionLength = *(UINT *)fileData;
   BYTE *data = GenericHandlerAnim(fileData + 4, shared, currobj, idConversion, parentIds, forceType);
   data += sizeof(UINT);
@@ -290,11 +290,11 @@ static BYTE *CreateAttachmentPoint(BYTE *fileData, CAnimData *shared, const UINT
 }
 
 static void SetObjectParent(CAnimData *shared, UINT object, UINT parent) {
-  FATALASSERT(shared);
+  ASSERT(shared);
   CAnimObj *animobj = GetNodeByIndex(shared, object);
-  FATALASSERT(animobj);
+  ASSERT(animobj);
   int setObjParent = AnimObjectSetParent(shared, animobj, parent);
-  FATALASSERT(setObjParent);
+  ASSERT(setObjParent);
 }
 
 static void BuildHierarchy(CAnimData *shared, const UINT *parentIds, const UINT *idConversion, UINT numObjects) {
@@ -307,7 +307,7 @@ static void BuildHierarchy(CAnimData *shared, const UINT *parentIds, const UINT 
     UINT parentId = parentIds[oldObjectId];
     if (parentId != (UINT)-1) {
       parentId = idConversion[parentId];
-      FATALASSERT(parentId != 0xffffffff);
+      ASSERT(parentId != 0xffffffff);
     }
 
     SetObjectParent(shared, objectId, parentId);
@@ -606,7 +606,7 @@ static void BuildHierarchy(CAnimData *shared, const MDLDATA &data, const TSStack
     UINT parentId = data.objects[i]->parentId;
     if (parentId != (UINT)-1) {
       parentId = idConversion[parentId];
-      FATALASSERT(parentId != 0xffffffff);
+      ASSERT(parentId != 0xffffffff);
     }
     SetObjectParent(shared, objectId, parentId);
   }
@@ -911,7 +911,7 @@ HANIM AnimCreate(const MDLDATA &data, UINT flags, CStatus *status) {
 }
 
 HANIM AnimCreate(LPCSTR sourcefile, UINT flags, CStatus *status) {
-  VALIDATE2(sourcefile);
+  VALIDATE2(sourcefile, return FALSE);
 
   HANIM anim = GetAnim(sourcefile);
   if (anim) {

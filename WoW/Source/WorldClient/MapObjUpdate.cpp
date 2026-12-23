@@ -60,7 +60,7 @@ void CMapObjGroup::UpdateLightmapTex(
     LPCVOID      &texels
 ) {
   SMOLightmapTex *lightmapTex = (SMOLightmapTex *)userArg;
-  FATALASSERT(lightmapTex);
+  ASSERT(lightmapTex);
 
   switch (cmd) {
     case GxTex_Lock:

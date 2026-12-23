@@ -253,7 +253,7 @@ namespace MDL {
     }
     if (token > 479)
       token = ~((int)token >> 31) & 479;
-    FATALASSERT(s_tokentext[token - MDLTOK_FIRST_TOKEN].token == token);
+    ASSERT(s_tokentext[token - MDLTOK_FIRST_TOKEN].token == token);
     return s_tokentext[token - MDLTOK_FIRST_TOKEN].text;
   }
 

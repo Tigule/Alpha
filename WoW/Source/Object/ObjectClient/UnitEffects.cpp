@@ -297,7 +297,7 @@ static void SpellAreaAnimEventCallback(LPCSTR eventName, const NTempest::C3Vecto
 }
 
 static BOOL OneShotEndHandler(LPVOID param) {
-  FATALASSERT(param);
+  ASSERT(param);
 
   ONESHOTEFFECTNODE *node = (ONESHOTEFFECTNODE *)param;
   if (node->isCastEffect) {
@@ -360,12 +360,12 @@ SPELL_VISUAL_ATTACHMENT GetMissileTargetLocation(WOWGUID caster, UINT spellID) {
 }
 
 void GetMissileTargetPosition(CGObject_C *target, SPELL_VISUAL_ATTACHMENT hitLocation, NTempest::C3Vector &position) {
-  FATALASSERT(target);
-  FATALASSERT(hitLocation <= SPELL_VISUAL_ATTACH_BASE);
-  FATALASSERT(target->IsA(TYPE_UNIT));
+  ASSERT(target);
+  ASSERT(hitLocation <= SPELL_VISUAL_ATTACH_BASE);
+  ASSERT(target->IsA(TYPE_UNIT));
 
   HMODEL model = target->GetCharacterModel(0);
-  FATALASSERT(model);
+  ASSERT(model);
   switch (hitLocation) {
     case SPELL_VISUAL_ATTACH_HEAD:
       if (ModelGetEventObjectPosition(model, 24, 0, &position)) {
@@ -570,8 +570,8 @@ void PERSISTENTUNITEFFECT::Clear() {
     return;
   }
 
-  FATALASSERT(objectModel && effectModel);
-  FATALASSERT(linkPoint < NUM_ATTACH_SLOTS);
+  ASSERT(objectModel && effectModel);
+  ASSERT(linkPoint < NUM_ATTACH_SLOTS);
   ModelRemoveLink(objectModel, linkPoint, effectModel);
   HandleClose(effectModel);
   HandleClose(objectModel);
@@ -580,7 +580,7 @@ void PERSISTENTUNITEFFECT::Clear() {
 }
 
 static BOOL DeathHoldEventTimerHandler(LPCVOID packetData, LPVOID param) {
-  FATALASSERT(param);
+  ASSERT(param);
 
   NODEBASE *node = (NODEBASE *)param;
   node->deathHoldTimer = 0;
@@ -611,17 +611,17 @@ ONESHOTEFFECTNODE::~ONESHOTEFFECTNODE() {
   ReleaseDeathHolds();
 
   if (objectModel) {
-    FATALASSERT(objectModelAttachmentPoint < NUM_ATTACH_SLOTS);
+    ASSERT(objectModelAttachmentPoint < NUM_ATTACH_SLOTS);
     ModelRemoveLink(objectModel, objectModelAttachmentPoint, model);
     HandleClose(objectModel);
   }
 }
 
 static void DecorateEffectFilename(LPCSTR fileName, int raceSexSpecific, const CGObject_C *object, char *buffer, UINT size) {
-  FATALASSERT(object);
-  FATALASSERT(buffer);
-  FATALASSERT(size);
-  FATALASSERT(fileName);
+  ASSERT(object);
+  ASSERT(buffer);
+  ASSERT(size);
+  ASSERT(fileName);
 
   if (!*fileName) {
     fileName = "GimmeTheShaneCube";
@@ -649,9 +649,9 @@ static void DecorateEffectFilename(LPCSTR fileName, int raceSexSpecific, const C
   const CGPlayer_C *player = (const CGPlayer_C *)object;
   int               sex = player->GetDisplaySex();
   int               race = player->GetDisplayRace();
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(sex < UNITSEX_LAST);
   const ChrRacesRec *rec = g_chrRacesDB.GetRecord(race);
-  FATALASSERT(rec);
+  ASSERT(rec);
 
   SStrPrintf(buffer, size, "%s%s%s%s", scratchBuffer, rec->m_clientFileString, g_sexString[sex], extensionString);
 }
@@ -712,7 +712,7 @@ void UnitEffectOneShot(
     return;
   }
 
-  FATALASSERT(attachPoint < (sizeof(g_attachmentPoints) / sizeof(g_attachmentPoints[0])));
+  ASSERT(attachPoint < (sizeof(g_attachmentPoints) / sizeof(g_attachmentPoints[0])));
 
   const WOWGUID         &guid = object->GetGUID();
   UNITONESHOTEFFECTDESC *unitEffectDesc = s_oneShotEffects.Ptr(guid, guid);
@@ -941,7 +941,7 @@ void UnitEffectOneShot(
             }
             UnitEffectOneShot(effectRec, position, 0, facing, scale);
           } else {
-            FATALASSERT(CMath::fequal_(scale, 1.0f));
+            ASSERT(CMath::fequal_(scale, 1.0f));
             UnitEffectOneShot(effectRec, object, (UNITEFFECTATTACHPPOINT)effectRec->m_specialAttachPoint, 0, 1, forceEffectOnMount);
           }
         }
@@ -954,9 +954,9 @@ void SpellCameraShakeCallback(LPCSTR eventName, const NTempest::C3Vector &positi
   const SpellEffectCameraShakesRec *shakes = g_spellEffectCameraShakesDB.GetRecord(SStrToInt(eventName));
   if (shakes) {
     CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-    FATALASSERT(worldFrame);
+    ASSERT(worldFrame);
     CGCamera *camera = worldFrame->Camera();
-    FATALASSERT(camera);
+    ASSERT(camera);
     for (UINT i = 0; i < 3; ++i) {
       camera->AddShake(shakes->m_CameraShake[i], position);
     }
@@ -970,8 +970,8 @@ void SpellSoundEffectCallback(LPCSTR eventName, const NTempest::C3Vector &positi
 }
 
 GEOCOMPONENTLINKS UnitEffectGetLinkPointFromAttachment(UNITEFFECTATTACHPPOINT attach) {
-  FATALASSERT(attach >= 0);
-  FATALASSERT(attach < (sizeof(g_attachmentPoints) / sizeof(g_attachmentPoints[0])));
+  ASSERT(attach >= 0);
+  ASSERT(attach < (sizeof(g_attachmentPoints) / sizeof(g_attachmentPoints[0])));
   return g_attachmentPoints[attach];
 }
 

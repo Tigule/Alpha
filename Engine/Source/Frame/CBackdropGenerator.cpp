@@ -95,7 +95,7 @@ void CBackdropGenerator::LoadXML(const XMLNode *node, CStatus *status) {
 }
 
 void CBackdropGenerator::SetOutput(CSimpleFrame *output) {
-  VALIDATE2VOID(output);
+  VALIDATE2(output, return);
 
   NTempest::C2Vector texCoords[4];
 
@@ -214,7 +214,7 @@ void CBackdropGenerator::SetOutput(CSimpleFrame *output) {
 }
 
 void CBackdropGenerator::Generate(const NTempest::CRect *rect) {
-  VALIDATE2VOID(rect);
+  VALIDATE2(rect, return);
 
   NTempest::C2Vector texCoords[4];
   float              ooCornerSize = 1.0f / m_cornerSize;

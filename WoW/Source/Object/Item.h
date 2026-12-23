@@ -153,13 +153,13 @@ class CGItem {
 };
 
 inline int CGItem::GetSpellCharges(int slot) const {
-  FATALASSERT(slot >= 0);
+  ASSERT(slot >= 0);
   ASSERT(slot < NUM_ITEM_SPELLS);
   return m_item->m_spellCharges[slot];
 }
 
 inline int CGItem::GetEnchantmentID(int slot) const {
-  FATALASSERT(slot >= 0);
+  ASSERT(slot >= 0);
   ASSERT(slot < NUM_ITEM_ENCHANTMENTS);
   return GetEnchantment(slot)->id;
 }

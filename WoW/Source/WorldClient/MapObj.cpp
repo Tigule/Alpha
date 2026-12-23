@@ -61,7 +61,7 @@ CMapObj *CMapObj::Create(LPCSTR fileName) {
   }
 
   mapObj = CMap::AllocMapObj();
-  FATALASSERT(mapObj);
+  ASSERT(mapObj);
   if (!mapObj->Read(fileName)) {
     FATALERROR(("CMapObj::Create(): mapObj->Read(\"%s\") failed", fileName));
   }
@@ -183,9 +183,9 @@ bool CMapObj::VectorIntersect(
     float                    *dist,
     SMOPoly                 **poly
 ) {
-  FATALASSERT(v0);
-  FATALASSERT(v1);
-  FATALASSERT(*dist >= 0.0f && *dist <= 1.0f);
+  ASSERT(v0);
+  ASSERT(v1);
+  ASSERT(*dist >= 0.0f && *dist <= 1.0f);
 
   if (!CWorldMath::VectorIntersectAABox2(aaBox, *v0, *v1)) {
     return false;
@@ -390,7 +390,7 @@ bool CMapObj::IsGroupLoading(UINT index) {
     return false;
   }
 
-  FATALASSERT(groupPtrList[index]);
+  ASSERT(groupPtrList[index]);
   return groupPtrList[index]->asyncObject ? true : false;
 }
 
@@ -440,7 +440,7 @@ UINT CMapObj::GetGroupFlags(UINT index) {
   }
 
   SMOGroupInfo *info = &groupInfoList[index];
-  FATALASSERT(info);
+  ASSERT(info);
   return info->flags;
 }
 
@@ -523,18 +523,18 @@ CMapObjGroup *CMapObj::GetGroup(UINT index, int force) {
 
 void CMapObj::ReadGroup(UINT index) {
   CMapObjGroup *group = groupPtrList[index];
-  FATALASSERT(group);
-  FATALASSERT(group->data == 0);
-  FATALASSERT(group->asyncObject == 0);
+  ASSERT(group);
+  ASSERT(group->data == 0);
+  ASSERT(group->asyncObject == 0);
   ReadGroup(groupPtrList[index], &groupInfoList[index], 0);
 }
 
 void CMapObj::WaitLoad() {
   if (fileHeader.version != 14) {
     OsOutputDebugString("CMapObj::WaitLoad(): %s wrong version\n", name);
-    FATALASSERT(asyncObject);
+    ASSERT(asyncObject);
   } else {
-    FATALASSERT(asyncObject);
+    ASSERT(asyncObject);
   }
 
   OsOutputDebugString("CMapObj::WaitLoad()\n");
@@ -545,8 +545,8 @@ void CMapObj::WaitLoad() {
 
 void CMapObj::WaitLoadGroup(UINT index) {
   CMapObjGroup *group = groupPtrList[index];
-  FATALASSERT(group);
-  FATALASSERT(group->asyncObject);
+  ASSERT(group);
+  ASSERT(group->asyncObject);
 
   OsOutputDebugString("CMapObj::WaitLoadGroup(%d)\n", index);
   while (group->asyncObject) {
@@ -560,7 +560,7 @@ char *CMapObj::GetGroupName(UINT index) {
   }
 
   CMapObjGroup *group = groupPtrList[index];
-  FATALASSERT(group);
+  ASSERT(group);
   return group->dbgName;
 }
 

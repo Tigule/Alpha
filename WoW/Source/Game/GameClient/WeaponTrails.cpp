@@ -206,14 +206,14 @@ WTOBJECT::~WTOBJECT() {
 }
 
 static void GeosetRenderFunction(HMODEL model, const NTempest::C34Matrix &basis, LPVOID param) {
-  FATALASSERT(param);
+  ASSERT(param);
 
   ((WTOBJECT *)param)->Render(basis);
 }
 
 static BOOL DiscontinueTimerHandler(LPCVOID data, LPVOID userArg) {
   WTOBJECT *trail = (WTOBJECT *)userArg;
-  FATALASSERT(trail);
+  ASSERT(trail);
 
   trail->m_flags |= 2;
   trail->m_timer = 0;
@@ -287,7 +287,7 @@ void WTOBJECT::RenderVerts(const NTempest::C3Vector &cameraPos) {
 
 void WTOBJECT::FadeVerts() {
   ITERATELIST(SWING, m_swings, swing) {
-    FATALASSERT(m_fadeOutRate < 0);
+    ASSERT(m_fadeOutRate < 0);
 
     int visible = 0;
     VERTEX *vertex = swing->m_trail.Ptr();
@@ -358,7 +358,7 @@ inline float NTempest::CAaBox::CenterZ() const {
 }
 
 INT_PTR WeaponTrailCreate(HMODEL model) {
-  VALIDATE2(model);
+  VALIDATE2(model, return FALSE);
 
   WTOBJECT *trail = s_unusedObjects.Get(0);
 
@@ -385,7 +385,7 @@ INT_PTR WeaponTrailCreate(HMODEL model) {
 }
 
 void WeaponTrailClose(INT_PTR trail) {
-  VALIDATE2VOID(trail);
+  VALIDATE2(trail, return);
 
   WTOBJECT *object = (WTOBJECT *)trail;
   if (object->m_model && object->m_geosetID) {
@@ -395,17 +395,17 @@ void WeaponTrailClose(INT_PTR trail) {
 }
 
 void WeaponTrailSetColor(INT_PTR trail, NTempest::CImVector color) {
-  VALIDATE2VOID(trail);
+  VALIDATE2(trail, return);
   ((WTOBJECT *)trail)->SetColor(color);
 }
 
 void WeaponTrailSetFadeOutRate(INT_PTR trail, int fadeOutRate) {
-  VALIDATE2VOID(trail);
+  VALIDATE2(trail, return);
   ((WTOBJECT *)trail)->SetFadeOutRate(fadeOutRate);
 }
 
 void WeaponTrailDisableDrawing(INT_PTR trail) {
-  VALIDATE2VOID(trail);
+  VALIDATE2(trail, return);
   ((WTOBJECT *)trail)->DisableDrawing();
 }
 

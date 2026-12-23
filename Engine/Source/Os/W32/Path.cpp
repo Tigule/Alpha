@@ -76,8 +76,8 @@ BOOL OsGetModuleName(DWORD moduleId, char *buffer, DWORD chars) {
 }
 
 BOOL OsSetModuleHandle(DWORD moduleId, HINSTANCE moduleHandle) {
-  VALIDATE2(moduleId);
-  VALIDATE2(moduleHandle);
+  VALIDATE2(moduleId, return FALSE);
+  VALIDATE2(moduleHandle, return FALSE);
 
   for (UINT i = 0; i < 8; ++i) {
     if (!s_modules[i].m_handle || s_modules[i].m_id == moduleId) {
@@ -125,7 +125,7 @@ void OsPathStripLastDir(char *buffer) {
 }
 
 void OsPathGetFilename(LPCSTR path, char *buffer, UINT size) {
-  FATALASSERT(path && buffer && size);
+  ASSERT(path && buffer && size);
   buffer[0] = 0;
   LPCSTR filename = SStrChrR(path, '\\');
   if (filename) {
@@ -136,7 +136,7 @@ void OsPathGetFilename(LPCSTR path, char *buffer, UINT size) {
 }
 
 void OsPathGetLastDirectory(LPCSTR string, char *buffer, UINT size) {
-  FATALASSERT(string && buffer && size);
+  ASSERT(string && buffer && size);
 
   char path[MAX_PATH];
   SStrCopy(path, string, sizeof(path));
@@ -200,7 +200,7 @@ BOOL OsFileNameIsValid(LPCSTR filename) {
 
 void OsGetSystemFontDirectory(char *buffer, UINT chars) {
   UINT charsCopied = GetWindowsDirectoryA(buffer, chars);
-  FATALASSERT(charsCopied);
+  ASSERT(charsCopied);
 
   if (buffer[charsCopied - 1] != '\\') {
     SStrCopy(&buffer[charsCopied++], "\\", chars - charsCopied);

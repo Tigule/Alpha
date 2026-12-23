@@ -48,20 +48,20 @@ void IStockInitialize() {
 }
 
 HTEXTFONT ScrnGetStockFont(SCRNSTOCK id) {
-  VALIDATE2(id < SCRNSTOCKOBJECTS);
+  VALIDATE2(id < SCRNSTOCKOBJECTS, return FALSE);
 
   return s_stockObjects[id];
 }
 
 void ScrnSetStockFont(SCRNSTOCK stockID, LPCSTR fontTexturePath) {
-  VALIDATE2VOID(stockID < SCRNSTOCKOBJECTS);
-  VALIDATE2VOID(fontTexturePath && *fontTexturePath);
+  VALIDATE2(stockID < SCRNSTOCKOBJECTS, return);
+  VALIDATE2(fontTexturePath && *fontTexturePath, return);
 
   CreateSysFont(stockID, fontTexturePath);
 }
 
 float ScrnGetStockFontHeight(SCRNSTOCK stockID) {
-  VALIDATE2(stockID < SCRNSTOCKOBJECTS);
+  VALIDATE2(stockID < SCRNSTOCKOBJECTS, return FALSE);
 
   return s_stockObjectHeights[stockID];
 }

@@ -182,20 +182,20 @@ long OsGetTime(long *timer) {
 }
 
 void OsFileTimeGetCurrent(OSFILETIME *filetime) {
-  VALIDATE2VOID(filetime);
+  VALIDATE2(filetime, return);
   SYSTEMTIME systime;
   GetSystemTime(&systime);
   SystemTimeToFileTime(&systime, (FILETIME *)&filetime->m_value);
 }
 
 int OsFileTimeCompare(const OSFILETIME *filetime1, const OSFILETIME *filetime2) {
-  VALIDATE2(filetime1);
-  VALIDATE2(filetime2);
+  VALIDATE2(filetime1, return FALSE);
+  VALIDATE2(filetime2, return FALSE);
   return CompareFileTime((const FILETIME *)&filetime1->m_value, (const FILETIME *)&filetime2->m_value);
 }
 
 void OsFileTimeAdd(OSFILETIME *filetime, UINT seconds) {
-  VALIDATE2VOID(filetime);
+  VALIDATE2(filetime, return);
   filetime->m_value += 10000000ui64 * seconds;
 }
 
@@ -279,29 +279,29 @@ int OsSystemTimeCompare(const OSSYSTEMTIME *sysTime1, const OSSYSTEMTIME *sysTim
 void OsTimeToFileTime(DWORD time, OSFILETIME *fileTime) {
   DWORDLONG value;
 
-  VALIDATE2VOID(fileTime);
+  VALIDATE2(fileTime, return);
 
   value = ((DWORDLONG)time + 11644473600ui64) * 10000000ui64;
   fileTime->m_value = value;
 }
 
 void OsFileTimeToLocalFileTime(const OSFILETIME *fileTime, OSFILETIME *localFileTime) {
-  VALIDATE2VOID(fileTime);
-  VALIDATE2VOID(localFileTime);
+  VALIDATE2(fileTime, return);
+  VALIDATE2(localFileTime, return);
 
   FileTimeToLocalFileTime((const FILETIME *)&fileTime->m_value, (FILETIME *)&localFileTime->m_value);
 }
 
 void OsFileTimeToSystemTime(const OSFILETIME *fileTime, OSSYSTEMTIME *sysTime) {
-  VALIDATE2VOID(fileTime);
-  VALIDATE2VOID(sysTime);
+  VALIDATE2(fileTime, return);
+  VALIDATE2(sysTime, return);
 
   FileTimeToSystemTime((const FILETIME *)&fileTime->m_value, (SYSTEMTIME *)sysTime);
 }
 
 void OsSystemTimeToFileTime(const OSSYSTEMTIME *sysTime, OSFILETIME *fileTime) {
-  VALIDATE2VOID(fileTime);
-  VALIDATE2VOID(sysTime);
+  VALIDATE2(fileTime, return);
+  VALIDATE2(sysTime, return);
 
   SystemTimeToFileTime((const SYSTEMTIME *)sysTime, (FILETIME *)&fileTime->m_value);
 }
@@ -310,7 +310,7 @@ void OsTimeToLocalSystemTime(DWORD time, OSSYSTEMTIME *localSysTime) {
   OSFILETIME fileTime;
   OSFILETIME localFileTime;
 
-  VALIDATE2VOID(localSysTime);
+  VALIDATE2(localSysTime, return);
 
   OsTimeToFileTime(time, &fileTime);
   OsFileTimeToLocalFileTime(&fileTime, &localFileTime);

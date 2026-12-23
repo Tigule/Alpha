@@ -75,7 +75,7 @@ BOOL CTgaFile::ValidateColorDepth() {
 
 void CTgaFile::ConvertColorMapped(UINT flags) {
   UINT  newPixelDepth = m_header.Desc.bAlphaChannelBits + 24;
-  UINT  addAlpha = flags & 1;
+  int   addAlpha = flags & 1;
   BYTE *oldImage = m_image;
 
   m_image = (BYTE *)ALLOC((addAlpha + (newPixelDepth >> 3)) * Width() * Height());
@@ -125,7 +125,7 @@ int CTgaFile::ReadColorMappedImage(UINT flags) {
 }
 
 int CTgaFile::LoadImageData(UINT flags) {
-  VALIDATE2RETURN(m_image == 0, 1);
+  VALIDATE2(m_image == 0, return 1);
 
   if (!m_file) {
     SErrSetLastError(0xF720007E);
@@ -597,7 +597,7 @@ BOOL CTgaFile::Write(LPCSTR path) {
   int     success;
   DWORD   byteswritten;
 
-  VALIDATE2(path);
+  VALIDATE2(path, return FALSE);
 
   if (!m_image) {
     SErrSetLastError(0xF7200081);

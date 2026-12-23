@@ -400,7 +400,7 @@ namespace NTempest {
   }
 
   void C3Spline_CatmullRom::ISetPoints(const C3Vector *pts, UINT count) {
-    FATALASSERT(count > 3);
+    ASSERT(count > 3);
     cachedSegLength.SetCount(count - 3);
     C3Spline::ISetPoints(pts, count);
   }

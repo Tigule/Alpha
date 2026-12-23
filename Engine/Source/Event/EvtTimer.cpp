@@ -9,7 +9,7 @@ BOOL IEvtTimerDispatch(EvtContext *context) {
   DWORD                   currTime;
   int                     dispatchedAny;
 
-  VALIDATE2(context);
+  VALIDATE2(context, return FALSE);
 
   context->TimerLockIdTableAndQueue(table, queue);
   currTime = OsGetAsyncTimeMs();
@@ -66,7 +66,7 @@ UINT IEvtTimerGetNextTime(EvtContext *context, DWORD currTime) {
   EvtTimerQueue          *queue;
   UINT                    nextTime;
 
-  VALIDATE2(context);
+  VALIDATE2(context, return FALSE);
 
   context->TimerLockIdTableAndQueue(table, queue);
   nextTime = INFINITE;
@@ -86,7 +86,7 @@ float IEvtTimerGetRemaining(EvtContext *context, UINT id) {
   EvtTimer               *timer;
   float                   remaining;
 
-  VALIDATE2(context);
+  VALIDATE2(context, return FALSE);
 
   if (!id) {
     return 0.0f;
@@ -114,7 +114,7 @@ void IEvtTimerKill(EvtContext *context, UINT id, EVENTHANDLER handlerFunctionPtr
   EvtTimerQueue          *queue;
   EvtTimer               *timer;
 
-  VALIDATE2VOID(context);
+  VALIDATE2(context, return);
 
   if (!id) {
     return;
@@ -160,7 +160,7 @@ UINT IEvtTimerSet(
   EvtIdTable<EvtTimer *> *table;
   EvtTimerQueue          *queue;
 
-  VALIDATE2(context);
+  VALIDATE2(context, return FALSE);
 
   if (!handler && !guidHandler) {
     return 0;
@@ -199,7 +199,7 @@ UINT IEvtTimerSet(
   EvtIdTable<EvtTimer *> *table;
   EvtTimerQueue          *queue;
 
-  VALIDATE2(context);
+  VALIDATE2(context, return FALSE);
 
   if (!handler && !guidHandler) {
     return 0;
@@ -238,7 +238,7 @@ UINT IEvtTimerSetAbsolute(
   EvtIdTable<EvtTimer *> *table;
   EvtTimerQueue          *queue;
 
-  VALIDATE2(context);
+  VALIDATE2(context, return FALSE);
 
   if (!handler && !guidHandler) {
     return 0;

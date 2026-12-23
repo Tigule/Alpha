@@ -226,8 +226,8 @@ void CGSpellBook::ClearSpells() {
 }
 
 static int __cdecl QSortShapeshiftForms(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
 
   const SpellRec *spellA = g_spellDB.GetRecord(*(const int *)a);
   const SpellRec *spellB = g_spellDB.GetRecord(*(const int *)b);
@@ -254,7 +254,7 @@ void CGSpellBook::AddKnownSpell(int spellID, int slot, int learned) {
   if (info->m_effect[0] == 84)
     m_stuckSpell = spellID;
   if (info->m_effect[0] == 39) {
-    FATALASSERT(info->m_effectMiscValue[0] < int(m_languageSpells.Count()));
+    ASSERT(info->m_effectMiscValue[0] < int(m_languageSpells.Count()));
     m_languageSpells[info->m_effectMiscValue[0]] = spellID;
     CGChat::UpdateLanguages();
   }

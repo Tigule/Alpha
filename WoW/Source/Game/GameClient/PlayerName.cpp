@@ -118,7 +118,7 @@ PLAYERNAMEDESC::~PLAYERNAMEDESC() {
 }
 
 static void PlayerNameRenderCallback(HMODEL model, const NTempest::C34Matrix &basis, LPVOID param) {
-  FATALASSERT(param);
+  ASSERT(param);
   ((PLAYERNAMEDESC *)param)->Render(basis);
 }
 
@@ -173,7 +173,7 @@ void PLAYERNAMEDESC::RenderWorldText() {
 void PLAYERNAMEDESC::MoveGeoset(const NTempest::C3Vector &pos) {
   if (m_unitPtr && m_customGeosetID != -1) {
     HMODEL charModel = m_unitPtr->GetCharacterModel(0);
-    FATALASSERT(charModel);
+    ASSERT(charModel);
     ModelCustGeosetMove(charModel, m_customGeosetID, pos);
     HandleClose(charModel);
   }
@@ -221,7 +221,7 @@ void PLAYERNAMEDESC::UpdateWorldPos() {
 }
 
 void PLAYERNAMEDESC::Render(const NTempest::C44Matrix &b) {
-  FATALASSERT(m_unitPtr);
+  ASSERT(m_unitPtr);
   ShowWorldText(1);
   m_lastRenderFrame = s_lastRenderFrame;
 
@@ -370,10 +370,10 @@ void PlayerNameShow(int show) {
 }
 
 HPLAYERNAME PlayerNameCreate(CGUnit_C *unitPtr) {
-  FATALASSERT(unitPtr);
+  ASSERT(unitPtr);
   LPVOID          storage = SMemAlloc(sizeof(PLAYERNAMEDESC), "HPLAYERNAME", SERR_LINECODE_OBJECT, 0);
   PLAYERNAMEDESC *desc = storage ? new (storage) PLAYERNAMEDESC : 0;
-  FATALASSERT(desc);
+  ASSERT(desc);
 
   desc->m_stringColor = NTempest::CImVector(0xFFE3C436);
   desc->m_unitPtr = unitPtr;
@@ -402,7 +402,7 @@ void PlayerNameCreateText(HPLAYERNAME name, WORLDTEXTTYPE type, LPCSTR text, con
     return;
   }
 
-  FATALASSERT(type < NUM_WORLDTEXTTYPES);
+  ASSERT(type < NUM_WORLDTEXTTYPES);
   if (name) {
     ((PLAYERNAMEDESC *)name)->CreateWorldText(type, text, colorOverride);
   }
@@ -439,7 +439,7 @@ void PlayerNameChangeLocation(HPLAYERNAME name, const NTempest::C3Vector &namePo
 }
 
 UINT PlayerNameGetUnitNameMode() {
-  FATALASSERT(s_unitShowMode);
+  ASSERT(s_unitShowMode);
   return s_unitShowMode->GetInt();
 }
 

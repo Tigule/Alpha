@@ -102,7 +102,7 @@ CGItem_C *CGBag_C::FindItem(BOOL (*func)(const CGItem_C *, LPVOID), LPVOID param
 
 CGItem_C *CGBag_C::FindItem(BOOL (*func)(const CGItem_C *, LPVOID), LPVOID param, WOWGUID &bagGUID, UINT &slot, UINT flags) const {
   static const UINT inventoryFlags = 7;
-  FATALASSERT(func);
+  ASSERT(func);
 
   UINT index;
 

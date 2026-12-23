@@ -2630,8 +2630,8 @@ namespace OsNet {
   }
 
   BOOL TCPNET::GetHostAddrs(LPCSTR hostNameList, WORD defaultPort, NETHOSTADDRPROC hostAddrProc, LPVOID user) {
-    VALIDATE2(hostNameList);
-    VALIDATE2(hostAddrProc);
+    VALIDATE2(hostNameList, return FALSE);
+    VALIDATE2(hostAddrProc, return FALSE);
 
     TCPHOSTADDRINFO *info = NEW(TCPHOSTADDRINFO);
     info->m_hostNameList = (char *)ALLOC(SStrLen(hostNameList) + 1);
@@ -3099,7 +3099,7 @@ namespace OsNet {
   }
 
   void UDPCONN::SendTo(LPCVOID data, DWORD bytes, DWORD addrCount, const NETADDR *addrArray) {
-    VALIDATE2VOID(addrArray);
+    VALIDATE2(addrArray, return);
 
     while (addrCount) {
       --addrCount;
@@ -3925,26 +3925,26 @@ void OsNetPump(DWORD timeout) {
 }
 
 HNETCONN OsNetConnCopyHandle(HNETCONN conn) {
-  VALIDATE2(conn);
+  VALIDATE2(conn, return FALSE);
 
   ((OsNet::NETCONN *)conn)->IncRef();
   return conn;
 }
 
 void OsNetConnFreeHandle(HNETCONN conn) {
-  VALIDATE2VOID(conn);
+  VALIDATE2(conn, return);
 
   ((OsNet::NETCONN *)conn)->DecRef();
 }
 
 void OsNetConnAddr(HNETCONN conn, NETCONNADDR *connAddr) {
-  VALIDATE2VOID(conn);
+  VALIDATE2(conn, return);
 
   ((OsNet::NETCONN *)conn)->ConnAddr(connAddr);
 }
 
 void OsNetConnClose(HNETCONN conn) {
-  VALIDATE2VOID(conn);
+  VALIDATE2(conn, return);
 
   ((OsNet::NETCONN *)conn)->Close();
 }
@@ -3957,19 +3957,19 @@ int OsNetConnIsClosed(HNETCONN conn) {
 }
 
 void OsNetConnSetEventProc(HNETCONN conn, NETEVENTPROC eventProc) {
-  VALIDATE2VOID(conn);
+  VALIDATE2(conn, return);
 
   ((OsNet::NETCONN *)conn)->SetEventProc(eventProc);
 }
 
 void OsNetConnSetUser(HNETCONN conn, LPVOID user) {
-  VALIDATE2VOID(conn);
+  VALIDATE2(conn, return);
 
   ((OsNet::NETCONN *)conn)->SetUser(user);
 }
 
 void OsNetConnSetEventProcAndUser(HNETCONN conn, NETEVENTPROC eventProc, LPVOID user) {
-  VALIDATE2VOID(conn);
+  VALIDATE2(conn, return);
 
   ((OsNet::NETCONN *)conn)->SetEventProcAndUser(eventProc, user);
 }
@@ -3982,7 +3982,7 @@ void OsLoopConnect(NETEVENTPROC eventProcSrc, NETEVENTPROC eventProcDst, LPVOID 
 }
 
 void OsLoopConnSend(HNETCONN conn, LPCVOID data, DWORD bytes) {
-  VALIDATE2VOID(conn);
+  VALIDATE2(conn, return);
 
   ((OsNet::LOOPCONN *)conn)->Send(data, bytes);
 }
@@ -4010,31 +4010,31 @@ void OsTcpConnect(DWORD nodeNumber, WORD port, NETEVENTPROC eventProc, LPVOID us
 }
 
 void OsTcpConnSend(HNETCONN conn, LPCVOID data, DWORD bytes) {
-  VALIDATE2VOID(conn);
+  VALIDATE2(conn, return);
 
   ((OsNet::NETCONNFULL *)conn)->Send(data, bytes);
 }
 
 OS_SEND OsTcpConnSendSync(HNETCONN conn, LPCVOID data, DWORD bytes, DWORD *bytesSent, DWORD timeout) {
-  VALIDATE2RETURN(conn, OS_SEND_ERROR);
+  VALIDATE2(conn, return OS_SEND_ERROR);
 
   return ((OsNet::NETCONNFULL *)conn)->SendSync(data, bytes, bytesSent, timeout);
 }
 
 void OsTcpConnSetNagle(HNETCONN conn, int enable) {
-  VALIDATE2VOID(conn);
+  VALIDATE2(conn, return);
 
   ((OsNet::NETCONNFULL *)conn)->SetNagle(enable);
 }
 
 int OsTcpConnSetWindow(HNETCONN conn, DWORD size) {
-  VALIDATE2(conn);
+  VALIDATE2(conn, return FALSE);
 
   return ((OsNet::NETCONNFULL *)conn)->SetWindow(size);
 }
 
 void OsTcpConnSetRecvTimeout(HNETCONN conn, DWORD timeoutMs) {
-  VALIDATE2VOID(conn);
+  VALIDATE2(conn, return);
 
   ((OsNet::NETCONNFULL *)conn)->SetRecvTimeout(timeoutMs);
 }
@@ -4051,7 +4051,7 @@ void OsUdpConnect(const NETADDR *addr, WORD portMin, WORD portMax, NETEVENTPROC 
 }
 
 void OsUdpConnSendTo(HNETCONN conn, LPCVOID data, DWORD bytes, DWORD addrCount, const NETADDR *addrArray) {
-  VALIDATE2VOID(conn);
+  VALIDATE2(conn, return);
 
   ((OsNet::NETCONNLESS *)conn)->SendTo(data, bytes, addrCount, addrArray);
 }
@@ -4178,19 +4178,19 @@ void OsFileConnCreate(LPCSTR fileName, NETEVENTPROC eventProc, LPVOID user, int 
 }
 
 BOOL OsFileConnRead(HNETCONN conn, DWORDLONG pos, LPVOID buffer, DWORD bytes, LPVOID operationId) {
-  VALIDATE2(conn);
+  VALIDATE2(conn, return FALSE);
 
   return ((OsNet::FILECONN *)conn)->Read(pos, buffer, bytes, operationId);
 }
 
 BOOL OsFileConnWrite(HNETCONN conn, DWORDLONG pos, LPCVOID data, DWORD bytes, LPVOID operationId) {
-  VALIDATE2(conn);
+  VALIDATE2(conn, return FALSE);
 
   return ((OsNet::FILECONN *)conn)->Write(pos, data, bytes, operationId);
 }
 
 void OsFileConnClose(HNETCONN conn) {
-  VALIDATE2VOID(conn);
+  VALIDATE2(conn, return);
 
   ((OsNet::FILECONN *)conn)->Close();
 }

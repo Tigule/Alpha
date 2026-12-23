@@ -59,20 +59,20 @@ static int   soundDataOffsets[NUM_UNITSOUNDTYPES] = {4, 8, 12, 16, 24, 28, 32, 0
 static int   fidgetDataOffsets[4] = {56, 60, 64, 68};
 
 int GetSoundID(const CreatureSoundDataRec *soundData, UNITSOUNDTYPE soundType) {
-  FATALASSERT(soundData);
-  FATALASSERT(soundType < NUM_UNITSOUNDTYPES);
+  ASSERT(soundData);
+  ASSERT(soundType < NUM_UNITSOUNDTYPES);
   int offset = soundDataOffsets[soundType];
   return offset ? *(const int *)((const BYTE *)soundData + offset) : 0;
 }
 
 int GetFidgetSoundID(const CreatureSoundDataRec *soundData, UINT soundType) {
-  FATALASSERT(soundData);
-  FATALASSERT(soundType < 4);
+  ASSERT(soundData);
+  ASSERT(soundType < 4);
   return soundData->m_soundFidget[soundType];
 }
 
 static BOOL CheckUnitPlaySound(UNITSOUNDTYPE soundType) {
-  FATALASSERT(soundType < NUM_UNITSOUNDTYPES);
+  ASSERT(soundType < NUM_UNITSOUNDTYPES);
   return s_unitSoundChances[soundType] >= NTempest::CRandom::dice_(101, g_rndSeed);
 }
 
@@ -86,7 +86,7 @@ static void GenerateDeathThudSounds() {
   count = g_deathThudLookupsDB.GetNumRecords();
   while (count) {
     const DeathThudLookupsRec *rec = g_deathThudLookupsDB.GetRecordByIndex(--count);
-    FATALASSERT(rec);
+    ASSERT(rec);
     if ((UINT)rec->m_SizeClass < 5 && rec->m_TerrainTypeSoundID <= (int)maxTerrainFootstepID) {
       s_deathThudSounds[rec->m_SizeClass][rec->m_TerrainTypeSoundID].landSound = rec->m_SoundEntryID;
       s_deathThudSounds[rec->m_SizeClass][rec->m_TerrainTypeSoundID].waterSound = rec->m_SoundEntryIDWater;
@@ -116,7 +116,7 @@ void UnitSoundInitialize() {
 }
 
 BOOL CheckUnitSoundTimer(UNITSOUNDTYPE soundType) {
-  FATALASSERT(soundType < NUM_UNITSOUNDTYPES);
+  ASSERT(soundType < NUM_UNITSOUNDTYPES);
   DWORD currentTime = OsGetAsyncTimeMs();
   BOOL  canPlay = FALSE;
   if ((LONG)(currentTime - s_unitSoundTimers[soundType]) > 0) {
@@ -134,7 +134,7 @@ void CGUnit_C::HandlePlayStandSound(DWORD code, LPCSTR eventName) {
     return;
   }
 
-  FATALASSERT(eventName && *eventName);
+  ASSERT(eventName && *eventName);
   PlayFidgetSound(eventName[3] - '1');
 }
 
@@ -169,12 +169,12 @@ void CGUnit_C::PlayUnitSound(UNITSOUNDTYPE soundType, int alwaysPlay) const {
 }
 
 void CGUnit_C::PlayFoleySound() const {
-  FATALASSERT(m_modelData);
+  ASSERT(m_modelData);
   SndInterfacePlayFoleySound(m_modelData->m_foleyMaterialID, GetPosition());
 }
 
 void CGUnit_C::PlayParrySound(bool ignoreMainHand, const ATTACKROUNDINFO *roundInfo, const NTempest::C3Vector &position) const {
-  FATALASSERT(roundInfo);
+  ASSERT(roundInfo);
 
   CGUnit_C              *attacker = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(roundInfo->attacker, __FILE__, __LINE__));
   COMBATHAND             attackingHand = (roundInfo->flags & 0x200) ? COMBAT_OFFHAND : COMBAT_MAINHAND;
@@ -279,7 +279,7 @@ void CGUnit_C::InitializeLoopSound() {
 }
 
 int CGUnit_C::PlayNPCSound(NPCSOUNDS sound, UINT index) {
-  FATALASSERT(sound < NUM_NPCSOUNDS);
+  ASSERT(sound < NUM_NPCSOUNDS);
   if (!m_NPCSoundsRec) {
     return 0;
   }

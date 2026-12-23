@@ -262,7 +262,7 @@ void CGxDeviceOpenGl::IStateSetColorSource(EColorSource source) {
 }
 
 void CGxDeviceOpenGl::IStateSetColorSourceColor(EColorSource source, const NTempest::CImVector &color) {
-  FATALASSERT(source != Cs_Array);
+  ASSERT(source != Cs_Array);
   m_colorSourceColor[source].m_color = color;
   m_colorSourceColor[source].m_dirty = 1;
 }
@@ -289,7 +289,7 @@ void CGxDeviceOpenGl::IStateSyncColorSource() {
         break;
 
       default:
-        FATALASSERT(0);
+        ASSERT(0);
     }
 
     m_colorSourceDirty = FALSE;
@@ -408,7 +408,7 @@ void CGxDeviceOpenGl::IStateSyncTexTransforms() {
 }
 
 void CGxDeviceOpenGl::IStateSyncTexTransform(UINT tmu) {
-  FATALASSERT(tmu < m_caps.m_numTmus);
+  ASSERT(tmu < m_caps.m_numTmus);
   DsSet(Ds_ActiveTexture, tmu, 0);
   DsSet(Ds_MatrixMode, GL_TEXTURE, 0);
 
@@ -427,7 +427,7 @@ void CGxDeviceOpenGl::IStateSyncTexTransform(UINT tmu) {
     }
 
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       break;
   }
 
@@ -579,7 +579,7 @@ void CGxDeviceOpenGl::ISetTexGen(UINT tmu, EGxTexGen texGen) {
       DsSet((EDeviceState)(Ds_TexGenQ0 + tmu), 0, 0);
       break;
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       break;
   }
 
@@ -744,7 +744,7 @@ void CGxDeviceOpenGl::IRsSendToHw(EGxRenderState which) {
       IPixelShaderBind((CGxPixelShader *)state.mValue.GetAsPointer());
       break;
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       break;
   }
 }

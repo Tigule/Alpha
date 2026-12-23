@@ -55,7 +55,7 @@ void CMapObjGroup::FreeExtGxBuf(CGxBuf *&gxBuf) {
 
 void CMapObjGroup::ExtGxBufFill(CGxBufCommand &cmd, CGxBuf *buf) {
   CMapObjGroup *group = (CMapObjGroup *)buf->UserArg();
-  FATALASSERT(group);
+  ASSERT(group);
   group->ExtGxBufFillVertex(cmd, buf);
   group->GxBufFillIndex(cmd, buf);
 }
@@ -81,7 +81,7 @@ void CMapObjGroup::FreeIntGxBuf(CGxBuf *&gxBuf) {
 
 void CMapObjGroup::IntGxBufFill(CGxBufCommand &cmd, CGxBuf *buf) {
   CMapObjGroup *group = (CMapObjGroup *)buf->UserArg();
-  FATALASSERT(group);
+  ASSERT(group);
   group->IntGxBufFillVertex(cmd, buf);
   group->GxBufFillIndex(cmd, buf);
 }
@@ -147,7 +147,7 @@ class BspQuery_Segment : public BspQuery {
       return;
     }
 
-    FATALASSERT(testFaceSub < MAX_FACES);
+    ASSERT(testFaceSub < MAX_FACES);
     testFaces[testFaceSub++] = faceIndex;
     faces[faceIndex].flags |= 0x80;
 
@@ -228,12 +228,12 @@ class BspQuery_Volume : public BspQuery {
       return;
     }
 
-    FATALASSERT(testFaceSub < MAX_FACES);
+    ASSERT(testFaceSub < MAX_FACES);
     testFaces[testFaceSub++] = faceIndex;
     faces[faceIndex].flags |= 0x80;
 
     if (!QueryCull(volume, &vertexList[3 * faceIndex])) {
-      FATALASSERT(hitFaceSub < MAX_FACES);
+      ASSERT(hitFaceSub < MAX_FACES);
       hitFaces[hitFaceSub++] = faceIndex;
     }
   }
@@ -308,7 +308,7 @@ bool CMapObjGroup::GetTris(CWTriData &triData, const NTempest::CAaBox &aaBox, co
 }
 
 bool CMapObjGroup::GetTris(CWTriData &triData, const NTempest::C3Segment &seg, float &maxT, const CMapObjDef *mapObjDef, UINT faceIgnoreFlags) {
-  FATALASSERT(maxT >= 0.0f && maxT <= 1.0f);
+  ASSERT(maxT >= 0.0f && maxT <= 1.0f);
 
   BspQuery_Segment q(polyList, vertexList, seg, &maxT, faceIgnoreFlags | 0x80);
   CAaBsp_Query_Segment<BspQuery_Segment>(aaBsp, q, seg);
@@ -501,7 +501,7 @@ bool CMapObjGroup::QueryLightmap(const NTempest::C3Vector &point, WORD polyIdx, 
   static const NTempest::C2iVector xyAxisTable[3] = {NTempest::C2iVector(1, 2), NTempest::C2iVector(2, 0), NTempest::C2iVector(0, 1)};
 
   UINT vertIdx = 3 * polyIdx;
-  FATALASSERT(vertIdx < 65535);
+  ASSERT(vertIdx < 65535);
   const SMOPoly &poly = polyList[polyIdx];
 
   NTempest::C4Plane plane(vertexList[vertIdx], vertexList[vertIdx + 1], vertexList[vertIdx + 2]);

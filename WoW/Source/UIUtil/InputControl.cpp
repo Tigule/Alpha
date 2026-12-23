@@ -55,7 +55,7 @@ static bool JoystickCallback(CVar *cvar, LPCSTR oldValue, LPCSTR newValue, LPVOI
 
 static int Script_ToggleAutoRun(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
 
   DWORD eventTime = lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs();
   control->SetControlBit(INPUT_MOVE_PLAYER_AUTORUN, !control->IsAutoRunning(), eventTime, 0);
@@ -64,119 +64,119 @@ static int Script_ToggleAutoRun(lua_State *L) {
 
 static int Script_MoveForwardStart(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_MOVE_PLAYER_FORWARD_KEY, 1, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_MoveForwardStop(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_MOVE_PLAYER_FORWARD_KEY, 0, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_MoveBackwardStart(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_MOVE_PLAYER_BACKWARD_KEY, 1, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_MoveBackwardStop(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_MOVE_PLAYER_BACKWARD_KEY, 0, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_TurnLeftStart(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_TURN_PLAYER_LEFT_KEY, 1, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_TurnLeftStop(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_TURN_PLAYER_LEFT_KEY, 0, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_TurnRightStart(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_TURN_PLAYER_RIGHT_KEY, 1, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_TurnRightStop(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_TURN_PLAYER_RIGHT_KEY, 0, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_StrafeLeftStart(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_STRAFE_PLAYER_LEFT_KEY, 1, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_StrafeLeftStop(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_STRAFE_PLAYER_LEFT_KEY, 0, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_StrafeRightStart(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_STRAFE_PLAYER_RIGHT_KEY, 1, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_StrafeRightStop(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_STRAFE_PLAYER_RIGHT_KEY, 0, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_PitchUpStart(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_PITCH_PLAYER_UP_KEY, 1, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_PitchUpStop(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_PITCH_PLAYER_UP_KEY, 0, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_PitchDownStart(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_PITCH_PLAYER_DOWN_KEY, 1, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_PitchDownStop(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_PITCH_PLAYER_DOWN_KEY, 0, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_TurnOrActionStart(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   DWORD eventTime = lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs();
   control->SetReleaseAction(INPUT_RELEASE_ACTION);
   control->SetControlBit(INPUT_TURN_PLAYER, 1, eventTime, 0);
@@ -185,14 +185,14 @@ static int Script_TurnOrActionStart(lua_State *L) {
 
 static int Script_TurnOrActionStop(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   control->SetControlBit(INPUT_TURN_PLAYER, 0, lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs(), 0);
   return 0;
 }
 
 static int Script_CameraOrSelectOrMoveStart(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   DWORD eventTime = lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs();
   control->SetReleaseAction(INPUT_RELEASE_SELECT);
   control->SetControlBit(INPUT_MOVE_PLAYER_OR_TURN_CAMERA, 1, eventTime, 0);
@@ -201,7 +201,7 @@ static int Script_CameraOrSelectOrMoveStart(lua_State *L) {
 
 static int Script_CameraOrSelectOrMoveStop(lua_State *L) {
   CGInputControl *control = CGInputControl::GetActive();
-  FATALASSERT(control);
+  ASSERT(control);
   DWORD eventTime = lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs();
   int   updatePlayer = 0;
   if (lua_isnumber(L, 2)) {
@@ -240,9 +240,9 @@ static int         AXIS_THRESHOLD = 0x1FFF;
 
 static CGCamera *Camera() {
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   CGCamera *camera = worldFrame->Camera();
-  FATALASSERT(camera);
+  ASSERT(camera);
   return camera;
 }
 
@@ -538,7 +538,7 @@ BOOL CGInputControl::UnsetControlBit(INPUT_CONTROL bit, int sticky) {
     }
 
     CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-    FATALASSERT(worldFrame);
+    ASSERT(worldFrame);
     switch (m_releaseAction) {
       case INPUT_RELEASE_SELECT:
         worldFrame->PerformDefaultAction(MOUSE_BUTTON_LEFT, OsGetAsyncTimeMs());

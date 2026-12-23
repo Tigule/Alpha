@@ -153,8 +153,8 @@ int CGClassTrainer::GetSelectionIndex() {
 }
 
 static int __cdecl QSortSkillLines(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   TrainerSkillLineInfo *info1 = *(TrainerSkillLineInfo *const *)a;
   TrainerSkillLineInfo *info2 = *(TrainerSkillLineInfo *const *)b;
   if (info1->skillLine == info2->skillLine) {
@@ -175,8 +175,8 @@ static int __cdecl QSortSkillLines(LPCVOID a, LPCVOID b) {
 }
 
 static int __cdecl QSortTradeSkillTypes(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   int line1 = (*(TrainerSkillLineInfo *const *)a)->skillLine;
   int line2 = (*(TrainerSkillLineInfo *const *)b)->skillLine;
   if (line1 == line2) {
@@ -186,8 +186,8 @@ static int __cdecl QSortTradeSkillTypes(LPCVOID a, LPCVOID b) {
 }
 
 static int __cdecl QSortServices_General(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   TrainerServiceInfo *info1 = *(TrainerServiceInfo *const *)a;
   TrainerServiceInfo *info2 = *(TrainerServiceInfo *const *)b;
   if (!info1->enabled || !info2->enabled) {
@@ -228,8 +228,8 @@ static int __cdecl QSortServices_General(LPCVOID a, LPCVOID b) {
 }
 
 static int __cdecl QSortServices_Tradeskill(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   TrainerServiceInfo *info1 = *(TrainerServiceInfo *const *)a;
   TrainerServiceInfo *info2 = *(TrainerServiceInfo *const *)b;
   if (!info1->enabled || !info2->enabled) {
@@ -256,8 +256,8 @@ static int __cdecl QSortServices_Tradeskill(LPCVOID a, LPCVOID b) {
 }
 
 static int __cdecl QSortServices_Talent(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   TrainerServiceInfo *info1 = *(TrainerServiceInfo *const *)a;
   TrainerServiceInfo *info2 = *(TrainerServiceInfo *const *)b;
   if (!info1->enabled || !info2->enabled) {

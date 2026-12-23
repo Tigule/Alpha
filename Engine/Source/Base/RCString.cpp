@@ -58,7 +58,7 @@ void CStringRep::DecrRef() {
   if (this != &s_nullRep && !--m_refcnt) {
     CStringManager *pStringManager = CStringManager::Get();
 
-    VALIDATE2VOID(pStringManager);
+    VALIDATE2(pStringManager, return);
 
     pStringManager->Delete(this);
   }
@@ -102,9 +102,9 @@ void RCString::Copy(LPCSTR source) {
 
   CStringManager *pManager;
 
-  VALIDATE2VOID(SStrLen(source)<(unsigned)MAX_RCSTRING_LENGTH);
+  VALIDATE2(SStrLen(source)<(unsigned)MAX_RCSTRING_LENGTH, return);
   pManager = CStringManager::Get();
-  VALIDATE2VOID(pManager);
+  VALIDATE2(pManager, return);
 
   m_rep = &pManager->Add(source);
 }
@@ -175,7 +175,7 @@ RCString RCString::SubString(RCStringIndex start, RCStringIndex end) const {
   if (!str)
     return s_nullString;
   UINT len = SStrLen(str);
-  VALIDATE2(len<(unsigned short)-1);
+  VALIDATE2(len<(unsigned short)-1, return FALSE);
 
   if (!len || start > (RCStringIndex)len)
     return s_nullString;

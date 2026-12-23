@@ -161,7 +161,7 @@ int CGLootInfo::GetLootItem(UINT slot) {
     }
     --slot;
   }
-  FATALASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
+  ASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
   return m_loot[slot].itemID;
 }
 
@@ -175,7 +175,7 @@ int CGLootInfo::GetLootQuantity(UINT slot) {
     }
     --slot;
   }
-  FATALASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
+  ASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
   return m_loot[slot].quantity;
 }
 
@@ -189,7 +189,7 @@ int CGLootInfo::GetLootQuality(UINT slot) {
     }
     --slot;
   }
-  FATALASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
+  ASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
   const ItemStats_C *stats = g_itemDBCache.GetRecord(m_loot[slot].itemID, 0, 0, 0);
   return stats && stats->m_inventoryType ? stats->m_overallQualityID : -1;
 }
@@ -221,7 +221,7 @@ LPCSTR CGLootInfo::GetLootSlotTexture(UINT slot) {
     --slot;
   }
 
-  FATALASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
+  ASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
   if (!m_loot[slot].itemID) {
     return NULL;
   }
@@ -268,7 +268,7 @@ LPCSTR CGLootInfo::GetLootSlotText(UINT slot) {
     --slot;
   }
 
-  FATALASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
+  ASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
   if (!m_loot[slot].itemID) {
     return NULL;
   }
@@ -289,7 +289,7 @@ LPCSTR CGLootInfo::GetLootSlotLink(UINT slot, char *link, UINT size) {
     }
     --slot;
   }
-  FATALASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
+  ASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
   if (!m_loot[slot].itemID) {
     return NULL;
   }
@@ -335,13 +335,13 @@ BOOL CGLootInfo::LootSlot(UINT slot, int force) {
     --slot;
   }
 
-  FATALASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
+  ASSERT(slot < (sizeof(m_loot) / sizeof(m_loot[0])));
   if (!m_loot[slot].itemID) {
     return TRUE;
   }
 
   const ItemStats_C *stats = g_itemDBCache.GetRecord(m_loot[slot].itemID, m_object, 0, 0);
-  FATALASSERT(stats);
+  ASSERT(stats);
   if (stats->m_bonding == 1 && !force) {
     FrameScript_SignalEvent(268, "%u", origSlot + 1);
   } else {

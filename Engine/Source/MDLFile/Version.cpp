@@ -48,7 +48,7 @@ namespace MDL {
   }
 
   BOOL ReadBinVersion(CMsgBuffer &buf, UINT len, MDLDATA &data, CMDLStatus *status) {
-    VALIDATE2(status != 0);
+    VALIDATE2(status != 0, return FALSE);
     if (len != 4) {
       status->Add(STATUS_ERROR, "Invalid VERX section detected in model.\n");
       return FALSE;

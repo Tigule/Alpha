@@ -90,8 +90,8 @@ CMapArea::~CMapArea() {
 }
 
 void CMapArea::Load(SMAreaInfo *areaInfo) {
-  FATALASSERT(areaInfo);
-  FATALASSERT(areaInfo->size < 0x28000);
+  ASSERT(areaInfo);
+  ASSERT(areaInfo->size < 0x28000);
 
   if (CMap::bPreload) {
     s_fileCritSect.Enter();
@@ -101,7 +101,7 @@ void CMapArea::Load(SMAreaInfo *areaInfo) {
     s_fileCritSect.Leave();
   } else {
     asyncObject = AsyncFileReadCreateObject();
-    FATALASSERT(asyncObject);
+    ASSERT(asyncObject);
 
     asyncObject->file = CMap::wdtFile;
     asyncObject->buffer = AllocAsyncLoadBuffer();
@@ -148,37 +148,38 @@ void CMapArea::PrepareLocalRect() {
 }
 
 void CMapArea::Create(BYTE *data) {
-  FATALASSERT(data);
-  FATALASSERT(CMap::bActive);
+  ASSERT(data);
+  ASSERT(CMap::bActive);
 
   SIffChunk *mIffChunk = (SIffChunk *)data;
-  FATALASSERT(mIffChunk->token=='MHDR');
+  ASSERT(mIffChunk->token=='MHDR');
 
   data += sizeof(SIffChunk);
+  SMAreaHeader *header = (SMAreaHeader *)data;
 
-  mIffChunk = (SIffChunk *)(data + ((SMAreaHeader *)data)->offsInfo);
-  char        *mTexNames = (char *)(data + ((SMAreaHeader *)data)->offsTex + sizeof(SIffChunk));
-  SMChunkInfo *mChunkInfo = (SMChunkInfo *)(data + ((SMAreaHeader *)data)->offsInfo + sizeof(SIffChunk));
-  SMDoodadDef *mDoodadDef = (SMDoodadDef *)(data + ((SMAreaHeader *)data)->offsDoo + sizeof(SIffChunk));
-  SMMapObjDef *mMapObjDef = (SMMapObjDef *)(data + ((SMAreaHeader *)data)->offsMob + sizeof(SIffChunk));
+  mIffChunk = (SIffChunk *)((BYTE *)header + header->offsInfo);
+  SMChunkInfo *mChunkInfo = (SMChunkInfo *)((BYTE *)header + header->offsInfo + sizeof(SIffChunk));
+  char        *mTexNames = (char *)((BYTE *)header + header->offsTex + sizeof(SIffChunk));
+  SMDoodadDef *mDoodadDef = (SMDoodadDef *)((BYTE *)header + header->offsDoo + sizeof(SIffChunk));
+  SMMapObjDef *mMapObjDef = (SMMapObjDef *)((BYTE *)header + header->offsMob + sizeof(SIffChunk));
 
-  FATALASSERT(mIffChunk->token == 'MCIN');
+  ASSERT(mIffChunk->token == 'MCIN');
   memcpy(chunkInfo, mChunkInfo, mIffChunk->size);
 
-  mIffChunk = (SIffChunk *)(data + ((SMAreaHeader *)data)->offsTex);
-  FATALASSERT(mIffChunk->token == 'MTEX');
+  mIffChunk = (SIffChunk *)((BYTE *)header + header->offsTex);
+  ASSERT(mIffChunk->token == 'MTEX');
   LoadTextures(mTexNames, mIffChunk->size);
 
-  mIffChunk = (SIffChunk *)(data + ((SMAreaHeader *)data)->offsDoo);
-  FATALASSERT(mIffChunk->token == 'MDDF');
+  mIffChunk = (SIffChunk *)((BYTE *)header + header->offsDoo);
+  ASSERT(mIffChunk->token == 'MDDF');
   UINT nDoodadDefs = mIffChunk->size / sizeof(SMDoodadDef);
   doodadDefList.SetCount(nDoodadDefs);
   if (nDoodadDefs != 0) {
     memcpy(doodadDefList.Ptr(), mDoodadDef, mIffChunk->size);
   }
 
-  mIffChunk = (SIffChunk *)(data + ((SMAreaHeader *)data)->offsMob);
-  FATALASSERT(mIffChunk->token == 'MODF');
+  mIffChunk = (SIffChunk *)((BYTE *)header + header->offsMob);
+  ASSERT(mIffChunk->token == 'MODF');
   UINT nMapObjDefs = mIffChunk->size / sizeof(SMMapObjDef);
   mapObjDefList.SetCount(nMapObjDefs);
   if (nMapObjDefs != 0) {
@@ -190,7 +191,7 @@ void CMapArea::Create(BYTE *data) {
 }
 
 void CMapArea::LoadTextures(char *texNames, DWORD size) {
-  FATALASSERT(texNames);
+  ASSERT(texNames);
 
   texIdTable.SetCount(0);
   char *fileNames = texNames;
@@ -202,10 +203,10 @@ void CMapArea::LoadTextures(char *texNames, DWORD size) {
       const char *specExt = "_s";
       char        specFileName[MAX_PATH];
 
-      FATALASSERT(SStrLen(&fileNames[i]) + SStrLen(specExt) < 260);
+      ASSERT(SStrLen(&fileNames[i]) + SStrLen(specExt) < 260);
       SStrCopy(specFileName, &fileNames[i], 0x7FFFFFFF);
       char *dot = SStrChrR(specFileName, '.');
-      FATALASSERT(dot);
+      ASSERT(dot);
       SStrCopy(dot, specExt, 0x7FFFFFFF);
       strcat(specFileName, &fileNames[i] + (dot - specFileName));
       hTexture = CMap::LoadTexture(specFileName);
@@ -224,7 +225,7 @@ void CMapArea::LoadTextures(char *texNames, DWORD size) {
 
 void CMapArea::AsyncCallback(LPVOID userArg) {
   CMapArea *area = (CMapArea *)userArg;
-  FATALASSERT(area);
+  ASSERT(area);
 
   area->Create((BYTE *)area->asyncObject->buffer);
   FreeAsyncLoadBuffer((BYTE *)area->asyncObject->buffer);

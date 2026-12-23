@@ -224,7 +224,7 @@ static HASHKEY_NONE                            s_nullHashKey;
 
 static BOOL OnUpdateOwner(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
-  FATALASSERT(item);
+  ASSERT(item);
   WOWGUID currOwner = item->GetOwner();
   if (!*(const WOWGUID *)prevValue && currOwner) {
     ClntObjMgrHideObject(guid);
@@ -247,7 +247,7 @@ static BOOL OnUpdateOwner(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevVal
 
 static BOOL OnUpdateStackCount(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
-  FATALASSERT(item);
+  ASSERT(item);
   if (item->GetOwner() == ClntObjMgrGetActivePlayer()) {
     CGGameUI::UnlockItem(item->GetGUID());
     CGTradeSkillInfo::RefreshList(0);
@@ -278,8 +278,8 @@ static void ItemIDChangedCacheCallback(int id, const WOWGUID &guid, LPVOID arg, 
 
 static BOOL OnUpdateItemID(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
-  FATALASSERT(item);
-  FATALASSERT(prevValue);
+  ASSERT(item);
+  ASSERT(prevValue);
   if (item->GetOwner() == ClntObjMgrGetActivePlayer()) {
     if (g_itemDBCache.GetRecord(item->GetEntryID(), item->GetGUID(), ItemIDChangedCacheCallback, 0)) {
       CGContainerInfo::UpdateContents(item->GetContainedIn());
@@ -368,7 +368,7 @@ void CGItem_C::PostInit(const CClientObjCreate &init) {
 
 void CGItem_C::PostInitWithStats() {
   const ItemStats *stat = g_itemDBCache.GetRecord(GetEntryID(), 0, 0, 0);
-  FATALASSERT(stat);
+  ASSERT(stat);
 
   InstallObjMirrorHandlers();
   InstallItemIDMirrorHandler();
@@ -587,13 +587,13 @@ BOOL CGItem_C::SetBlock(UINT i, DWORD data) {
   }
 
   i -= CGObject::TotalFields();
-  FATALASSERT(i < (CGItem::GetDataSize()/sizeof(DWORD)));
+  ASSERT(i < (CGItem::GetDataSize()/sizeof(DWORD)));
   ((DWORD *)&m_item)[i] = data;
   return TRUE;
 }
 
 void CGItem_C::SetData(LPCVOID data, UINT bytes) {
-  FATALASSERT(bytes <= sizeof(*m_item));
+  ASSERT(bytes <= sizeof(*m_item));
   memcpy(m_item, data, bytes);
 }
 
@@ -604,7 +604,7 @@ UINT CGItem_C::OffsetOf(OBJECT_TYPE_ID type) {
     case ID_ITEM:
       return CGObject::TotalFields() * sizeof(DWORD);
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       return -1;
   }
 }
@@ -690,7 +690,7 @@ int CGItem_C::GetEnchantmentTimeLeft(int slot) {
 }
 
 BOOL CGItem_C::GetSelectionHighlightColor(NTempest::CImVector *outPtr) const {
-  FATALASSERT(outPtr);
+  ASSERT(outPtr);
   *outPtr = NTempest::CImVector(0xFFFFFFFF);
   return TRUE;
 }

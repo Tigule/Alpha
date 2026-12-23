@@ -1020,7 +1020,7 @@ void CSimpleEditBox::Insert(UINT utf16) {
 }
 
 void CSimpleEditBox::Delete(int amount) {
-  VALIDATE2VOID(amount);
+  VALIDATE2(amount, return);
 
   int length = GetNumToLen(m_cursorPos, amount, 1);
   if (amount < 0) {
@@ -1136,7 +1136,7 @@ void CSimpleEditBox::DeleteSubstring(int left, int right) {
 }
 
 void CSimpleEditBox::Move(int distance, int highlight) {
-  VALIDATE2VOID(distance);
+  VALIDATE2(distance, return);
 
   int length = GetNumToLen(m_cursorPos, distance, 1);
   if (distance < 0) {

@@ -122,7 +122,7 @@ class CGObject_C : public CGObject {
   CGObject_C  &operator=(const CGObject_C &object);
   virtual BOOL GetSelectionHighlightColor(NTempest::CImVector *outPtr) const {
 #line 180
-    FATALASSERT(outPtr);
+    ASSERT(outPtr);
 #line 124
     outPtr->Set(0xFFFFFFFF);
     return TRUE;

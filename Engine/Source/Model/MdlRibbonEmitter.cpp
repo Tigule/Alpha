@@ -88,8 +88,8 @@ static void LoadEmitterData(BYTE *emitterData, CModelComplex *modelptr, CRibbonE
 }
 
 BOOL MdlReadLoadRibbonEmitters(const MDLDATA &data, CModelComplex *modelptr, CModelShared *shared) {
-  FATALASSERT(modelptr);
-  FATALASSERT(shared);
+  ASSERT(modelptr);
+  ASSERT(shared);
 
   UINT numRibbons = data.ribbonEmitters.Count();
   modelptr->m_ribbons.SetCount(numRibbons);
@@ -102,7 +102,7 @@ BOOL MdlReadLoadRibbonEmitters(const MDLDATA &data, CModelComplex *modelptr, CMo
     shared->ribbonOrder[i] = data.ribbonEmitters[i].objectId;
 
     CMaterial *uniqueMtl = (CMaterial *)modelptr->m_materials[data.ribbonEmitters[i].materialId];
-    FATALASSERT(uniqueMtl);
+    ASSERT(uniqueMtl);
     LoadRibbonMaterial(*uniqueMtl, modelptr->m_textures, &mats, &textures, &replace);
 
     NTempest::CImVector diffColor;

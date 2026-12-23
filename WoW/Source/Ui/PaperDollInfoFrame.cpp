@@ -336,8 +336,8 @@ void CGCharacterInfo::UpdateAllSkillLines() {
 }
 
 static int __cdecl QSortCompareByCategoryAndLevel(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   const SkillLineRec *skill1 = *(const SkillLineRec *const *)a;
   const SkillLineRec *skill2 = *(const SkillLineRec *const *)b;
   if (skill1->m_skillType == skill2->m_skillType) {
@@ -459,8 +459,8 @@ static const ItemSubClassRec *FindItemSubClassRecord(int classID, int subClassID
 }
 
 static int __cdecl QSortCompareProficiency(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   const ProficiencyInfo *info1 = (const ProficiencyInfo *)a;
   const ProficiencyInfo *info2 = (const ProficiencyInfo *)b;
   if (info1->minLevel == info2->minLevel) {
@@ -476,7 +476,7 @@ UINT CGCharacterInfo::OrderProficiencies(UINT offset) {
   for (i = 0; i < g_itemSubClassDB.GetNumRecords(); ++i) {
     const ItemSubClassRec *rec = g_itemSubClassDB.GetRecordByIndex(i);
     if (rec->m_classID >= 0 && rec->m_classID < 16 && (rec->m_displayName_lang[CURRENT_LANGUAGE] || *rec->m_displayName_lang[CURRENT_LANGUAGE])) {
-      FATALASSERT(numProfs < 24);
+      ASSERT(numProfs < 24);
       UINT proficiency = CGPlayer_C::GetProficiency(rec->m_classID);
       if (proficiency && (proficiency & (1 << rec->m_subClassID)) &&
           (rec->m_classID != 4 || !(proficiency & (1 << rec->m_postrequisiteProficiency))))
@@ -486,7 +486,7 @@ UINT CGCharacterInfo::OrderProficiencies(UINT offset) {
           m_skillInfoList[offset + numProfs].profLevel = 0;
           SStrCopy(m_skillInfoList[offset + numProfs].profName, rec->m_verboseName_lang[CURRENT_LANGUAGE], sizeof(m_skillInfoList[offset + numProfs].profName));
           ++numProfs;
-          FATALASSERT(numProfs < 24);
+          ASSERT(numProfs < 24);
         }
       }
     }
@@ -523,7 +523,7 @@ UINT CGCharacterInfo::OrderProficiencies(UINT offset) {
                 ++numProfs;
               }
             }
-            FATALASSERT(numProfs < 24);
+            ASSERT(numProfs < 24);
           }
         }
       }

@@ -45,7 +45,7 @@ int  CGReputationInfo::m_factionSorting[64];
 
 void CGReputationInfo::EnterWorld() {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-  FATALASSERT(player);
+  ASSERT(player);
 
   UINT raceID = player->GetRace();
   UINT classID = player->GetClass();
@@ -79,7 +79,7 @@ void CGReputationInfo::ShutdownGame() {
 
 int CGReputationInfo::FactionToIndex(int faction) {
   const FactionRec *rec = g_factionDB.GetRecord(faction);
-  FATALASSERT(rec);
+  ASSERT(rec);
   int index = rec->m_reputationIndex;
   ASSERT((index >= 0) && (index < MAX_REPUTATION_FACTIONS));
   return index;
@@ -158,8 +158,8 @@ void CGReputationInfo::OnSetFactionStanding(CDataStore *msg) {
 }
 
 static int __cdecl QSortFactions(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   const FactionRec *recordA = g_factionDB.GetRecord(CGReputationInfo::IndexToFaction(*(const int *)a));
   const FactionRec *recordB = g_factionDB.GetRecord(CGReputationInfo::IndexToFaction(*(const int *)b));
   if (recordA && recordB) {
@@ -186,7 +186,7 @@ void CGReputationInfo::SetFactionFlags(int factionIndex, BYTE flags) {
 
 void CGReputationInfo::SetAtWar(int faction, bool state) {
   const FactionRec *rec = g_factionDB.GetRecord(faction);
-  FATALASSERT(rec);
+  ASSERT(rec);
   int index = rec->m_reputationIndex;
   ASSERT((index >= 0) && (index < MAX_REPUTATION_FACTIONS));
   BYTE flags = m_factionFlags[index];
@@ -265,7 +265,7 @@ static int Script_GetFactionInfo(lua_State *L) {
     int              min = s_factionThreshold[reaction];
     int              max = s_factionThreshold[reaction + 1];
     int              value = CGReputationInfo::GetFactionStanding(faction);
-    FATALASSERT((value >= min) && (value <= max));
+    ASSERT((value >= min) && (value <= max));
     lua_pushnumber(L, (double)(value - min) / (max - min));
     if (CGReputationInfo::IsAtWar(faction)) {
       lua_pushnumber(L, 1.0);

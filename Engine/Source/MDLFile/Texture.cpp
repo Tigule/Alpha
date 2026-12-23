@@ -125,7 +125,7 @@ namespace MDL {
 
   BOOL WriteTextures(const MDLDATA &data, TSGrowableArray<char> &buffer, CMDLStatus *) {
     UINT numTextures = data.textures.Count();
-    VALIDATE2((numTextures > 0) || (data.bones.Count() == 0));
+    VALIDATE2((numTextures > 0) || (data.bones.Count() == 0), return FALSE);
     if (numTextures) {
       WriteLine(buffer, "%s %d {\n", TokenText(MDLTOK_TEXTURES), numTextures);
       const MDLTEXTURESECTION *texture = data.textures.Ptr();
@@ -138,7 +138,7 @@ namespace MDL {
   }
 
   BOOL ReadBinTextures(CMsgBuffer &buf, UINT length, MDLDATA &data, CMDLStatus *status) {
-    VALIDATE2(status != 0);
+    VALIDATE2(status != 0, return FALSE);
     if (length % 268) {
       status->Add(STATUS_ERROR, "Invalid TXTX section detected in model -- nonintegral number of textures.\n");
       return FALSE;
@@ -157,7 +157,7 @@ namespace MDL {
 
   BOOL WriteBinTextures(const MDLDATA &data, CMsgBuffer &buf, CMDLStatus *) {
     UINT numTextures = data.textures.Count();
-    VALIDATE2((numTextures > 0) || (data.bones.Count() == 0));
+    VALIDATE2((numTextures > 0) || (data.bones.Count() == 0), return FALSE);
     if (numTextures) {
       buf.AddDword('SXET');
       buf.AddUint(268 * numTextures);

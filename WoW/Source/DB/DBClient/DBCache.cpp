@@ -41,7 +41,7 @@ const RECORD *DBCache<RECORD, KEY, HASHKEY>::GetRecord(KEY id, const WOWGUID &gu
   if (!obj) {
     if (cb) {
       obj = m_table.New((UINT)id, HASHKEY(id), 0, 0);
-      FATALASSERT(obj);
+      ASSERT(obj);
       if (obj) {
         obj->m_dbkey = id;
         callbackEntry = obj->m_callbacks.NewNode(LIST_TAIL, 0, 0);
@@ -160,7 +160,7 @@ void DBCache<RECORD, KEY, HASHKEY>::AddItems(CDataStore *msg, bool single) {
       obj = m_table.New((UINT)id, HASHKEY(id), 0, 0);
     }
 
-    FATALASSERT(obj);
+    ASSERT(obj);
     if (obj) {
       obj->m_record.Unpack(msg);
       obj->m_haveData = true;
@@ -193,28 +193,21 @@ void DBCache<RECORD, KEY, HASHKEY>::CancelCallback(KEY id, DBCACHECALLBACKPROC c
 
 template <class RECORD, class KEY, class HASHKEY>
 void DBCache<RECORD, KEY, HASHKEY>::Load() {
-  const DWORD  HeaderSize = 16;
-  BYTE         data[0x800];
-  char         fileName[MAX_PATH];
-  int          recVersion;
-  DWORD        recSize;
-  int          build;
-  HOSFILE      file;
-  DWORD        tag;
-  DWORD        bytesRead;
-  DBCACHEHASH *entry;
-
   if (!m_persistent) {
     return;
   }
 
+  char fileName[MAX_PATH];
   OsCreateDirectory("WDB", 0);
   SStrPrintf(fileName, sizeof(fileName), "%s/%s", "WDB", m_fileName);
-  file = OsCreateFile(fileName, 0x80000000, 1, 3, 0x80, 0x3F3F3F3F);
+  HOSFILE file = OsCreateFile(fileName, 0x80000000, 1, 3, 0x80, 0x3F3F3F3F);
   if (file == HOSFILE_INVALID) {
     return;
   }
 
+  const DWORD HeaderSize = 16;
+  BYTE        data[0x800];
+  DWORD       bytesRead;
   OsReadFile(file, data, HeaderSize, &bytesRead);
   ASSERT(bytesRead == HeaderSize);
   if (bytesRead != HeaderSize) {
@@ -223,6 +216,7 @@ void DBCache<RECORD, KEY, HASHKEY>::Load() {
   }
 
   CDataStore header(data, HeaderSize);
+  DWORD      tag;
   header.Get(tag);
   ASSERT(tag == m_fileTag);
   if (tag != m_fileTag) {
@@ -230,18 +224,21 @@ void DBCache<RECORD, KEY, HASHKEY>::Load() {
     return;
   }
 
+  int build;
   header.Get(build);
   if (build != BUILD_VERSION) {
     OsCloseFile(file);
     return;
   }
 
+  DWORD recSize;
   header.Get(recSize);
   if (recSize != sizeof(RECORD)) {
     OsCloseFile(file);
     return;
   }
 
+  int recVersion;
   header.Get(recVersion);
   if (recVersion != RECORD::Version()) {
     OsCloseFile(file);
@@ -257,7 +254,7 @@ void DBCache<RECORD, KEY, HASHKEY>::Load() {
     CDataStore itemHdr(data, sizeof(DWORD) + sizeof(KEY));
     itemHdr.Get(itemId);
     itemHdr.Get(itemSize);
-    if (!itemId) {
+    if (itemId == 0) {
       break;
     }
 
@@ -269,7 +266,7 @@ void DBCache<RECORD, KEY, HASHKEY>::Load() {
     }
 
     CDataStore rec(data, itemSize);
-    entry = m_table.Ptr((UINT)itemId, HASHKEY(itemId));
+    DBCACHEHASH *entry = m_table.Ptr((UINT)itemId, HASHKEY(itemId));
     if (!entry) {
       entry = m_table.New((UINT)itemId, HASHKEY(itemId), 0, 0);
     }
@@ -297,7 +294,7 @@ void DBCache<RECORD, KEY, HASHKEY>::Save() {
   OsCreateDirectory("WDB", 0);
   SStrPrintf(fileName, sizeof(fileName), "%s/%s", "WDB", m_fileName);
   file = OsCreateFile(fileName, 0x40000000, 1, 2, 0x80, 0x3F3F3F3F);
-  VALIDATE2VOID(file != HOSFILE_INVALID);
+  VALIDATE2(file != HOSFILE_INVALID, return);
 
   CDataStore store;
   LPVOID     ptr;

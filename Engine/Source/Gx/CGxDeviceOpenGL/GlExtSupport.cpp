@@ -113,7 +113,7 @@ void BindGlExtensions() {
   sscanf(version, "%d.%d", &versionHigh, &versionLow);
   glVersion = (versionHigh << 16) | versionLow;
   if (glVersion < 0x10002) {
-    FATALASSERT(0);
+    ASSERT(0);
   }
 
   glExtCVA = FindGlExt("GL_EXT_compiled_vertex_array");

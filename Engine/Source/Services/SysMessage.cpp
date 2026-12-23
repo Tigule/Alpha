@@ -136,7 +136,7 @@ int __cdecl SysMsgVPrintf(SYSMSG_TYPE severity, UINT categoryMask, LPCSTR format
 int __cdecl SysMsgPrintf(SYSMSG_TYPE severity, UINT categoryMask, LPCSTR format, ...) {
   va_list arglist;
 
-  VALIDATE2(format);
+  VALIDATE2(format, return FALSE);
 
   va_start(arglist, format);
   return SysMsgVPrintf(severity, categoryMask, format, arglist);

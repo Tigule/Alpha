@@ -163,7 +163,7 @@ void SpellCameraShakeCallback(LPCSTR eventName, const NTempest::C3Vector &positi
 void SpellSoundEffectCallback(LPCSTR eventName, const NTempest::C3Vector &position);
 
 static BOOL PageTextHandler(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  FATALASSERT(msg);
+  ASSERT(msg);
   WOWGUID gameObject;
   msg->Get(gameObject);
   CGObject_C *object = ClntObjMgrObjectPtr(gameObject, __FILE__, __LINE__);
@@ -174,7 +174,7 @@ static BOOL PageTextHandler(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDa
 }
 
 static BOOL CustomAnimHandler(LPVOID param, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  FATALASSERT(msg);
+  ASSERT(msg);
   WOWGUID gameObject;
   UINT    customAnim;
   msg->Get(gameObject);
@@ -187,12 +187,12 @@ static BOOL CustomAnimHandler(LPVOID param, NETMESSAGE msgId, DWORD eventTime, C
 }
 
 CGGameObject_C_TypeBase::CGGameObject_C_TypeBase(CGGameObject_C *owner) : m_owner(owner) {
-  FATALASSERT(m_owner);
+  ASSERT(m_owner);
   m_interactDistance = MAX_LOOT_DISTANCE;
 }
 
 void CGGameObject_C_TypeBase::PostInit() {
-  FATALASSERT(m_owner);
+  ASSERT(m_owner);
   m_owner->PostPostInit();
 }
 
@@ -244,14 +244,14 @@ bool CGGameObject_C_TypeBase::CanUseNow(GAME_ERROR_TYPE *reason) const {
 }
 
 bool CGGameObject_C_TypeBase::Use(const WOWGUID &) {
-  FATALASSERT(CanUseNow());
+  ASSERT(CanUseNow());
 
   int       spellID = 0;
   CGItem_C *item = NULL;
   int       openIndex = 0;
   if (m_owner->IsLocked(&spellID, 0, 0, &item, &openIndex)) {
     const LockRec *lock = m_owner->GetLockRec();
-    FATALASSERT(lock);
+    ASSERT(lock);
 
     if (m_owner->IsValidOpenAction(lock->m_Action[0])) {
       switch (lock->m_Type[0]) {
@@ -346,7 +346,7 @@ void CGGameObject_C_TypeAnimated::PostInit() {
 void CGGameObject_C_TypeAnimated::SetSequence() {
   const StateAnimInfo &info = s_stateAnimInfo[m_animState];
   HMODEL               model = m_owner->GetObjectModel();
-  FATALASSERT(model);
+  ASSERT(model);
 
   if (m_useFallbackAnim[m_animState]) {
     UINT fallbackState = m_animState < 4 ? 1 : 4;
@@ -367,7 +367,7 @@ void CGGameObject_C_TypeAnimated::SetSequence() {
 }
 
 void CGGameObject_C_TypeAnimated::UpdateAnimState(UINT newState) {
-  FATALASSERT(newState < (sizeof(s_stateAnimInfo) / sizeof(s_stateAnimInfo[0])));
+  ASSERT(newState < (sizeof(s_stateAnimInfo) / sizeof(s_stateAnimInfo[0])));
   m_animState = newState;
   if (m_owner->GetObjectModel() && m_owner->IsObjectModelLoaded()) {
     SetSequence();
@@ -404,7 +404,7 @@ void CGGameObject_C_TypeAnimated::UpdateState(int oldState, int newState) {
 }
 
 void CGGameObject_C_TypeAnimated::HandleAnimEvent(LPCSTR eventName, const NTempest::C3Vector &position) {
-  FATALASSERT(m_owner);
+  ASSERT(m_owner);
 
   UINT event = *(const UINT *)eventName;
   switch (event) {
@@ -499,12 +499,12 @@ void CGGameObject_C_TypeAnimated::HandleAnimFinished() {
 }
 
 void CGGameObject_C_TypeAnimated::ActivateCustomAnim(UINT anim) {
-  FATALASSERT(anim < 4);
+  ASSERT(anim < 4);
   UpdateAnimState(anim + 7);
 }
 
 LPCSTR CGGameObject_C_TypeAnimated::DebugStatus() {
-  FATALASSERT(m_animState < (sizeof(s_statusString) / sizeof(s_statusString[0])));
+  ASSERT(m_animState < (sizeof(s_statusString) / sizeof(s_statusString[0])));
   return s_statusString[m_animState];
 }
 
@@ -665,13 +665,13 @@ void CGGameObject_C_Type_MapObjTransport::UpdateMovement(DWORD eventTime, float)
 
   ITERATELIST(CMovementData, m_passengers, passenger) {
     CGObject_C *unit = ClntObjMgrObjectPtr(passenger->GetGUID(), __FILE__, __LINE__);
-    FATALASSERT(unit);
+    ASSERT(unit);
     unit->UpdateWorldObject();
   }
 }
 
 void CGGameObject_C_Type_MapObjTransport::AddPassenger(CMovementData *passenger) {
-  FATALASSERT(passenger);
+  ASSERT(passenger);
   passenger->transportLink.Unlink();
   m_passengers.LinkNode(passenger, LIST_TAIL, 0);
   DWORD eventTime = OsGetAsyncTimeMs();
@@ -712,7 +712,7 @@ bool CGGameObject_C_Type_Chair::CanUseNow(GAME_ERROR_TYPE *reason) const {
 
 void CGGameObject_C_Type_Chair::PostInit() {
   CGGameObject_C_TypeBase::PostInit();
-  FATALASSERT(GetNumSlots());
+  ASSERT(GetNumSlots());
   ASSERT(GetNumSlots() <= MAX_CHAIR_SLOTS);
 
   GenerateChairPoints(NTempest::C44Matrix(m_owner->GetMatrix()), GetNumSlots(), m_slotPositions);
@@ -726,7 +726,7 @@ CGGameObject_C_Type_Text::CGGameObject_C_Type_Text(CGGameObject_C *owner) : CGGa
 }
 
 bool CGGameObject_C_Type_Text::Use(const WOWGUID &activator) {
-  FATALASSERT(m_owner);
+  ASSERT(m_owner);
   CGItemText::SetItem(m_owner->GetGUID(), 0);
   return true;
 }
@@ -747,7 +747,7 @@ int CGGameObject_C::GetPageTextMaterial() const {
 
 void CGGameObject_C_Type_Text::PostInit() {
   CGGameObject_C_TypeAnimated::PostInit();
-  FATALASSERT(m_owner);
+  ASSERT(m_owner);
   if (CGItemText::GetItem() == m_owner->GetGUID()) {
     CGItemText::SetItem(m_owner->GetGUID(), 1);
   }
@@ -849,7 +849,7 @@ void CGGameObject_C_Type_Transport::UpdateMovement(DWORD eventTime, float elapse
 
   ITERATELIST(CMovementData, m_passengers, passenger) {
     CGObject_C *unit = ClntObjMgrObjectPtr(passenger->GetGUID(), __FILE__, __LINE__);
-    FATALASSERT(unit);
+    ASSERT(unit);
     unit->UpdateWorldObject();
   }
 }
@@ -859,7 +859,7 @@ UINT CGGameObject_C_Type_Transport::NextKeyID() const {
 }
 
 NTempest::C3Vector CGGameObject_C_Type_Transport::GetMovement(UINT time) {
-  FATALASSERT(m_numKeys > 1);
+  ASSERT(m_numKeys > 1);
 
   time = (m_owner->m_serverTimeOffset + time) % m_keys[m_numKeys - 1].m_TimeIndex;
   UINT                         nextKeyID = NextKeyID();
@@ -878,7 +878,7 @@ NTempest::C3Vector CGGameObject_C_Type_Transport::GetMovement(UINT time) {
 }
 
 void CGGameObject_C_Type_Transport::AddPassenger(CMovementData *passenger) {
-  FATALASSERT(passenger);
+  ASSERT(passenger);
   passenger->transportLink.Unlink();
   m_passengers.LinkNode(passenger, LIST_TAIL, 0);
 }
@@ -930,24 +930,24 @@ static void GameObjectStatsCallback(int id, const WOWGUID &guid, LPVOID arg, boo
 }
 
 static void AnimEventCallback(LPCSTR eventName, const NTempest::C3Vector &position, LPVOID param) {
-  FATALASSERT(param);
+  ASSERT(param);
   CGGameObject_C_TypeBase *obj = ((CGGameObject_C *)param)->m_baseObj;
-  FATALASSERT(obj);
+  ASSERT(obj);
   obj->HandleAnimEvent(eventName, position);
 }
 
 static BOOL AnimFinishedCallback(LPVOID param) {
-  FATALASSERT(param);
+  ASSERT(param);
   CGGameObject_C_TypeBase *obj = ((CGGameObject_C *)param)->m_baseObj;
-  FATALASSERT(obj);
+  ASSERT(obj);
   obj->HandleAnimFinished();
   return TRUE;
 }
 
 static BOOL OnUpdateState(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevValue, LPVOID param) {
   CGGameObject_C *gameObj = static_cast<CGGameObject_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
-  FATALASSERT(gameObj);
-  FATALASSERT(gameObj->m_baseObj);
+  ASSERT(gameObj);
+  ASSERT(gameObj->m_baseObj);
   gameObj->m_baseObj->UpdateState(*(const int *)prevValue, gameObj->GetState());
   return TRUE;
 }
@@ -1061,12 +1061,12 @@ void CGGameObject_C::UnsetMirrorHandlers() {
 }
 
 BOOL CGGameObject_C::SetBlock(UINT, DWORD) {
-  FATALASSERT(0);
+  ASSERT(0);
   return TRUE;
 }
 
 void CGGameObject_C::SetData(LPCVOID data, UINT bytes) {
-  FATALASSERT(bytes <= sizeof(*m_gameObj));
+  ASSERT(bytes <= sizeof(*m_gameObj));
   memcpy(m_gameObj, data, bytes);
 }
 
@@ -1077,12 +1077,12 @@ UINT CGGameObject_C::OffsetOf(OBJECT_TYPE_ID type) {
     case ID_GAMEOBJECT:
       return CGObject::TotalFields() * sizeof(DWORD);
   }
-  FATALASSERT(0);
+  ASSERT(0);
   return -1;
 }
 
 void CGGameObject_C::LoadBaseObject(const GameObjectStats *stats) {
-  VALIDATE2VOID(stats);
+  VALIDATE2(stats, return);
   SetMirrorHandlers();
   m_stats = stats;
 
@@ -1201,7 +1201,7 @@ LPCSTR CGGameObject_C::GetTypeName() const {
 }
 
 LPCSTR CGGameObject_C::GetDebugStatus() const {
-  FATALASSERT(m_baseObj);
+  ASSERT(m_baseObj);
   return m_baseObj->DebugStatus();
 }
 
@@ -1304,7 +1304,7 @@ bool CGGameObject_C::IsLocked(int *spellID, int *spellSkill, int *lockSkill, CGI
 
       for (UINT j = 0; j < CGSpellBook::m_unlockSpells.Count(); ++j) {
         const SpellRec *srec = g_spellDB.GetRecord(CGSpellBook::m_unlockSpells[j]);
-        FATALASSERT(srec);
+        ASSERT(srec);
         for (int effect = 0; effect < sizeof(srec->m_effect) / sizeof(srec->m_effect[0]); ++effect) {
           if (srec->m_effect[effect] != 33 || srec->m_effectMiscValue[effect] != lock->m_Index[i]) {
             continue;
@@ -1355,7 +1355,7 @@ bool CGGameObject_C::IsLocked(int *spellID, int *spellSkill, int *lockSkill, CGI
 }
 
 BOOL CGGameObject_C::CanHighlight() const {
-  FATALASSERT(m_baseObj);
+  ASSERT(m_baseObj);
   return m_baseObj->CanHighlight();
 }
 
@@ -1364,7 +1364,7 @@ BOOL CGGameObject_C::FloatingTooltip() const {
 }
 
 void CGGameObject_C::OnRightClick() {
-  FATALASSERT(m_baseObj);
+  ASSERT(m_baseObj);
   if (m_baseObj->CanUse()) {
     GAME_ERROR_TYPE reason;
     if (m_baseObj->CanUseNow(&reason)) {
@@ -1376,17 +1376,17 @@ void CGGameObject_C::OnRightClick() {
 }
 
 bool CGGameObject_C::CanChangeCursor() const {
-  FATALASSERT(m_baseObj);
+  ASSERT(m_baseObj);
   return m_baseObj->CanChangeCursor();
 }
 
 bool CGGameObject_C::CanUse() const {
-  FATALASSERT(m_baseObj);
+  ASSERT(m_baseObj);
   return m_baseObj->CanUse();
 }
 
 bool CGGameObject_C::CanUseNow() const {
-  FATALASSERT(m_baseObj && m_baseObj->CanUse());
+  ASSERT(m_baseObj && m_baseObj->CanUse());
   return m_baseObj->CanUseNow(0);
 }
 
@@ -1407,12 +1407,12 @@ void CGGameObject_C::Shutdown() {
 }
 
 void CGGameObject_C::StartInteraction() {
-  FATALASSERT(m_baseObj);
+  ASSERT(m_baseObj);
   m_baseObj->StartInteraction();
 }
 
 void CGGameObject_C::CloseInteraction() {
-  FATALASSERT(m_baseObj);
+  ASSERT(m_baseObj);
   m_baseObj->CloseInteraction();
 }
 
@@ -1423,7 +1423,7 @@ void CGGameObject_C::ActivateCustomAnim(UINT anim) {
 }
 
 BOOL CGGameObject_C::IsTransport() const {
-  FATALASSERT(m_stats);
+  ASSERT(m_stats);
   UINT type = *(const UINT *)m_stats;
   return type == 11 || type == 15;
 }

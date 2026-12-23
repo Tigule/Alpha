@@ -119,7 +119,7 @@ static void BuildDisplayBox(
 
 HMODEL CollisionDataCreateModel(HCOLLISIONDATA handle) {
   CCollisionData *collide = (CCollisionData *)handle;
-  VALIDATE2(collide);
+  VALIDATE2(collide, return FALSE);
 
   HMODEL model = CreateCollisionDisplayMesh(*collide);
   CreateCollisionDisplayNormals(*collide, model);

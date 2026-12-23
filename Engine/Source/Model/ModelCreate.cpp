@@ -364,9 +364,9 @@ static void MdxReadHitTestData(BYTE *data, UINT fileBytes, CModelComplex *modelp
   UINT  i;
   UINT  numShapes;
 
-  FATALASSERT(data);
-  FATALASSERT(modelptr);
-  FATALASSERT(shared);
+  ASSERT(data);
+  ASSERT(modelptr);
+  ASSERT(shared);
 
   data = MDLFileBinarySeek(data, fileBytes, 'TSTH');
   if (!data) {
@@ -898,7 +898,7 @@ void ModelRemoveFromCache(LPCSTR sourcefile) {
   char       *extension;
   CModelHash *modelHash;
 
-  VALIDATE2VOID(sourcefile);
+  VALIDATE2(sourcefile, return);
 
   SStrCopy(filePath, sourcefile, sizeof(filePath));
   extension = SStrChrR(filePath, '.');
@@ -907,16 +907,14 @@ void ModelRemoveFromCache(LPCSTR sourcefile) {
   }
 
   modelHash = s_modelCache.Ptr(filePath);
-  if (!modelHash) {
-    return;
+  if (modelHash) {
+    s_modelCacheLRU.UnlinkNode(modelHash);
+    if (modelHash->model) {
+      HandleClose(modelHash->model);
+    }
+    modelHash->model = NULL;
+    s_modelCache.DeleteNode(modelHash);
   }
-
-  s_modelCacheLRU.UnlinkNode(modelHash);
-  if (modelHash->model) {
-    HandleClose(modelHash->model);
-  }
-  modelHash->model = NULL;
-  s_modelCache.Delete(modelHash);
 }
 
 BOOL ModelCacheUpdate(DWORD currentTime, CStatus *status) {
@@ -937,7 +935,7 @@ BOOL ModelCacheUpdate(DWORD currentTime, CStatus *status) {
     } else {
       HandleClose(modelHash->model);
       modelHash->model = NULL;
-      s_modelCache.Delete(modelHash);
+      s_modelCache.DeleteNode(modelHash);
       ++numModelsFlushed;
     }
   }
@@ -953,7 +951,7 @@ BOOL ModelCacheUpdate(DWORD currentTime, CStatus *status) {
 }
 
 HMODEL ModelGetModel(LPCSTR sourcefile, CModelCreate *data) {
-  VALIDATE2(sourcefile);
+  VALIDATE2(sourcefile, return FALSE);
   return GetModel(sourcefile, data);
 }
 
@@ -1176,7 +1174,7 @@ HMODEL ModelCreate(LPCSTR sourcefile, CModelCreate *data, CStatus *status) {
 }
 
 HMODEL ModelCreate(const MDLDATA &source, CModelCreate *data, CStatus *status) {
-  VALIDATE2(status);
+  VALIDATE2(status, return FALSE);
 
   ASSERT(source.header.sourceFilename[0]);
 
@@ -1755,7 +1753,7 @@ BOOL ModelIsLoaded(HMODEL modelHandle, int doLinkedModels) {
   UINT           i;
 
   CModel *model = (CModel *)modelHandle;
-  VALIDATE2(model);
+  VALIDATE2(model, return FALSE);
 
   if (model->state != CMODEL_LOADED) {
     return FALSE;
@@ -1783,10 +1781,10 @@ BOOL ModelIsLoaded(HMODEL modelHandle, int doLinkedModels) {
   return TRUE;
 }
 BOOL IModelDerefHandle(CModel *model, CModelBase **unique, CModelShared **shared) {
-  VALIDATE2(model);
+  VALIDATE2(model, return FALSE);
   *unique = NULL;
   *shared = (CModelShared *)model->shared;
-  VALIDATE2(*shared);
+  VALIDATE2(*shared, return FALSE);
 
   if (model->state != CMODEL_LOADED) {
     return FALSE;
@@ -1797,7 +1795,7 @@ BOOL IModelDerefHandle(CModel *model, CModelBase **unique, CModelShared **shared
 }
 
 BOOL IModelDerefHandle(CModel *model, CModelBase **unique) {
-  VALIDATE2(model);
+  VALIDATE2(model, return FALSE);
 
   *unique = NULL;
   if (model->state != CMODEL_LOADED) {
@@ -1809,9 +1807,9 @@ BOOL IModelDerefHandle(CModel *model, CModelBase **unique) {
 }
 
 BOOL IModelDerefHandle(CModel *model, CModelShared **shared) {
-  VALIDATE2(model);
+  VALIDATE2(model, return FALSE);
   *shared = (CModelShared *)model->shared;
-  VALIDATE2(*shared);
+  VALIDATE2(*shared, return FALSE);
 
   return model->state == CMODEL_LOADED;
 }

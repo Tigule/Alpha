@@ -60,7 +60,7 @@ static BOOL Bind_CommandHandler(LPCSTR command, LPCSTR arguments) {
   }
 
   CGUIBindings *keybinding = CGUIBindings::GetActive();
-  FATALASSERT(keybinding);
+  ASSERT(keybinding);
   SStrTokenize(&arguments, keyName, sizeof(keyName), " ,;\"\t\n\r\x1a", 0);
   keybinding->Bind(keyName, arguments);
   return TRUE;
@@ -69,9 +69,9 @@ static BOOL Bind_CommandHandler(LPCSTR command, LPCSTR arguments) {
 CGUIBindings *CGUIBindings::s_bindings = NULL;
 
 CGUIBindings *CGUIBindings::Initialize(LPCSTR commandsFile, CStatus *status) {
-  FATALASSERT(!s_bindings);
+  ASSERT(!s_bindings);
   s_bindings = NEW(CGUIBindings);
-  FATALASSERT(s_bindings);
+  ASSERT(s_bindings);
 
   if (commandsFile) {
     s_bindings->Load(commandsFile, status);
@@ -91,7 +91,7 @@ void CGUIBindings::Shutdown() {
 
 void CGUIBindings::LoadBindings(int useDefault) {
   CGUIBindings *bindings = GetActive();
-  FATALASSERT(bindings);
+  ASSERT(bindings);
 
   bindings->m_bindings.Clear();
   if (useDefault || !ConsoleCommand_RunExec("run", "bindings.wtf")) {
@@ -413,7 +413,7 @@ BOOL CGUIBindings::ExecCommand(LPCSTR command, DWORD timestamp, int down) const 
 }
 
 void CGUIBindings::GetCommand(int index, LPCSTR &command) const {
-  FATALASSERT(index >= 0 && index < GetNumCommands());
+  ASSERT(index >= 0 && index < GetNumCommands());
   CONSTITERATELIST(KEYCOMMAND, m_commands, entry) {
     if (entry->index == index) {
       command = entry->GetString();
@@ -423,7 +423,7 @@ void CGUIBindings::GetCommand(int index, LPCSTR &command) const {
 }
 
 void CGUIBindings::GetHiddenCommand(int index, LPCSTR &command) const {
-  FATALASSERT(index >= 0 && index < GetNumHiddenCommands());
+  ASSERT(index >= 0 && index < GetNumHiddenCommands());
   index = -1 - index;
   CONSTITERATELIST(KEYCOMMAND, m_commands, entry) {
     if (entry->index == index) {
@@ -477,7 +477,7 @@ LPCSTR CGUIBindings::GetCommandAction(LPCSTR keystring) const {
 
 static int Script_GetNumBindings(lua_State *L) {
   CGUIBindings *bindings = CGUIBindings::GetActive();
-  FATALASSERT(bindings);
+  ASSERT(bindings);
   lua_pushnumber(L, bindings->GetNumCommands());
   return 1;
 }
@@ -519,7 +519,7 @@ static int Script_SetBinding(lua_State *L) {
 static int Script_GetBindingKey(lua_State *L) {
   if (lua_isstring(L, 1)) {
     CGUIBindings *bindings = CGUIBindings::GetActive();
-    FATALASSERT(bindings);
+    ASSERT(bindings);
     int    count = 0;
     LPCSTR command = lua_tostring(L, 1);
     for (LPCSTR key = bindings->GetCommandKey(command, count); key; key = bindings->GetCommandKey(command, count)) {
@@ -535,7 +535,7 @@ static int Script_GetBindingKey(lua_State *L) {
 static int Script_GetBindingAction(lua_State *L) {
   if (lua_isstring(L, 1)) {
     CGUIBindings *bindings = CGUIBindings::GetActive();
-    FATALASSERT(bindings);
+    ASSERT(bindings);
     LPCSTR command = bindings->GetCommandAction(lua_tostring(L, 1));
     lua_pushstring(L, command ? command : "");
     return 1;

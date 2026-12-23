@@ -18,8 +18,8 @@ int GetObjComponentInfo(
     HMODEL *models,
     int    *attachmentPoints
 ) {
-  FATALASSERT(models);
-  FATALASSERT(attachmentPoints);
+  ASSERT(models);
+  ASSERT(attachmentPoints);
 
   SUBCOMPONENTDESC subComponents[2];
   int numSubComponents = CompUtilGetObjComponents(g_itemDisplayInfoDB.GetRecord(displayID), inventoryType, subComponents, 2, useAlternate);
@@ -47,7 +47,7 @@ int GetObjComponentInfo(
 
 bool ComponentApplyTabardTexture(HTEXCOMPONENT component, int eStyle, int eColor, int bStyle, int bColor, int b) {
   CTexComponent *componentptr = (CTexComponent *)component;
-  VALIDATE2(componentptr);
+  VALIDATE2(componentptr, return FALSE);
 
   if (eStyle == componentptr->m_emblemStyle && eColor == componentptr->m_emblemColor && bStyle == componentptr->m_borderStyle &&
       bColor == componentptr->m_borderColor && b == componentptr->m_background)
@@ -86,7 +86,7 @@ void GetTabardBorderFileName(int section, int border, int color, char *buffer, i
 
 void ComponentRemoveTabardTexture(int sex, HTEXCOMPONENT component, const ItemDisplayInfoRec *displayInfo, int inventoryType) {
   CTexComponent *componentptr = (CTexComponent *)component;
-  VALIDATE2VOID(componentptr);
+  VALIDATE2(componentptr, return);
 
   if (displayInfo) {
     CStatus status;
@@ -105,7 +105,7 @@ bool CTexComponent::HasTabard() const {
 
 void ComponentForceTabardDraw(HTEXCOMPONENT component) {
   CTexComponent *componentptr = (CTexComponent *)component;
-  VALIDATE2VOID(componentptr);
+  VALIDATE2(componentptr, return);
   componentptr->m_flags |= 2;
   componentptr->m_dirtyFlags |= 0x60;
 }

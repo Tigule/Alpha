@@ -43,8 +43,8 @@ void CMap::Unload() {
     PurgeDoodadDef(doodadDef);
   }
 
-  FATALASSERT(doodadDefLinkList.Head() == 0);
-  FATALASSERT(mapObjDefLinkList.Head() == 0);
+  ASSERT(doodadDefLinkList.Head() == 0);
+  ASSERT(mapObjDefLinkList.Head() == 0);
 
   CMapObj::ClearCache(1);
   if (wdtFile) {

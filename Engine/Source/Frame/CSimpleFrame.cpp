@@ -532,14 +532,14 @@ void CSimpleFrame::DisableDrawLayer(UINT drawlayer) {
 }
 
 void CSimpleFrame::RegisterRegion(CSimpleRegion *region) {
-  VALIDATE2VOID(region);
+  VALIDATE2(region, return);
 
   REGIONNODE *node = m_regions.NewNode(LIST_TAIL, 0, 0);
   node->region = region;
 }
 
 void CSimpleFrame::UnregisterRegion(CSimpleRegion *region) {
-  VALIDATE2VOID(region);
+  VALIDATE2(region, return);
 
   ITERATELIST(REGIONNODE, m_regions, node) {
     if (node->region == region) {

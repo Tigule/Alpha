@@ -175,12 +175,12 @@ BOOL CObserver::IsEventRegisteredBy(UINT id, CObserver *pObserver) {
 }
 
 void EventRegistry::InternalDelete(EventReg *pReg) {
-  FATALASSERT(!pReg->Locked());
+  ASSERT(!pReg->Locked());
   s_eventRegAllocator.Put(pReg);
 }
 
 EventReg *EventRegistry::InternalNew(LISTEXDYN(EventReg) * list, DWORD extrabytes, DWORD flags) {
-  FATALASSERT(extrabytes == 0);
+  ASSERT(extrabytes == 0);
   EventReg *pReg = s_eventRegAllocator.Get(0);
   list->LinkNode(pReg, LIST_HEAD, 0);
   return pReg;

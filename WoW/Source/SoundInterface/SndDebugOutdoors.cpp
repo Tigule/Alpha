@@ -67,7 +67,7 @@ void OUTDOORSCHUNKHASHOBJ::DumpInfo(int summary, int newlyCreated) {
 }
 
 void OUTDOORSCHUNKHASHOBJ::PrintInfo(FILE *outFile) {
-  FATALASSERT(outFile);
+  ASSERT(outFile);
 
   fprintf(outFile, "c%dz%ds%d\n", continentID, areaID >> 16, areaID & 0xFFFF);
 #define SNDDEBUG_INT(index, name) fprintf(outFile, "%d\n", desc.name);

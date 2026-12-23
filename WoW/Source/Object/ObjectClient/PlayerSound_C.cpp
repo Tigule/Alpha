@@ -44,7 +44,7 @@ void PlayerShutdownSounds() {
 }
 
 static BOOL CheckPlayerPlaySound(UNITSOUNDTYPE soundType) {
-  FATALASSERT(soundType < NUM_UNITSOUNDTYPES);
+  ASSERT(soundType < NUM_UNITSOUNDTYPES);
   return s_playerSoundChances[soundType] >= NTempest::CRandom::dice_(101, g_rndSeed);
 }
 
@@ -61,7 +61,7 @@ void CGPlayer_C::PlayUnitSound(UNITSOUNDTYPE soundType, int alwaysPlay) const {
 
 void CGPlayer_C::PlayFoleySound() const {
   const CGBag_C *inventory = GetBag();
-  FATALASSERT(inventory);
+  ASSERT(inventory);
 
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(inventory->GetItem(4), __FILE__, __LINE__));
   if (item) {

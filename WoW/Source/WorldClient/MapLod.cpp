@@ -38,7 +38,7 @@ static const int vertOffs[4][2] = {
 void CMapChunk::LodCreateTree(int level, int maxLevel, int neighborLOD, int holes, int cX, int cY) {
   int lod[4];
 
-  FATALASSERT(primPtr);
+  ASSERT(primPtr);
 
   lod[0] = (((maxLevel << 8) | maxLevel) << 8) | (neighborLOD & 0xFF0000FF);
   lod[1] = (((maxLevel << 8) | maxLevel) << 16) | (neighborLOD & 0x0000FFFF);

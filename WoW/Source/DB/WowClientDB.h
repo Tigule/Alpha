@@ -98,7 +98,11 @@ class WowClientDB {
   }
 
   const RECORD *GetRecordByIndex(int index) const {
-    return index < 0 || index >= m_numRecords ? 0 : &m_records[index];
+    if (index < 0 || index >= m_numRecords) {
+      return NULL;
+    }
+
+    return &m_records[index];
   }
 
  private:

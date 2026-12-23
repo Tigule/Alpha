@@ -269,7 +269,7 @@ CGxBuf *CMapChunk::AllocGxBuf(UINT indexCount) {
   }
 
   gxBuf = gxBufFreeList[gxBufFreeList.Count() - 1];
-  FATALASSERT(gxBuf);
+  ASSERT(gxBuf);
   gxBufFreeList.SetCount(gxBufFreeList.Count() - 1);
   gxBuf->CountSet(145, indexCount);
   gxBuf->Invalidate(CGxBuf::S_INVALID_DISCARD, CGxBuf::S_INVALID_DISCARD);
@@ -277,7 +277,7 @@ CGxBuf *CMapChunk::AllocGxBuf(UINT indexCount) {
 }
 
 void CMapChunk::FreeGxBuf(CGxBuf *gxBuf) {
-  FATALASSERT(gxBuf);
+  ASSERT(gxBuf);
 
   gxBufFreeList.Add(&gxBuf);
 }
@@ -297,10 +297,10 @@ CGxTex *CMapChunk::AllocAlphaGxTex(LPVOID userArg, void (*userFunc)(EGxTexComman
     }
 
     GxTexCreate(GxTex_2d, sizeX, sizeY, 0, GxTex_Argb4444, GxTex_Argb8888, CGxTexFlags(GxTex_Linear, 0, 0, 0, 0, 0, 1), userArg, userFunc, gxTex);
-    FATALASSERT(gxTex);
+    ASSERT(gxTex);
   } else {
     gxTex = gxAlphaTexFreeList[gxAlphaTexFreeList.Count() - 1];
-    FATALASSERT(gxTex);
+    ASSERT(gxTex);
     gxAlphaTexFreeList.SetCount(gxAlphaTexFreeList.Count() - 1);
     GxTexSetUserData(gxTex, userFunc, userArg);
   }
@@ -309,7 +309,7 @@ CGxTex *CMapChunk::AllocAlphaGxTex(LPVOID userArg, void (*userFunc)(EGxTexComman
 }
 
 void CMapChunk::FreeAlphaGxTex(CGxTex *gxTex) {
-  FATALASSERT(gxTex);
+  ASSERT(gxTex);
 
   GxTexSetUserData(gxTex, UpdateTextureDefault, 0);
   gxAlphaTexFreeList.Add(&gxTex);
@@ -330,10 +330,10 @@ CGxTex *CMapChunk::AllocShadowGxTex(LPVOID userArg, void (*userFunc)(EGxTexComma
     }
 
     GxTexCreate(GxTex_2d, sizeX, sizeY, 0, GxTex_Argb4444, GxTex_Argb8888, CGxTexFlags(GxTex_Linear, 0, 0, 0, 0, 0, 1), userArg, userFunc, gxTex);
-    FATALASSERT(gxTex);
+    ASSERT(gxTex);
   } else {
     gxTex = gxShadowTexFreeList[gxShadowTexFreeList.Count() - 1];
-    FATALASSERT(gxTex);
+    ASSERT(gxTex);
     gxShadowTexFreeList.SetCount(gxShadowTexFreeList.Count() - 1);
     GxTexSetUserData(gxTex, userFunc, userArg);
   }
@@ -342,7 +342,7 @@ CGxTex *CMapChunk::AllocShadowGxTex(LPVOID userArg, void (*userFunc)(EGxTexComma
 }
 
 void CMapChunk::FreeShadowGxTex(CGxTex *gxTex) {
-  FATALASSERT(gxTex);
+  ASSERT(gxTex);
 
   gxShadowTexFreeList.Add(&gxTex);
   GxTexSetUserData(gxTex, UpdateTextureDefault, 0);
@@ -447,7 +447,7 @@ void CMapChunk::CreateRenderLists() {
 
 void CMapChunk::AsyncCallback(LPVOID userArg) {
   CMapChunk *chunk = (CMapChunk *)userArg;
-  FATALASSERT(chunk);
+  ASSERT(chunk);
 
   chunk->Create((BYTE *)chunk->asyncObject->buffer);
   FreeAsyncLoadBuffer((BYTE *)chunk->asyncObject->buffer);
@@ -482,8 +482,8 @@ CMapChunk::~CMapChunk() {
 }
 
 void CMapChunk::Load(SMChunkInfo *chunkInfo) {
-  FATALASSERT(chunkInfo);
-  FATALASSERT(chunkInfo->size < 15000);
+  ASSERT(chunkInfo);
+  ASSERT(chunkInfo->size < 15000);
 
   nLayers = 0;
   asyncObject = NULL;
@@ -506,7 +506,7 @@ void CMapChunk::Load(SMChunkInfo *chunkInfo) {
     s_fileCritSect.Leave();
   } else {
     asyncObject = AsyncFileReadCreateObject();
-    FATALASSERT(asyncObject);
+    ASSERT(asyncObject);
     asyncObject->file = CMap::wdtFile;
     asyncObject->buffer = AllocAsyncLoadBuffer();
     asyncObject->offset = chunkInfo->offset;
@@ -545,7 +545,7 @@ void CMapChunk::SyncLoadLayer(CChunkLayer *layer) {
       break;
     }
   }
-  FATALASSERT(i < nLayers);
+  ASSERT(i < nLayers);
 
   layer->offsAlpha = alphaTex + mLayer->offsAlpha;
   CreateChunkLayerTex(layer);
@@ -585,14 +585,14 @@ void CMapChunk::SyncLoadShader() {
 }
 
 void CMapChunk::SyncLoad(SMChunk *&mChunk, SMLayer *&mLayer, BYTE *&shadowTex, BYTE *&alphaTex) {
-  FATALASSERT(CMap::wdtFile);
+  ASSERT(CMap::wdtFile);
 
   SFile::SetFilePointer(CMap::wdtFile, fileOffset, 0, FILE_BEGIN);
   SFile::Read(CMap::wdtFile, s_syncLoadBuffer.Ptr(), fileSize, 0, 0, 0);
 
   BYTE      *data = s_syncLoadBuffer.Ptr();
   SIffChunk *iffChunk = (SIffChunk *)data;
-  FATALASSERT(iffChunk->token=='MCNK');
+  ASSERT(iffChunk->token=='MCNK');
   data += sizeof(SIffChunk);
   mChunk = (SMChunk *)data;
   data += sizeof(SMChunk);
@@ -600,7 +600,7 @@ void CMapChunk::SyncLoad(SMChunk *&mChunk, SMLayer *&mLayer, BYTE *&shadowTex, B
   data += sizeof(SMNormal);
 
   iffChunk = (SIffChunk *)data;
-  FATALASSERT(iffChunk->token=='MCLY');
+  ASSERT(iffChunk->token=='MCLY');
   data += sizeof(SIffChunk);
   mLayer = (SMLayer *)data;
   data += iffChunk->size;
@@ -614,12 +614,12 @@ void CMapChunk::SyncLoad(SMChunk *&mChunk, SMLayer *&mLayer, BYTE *&shadowTex, B
 }
 
 void CMapChunk::Create(BYTE *data) {
-  FATALASSERT(data);
-  FATALASSERT(CMap::bActive);
-  FATALASSERT(bLoaded == 0);
+  ASSERT(data);
+  ASSERT(CMap::bActive);
+  ASSERT(bLoaded == 0);
 
   SIffChunk *iffChunk = (SIffChunk *)data;
-  FATALASSERT(iffChunk->token=='MCNK');
+  ASSERT(iffChunk->token=='MCNK');
   data += sizeof(SIffChunk);
   SMChunk *mChunk = (SMChunk *)data;
   data += sizeof(SMChunk);
@@ -629,13 +629,13 @@ void CMapChunk::Create(BYTE *data) {
   data += sizeof(SMNormal);
 
   iffChunk = (SIffChunk *)data;
-  FATALASSERT(iffChunk->token=='MCLY');
+  ASSERT(iffChunk->token=='MCLY');
   data += sizeof(SIffChunk);
   SMLayer *mLayer = (SMLayer *)data;
   data += iffChunk->size;
 
   iffChunk = (SIffChunk *)data;
-  FATALASSERT(iffChunk->token=='MCRF');
+  ASSERT(iffChunk->token=='MCRF');
   data += sizeof(SIffChunk);
   UINT *mRef = (UINT *)data;
   data += iffChunk->size;
@@ -717,8 +717,8 @@ void CMapChunk::Create(BYTE *data) {
 
   CMapBaseObjLink *areaLink = parentLinkList.Head();
   CMapArea        *area = (CMapArea *)areaLink->ref;
-  FATALASSERT(mChunk->indexX == (uint32)aIndex.x);
-  FATALASSERT(mChunk->indexY == (uint32)aIndex.y);
+  ASSERT(mChunk->indexX == (uint32)aIndex.x);
+  ASSERT(mChunk->indexY == (uint32)aIndex.y);
   CreateRefs(area, mRef, mChunk->nDoodadRefs, mChunk->nMapObjRefs);
 
   for (i = 0; i < mChunk->nLayers; i++, mLayer++) {
@@ -806,7 +806,7 @@ void CMapChunk::Update() {
 
     ITERATELIST(CMapBaseObjLink, doodadDefLinkList, link) {
       CMapDoodadDef *doodadDef = (CMapDoodadDef *)link->owner;
-      FATALASSERT(doodadDef);
+      ASSERT(doodadDef);
       if ((doodadDef->model || doodadDef->RenderCB) && !(doodadDef->flags & CMapBaseObj::Flag_LoadFailed) && !doodadDef->sceneLink.IsLinked()) {
         CWorldScene::AddDoodadDef(doodadDef);
       }
@@ -839,7 +839,7 @@ void CMapChunk::FindLights() {
 #pragma optimize("", off)
 
 void CMapChunk::CreateVertices(float *heights) {
-  FATALASSERT(heights);
+  ASSERT(heights);
 
   aaBox.b = FLT_MAX;
   aaBox.t = -FLT_MAX;
@@ -893,7 +893,7 @@ void CMapChunk::CreateVertices(float *heights) {
 #pragma optimize("", on)
 
 void CMapChunk::CreateNormals(signed char *normals) {
-  FATALASSERT(normals);
+  ASSERT(normals);
 
   signed char        *outer = normals;
   signed char        *inner = outer + 243;
@@ -925,13 +925,13 @@ void CMapChunk::CreateFacePlanes() {
   for (int y = 0; y < 8; ++y) {
     for (int x = 0; x < 8; ++x) {
       NTempest::C3Vector *center = v + 9;
-      for (UINT face = 0; face < 4; ++face) {
+      for (UINT face = 0; face < 4; ++face, ++p) {
         NTempest::C3Vector a = v[iIndiciesP[face][1]] - *center;
+        NTempest::C3Vector b = v[iIndiciesP[face][0]] - *center;
         NTempest::C3Vector normal;
-        normal = NTempest::C3Vector::Cross(a, v[iIndiciesP[face][0]] - *center);
+        normal = NTempest::C3Vector::Cross(a, b);
         normal.Normalize();
-        p->Set(normal, *center);
-        ++p;
+        p->Set(normal, -NTempest::C3Vector::Dot(normal, *center));
       }
       ++v;
     }
@@ -940,9 +940,9 @@ void CMapChunk::CreateFacePlanes() {
 }
 
 void CMapChunk::CreateLayer(CMapArea *area, SMLayer *layer, BYTE *alphaTex) {
-  FATALASSERT(area);
-  FATALASSERT(layer);
-  FATALASSERT(nLayers <= 4);
+  ASSERT(area);
+  ASSERT(layer);
+  ASSERT(nLayers <= 4);
 
   CChunkLayer *chunkLayer = CMap::GetLayer();
   layerList[nLayers] = chunkLayer;
@@ -967,7 +967,7 @@ void CMapChunk::CreateLayer(CMapArea *area, SMLayer *layer, BYTE *alphaTex) {
 
     if (chunkLayer->props & 0x100) {
       chunkLayer->gxTexture = AllocAlphaGxTex(chunkLayer, UpdateLayerGxTexture);
-      FATALASSERT(chunkLayer->gxTexture);
+      ASSERT(chunkLayer->gxTexture);
       CreateChunkLayerTex(chunkLayer);
       GxTexUpdate(chunkLayer->gxTexture, 0, 0, sizeX, sizeY, 1);
     }
@@ -988,14 +988,14 @@ void CMapChunk::CreateShadow(BYTE *shadowTex) {
     }
 
     shadowGxTexture = AllocShadowGxTex(this, UpdateShadowGxTexture);
-    FATALASSERT(shadowGxTexture);
+    ASSERT(shadowGxTexture);
     CreateChunkShadowTex();
     GxTexUpdate(shadowGxTexture, 0, 0, sizeX, sizeY, 1);
   }
 }
 
 void CMapChunk::CreateAlphaShadow() {
-  FATALASSERT(CMap::EnableTerrainShader() || CMap::EnableSpecularTerrain());
+  ASSERT(CMap::EnableTerrainShader() || CMap::EnableSpecularTerrain());
 
   int sizeX;
   int sizeY;
@@ -1013,8 +1013,8 @@ void CMapChunk::CreateAlphaShadow() {
 }
 
 void CMapChunk::CreateRefs(CMapArea *area, UINT *ref, UINT doodadCnt, UINT mapObjCnt) {
-  FATALASSERT(area);
-  FATALASSERT(ref);
+  ASSERT(area);
+  ASSERT(ref);
 
   NTempest::C3Vector pos(17066.666f, 17066.666f, 0.0f);
   while (doodadCnt > 0) {
@@ -1041,22 +1041,22 @@ void CMapChunk::CreateRefs(CMapArea *area, UINT *ref, UINT doodadCnt, UINT mapOb
 
 void CMapChunk::CreateChunkShadowTex() {
   CChunkTex *tex = CMap::GetTex();
-  FATALASSERT(tex);
+  ASSERT(tex);
   shadowTexture = tex;
   UnpackShadowBits(shadowTexture->pixels, shadowBits, shadowOffs);
 }
 
 void CMapChunk::CreateChunkLayerTex(CChunkLayer *layer) {
-  FATALASSERT(layer);
+  ASSERT(layer);
   CChunkTex *tex = CMap::GetTex();
-  FATALASSERT(tex);
+  ASSERT(tex);
   layer->tex = tex;
   UnpackAlphaBits(layer->tex->pixels, layer->offsAlpha);
 }
 
 void CMapChunk::CreateChunkShaderTex() {
   shaderTexture = CMap::GetTex();
-  FATALASSERT(shaderTexture);
+  ASSERT(shaderTexture);
 
   NTempest::CImVector *texels = (NTempest::CImVector *)shaderTexture->pixels;
   const BYTE          *alpha[4];
@@ -1111,8 +1111,8 @@ void CMapChunk::UnpackAlphaShadowBits(NTempest::CImVector *texels, DWORD *bits, 
 }
 
 void CMapChunk::UnpackAlphaBits(DWORD *pixels, const BYTE *alphaPixels) {
-  FATALASSERT(pixels);
-  FATALASSERT(alphaPixels);
+  ASSERT(pixels);
+  ASSERT(alphaPixels);
 
   UINT source = 0;
   if (CWorld::alphaMipLevel == 1) {
@@ -1132,9 +1132,9 @@ void CMapChunk::UnpackAlphaBits(DWORD *pixels, const BYTE *alphaPixels) {
 }
 
 void CMapChunk::UnpackShadowBits(DWORD *pixels, DWORD *shadowBits, const BYTE *shadow) {
-  FATALASSERT(pixels);
-  FATALASSERT(shadowBits);
-  FATALASSERT(shadow);
+  ASSERT(pixels);
+  ASSERT(shadowBits);
+  ASSERT(shadow);
 
   int  yIdx = 0;
   int  index = 0;
@@ -1205,7 +1205,7 @@ void CMapChunk::UpdateLayerGxTexture(
     LPCVOID      &texels
 ) {
   CChunkLayer *layer = (CChunkLayer *)userArg;
-  FATALASSERT(layer);
+  ASSERT(layer);
 
   switch (cmd) {
     case GxTex_Lock:
@@ -1237,7 +1237,7 @@ void CMapChunk::UpdateShadowGxTexture(
     LPCVOID      &texels
 ) {
   CMapChunk *chunk = (CMapChunk *)userArg;
-  FATALASSERT(chunk);
+  ASSERT(chunk);
 
   switch (cmd) {
     case GxTex_Lock:
@@ -1269,7 +1269,7 @@ void CMapChunk::UpdateShaderGxTexture(
     LPCVOID      &texels
 ) {
   CMapChunk *chunk = (CMapChunk *)userArg;
-  FATALASSERT(chunk);
+  ASSERT(chunk);
 
   switch (cmd) {
     case GxTex_Lock:

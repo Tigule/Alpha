@@ -38,7 +38,7 @@ namespace NTempest {
   CAaBox CAaBox::Bounding(const C3Vector *vectors, DWORD count) {
     ASSERT(vectors != 0);
 
-    if (!count) {
+    if (count == 0) {
       return CAaBox();
     }
 
@@ -53,7 +53,7 @@ namespace NTempest {
   CAaBox CAaBox::Bounding(const CDynTable<DWORD> &index, const CDynTable<C3Vector> &vects) {
     ASSERT(index.IsValid() && vects.IsValid());
 
-    if (!index.Used()) {
+    if (index.Used() == 0) {
       return CAaBox();
     }
 

@@ -445,7 +445,7 @@ static BOOL AdvanceTime(CAnim *unique, CAnimData *shared) {
   }
 
   unique->seqLastTime = s_currTime;
-  const UINT numSequences = unique->seq.Count();
+  UINT numSequences = unique->seq.Count();
 
   if ((s_animFlags & 8) | (unique->flags & 8)) {
     fTimeElapsed = 0.0f;
@@ -620,25 +620,25 @@ DWORD IAnimGetCurrTimeMs() {
 
 void AnimSetTimeScale(HANIM anim, float timeScale) {
   CAnim *unique = (CAnim *)anim;
-  VALIDATE2VOID(unique);
+  VALIDATE2(unique, return);
   unique->seq[unique->primarySeq].seqTimeScale = timeScale;
 }
 
 BOOL AnimSetObjectTimeScale(HANIM anim, UINT objectId, float timeScale) {
   CAnim     *unique = (CAnim *)anim;
   CAnimData *shared;
-  VALIDATE2(unique);
+  VALIDATE2(unique, return FALSE);
 
   shared = (CAnimData *)unique->hdata;
-  VALIDATE2(shared);
-  VALIDATE2(objectId < shared->objectOrder.Count());
+  VALIDATE2(shared, return FALSE);
+  VALIDATE2(objectId < shared->objectOrder.Count(), return FALSE);
 
   objectId = shared->objectOrder[objectId];
   if (objectId == (UINT)-1) {
     return FALSE;
   }
 
-  VALIDATE2(objectId < shared->obj.Count());
+  VALIDATE2(objectId < shared->obj.Count(), return FALSE);
 
   unique->seq[unique->status[objectId]->base.currSeq].seqTimeScale = timeScale;
   return TRUE;
@@ -646,14 +646,14 @@ BOOL AnimSetObjectTimeScale(HANIM anim, UINT objectId, float timeScale) {
 
 float AnimGetTimeScale(HANIM anim) {
   CAnim *unique = (CAnim *)anim;
-  VALIDATE2RETURN(unique, 1.0f);
+  VALIDATE2(unique, return 1.0f);
   return unique->seq[unique->primarySeq].seqTimeScale;
 }
 
 float AnimGetObjectTimeScale(HANIM anim, UINT objectId) {
   CAnim     *unique = (CAnim *)anim;
   CAnimData *shared;
-  VALIDATE2RETURN(unique, 1.0f);
+  VALIDATE2(unique, return 1.0f);
 
   VALIDATEBEGIN;
   shared = (CAnimData *)unique->hdata;
@@ -666,7 +666,7 @@ float AnimGetObjectTimeScale(HANIM anim, UINT objectId) {
     return 1.0f;
   }
 
-  VALIDATE2RETURN(objectId < shared->obj.Count(), 1.0f);
+  VALIDATE2(objectId < shared->obj.Count(), return 1.0f);
 
   return unique->seq[unique->status[objectId]->base.currSeq].seqTimeScale;
 }
@@ -898,16 +898,16 @@ BOOL AnimMatchSequence(HANIM anim, UINT objectId, UINT sameAsObjectId, UINT flag
 
 void AnimResetGlobalSequenceTimes(HANIM anim) {
   CAnim *unique = (CAnim *)anim;
-  VALIDATE2VOID(unique);
+  VALIDATE2(unique, return);
   unique->globalSeqElapsed.Zero();
 }
 
 int AnimAdvanceTime(HANIM anim, UINT currentFrame) {
   CAnim     *unique = (CAnim *)anim;
   CAnimData *shared;
-  VALIDATE2(unique);
+  VALIDATE2(unique, return FALSE);
   shared = (CAnimData *)unique->hdata;
-  VALIDATE2(shared);
+  VALIDATE2(shared, return FALSE);
 
   if (currentFrame != s_lastFrame) {
     const DWORD currentTime = OsGetAsyncTimeMsPrecise();
@@ -928,9 +928,9 @@ int IAnimManualAdvanceTime(CAnim *unique, CAnimData *shared, int timeChange) {
 int AnimManualAdvanceTime(HANIM anim, int timeChange) {
   CAnim     *unique = (CAnim *)anim;
   CAnimData *shared;
-  VALIDATE2(unique);
+  VALIDATE2(unique, return FALSE);
   shared = (CAnimData *)unique->hdata;
-  VALIDATE2(shared);
+  VALIDATE2(shared, return FALSE);
   return IAnimManualAdvanceTime(unique, shared, timeChange);
 }
 
@@ -940,7 +940,7 @@ UINT AnimGetElapsedTime() {
 
 void AnimPauseTime(HANIM anim, int pause) {
   CAnim *unique = (CAnim *)anim;
-  VALIDATE2VOID(unique);
+  VALIDATE2(unique, return);
   if (pause) {
     unique->flags |= 8;
   } else {

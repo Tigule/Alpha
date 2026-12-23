@@ -77,12 +77,12 @@ int CGContainer_C::GetHeight() const {
 }
 
 BOOL CGContainer_C::SetBlock(UINT, DWORD) {
-  FATALASSERT(0);
+  ASSERT(0);
   return TRUE;
 }
 
 void CGContainer_C::SetData(LPCVOID data, UINT bytes) {
-  FATALASSERT(bytes <= sizeof(*m_cont));
+  ASSERT(bytes <= sizeof(*m_cont));
   memcpy(m_cont, data, bytes);
 }
 
@@ -95,7 +95,7 @@ UINT CGContainer_C::OffsetOf(OBJECT_TYPE_ID type) {
     case ID_CONTAINER:
       return CGItem::TotalFields() * sizeof(DWORD);
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       return -1;
   }
 }

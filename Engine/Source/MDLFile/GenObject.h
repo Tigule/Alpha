@@ -40,35 +40,31 @@ UINT         GetBinQuatKeyFramesSize(const MDLKEYTRACK<NTempest::C4Quaternion> &
 
 template <class T>
 inline MDLTOKEN ReadFloatTrackHeader(Parser &parse, MDLKEYTRACK<T> *keyTrack, LPCSTR *tokentext, UTokenData *value) {
+  MDLTOKEN token;
   for (;;) {
-    MDLTOKEN token = parse.Token(tokentext, value);
+    token = parse.Token(tokentext, value);
     switch (token) {
       case MDLTOK_DONTINTERP:
-        if (keyTrack) {
+        if (keyTrack)
           keyTrack->type = TRACK_NO_INTERP;
-        }
         break;
       case MDLTOK_LINEAR:
-        if (keyTrack) {
+        if (keyTrack)
           keyTrack->type = TRACK_LINEAR;
-        }
         break;
       case MDLTOK_HERMITE:
-        if (keyTrack) {
+        if (keyTrack)
           keyTrack->type = TRACK_HERMITE;
-        }
         break;
       case MDLTOK_BEZIER:
-        if (keyTrack) {
+        if (keyTrack)
           keyTrack->type = TRACK_BEZIER;
-        }
         break;
       case MDLTOK_GLOBALSEQID:
-        if (keyTrack) {
+        if (keyTrack)
           keyTrack->globalSeqId = parse.ExpectInt();
-        } else {
+        else
           parse.ExpectInt();
-        }
         break;
       default:
         return token;
@@ -82,7 +78,7 @@ inline void ReadObjectFloatKeyframes(Parser &parse, MDLKEYTRACK<T> *keyframes) {
   MDLTOKEN   savedtoken;
   LPCSTR     tokentext;
   UTokenData value;
-  UINT       elements = sizeof(T) / sizeof(float);
+  long       elements = sizeof(T) / sizeof(float);
   long       actual = 0;
   long       count = parse.GetOptionalInt(&savedtoken, &tokentext, 0);
   if (count > 0 && keyframes)

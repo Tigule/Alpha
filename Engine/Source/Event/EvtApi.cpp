@@ -317,7 +317,7 @@ void EventSetMouseMode(MOUSEMODE mode, UINT holdButton) {
   HEVENTCONTEXT hContext;
   EvtContext   *context;
 
-  VALIDATE2VOID(mode < MOUSE_MODES);
+  VALIDATE2(mode < MOUSE_MODES, return);
 
   hContext = (HEVENTCONTEXT)PropGet(PROP_EVENTCONTEXT);
   context = EvtContext::GetTable().Lock((DWORD)hContext, 0, instanceLock, __FILE__, __LINE__);

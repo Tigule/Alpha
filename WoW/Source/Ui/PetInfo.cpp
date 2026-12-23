@@ -84,13 +84,13 @@ void CGPetInfo::SetPetModeAndOrders(UINT petMode) {
 }
 
 void CGPetInfo::SetPetMode(UINT mode) {
-  FATALASSERT(mode < 256);
+  ASSERT(mode < 256);
   m_petMode = mode | m_petMode & 0xFFFFFF00;
   FrameScript_SignalEvent(333);
 }
 
 void CGPetInfo::SetPetOrders(UINT orders) {
-  FATALASSERT(orders < 256);
+  ASSERT(orders < 256);
   m_petMode = orders << 8 | m_petMode & 0xFF;
   FrameScript_SignalEvent(333);
 }
@@ -100,7 +100,7 @@ void CGPetInfo::ClearActions() {
 }
 
 void CGPetInfo::SetAction(UINT index, PetAction &action, int save) {
-  FATALASSERT(index < (sizeof(m_actions) / sizeof(m_actions[0])));
+  ASSERT(index < (sizeof(m_actions) / sizeof(m_actions[0])));
 
   if (action.GetAction() == m_actions[index].GetAction()) {
     return;
@@ -178,12 +178,12 @@ void CGPetInfo::PutActionInSlot(PetAction &action, UINT slot) {
 }
 
 LPCSTR CGPetInfo::GetModeToken(UINT id) {
-  FATALASSERT(id < (sizeof(s_petModeTokens) / sizeof(s_petModeTokens[0])));
+  ASSERT(id < (sizeof(s_petModeTokens) / sizeof(s_petModeTokens[0])));
   return s_petModeTokens[id];
 }
 
 LPCSTR CGPetInfo::GetOrdersToken(UINT id) {
-  FATALASSERT(id < (sizeof(s_petOrdersTokens) / sizeof(s_petOrdersTokens[0])));
+  ASSERT(id < (sizeof(s_petOrdersTokens) / sizeof(s_petOrdersTokens[0])));
   return s_petOrdersTokens[id];
 }
 
@@ -385,7 +385,7 @@ static int Script_GetPetActionInfo(lua_State *L) {
       break;
       }
     default:
-      FATALASSERT(!"Unknown pet action type");
+      ASSERT(!"Unknown pet action type");
       break;
     }
     if (action->GetAutocastAllowed()) {

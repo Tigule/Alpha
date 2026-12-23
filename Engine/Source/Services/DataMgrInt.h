@@ -96,7 +96,7 @@ class TManaged : public CBaseManaged {
       T data = m_data;
       T saved = m_data;
       m_updateFcn(elapsedSec, m_updateData, &data);
-      VALIDATE2VOID(data == saved);
+      VALIDATE2(data == saved, return);
     }
     m_flags &= ~REQUIRESUPDATE;
   }

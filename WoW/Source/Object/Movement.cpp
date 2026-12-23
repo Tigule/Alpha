@@ -79,7 +79,7 @@ void CMovement::MoveUnits(DWORD timeNow, DWORD lastUpdate) {
 
   SAFEITERATELIST(CMovementData, globals->movers, baseMover) {
     CMovement *mover = (CMovement *)baseMover;
-    FATALASSERT(mover != ((CMovementGlobals *)MovementGetGlobals())->m_localMover);
+    ASSERT(mover != ((CMovementGlobals *)MovementGetGlobals())->m_localMover);
 
     LPVOID obj = MovementTryLock(mover->GetGUID());
     if (obj) {
@@ -138,7 +138,7 @@ void CMovement::MoveUnits(DWORD timeNow, DWORD lastUpdate) {
 }
 
 static inline CPlayerMoveEvent *NewPlayerMoveEvent() {
-  FATALASSERT(s_localMoveHeap != 0xffffffff);
+  ASSERT(s_localMoveHeap != 0xffffffff);
   UINT memHandle;
   if (!ObjectAlloc(s_localMoveHeap, &memHandle)) {
     return NULL;
@@ -316,7 +316,7 @@ BOOL MovementIdleMoveUnits(LPCVOID packetData, LPVOID param) {
     return TRUE;
   }
 
-  FATALASSERT(timeDiff >= 0);
+  ASSERT(timeDiff >= 0);
 
   if (timeDiff) {
     do {
@@ -345,7 +345,7 @@ BOOL MovementIdleMoveUnits(LPCVOID packetData, LPVOID param) {
 void MovementInitialize(LPCSTR logFileName, bool needLocalHeap) {
   MovementSetGlobals(NEW(CMovementGlobals));
   CMovementGlobals *globals = (CMovementGlobals *)MovementGetGlobals();
-  FATALASSERT(globals);
+  ASSERT(globals);
 
   SStrCopy(globals->logFileName, logFileName, sizeof(globals->logFileName));
   ((CMovementGlobals *)MovementGetGlobals())->m_localMover = NULL;
@@ -1108,7 +1108,7 @@ void CMovement::ApplyMovement(DWORD eventTime, UINT fallTime, UINT moveTime, UIN
   }
 
   CMovementGlobals *globals = (CMovementGlobals *)MovementGetGlobals();
-  FATALASSERT(globals);
+  ASSERT(globals);
   UINT oldMoveFlags = m_moveFlags;
   BOOL moveAdjusted = FALSE;
   BOOL wasJumping = m_jumpVelocity != 0.0f;
@@ -1174,8 +1174,8 @@ CMovementData::CMovementData(const NTempest::C3Vector &position, float facing, c
 CMovementData::~CMovementData() {
   if (MovementGetGlobals() && ((CMovementGlobals *)MovementGetGlobals())->m_localMover == this) {
     ((CMovementGlobals *)MovementGetGlobals())->m_localMover = NULL;
-    FATALASSERT(!m_spline);
-    FATALASSERT(!IsSplineMover());
+    ASSERT(!m_spline);
+    ASSERT(!IsSplineMover());
   } else {
     RemoveSpline();
   }
@@ -1680,7 +1680,7 @@ void CMovement::Teleport(DWORD eventTime, const NTempest::C3Vector &position, fl
 
   if (!(IgnoresCollision() || IsSplineFlyer())) {
     CMovementGlobals *globals = (CMovementGlobals *)MovementGetGlobals();
-    FATALASSERT(globals);
+    ASSERT(globals);
     if (!globals->ignoreObstacles && !(IgnoresCollision() || IsSplineFlyer())) {
       m_moveFlags |= MOVEFLAG_FALLING;
     }
@@ -1714,11 +1714,11 @@ void CMovement::OnTeleportLocal(DWORD eventTime, const NTempest::C3Vector &posit
 void CMovement::OnSpline(DWORD eventTime, const NTempest::C3Vector *points, UINT count, DWORD duration, UINT flags) {
   AddSpline();
   m_spline->flags = flags;
-  FATALASSERT(count >= 4);
+  ASSERT(count >= 4);
   m_spline->start = eventTime;
   m_spline->time = duration;
   m_spline->spline.SetPoints(points, count);
-  FATALASSERT(m_spline->time > 0);
+  ASSERT(m_spline->time > 0);
   if (m_spline->flags & 0x200) {
     m_spline->spline.SetSplineMode(NTempest::C3Spline_CatmullRom::MODE_CATMULLROM);
   } else {
@@ -1915,10 +1915,10 @@ void CMovement::SetIdleUpdates() {
 }
 
 void CMovement::SetServerInitData(float const runSpeed, float const walkSpeed, float const swimSpeed, float const turnRate) {
-  FATALASSERT(CMath::fnotequal_(runSpeed,0));
-  FATALASSERT(CMath::fnotequal_(walkSpeed,0));
-  FATALASSERT(CMath::fnotequal_(swimSpeed,0));
-  FATALASSERT(CMath::fnotequal_(turnRate,0));
+  ASSERT(CMath::fnotequal_(runSpeed,0));
+  ASSERT(CMath::fnotequal_(walkSpeed,0));
+  ASSERT(CMath::fnotequal_(swimSpeed,0));
+  ASSERT(CMath::fnotequal_(turnRate,0));
 
   m_runSpeed = runSpeed;
   m_walkSpeed = walkSpeed;
@@ -2068,10 +2068,10 @@ void CMovementData::RemoveSpline() {
 }
 
 void CMovement::SetUpdateInfo(DWORD eventTime, const CClientMoveUpdate &init, int localPlayer) {
-  FATALASSERT(CMath::fnotequal_(init.runSpeed,0));
-  FATALASSERT(CMath::fnotequal_(init.walkSpeed,0));
-  FATALASSERT(CMath::fnotequal_(init.swimSpeed,0));
-  FATALASSERT(CMath::fnotequal_(init.turnRate,0));
+  ASSERT(CMath::fnotequal_(init.runSpeed,0));
+  ASSERT(CMath::fnotequal_(init.walkSpeed,0));
+  ASSERT(CMath::fnotequal_(init.swimSpeed,0));
+  ASSERT(CMath::fnotequal_(init.turnRate,0));
 
   m_walkSpeed = init.walkSpeed;
   m_runSpeed = init.runSpeed;
@@ -2405,7 +2405,7 @@ void CMovement::OnSetPitch(DWORD eventTime, float pitch) {
 
 void MovementEnableCollision(int enable) {
   CMovementGlobals *globals = (CMovementGlobals *)MovementGetGlobals();
-  FATALASSERT(globals);
+  ASSERT(globals);
   globals->ignoreObstacles = enable == 0;
 }
 

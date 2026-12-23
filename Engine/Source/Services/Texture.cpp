@@ -424,7 +424,7 @@ static BOOL LoadBlpMips(LPCSTR fileName, MipBits *&buffer, UINT *width, UINT *he
 static void RequestImageDimensions(UINT *width, UINT *height, UINT *bestMip) {
   CGxCaps systemCaps = GxCaps();
 
-  VALIDATE2VOID(systemCaps.m_maxTextureSize > 0);
+  VALIDATE2(systemCaps.m_maxTextureSize > 0, return);
 
   while (*width > systemCaps.m_maxTextureSize || *height > systemCaps.m_maxTextureSize) {
     *width >>= 1;
@@ -1404,7 +1404,7 @@ static void HashNewTexture(const NTempest::CImVector &color, HTEXTURE texture, C
 CGxTex *TextureGetGxTex(HTEXTURE texture, int force, CStatus *status) {
   CTexture *textureptr = (CTexture *)texture;
 
-  VALIDATE2(textureptr);
+  VALIDATE2(textureptr, return FALSE);
 
   if (!textureptr->gxTex) {
     if (!force) {
@@ -1431,7 +1431,7 @@ static void AsyncTextureWait(CTexture *texture) {
 MipBits *TextureGetMips(HTEXTURE texture, int force) {
   CTexture *textureptr = (CTexture *)texture;
 
-  VALIDATE2(textureptr);
+  VALIDATE2(textureptr, return FALSE);
 
   if (!textureptr->mipBits) {
     if (!force) {
@@ -1448,7 +1448,7 @@ MipBits *TextureGetMips(HTEXTURE texture, int force) {
 int TextureIsOpaque(HTEXTURE texture) {
   CTexture *textureptr = (CTexture *)texture;
 
-  VALIDATE2(textureptr);
+  VALIDATE2(textureptr, return FALSE);
 
   return textureptr->flags & 1;
 }
@@ -1635,7 +1635,7 @@ void TextureDestroy() {
 LPCSTR TextureGetFilename(HTEXTURE texture) {
   CTexture *textureptr = (CTexture *)texture;
 
-  VALIDATE2(textureptr);
+  VALIDATE2(textureptr, return FALSE);
 
   return textureptr->filename;
 }

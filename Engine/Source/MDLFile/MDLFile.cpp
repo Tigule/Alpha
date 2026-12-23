@@ -202,7 +202,7 @@ static BOOL IWriteMdlFile(LPCSTR path, const MDLDATA &mdldata, CMDLStatus *statu
 }
 
 void MDLFileSetDefaultWriteFormat(LPCSTR extension) {
-  VALIDATE2VOID(extension);
+  VALIDATE2(extension, return);
   s_defaultWriteFormat = DiscoverFileType(extension);
 }
 
@@ -314,7 +314,7 @@ BOOL MDLFileRead(LPCSTR path, MDLDATA *mdldata, CStatus *status) {
 }
 
 BYTE *MDLFileBinaryLoad(char *path, UINT *fileBytes, CStatus *status) {
-  VALIDATE2(path);
+  VALIDATE2(path, return FALSE);
 
   if (!status) {
     status = &s_nullStatus;
@@ -337,7 +337,7 @@ BYTE *MDLFileBinaryLoad(char *path, UINT *fileBytes, CStatus *status) {
 }
 
 BYTE *MDLFileBinaryLoad(LPCSTR path, UINT *fileBytes, CStatus *status) {
-  VALIDATE2(path);
+  VALIDATE2(path, return FALSE);
 
   if (!status) {
     status = &s_nullStatus;
@@ -364,7 +364,7 @@ void MDLFileBinaryUnload(BYTE *fileData) {
 }
 
 BYTE *MDLFileBinarySeek(BYTE *fileData, UINT fileBytes, DWORD sectionTag) {
-  VALIDATE2(fileData);
+  VALIDATE2(fileData, return FALSE);
 
   BYTE *fileEnd = fileData + fileBytes;
   while (fileData < fileEnd) {

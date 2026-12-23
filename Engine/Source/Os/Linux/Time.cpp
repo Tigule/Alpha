@@ -118,7 +118,7 @@ void OsGetTimeStamp(char *timeStamp, DWORD len) {
 }
 
 void OsTimeToFileTime(DWORD time, OSFILETIME *fileTime) {
-  VALIDATE2VOID(fileTime);
+  VALIDATE2(fileTime, return);
 
   fileTime->m_value = (DWORDLONG)time * 10000000 + 116444736000000000ULL;
 }
@@ -126,7 +126,7 @@ void OsTimeToFileTime(DWORD time, OSFILETIME *fileTime) {
 void OsFileTimeGetCurrent(OSFILETIME *filetime) {
   time_t seconds;
 
-  VALIDATE2VOID(filetime);
+  VALIDATE2(filetime, return);
 
   time(&seconds);
   OsTimeToFileTime((DWORD)seconds, filetime);
@@ -135,8 +135,8 @@ void OsFileTimeGetCurrent(OSFILETIME *filetime) {
 void OsFileTimeToLocalFileTime(const OSFILETIME *fileTime, OSFILETIME *localFileTime) {
   time_t seconds;
 
-  VALIDATE2VOID(fileTime);
-  VALIDATE2VOID(localFileTime);
+  VALIDATE2(fileTime, return);
+  VALIDATE2(localFileTime, return);
 
   time(&seconds);
   localtime(&seconds);
@@ -147,8 +147,8 @@ void OsFileTimeToSystemTime(const OSFILETIME *fileTime, OSSYSTEMTIME *sysTime) {
   time_t     seconds;
   struct tm *broken;
 
-  VALIDATE2VOID(fileTime);
-  VALIDATE2VOID(sysTime);
+  VALIDATE2(fileTime, return);
+  VALIDATE2(sysTime, return);
 
   seconds = (time_t)((fileTime->m_value - 116444736000000000ULL) / 10000000);
   broken = gmtime(&seconds);
@@ -176,7 +176,7 @@ void OsTimeToLocalSystemTime(DWORD time, OSSYSTEMTIME *localSysTime) {
   OSFILETIME fileTime;
   OSFILETIME localFileTime;
 
-  VALIDATE2VOID(localSysTime);
+  VALIDATE2(localSysTime, return);
 
   OsTimeToFileTime(time, &fileTime);
   OsFileTimeToLocalFileTime(&fileTime, &localFileTime);

@@ -381,7 +381,7 @@ BOOL OsLaunchURL(LPCSTR url) {
     return FALSE;
   }
 
-  VALIDATE2(SStrLen(url) < (sizeof(fixedURL) / sizeof(fixedURL[0])));
+  VALIDATE2(SStrLen(url) < (sizeof(fixedURL) / sizeof(fixedURL[0])), return FALSE);
 
   urlChar = *url;
   fixedURLPos = fixedURL;

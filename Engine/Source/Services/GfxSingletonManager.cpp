@@ -104,7 +104,7 @@ CSplineParticleEmitter *ParticleSystemManager::CreateSplineEmitter() {
 }
 
 CParticleEmitter2 *ParticleSystemManager::DuplicateEmitter(const CParticleEmitter2 *emitter, int deep) {
-  VALIDATE2(emitter != 0);
+  VALIDATE2(emitter != 0, return FALSE);
 
   CParticleEmitter2 *newEmitter = emitter->Clone(deep);
   newEmitter->AddRef();
@@ -163,7 +163,7 @@ void ParticleSystemManager::RenderEmitters() {
 }
 
 void ParticleSystemManager::DeleteModelEmitter(CParticleEmitter *emitter) {
-  VALIDATE2VOID(emitter != 0);
+  VALIDATE2(emitter != 0, return);
 
   emitter->DecRef();
   UINT index = modelEmitters.Count();
@@ -178,7 +178,7 @@ void ParticleSystemManager::DeleteModelEmitter(CParticleEmitter *emitter) {
 }
 
 void ParticleSystemManager::DeleteEmitter2(CParticleEmitter2 *emitter) {
-  VALIDATE2VOID(emitter != 0);
+  VALIDATE2(emitter != 0, return);
 
   emitter->DecRef();
   UINT index = emitter2s.Count();
@@ -231,7 +231,7 @@ CRibbonEmitter *RibbonManager::CreateEmitter() {
 }
 
 CRibbonEmitter *RibbonManager::DuplicateEmitter(const CRibbonEmitter *emitter) {
-  VALIDATE2(emitter != 0);
+  VALIDATE2(emitter != 0, return FALSE);
 
   CRibbonEmitter *newEmitter = emitter->Clone();
   newEmitter->AddRef();
@@ -270,7 +270,7 @@ void RibbonManager::RenderEmitters() {
 }
 
 void RibbonManager::DeleteEmitter(CRibbonEmitter *emitter) {
-  VALIDATE2VOID(emitter != 0);
+  VALIDATE2(emitter != 0, return);
 
   emitter->DecRef();
 

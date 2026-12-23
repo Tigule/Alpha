@@ -65,12 +65,12 @@ void MovementFixOutOfBoundsUnit(WOWGUID guid) {
 }
 
 void MovementAddTransport(CGGameObject_C *transport) {
-  FATALASSERT(!s_transports.IsLinked(transport));
+  ASSERT(!s_transports.IsLinked(transport));
   s_transports.LinkNode(transport, LIST_TAIL, 0);
 }
 
 void MovementRemoveTransport(CGGameObject_C *transport) {
-  FATALASSERT(s_transports.IsLinked(transport));
+  ASSERT(s_transports.IsLinked(transport));
   s_transports.UnlinkNode(transport);
 }
 
@@ -82,7 +82,7 @@ void MovementMoveTransports(DWORD eventTime, float elapsed) {
 
 void MovementAddToTransport(CMovementData *mover, WOWGUID transportGUID) {
   CGGameObject_C *transport = static_cast<CGGameObject_C *>(ClntObjMgrObjectPtr(transportGUID, __FILE__, __LINE__));
-  FATALASSERT(transport);
+  ASSERT(transport);
   transport->m_baseObj->AddPassenger(mover);
 }
 
@@ -91,7 +91,7 @@ void MovementFixUpMoveHistory(WOWGUID mover, const NTempest::C34Matrix &fixup) {
 
 void MovementUpdateCameraYaw(WOWGUID transportGUID) {
   CGCamera *camera = CGWorldFrame::GetActiveCamera();
-  FATALASSERT(camera);
+  ASSERT(camera);
   camera->MakeRelativeTo(transportGUID);
 }
 
@@ -109,7 +109,7 @@ void MovementClearClobals() {
 
 NTempest::C3Vector MovementGetTransportVector(WOWGUID transportGUID) {
   CGGameObject_C *transport = static_cast<CGGameObject_C *>(ClntObjMgrObjectPtr(transportGUID, __FILE__, __LINE__));
-  FATALASSERT(transport);
+  ASSERT(transport);
   return transport->GetCurrentMoveVector();
 }
 
@@ -124,7 +124,7 @@ int MovementGameObjIsTransport(WOWGUID transportGUID) {
 void MovementGetTransportMtx(WOWGUID transportGUID, NTempest::C34Matrix *transportMtx) {
   NTempest::C3Vector zAxis(0.0f, 0.0f, 1.0f);
   CGGameObject_C    *transport = static_cast<CGGameObject_C *>(ClntObjMgrObjectPtr(transportGUID, __FILE__, __LINE__));
-  FATALASSERT(transport);
+  ASSERT(transport);
 
   transportMtx->Identity();
   transportMtx->Translate(transport->GetPosition());
@@ -133,11 +133,11 @@ void MovementGetTransportMtx(WOWGUID transportGUID, NTempest::C34Matrix *transpo
 
 float MovementGetTransportFacing(WOWGUID transportGUID) {
   CGGameObject_C *transport = static_cast<CGGameObject_C *>(ClntObjMgrObjectPtr(transportGUID, __FILE__, __LINE__));
-  FATALASSERT(transport);
+  ASSERT(transport);
   return transport->GetFacing();
 }
 int MovementInsideTransport(WOWGUID transportGUID, const NTempest::C3Vector &position) {
   CGGameObject_C *transport = static_cast<CGGameObject_C *>(ClntObjMgrObjectPtr(transportGUID, __FILE__, __LINE__));
-  FATALASSERT(transport);
+  ASSERT(transport);
   return transport->IsPointInside(position);
 }

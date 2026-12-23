@@ -76,15 +76,15 @@ BOOL OsDirectoryExists(LPCSTR dirName) {
 }
 
 BOOL OsReadFile(HOSFILE fileHandle, LPVOID buffer, DWORD bytesToRead, DWORD *bytesRead) {
-  VALIDATE2(buffer);
-  VALIDATE2(bytesRead);
+  VALIDATE2(buffer, return FALSE);
+  VALIDATE2(bytesRead, return FALSE);
 
   return ReadFile(fileHandle, buffer, bytesToRead, bytesRead, 0);
 }
 
 BOOL OsWriteFile(HOSFILE fileHandle, LPCVOID buffer, DWORD bytesToWrite, DWORD *bytesWritten) {
-  VALIDATE2(buffer);
-  VALIDATE2(bytesWritten);
+  VALIDATE2(buffer, return FALSE);
+  VALIDATE2(bytesWritten, return FALSE);
 
   return WriteFile(fileHandle, buffer, bytesToWrite, bytesWritten, 0);
 }
@@ -154,7 +154,7 @@ int OsSetEndOfFile(HOSFILE fileHandle) {
 DWORD OsGetFileAttributes(LPCSTR fileName) {
   WORD fileName16[MAX_PATH];
 
-  VALIDATE2(fileName);
+  VALIDATE2(fileName, return FALSE);
 
   SUniConvertUTF8to16(fileName16, MAX_PATH, fileName, 0x7FFFFFFF, 0, 0);
   return GetFileAttributesW(fileName16);
@@ -163,7 +163,7 @@ DWORD OsGetFileAttributes(LPCSTR fileName) {
 int OsSetFileAttributes(LPCSTR fileName, DWORD attributes) {
   WORD fileName16[MAX_PATH];
 
-  VALIDATE2(fileName);
+  VALIDATE2(fileName, return FALSE);
 
   SUniConvertUTF8to16(fileName16, MAX_PATH, fileName, 0x7FFFFFFF, 0, 0);
   return SetFileAttributesW(fileName16, attributes);
@@ -173,8 +173,8 @@ BOOL OsMoveFile(LPCSTR existingFileName, LPCSTR newFileName) {
   WORD existingFileName16[MAX_PATH];
   WORD newFileName16[MAX_PATH];
 
-  VALIDATE2(existingFileName);
-  VALIDATE2(newFileName);
+  VALIDATE2(existingFileName, return FALSE);
+  VALIDATE2(newFileName, return FALSE);
 
   SUniConvertUTF8to16(newFileName16, MAX_PATH, newFileName, 0x7FFFFFFF, 0, 0);
   SUniConvertUTF8to16(existingFileName16, MAX_PATH, existingFileName, 0x7FFFFFFF, 0, 0);
@@ -192,7 +192,7 @@ int OsCopyFile(LPCSTR existingFileName, LPCSTR newFileName, int failIfExists) {
 BOOL OsDeleteFile(LPCSTR fileName) {
   WORD fileName16[MAX_PATH];
 
-  VALIDATE2(fileName);
+  VALIDATE2(fileName, return FALSE);
 
   SUniConvertUTF8to16(fileName16, MAX_PATH, fileName, 0x7FFFFFFF, 0, 0);
   return DeleteFileW(fileName16);
@@ -202,7 +202,7 @@ BOOL OsCreateDirectory(LPCSTR pathName, int recursive) {
   char tempName[MAX_PATH];
   WORD pathName16[MAX_PATH];
 
-  VALIDATE2(pathName);
+  VALIDATE2(pathName, return FALSE);
 
   if (recursive) {
     SStrCopy(tempName, pathName, MAX_PATH);
@@ -224,7 +224,7 @@ BOOL OsCreateDirectory(LPCSTR pathName, int recursive) {
 int OsRemoveDirectory(LPCSTR pathName) {
   WORD pathName16[MAX_PATH];
 
-  VALIDATE2(pathName);
+  VALIDATE2(pathName, return FALSE);
 
   SUniConvertUTF8to16(pathName16, MAX_PATH, pathName, 0x7FFFFFFF, 0, 0);
   return RemoveDirectoryW(pathName16);
@@ -265,7 +265,7 @@ static BOOL EnumRemoveDirectoryRecurse(OS_FILE_DATA &file, LPVOID param) {
 }
 
 int OsRemoveDirectoryRecurse(LPCSTR pathName, DWORD flags) {
-  VALIDATE2(pathName);
+  VALIDATE2(pathName, return FALSE);
   char pathSlash[MAX_PATH];
   SStrCopy(pathSlash, pathName, sizeof(pathSlash));
   SStrPack(pathSlash, "\\", 0x7FFFFFFF);
@@ -277,7 +277,7 @@ int OsRemoveDirectoryRecurse(LPCSTR pathName, DWORD flags) {
 BOOL OsSetCurrentDirectory(LPCSTR pathName) {
   WORD dst[MAX_PATH];
 
-  VALIDATE2(pathName);
+  VALIDATE2(pathName, return FALSE);
 
   SUniConvertUTF8to16(dst, MAX_PATH, pathName, 0x7FFFFFFF, 0, 0);
   return SetCurrentDirectoryW(dst);
@@ -286,7 +286,7 @@ BOOL OsSetCurrentDirectory(LPCSTR pathName) {
 BOOL OsGetCurrentDirectory(DWORD pathLen, char *pathName) {
   WORD pathNameW[MAX_PATH];
 
-  VALIDATE2(pathName);
+  VALIDATE2(pathName, return FALSE);
 
   if (!GetCurrentDirectoryW(pathLen, pathNameW)) {
     return FALSE;
@@ -364,7 +364,7 @@ void OsFileAssocSetIdentifier(LPCSTR inFileExt, LPCSTR inIdentifier) {
 static LPCSTR const sFileAssocKey[NUM_OSFILE_ASSOC] = {"", "\\shell\\open\\command"};
 
 BOOL OsFileAssocGetValue(LPCSTR inFileExt, int inAssocType, char *inBuffer, int inBufSize) {
-  VALIDATE2(inAssocType >= 0 && inAssocType < NUM_OSFILE_ASSOC);
+  VALIDATE2(inAssocType >= 0 && inAssocType < NUM_OSFILE_ASSOC, return FALSE);
 
   char ident[MAX_PATH];
   char keyName[MAX_PATH];
@@ -389,7 +389,7 @@ BOOL OsFileAssocGetValue(LPCSTR inFileExt, int inAssocType, char *inBuffer, int 
 }
 
 void OsFileAssocSetValue(LPCSTR inFileExt, int inAssocType, LPCSTR inValue) {
-  VALIDATE2VOID(inAssocType >= 0 && inAssocType < NUM_OSFILE_ASSOC);
+  VALIDATE2(inAssocType >= 0 && inAssocType < NUM_OSFILE_ASSOC, return);
 
   char ident[MAX_PATH];
   if (OsFileAssocGetIdentifier(inFileExt, ident, sizeof(ident))) {

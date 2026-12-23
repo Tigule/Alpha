@@ -100,7 +100,7 @@ BOOL CGxBufOgl::LockVB() {
 
 BOOL CGxBufOgl::LockIB() {
   if (m_ib) {
-    FATALASSERT(0);
+    ASSERT(0);
   } else {
     indexPtr = NULL;
   }
@@ -148,7 +148,7 @@ void CGxDeviceOpenGl::IBufSetBuffers(CGxBufOgl *buf) {
   EGxBufWriteFreq frequency = buf->m_writeFreq;
   switch (frequency) {
     case GxBWF_Static:
-      FATALASSERT(0);
+      ASSERT(0);
       break;
     case GxBWF_Low:
     case GxBWF_Medium:
@@ -162,7 +162,7 @@ void CGxDeviceOpenGl::IBufSetBuffers(CGxBufOgl *buf) {
     case GxBWF_Dynamic:
       break;
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       break;
   }
 
@@ -314,7 +314,7 @@ void CGxDeviceOpenGl::IPrimSetupColor(UINT stride, LPCVOID colors, UINT count, i
 
 void CGxDeviceOpenGl::IPrimSetupTexCoord(UINT tmu, UINT stride, LPCVOID texCoord) {
   if (tmu >= m_caps.m_numTmus) {
-    FATALASSERT(0);
+    ASSERT(0);
     return;
   }
 
@@ -383,7 +383,7 @@ void CGxDeviceOpenGl::IPrimSetupPos() {
     }
 
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       break;
   }
 

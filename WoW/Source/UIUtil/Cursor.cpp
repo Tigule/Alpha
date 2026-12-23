@@ -108,7 +108,7 @@ static void CreateCursorIconModel(HTEXTURE texture) {
       "CursorGrabSpell", 4, vertices, normals, texCoords, GxPrim_TriangleStrip, primVertIndices, 4, texture, GxBlend_Alpha, 0x21,
       NTempest::CImVector(255, 255, 255, 255), 1
   );
-  FATALASSERT(s_cursorModel);
+  ASSERT(s_cursorModel);
 }
 
 BOOL CursorGrabMoney(UINT amount) {

@@ -151,7 +151,7 @@ static void FriendListNameCallbackWithSort(int id, const WOWGUID &guid, LPVOID a
     }
   } else {
     const NameCache *nc = g_nameDBCache.GetRecord(guid, 0, 0, 0);
-    FATALASSERT(nc);
+    ASSERT(nc);
     if (g_friendList) {
       g_friendList->SetName(guid, nc->m_name);
       g_friendList->DecrementPendingFriendName();
@@ -174,7 +174,7 @@ static void IgnoreListNameCallback(int id, const WOWGUID &guid, LPVOID arg, bool
     }
   } else {
     const NameCache *nc = g_nameDBCache.GetRecord(guid, 0, 0, 0);
-    FATALASSERT(nc);
+    ASSERT(nc);
     if (g_friendList) {
       g_friendList->DecrementPendingIgnoreName();
     }
@@ -545,8 +545,8 @@ static int Script_SetWhoToUI(lua_State *L) {
 }
 
 static int __cdecl QSortWho(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   WhoListEntry info1 = *(const WhoListEntry *)a;
   WhoListEntry info2 = *(const WhoListEntry *)b;
 
@@ -751,7 +751,7 @@ static void PrintWho(LPCSTR name, LPCSTR guild, int level, int classID, int race
 }
 
 static BOOL OnWhoList(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  FATALASSERT(msg);
+  ASSERT(msg);
   DWORD count;
   DWORD totalCount;
   msg->Get(count);
@@ -1017,8 +1017,8 @@ void FriendList::RemoveFriend(UINT index) {
 }
 
 static int __cdecl QSortFriends(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   const FriendList::Friend *left = (const FriendList::Friend *)a;
   const FriendList::Friend *right = (const FriendList::Friend *)b;
   if (!left->guid && !right->guid)
@@ -1044,8 +1044,8 @@ void FriendList::SortFriends() {
 }
 
 static int __cdecl QSortIgnore(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   WOWGUID left = *(const WOWGUID *)a;
   WOWGUID right = *(const WOWGUID *)b;
   if (!left || !right) {
@@ -1166,7 +1166,7 @@ void FriendList::SendWho(LPCSTR str) {
   int   classFilter;
   UINT  numZones;
 
-  FATALASSERT(str);
+  ASSERT(str);
 
   raceFilter = -1;
   classFilter = -1;
@@ -1391,7 +1391,7 @@ void FriendList::IgnoreList(CDataStore *msg) {
   memset(m_ignore, 0, sizeof(m_ignore));
   BYTE count;
   msg->Get(count);
-  FATALASSERT(count <= (sizeof(m_ignore) / sizeof(m_ignore[0])));
+  ASSERT(count <= (sizeof(m_ignore) / sizeof(m_ignore[0])));
   for (int i = 0; i < count; ++i) {
     WOWGUID guid;
     msg->Get(guid);

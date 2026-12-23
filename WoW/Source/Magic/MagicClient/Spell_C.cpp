@@ -1086,7 +1086,7 @@ bool Spell_C_HaveEquippedSpellItems(CGPlayer_C *player, const SpellRec *rec, boo
 
       if (checkAmmo && ammoType) {
         const ItemSubClassRec *subclassRec = SDBItemSubclassGetSubClassRec(6, ammoType);
-        FATALASSERT(subclassRec);
+        ASSERT(subclassRec);
         if (!(subclassRec->m_flags & 0x40)) {
           CGItem_C *quiverPtr = player->m_inventory.FindItemOfClass(11, 1 << ammoType, 18);
           if (!quiverPtr) {
@@ -1096,7 +1096,7 @@ bool Spell_C_HaveEquippedSpellItems(CGPlayer_C *player, const SpellRec *rec, boo
             return false;
           }
 
-          FATALASSERT(quiverPtr->GetBag());
+          ASSERT(quiverPtr->GetBag());
           FindAmmoData data;
           data.ammoType = ammoType;
           data.exoticAmmo = (rec->m_attributes & 8) != 0;
@@ -1257,7 +1257,7 @@ bool Spell_C_CastSpell(int spellID, const CGItem_C *item) {
 
   if (Spell_C_IsModal()) {
     const SpellRec *srec = g_spellDB.GetRecord(s_modalSpellID);
-    FATALASSERT(srec);
+    ASSERT(srec);
     if (!(srec->m_attributes & 0x404)) {
       Spell_C_SpellFailed(spell->m_ID, SPELL_FAILED_SPELL_IN_PROGRESS, -1, -1);
       return false;
@@ -1329,7 +1329,7 @@ bool Spell_C_CastSpell(int spellID, const CGItem_C *item) {
 
     CursorSetCursorMode(CAST_CURSOR);
     CursorModelSetSequence(CAST_ERROR_CURSOR);
-    FATALASSERT(!s_spellWorldModel);
+    ASSERT(!s_spellWorldModel);
     s_spellWorldModelHousing = false;
     s_spellWorldModelFacing = 0.0f;
 
@@ -1623,7 +1623,7 @@ bool Spell_C_HandleSpriteClick(CGObject_C *object) {
   }
 
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-  FATALASSERT(player);
+  ASSERT(player);
 
   WOWGUID guid = object->GetGUID();
   if (guid == s_spellCast.casterUnit) {
@@ -1826,7 +1826,7 @@ bool Spell_C_CanTargetTerrain() {
 
 float Spell_C_GetSpellRadius() {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-  FATALASSERT(player);
+  ASSERT(player);
 
   const SpellRec       *spell = g_spellDB.GetRecord(s_spellCast.spellID);
   const SpellRadiusRec *radius = g_spellRadiusDB.GetRecord(spell->m_effectRadiusIndex[0]);
@@ -1843,7 +1843,7 @@ bool Spell_C_HandleSpriteRay(const CSpriteClickEvent &evt, bool checkRange) {
   }
 
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-  FATALASSERT(player);
+  ASSERT(player);
 
   if (object->GetGUID() == s_spellCast.casterUnit) {
     const SpellRec *spell = g_spellDB.GetRecord(s_spellCast.spellID);
@@ -1914,7 +1914,7 @@ bool Spell_C_HandleTerrainRay(const CTerrainClickEvent &evt, bool checkRange) {
   }
 
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-  FATALASSERT(player);
+  ASSERT(player);
   if (!checkRange) {
     return true;
   }
@@ -2145,7 +2145,7 @@ static BOOL CastResultHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
     if (msg->Tell() < msg->Size()) {
       msg->Get(arg2);
     }
-    FATALASSERT(msg->Tell() >= msg->Size());
+    ASSERT(msg->Tell() >= msg->Size());
     Spell_C_SpellFailed(spellID, reason, arg1, arg2);
   }
 
@@ -2256,7 +2256,7 @@ static void SpellStart(WOWGUID casterGUID, WOWGUID casterUnit, int spellID, CDat
     ammoDisplayID = 0;
     ammoInventoryType = 0;
   }
-  FATALASSERT(msg->IsRead());
+  ASSERT(msg->IsRead());
 
   const SpellRec *srec = g_spellDB.GetRecord(spellID);
   if (!srec) {
@@ -2266,7 +2266,7 @@ static void SpellStart(WOWGUID casterGUID, WOWGUID casterUnit, int spellID, CDat
   if (!caster) {
     return;
   }
-  FATALASSERT(caster->IsA(TYPE_UNIT));
+  ASSERT(caster->IsA(TYPE_UNIT));
   caster->ClearRangedStandTimer();
   if (ammoDisplayID) {
     caster->SetAmmoDisplay(ammoDisplayID, ammoInventoryType);
@@ -2333,7 +2333,7 @@ static void SpellGo(const WOWGUID &casterGUID, const WOWGUID &casterUnit, int sp
     ammoDisplayID = 0;
     ammoInventoryType = 0;
   }
-  FATALASSERT(msg->IsRead());
+  ASSERT(msg->IsRead());
 
   const SpellRec *srec = g_spellDB.GetRecord(spellID);
   if (!srec) {
@@ -2352,7 +2352,7 @@ static void SpellGo(const WOWGUID &casterGUID, const WOWGUID &casterUnit, int sp
     return;
   }
 
-  FATALASSERT(caster->IsA(TYPE_UNIT));
+  ASSERT(caster->IsA(TYPE_UNIT));
   DWORD currTime = OsGetAsyncTimeMs();
   bool      needsEvent = (srec->m_attributes & 0x2000000) != 0;
   if (srec->m_attributes & 2) {
@@ -2459,7 +2459,7 @@ static void ItemStatsCooldownCallback(int id, const WOWGUID &guid, LPVOID arg, b
     }
     if (index < NUM_ITEM_SPELLS) {
       const SpellRec *srec = g_spellDB.GetRecord(cooldown->spellID);
-      FATALASSERT(srec);
+      ASSERT(srec);
       UINT selfCooldown = stats->m_spellCooldown[index] < 0 ? srec->m_recoveryTime : stats->m_spellCooldown[index];
       int  category = 0;
       UINT categoryRecoveryTime = 0;

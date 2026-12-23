@@ -81,7 +81,7 @@ namespace ProfileInternal {
   }
 
   char *STRINGBLOCK::AllocString(LIST(STRINGBLOCK) & stringBlockList, LPCSTR string, int inSitu) {
-    VALIDATE2(string);
+    VALIDATE2(string, return FALSE);
 
     if (inSitu) {
       ITERATELIST(STRINGBLOCK, stringBlockList, stringBlock) {
@@ -107,7 +107,7 @@ namespace ProfileInternal {
   }
 
   void STRINGBLOCK::FreeString(LIST(STRINGBLOCK) & stringBlockList, char *string) {
-    VALIDATE2VOID(string);
+    VALIDATE2(string, return);
 
     STRINGBLOCK *stringBlock = NULL;
     ITERATELIST(STRINGBLOCK, stringBlockList, block) {
@@ -132,7 +132,7 @@ HPROFILE ProfileCreate() {
 }
 
 int ProfileReadFile(HPROFILE handle, LPCSTR path) {
-  VALIDATE2(path);
+  VALIDATE2(path, return FALSE);
 
   return ProfileInternal::IReadFile((ProfileInternal::PROFILE *)handle, path);
 }
@@ -333,7 +333,7 @@ namespace ProfileInternal {
 }
 
 int ProfileWriteFile(HPROFILE handle, LPCSTR path) {
-  VALIDATE2(path);
+  VALIDATE2(path, return FALSE);
 
   return ProfileInternal::IWriteFile((ProfileInternal::PROFILE *)handle, path);
 }
@@ -771,7 +771,7 @@ void ProfileEnumKeys(HPROFILE handle, LPCSTR sectionName, PROFILEENUMKEYCALLBACK
 
   profile = (ProfileInternal::PROFILE *)handle;
   pSection = profile->sectionTable.Ptr(sectionName);
-  VALIDATE2VOID(pSection);
+  VALIDATE2(pSection, return);
 
   ITERATELIST(ProfileInternal::KEYVALUE, pSection->keyTable, key) {
     callback(key->GetString(), key->values[0], opaqueData);
@@ -790,7 +790,7 @@ BOOL ProfileSectionExists(HPROFILE profile, LPCSTR section) {
   ProfileInternal::PROFILE *profilePtr;
 
   profilePtr = (ProfileInternal::PROFILE *)profile;
-  VALIDATE2(profilePtr);
+  VALIDATE2(profilePtr, return FALSE);
 
   return profilePtr->sectionTable.Ptr(section) != NULL;
 }

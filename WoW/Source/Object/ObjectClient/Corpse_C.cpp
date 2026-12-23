@@ -158,13 +158,13 @@ BOOL CGCorpse_C::SetBlock(UINT i, DWORD data) {
   }
 
   i -= CGObject::TotalFields();
-  FATALASSERT(i < (CGCorpse::GetDataSize()/sizeof(DWORD)));
+  ASSERT(i < (CGCorpse::GetDataSize()/sizeof(DWORD)));
   ((DWORD *)&m_corpse)[i] = data;
   return TRUE;
 }
 
 void CGCorpse_C::SetData(LPCVOID data, UINT bytes) {
-  FATALASSERT(bytes < sizeof(*m_corpse));
+  ASSERT(bytes < sizeof(*m_corpse));
   memcpy(m_corpse, data, bytes);
 }
 
@@ -175,7 +175,7 @@ UINT CGCorpse_C::OffsetOf(OBJECT_TYPE_ID type) {
     case ID_CORPSE:
       return CGObject::TotalFields() * sizeof(DWORD);
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       return -1;
   }
 }
@@ -203,7 +203,7 @@ void CGCorpse_C::InitComponents() {
   }
 
   HMODEL model = GetObjectModel();
-  FATALASSERT(model);
+  ASSERT(model);
 
   HTEXTURE skinTexture = CharCustomizationSetSkin(model, GetRaceID(), GetSex(), GetSkinID(), 0);
   if (!skinTexture) {
@@ -217,7 +217,7 @@ void CGCorpse_C::InitComponents() {
   CharCustomizationGetTextureLayerHolds(GetRaceID(), GetSex(), textureLayerHolds, NUM_TEXLAYERS);
 
   m_texComponent = TexComponentCreate(skinTexture, GetRaceID(), GetSex(), GetSkinID(), 0, 0);
-  FATALASSERT(m_texComponent);
+  ASSERT(m_texComponent);
   HandleClose(skinTexture);
 
   CharCustomizationSetFaceTexture(model, m_texComponent, GetRaceID(), GetSex(), GetFaceID(), GetSkinID(), 0);
@@ -230,7 +230,7 @@ void CGCorpse_C::InitComponents() {
   BOOL           hasFacialData = CharCustomizationGetBeardStyle(GetRaceID(), GetSex(), GetFacialHairStyleID(), &facialData);
 
   m_geosetHandle = CharCustomizationCreateGeosetHandle(model);
-  FATALASSERT(m_geosetHandle);
+  ASSERT(m_geosetHandle);
   InitPreferredGeosets();
   if (hasFacialData) {
     CharCustomizationInitBaseCharacter(m_geosetHandle, facialData.beardGeoset, facialData.sideBurnGeoset, facialData.moustacheGeoset, 2);
@@ -300,7 +300,7 @@ void CGCorpse_C::AddComponents() {
 }
 
 void CGCorpse_C::AddComponent(int displayID, UINT inventoryType, int slot, int commit) {
-  FATALASSERT(inventoryType < INDEX_NUMSLOTS);
+  ASSERT(inventoryType < INDEX_NUMSLOTS);
   if (slot == 17) {
     return;
   }

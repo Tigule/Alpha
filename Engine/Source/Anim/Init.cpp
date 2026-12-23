@@ -234,9 +234,8 @@ inline BYTE *AddKeyFramesType(BYTE *fileData, UINT fileBytes, DWORD tag, CAnimDa
   interp->SetTrackType(trackType);
   interp->SetNumKeys(numKeys);
 
-  UINT i;
   if (trackType >= KEYTYPE_HERMITE) {
-    for (i = 0; i < numKeys; ++i) {
+    for (UINT i = 0; i < numKeys; ++i) {
       int keyTime = *(int *)fileData;
       fileData += sizeof(int);
       const T *values = (const T *)fileData;
@@ -244,7 +243,7 @@ inline BYTE *AddKeyFramesType(BYTE *fileData, UINT fileBytes, DWORD tag, CAnimDa
       fileData += 3 * sizeof(T);
     }
   } else {
-    for (i = 0; i < numKeys; ++i) {
+    for (UINT i = 0; i < numKeys; ++i) {
       int keyTime = *(int *)fileData;
       fileData += sizeof(int);
       const T *value = (const T *)fileData;
@@ -268,7 +267,7 @@ inline void AddKeyFrames(CAnimData *shared, const MDLKEYTRACK<U> &keyTrack, CKey
   ASSERT(interp);
 
   UINT numKeys = keyTrack.keys.Count();
-  if (!numKeys) {
+  if (numKeys == 0) {
     return;
   }
 
@@ -280,10 +279,10 @@ inline void AddKeyFrames(CAnimData *shared, const MDLKEYTRACK<U> &keyTrack, CKey
   interp->SetNumKeys(numKeys);
 
   if (trackType >= KEYTYPE_HERMITE)
-    for (; numKeys; --numKeys, ++key)
+    for (; numKeys != 0; --numKeys, ++key)
       interp->AddKey(key->time - timeAdjustment, key->value, key->inTan, key->outTan);
   else
-    for (; numKeys; --numKeys, ++key)
+    for (; numKeys != 0; --numKeys, ++key)
       interp->AddKey(key->time - timeAdjustment, key->value);
 
   interp->SetSequenceIndices(shared->seq);
@@ -341,18 +340,6 @@ inline void AddNoInterpKeyFrames(CAnimData *shared, const MDLSIMPLEKEYTRACK<K> &
     interp->SetSequenceIndices(shared->seq);
   }
 }
-
-#define ANIM_FLOAT_TRACK_SETTER(name, member, tag)                                                              \
-  BYTE *name(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimEmitter2Obj *objptr, MDLTRACKTYPE forceType) { \
-    data = AddKeyFramesBin(data, fileBytes, tag, shared, &objptr->member, forceType);                                          \
-    return data;                                                                                                \
-  }
-
-#define ANIM_RIBBON_TRACK_SETTER(name, member, tag)                                                           \
-  BYTE *name(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimRibbonObj *objptr, MDLTRACKTYPE forceType) { \
-    data = AddKeyFramesBin(data, fileBytes, tag, shared, &objptr->member, forceType);                                        \
-    return data;                                                                                              \
-  }
 
 void AnimObjectSetEventTrack(CAnimData *shared, CAnimEventObj *objptr, const MDLSIMPLEKEYTRACK<MDLEVENTKEY> &keyTrack) {
   ASSERT(shared);
@@ -513,7 +500,10 @@ void AnimObjectSetParticleEmissionRate2(CAnimData *shared, CAnimEmitter2Obj *cur
   AddKeyFrames(shared, keyTrack, &currobj->emissionRate, forceType);
 }
 
-ANIM_FLOAT_TRACK_SETTER(AnimObjectSetParticleEmissionRate2, emissionRate, 'E2PK')
+BYTE *AnimObjectSetParticleEmissionRate2(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimEmitter2Obj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'E2PK', shared, &objptr->emissionRate, forceType);
+  return data;
+}
 
 void AnimObjectSetParticleGravity2(CAnimData *shared, CAnimEmitter2Obj *currobj, const MDLKEYTRACK<float> &keyTrack, MDLTRACKTYPE forceType) {
   ASSERT(shared);
@@ -521,7 +511,10 @@ void AnimObjectSetParticleGravity2(CAnimData *shared, CAnimEmitter2Obj *currobj,
   AddKeyFrames(shared, keyTrack, &currobj->gravity, forceType);
 }
 
-ANIM_FLOAT_TRACK_SETTER(AnimObjectSetParticleGravity2, gravity, 'G2PK')
+BYTE *AnimObjectSetParticleGravity2(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimEmitter2Obj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'G2PK', shared, &objptr->gravity, forceType);
+  return data;
+}
 
 void AnimObjectSetParticleVariation2(CAnimData *shared, CAnimEmitter2Obj *currobj, const MDLKEYTRACK<float> &keyTrack, MDLTRACKTYPE forceType) {
   ASSERT(shared);
@@ -529,7 +522,10 @@ void AnimObjectSetParticleVariation2(CAnimData *shared, CAnimEmitter2Obj *currob
   AddKeyFrames(shared, keyTrack, &currobj->variation, forceType);
 }
 
-ANIM_FLOAT_TRACK_SETTER(AnimObjectSetParticleVariation2, variation, 'R2PK')
+BYTE *AnimObjectSetParticleVariation2(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimEmitter2Obj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'R2PK', shared, &objptr->variation, forceType);
+  return data;
+}
 
 void AnimObjectSetEmitterLongitude2(CAnimData *shared, CAnimEmitter2Obj *currobj, const MDLKEYTRACK<float> &keyTrack, MDLTRACKTYPE forceType) {
   ASSERT(shared);
@@ -537,7 +533,10 @@ void AnimObjectSetEmitterLongitude2(CAnimData *shared, CAnimEmitter2Obj *currobj
   AddKeyFrames(shared, keyTrack, &currobj->longitude, forceType);
 }
 
-ANIM_FLOAT_TRACK_SETTER(AnimObjectSetEmitterLongitude2, longitude, 'NLPK')
+BYTE *AnimObjectSetEmitterLongitude2(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimEmitter2Obj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'NLPK', shared, &objptr->longitude, forceType);
+  return data;
+}
 
 void AnimObjectSetEmitterLatitude2(CAnimData *shared, CAnimEmitter2Obj *currobj, const MDLKEYTRACK<float> &keyTrack, MDLTRACKTYPE forceType) {
   ASSERT(shared);
@@ -545,7 +544,10 @@ void AnimObjectSetEmitterLatitude2(CAnimData *shared, CAnimEmitter2Obj *currobj,
   AddKeyFrames(shared, keyTrack, &currobj->latitude, forceType);
 }
 
-ANIM_FLOAT_TRACK_SETTER(AnimObjectSetEmitterLatitude2, latitude, 'L2PK')
+BYTE *AnimObjectSetEmitterLatitude2(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimEmitter2Obj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'L2PK', shared, &objptr->latitude, forceType);
+  return data;
+}
 
 void AnimObjectSetParticleSpeed2(CAnimData *shared, CAnimEmitter2Obj *currobj, const MDLKEYTRACK<float> &keyTrack, MDLTRACKTYPE forceType) {
   ASSERT(shared);
@@ -553,7 +555,10 @@ void AnimObjectSetParticleSpeed2(CAnimData *shared, CAnimEmitter2Obj *currobj, c
   AddKeyFrames(shared, keyTrack, &currobj->particleSpeed, forceType);
 }
 
-ANIM_FLOAT_TRACK_SETTER(AnimObjectSetParticleSpeed2, particleSpeed, 'S2PK')
+BYTE *AnimObjectSetParticleSpeed2(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimEmitter2Obj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'S2PK', shared, &objptr->particleSpeed, forceType);
+  return data;
+}
 
 void AnimObjectSetParticleLength2(CAnimData *shared, CAnimEmitter2Obj *currobj, const MDLKEYTRACK<float> &keyTrack, MDLTRACKTYPE forceType) {
   ASSERT(shared);
@@ -561,7 +566,10 @@ void AnimObjectSetParticleLength2(CAnimData *shared, CAnimEmitter2Obj *currobj, 
   AddKeyFrames(shared, keyTrack, &currobj->length, forceType);
 }
 
-ANIM_FLOAT_TRACK_SETTER(AnimObjectSetParticleLength2, length, 'N2PK')
+BYTE *AnimObjectSetParticleLength2(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimEmitter2Obj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'N2PK', shared, &objptr->length, forceType);
+  return data;
+}
 
 void AnimObjectSetParticleWidth2(CAnimData *shared, CAnimEmitter2Obj *currobj, const MDLKEYTRACK<float> &keyTrack, MDLTRACKTYPE forceType) {
   ASSERT(shared);
@@ -569,7 +577,10 @@ void AnimObjectSetParticleWidth2(CAnimData *shared, CAnimEmitter2Obj *currobj, c
   AddKeyFrames(shared, keyTrack, &currobj->width, forceType);
 }
 
-ANIM_FLOAT_TRACK_SETTER(AnimObjectSetParticleWidth2, width, 'W2PK')
+BYTE *AnimObjectSetParticleWidth2(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimEmitter2Obj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'W2PK', shared, &objptr->width, forceType);
+  return data;
+}
 
 void AnimObjectSetParticleZsource2(CAnimData *shared, CAnimEmitter2Obj *currobj, const MDLKEYTRACK<float> &keyTrack, MDLTRACKTYPE forceType) {
   ASSERT(shared);
@@ -577,7 +588,10 @@ void AnimObjectSetParticleZsource2(CAnimData *shared, CAnimEmitter2Obj *currobj,
   AddKeyFrames(shared, keyTrack, &currobj->zsource, forceType);
 }
 
-ANIM_FLOAT_TRACK_SETTER(AnimObjectSetParticleZsource2, zsource, 'Z2PK')
+BYTE *AnimObjectSetParticleZsource2(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimEmitter2Obj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'Z2PK', shared, &objptr->zsource, forceType);
+  return data;
+}
 
 void AnimObjectSetParticleLifeSpan2(CAnimData *shared, CAnimEmitter2Obj *currobj, const MDLKEYTRACK<float> &keyTrack, MDLTRACKTYPE forceType) {
   ASSERT(shared);
@@ -585,7 +599,10 @@ void AnimObjectSetParticleLifeSpan2(CAnimData *shared, CAnimEmitter2Obj *currobj
   AddKeyFrames(shared, keyTrack, &currobj->lifeSpan, forceType);
 }
 
-ANIM_FLOAT_TRACK_SETTER(AnimObjectSetParticleLifeSpan2, lifeSpan, 'FILK')
+BYTE *AnimObjectSetParticleLifeSpan2(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimEmitter2Obj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'FILK', shared, &objptr->lifeSpan, forceType);
+  return data;
+}
 
 void AnimObjectSetRibbonHeightAbove(CAnimData *shared, CAnimRibbonObj *currobj, const MDLKEYTRACK<float> &keyTrack, MDLTRACKTYPE forceType) {
   ASSERT(shared);
@@ -593,7 +610,10 @@ void AnimObjectSetRibbonHeightAbove(CAnimData *shared, CAnimRibbonObj *currobj, 
   AddKeyFrames(shared, keyTrack, &currobj->heightAbove, forceType);
 }
 
-ANIM_RIBBON_TRACK_SETTER(AnimObjectSetRibbonHeightAbove, heightAbove, 'AHRK')
+BYTE *AnimObjectSetRibbonHeightAbove(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimRibbonObj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'AHRK', shared, &objptr->heightAbove, forceType);
+  return data;
+}
 
 void AnimObjectSetRibbonHeightBelow(CAnimData *shared, CAnimRibbonObj *currobj, const MDLKEYTRACK<float> &keyTrack, MDLTRACKTYPE forceType) {
   ASSERT(shared);
@@ -601,7 +621,10 @@ void AnimObjectSetRibbonHeightBelow(CAnimData *shared, CAnimRibbonObj *currobj, 
   AddKeyFrames(shared, keyTrack, &currobj->heightBelow, forceType);
 }
 
-ANIM_RIBBON_TRACK_SETTER(AnimObjectSetRibbonHeightBelow, heightBelow, 'BHRK')
+BYTE *AnimObjectSetRibbonHeightBelow(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimRibbonObj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'BHRK', shared, &objptr->heightBelow, forceType);
+  return data;
+}
 
 void AnimObjectSetRibbonSlot(CAnimData *shared, CAnimRibbonObj *currobj, const MDLSIMPLEKEYTRACK<MDLINTKEY> &keyTrack) {
   ASSERT(shared);
@@ -631,11 +654,10 @@ void AnimObjectSetRibbonAlpha(CAnimData *shared, CAnimRibbonObj *currobj, const 
   AddKeyFrames(shared, keyTrack, &currobj->alpha, forceType);
 }
 
-ANIM_RIBBON_TRACK_SETTER(AnimObjectSetRibbonAlpha, alpha, 'LARK')
-
-#undef SET_MDL_FLOAT_TRACK
-#undef ANIM_FLOAT_TRACK_SETTER
-#undef ANIM_RIBBON_TRACK_SETTER
+BYTE *AnimObjectSetRibbonAlpha(BYTE *data, UINT fileBytes, CAnimData *shared, CAnimRibbonObj *objptr, MDLTRACKTYPE forceType) {
+  data = AddKeyFramesBin(data, fileBytes, 'LARK', shared, &objptr->alpha, forceType);
+  return data;
+}
 
 CAnim *AnimCreate(UINT objectCounts[], UINT numGeosets, UINT numCameras, UINT numMaterialLayers) {
   CAnimData *shared = NEWHANDLE(HANIMDATA, CAnimData);
@@ -690,7 +712,7 @@ CAnim *AnimCreate(UINT objectCounts[], UINT numGeosets, UINT numCameras, UINT nu
 
 HANIM AnimDuplicate(HANIM oldanim, UINT flags) {
   CAnim *oldUnique = (CAnim *)oldanim;
-  VALIDATE2(oldUnique);
+  VALIDATE2(oldUnique, return FALSE);
 
   CAnim *unique = NEWHANDLE(HANIM, CAnim)(0);
   if (!unique) {
@@ -976,9 +998,8 @@ void AnimAddSequences(
   unique->globalSeqElapsed.SetCount(numGlobalSeqs);
   unique->globalSeqElapsed.Zero();
   shared->globalSeqLength.SetCount(numGlobalSeqs);
-  for (i = 0; i < numGlobalSeqs; ++i) {
+  for (i = 0; i < numGlobalSeqs; ++i)
     shared->globalSeqLength[i] = globalSeqs[i].length;
-  }
 }
 
 void AnimAddTextureAnims(BYTE *fileData, UINT fileBytes, CAnim *unique, CAnimData *shared, MDLTRACKTYPE forceType) {

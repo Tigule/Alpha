@@ -1644,15 +1644,17 @@ class TSHashTable {
       m_slotlistarray[slot].LinkNode(ptr, LIST_TAIL, 0);
     }
   }
+
   void Initialize() {
     m_slotmask = 3;
-    m_slotlistarray.SetCount(4);
+
+    UINT count = m_slotmask + 1;
+    m_slotlistarray.SetCount(count);
 
     int linkoffset = GetLinkOffset();
 
-    for (UINT slot = 0; slot <= m_slotmask; ++slot) {
+    for (UINT slot = 0; slot <= m_slotmask; ++slot)
       m_slotlistarray[slot].ChangeLinkOffset(linkoffset);
-    }
   }
 
   BOOL Initialized() {
@@ -1758,7 +1760,7 @@ class TSHashTable {
   void Delete(UINT hashval, const KEY &key) {
     T *ptr = Ptr(hashval, key);
 
-    VALIDATE2VOID(ptr);
+    VALIDATE2(ptr, return);
 
     Delete(ptr);
   }
@@ -1766,7 +1768,7 @@ class TSHashTable {
   void Delete(UINT hashval, LPCSTR key) {
     T *ptr = Ptr(hashval, key);
 
-    VALIDATE2VOID(ptr);
+    VALIDATE2(ptr, return);
 
     Delete(ptr);
   }
@@ -1774,7 +1776,7 @@ class TSHashTable {
   void Delete(LPCSTR key) {
     T *ptr = Ptr(key);
 
-    VALIDATE2VOID(ptr);
+    VALIDATE2(ptr, return);
 
     Delete(ptr);
   }

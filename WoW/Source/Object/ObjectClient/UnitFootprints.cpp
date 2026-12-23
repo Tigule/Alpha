@@ -137,7 +137,7 @@ static void ProjectTexRenderPNCT0T1(CGxBufCommand &cmd, CGxBuf *buf) {
   CGxVertexPNCT0T1 *vertices = NULL;
   WORD             *idx = NULL;
   if (cmd.vertex.op == GxBufOp_Nop || cmd.index.op == GxBufOp_Nop) {
-    FATALASSERT(0);
+    ASSERT(0);
     return;
   }
   switch (cmd.vertex.op) {
@@ -427,8 +427,8 @@ CHUNKDATA::~CHUNKDATA() {
   for (SPLATDATA *splat = m_splats.Head(); splat; splat = m_splats.Head()) {
     RecycleSplat(splat);
   }
-  FATALASSERT(!m_vertCount);
-  FATALASSERT(!m_indexCount);
+  ASSERT(!m_vertCount);
+  ASSERT(!m_indexCount);
 }
 
 void CHUNKDATA::RecycleSplat(SPLATDATA *splat) {
@@ -475,7 +475,7 @@ void UnitFootprintNewBloodSplat(const UnitBloodRec *rec, UINT unitSize, const NT
   if (!s_renderSplatsCVar->GetInt())
     return;
 
-  FATALASSERT(rec);
+  ASSERT(rec);
   ASSERT(unitSize < NUM_MONSTERSIZECLASSES);
 
   static NTempest::CRndSeed s_rndSeed;

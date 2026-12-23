@@ -186,16 +186,16 @@ static void SetSeqIndexOrdering(const CAnimNameHashTable &table, CArray<CVariati
 static BOOL ApplyObjectLookAtType(HANIM anim, UINT objectId, const NTempest::C3Vector &target, UINT lookAtTypeFlag) {
   CAnim     *unique = (CAnim *)anim;
   CAnimData *shared;
-  VALIDATE2(unique);
+  VALIDATE2(unique, return FALSE);
   shared = (CAnimData *)unique->hdata;
-  VALIDATE2(shared);
-  VALIDATE2(objectId < shared->objectOrder.Count());
+  VALIDATE2(shared, return FALSE);
+  VALIDATE2(objectId < shared->objectOrder.Count(), return FALSE);
 
   objectId = shared->objectOrder[objectId];
   if (objectId == (UINT)-1) {
     return FALSE;
   }
-  VALIDATE2(objectId < unique->status.Count());
+  VALIDATE2(objectId < unique->status.Count(), return FALSE);
 
   CAnimObjStatus *status = unique->status[objectId];
   if (status->base.flags & lookAtTypeFlag) {
@@ -222,16 +222,16 @@ static BOOL ApplyObjectLookAtType(HANIM anim, UINT objectId, const NTempest::C3V
 static BOOL RemoveObjectLookAtType(HANIM anim, UINT objectId, UINT lookAtTypeFlag) {
   CAnim     *unique = (CAnim *)anim;
   CAnimData *shared;
-  VALIDATE2(unique);
+  VALIDATE2(unique, return FALSE);
   shared = (CAnimData *)unique->hdata;
-  VALIDATE2(shared);
-  VALIDATE2(objectId < shared->objectOrder.Count());
+  VALIDATE2(shared, return FALSE);
+  VALIDATE2(objectId < shared->objectOrder.Count(), return FALSE);
 
   objectId = shared->objectOrder[objectId];
   if (objectId == (UINT)-1) {
     return FALSE;
   }
-  VALIDATE2(objectId < unique->status.Count());
+  VALIDATE2(objectId < unique->status.Count(), return FALSE);
 
   CAnimObjStatus *status = unique->status[objectId];
   if (status->base.flags & lookAtTypeFlag) {
@@ -276,6 +276,14 @@ static int AnimObjectUsingLookAtType(HANIM anim, UINT objectId, UINT lookAtTypeF
   return unique->status[objectId]->base.flags & lookAtTypeFlag;
 }
 
+template <class T>
+static void ResetSequenceStatus(CArray<T> *status) {
+  UINT numObjects = status->Count();
+  for (UINT index = 0; index < numObjects; ++index) {
+    (*status)[index].base.flags = 0x10;
+  }
+}
+
 void AnimResetAnimationStatus(HANIM anim, int onlyResetCallbacks) {
   CAnim *unique = (CAnim *)anim;
   ASSERT(unique);
@@ -304,22 +312,10 @@ void AnimResetAnimationStatus(HANIM anim, int onlyResetCallbacks) {
   for (index = 0; index < numObjects; ++index) {
     unique->blendStatus[index].blendTimer = 0;
   }
-  numObjects = unique->cameraStatus.Count();
-  for (index = 0; index < numObjects; ++index) {
-    unique->cameraStatus[index].base.flags = 0x10;
-  }
-  numObjects = unique->textureStatus.Count();
-  for (index = 0; index < numObjects; ++index) {
-    unique->textureStatus[index].base.flags = 0x10;
-  }
-  numObjects = unique->geosetStatus.Count();
-  for (index = 0; index < numObjects; ++index) {
-    unique->geosetStatus[index].base.flags = 0x10;
-  }
-  numObjects = unique->layerStatus.Count();
-  for (index = 0; index < numObjects; ++index) {
-    unique->layerStatus[index].base.flags = 0x10;
-  }
+  ResetSequenceStatus(&unique->cameraStatus);
+  ResetSequenceStatus(&unique->textureStatus);
+  ResetSequenceStatus(&unique->geosetStatus);
+  ResetSequenceStatus(&unique->layerStatus);
 }
 
 void AnimEnumObjects(HANIM anim, int (*callbackfcn)(UINT, LPCSTR, LPVOID), LPVOID param) {
@@ -868,7 +864,7 @@ BOOL AnimGetObjectPosition(HANIM anim, UINT objectId, const TSFixedArray<NTempes
     return FALSE;
   }
 
-  VALIDATE2(objectId < positions.Count());
+  VALIDATE2(objectId < positions.Count(), return FALSE);
   *position = positions[objectId];
   return TRUE;
 }

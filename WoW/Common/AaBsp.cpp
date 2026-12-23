@@ -24,7 +24,7 @@ class CFaceQuery {
   void AddFace(WORD face) {
     if (!(faceBits[face >> 3] & s_faceBitsMask[face & 7])) {
       indices[count++] = face;
-      FATALASSERT(count < maxCount);
+      ASSERT(count < maxCount);
     }
   }
 
@@ -46,12 +46,12 @@ CAaBsp::CAaBsp() {
 }
 
 void CAaBsp::operator=(const CAaBsp &rhs) {
-  FATALASSERT(nodes == 0);
-  FATALASSERT(nodeFaceIndices == 0);
+  ASSERT(nodes == 0);
+  ASSERT(nodeFaceIndices == 0);
 
   nNodes = rhs.nNodes;
   nodes = (CAaBspNode *)SMemAlloc(sizeof(CAaBspNode) * nNodes, 0, 0, 0);
-  FATALASSERT(nodes);
+  ASSERT(nodes);
   rootNode = nodes;
 
   UINT i;
@@ -61,7 +61,7 @@ void CAaBsp::operator=(const CAaBsp &rhs) {
 
   nNodeFaceIndices = rhs.nNodeFaceIndices;
   nodeFaceIndices = (WORD *)SMemAlloc(sizeof(WORD) * nNodeFaceIndices, 0, 0, 0);
-  FATALASSERT(nodeFaceIndices);
+  ASSERT(nodeFaceIndices);
   for (i = 0; i < nNodeFaceIndices; ++i) {
     nodeFaceIndices[i] = rhs.nodeFaceIndices[i];
   }
@@ -79,10 +79,10 @@ void CAaBsp::Clear() {
 }
 
 void CAaBsp::Create(NTempest::C3Vector *vertices, UINT nVertices, WORD *faceVertexIndices, UINT nFaceVertexIndices) {
-  FATALASSERT(vertices);
-  FATALASSERT(nVertices < 0x40000);
-  FATALASSERT(faceVertexIndices);
-  FATALASSERT(nFaceVertexIndices < 0x40000);
+  ASSERT(vertices);
+  ASSERT(nVertices < 0x40000);
+  ASSERT(faceVertexIndices);
+  ASSERT(nFaceVertexIndices < 0x40000);
 
   bFree = TRUE;
   this->vertices = vertices;
@@ -93,7 +93,7 @@ void CAaBsp::Create(NTempest::C3Vector *vertices, UINT nVertices, WORD *faceVert
 
   if (!nodes) {
     nodes = (CAaBspNode *)SMemAlloc(0x100000, 0, 0, 0);
-    FATALASSERT(nodes);
+    ASSERT(nodes);
   }
   nodeSize = 0x10000;
   nodeNext = 0;
@@ -101,7 +101,7 @@ void CAaBsp::Create(NTempest::C3Vector *vertices, UINT nVertices, WORD *faceVert
 
   if (!nodeFaceIndices) {
     nodeFaceIndices = (WORD *)SMemAlloc(0x80000, 0, 0, 0);
-    FATALASSERT(nodeFaceIndices);
+    ASSERT(nodeFaceIndices);
   }
   nodeFaceIndicesSize = 0x40000;
   nodeFaceIndicesNext = 0;
@@ -109,7 +109,7 @@ void CAaBsp::Create(NTempest::C3Vector *vertices, UINT nVertices, WORD *faceVert
 
   if (!buildFaceIndices) {
     buildFaceIndices = (WORD *)SMemAlloc(0x400000, 0, 0, 0);
-    FATALASSERT(buildFaceIndices);
+    ASSERT(buildFaceIndices);
   }
   buildFaceIndicesSize = 0x200000;
   buildFaceIndicesNext = 0;
@@ -127,8 +127,8 @@ void CAaBsp::Create(NTempest::C3Vector *vertices, UINT nVertices, WORD *faceVert
 }
 
 void CAaBsp::Set(CAaBspNode *nodeList, UINT nNodes, WORD *faceIndices, UINT nFaceIndices, const NTempest::CAaBox &box) {
-  FATALASSERT(nodeList);
-  FATALASSERT(faceIndices);
+  ASSERT(nodeList);
+  ASSERT(faceIndices);
 
   nodes = nodeList;
   rootNode = nodeList;
@@ -195,7 +195,7 @@ void CAaBsp::Free() {
 }
 
 WORD *CAaBsp::AllocBuildFaceIndices(UINT count) {
-  FATALASSERT(buildFaceIndicesNext + count < 0x200000);
+  ASSERT(buildFaceIndicesNext + count < 0x200000);
 
   WORD *indices = &buildFaceIndices[buildFaceIndicesNext];
   buildFaceIndicesNext += count;
@@ -207,7 +207,7 @@ void CAaBsp::FreeBuildFaceIndices(UINT count) {
 }
 
 WORD CAaBsp::AllocNode() {
-  FATALASSERT(nNodes < 0x10000);
+  ASSERT(nNodes < 0x10000);
 
   WORD nodeIndex = nodeNext;
   ++nodeNext;
@@ -216,7 +216,7 @@ WORD CAaBsp::AllocNode() {
 }
 
 DWORD CAaBsp::AllocNodeFaceIndices(UINT count) {
-  FATALASSERT(nodeFaceIndicesNext + count < 0x40000);
+  ASSERT(nodeFaceIndicesNext + count < 0x40000);
 
   DWORD faceStart = nodeFaceIndicesNext;
   nodeFaceIndicesNext += count;

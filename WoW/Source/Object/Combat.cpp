@@ -9,7 +9,7 @@
 #include <stdio.h>
 
 void CCombat::SetAttacking(WOWGUID victim) {
-  FATALASSERT(victim);
+  ASSERT(victim);
   m_victim = victim;
 }
 

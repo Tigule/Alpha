@@ -14,7 +14,7 @@ namespace MDL {
 }  // namespace MDL
 
 void ReadFloatKeyData(Parser &parse, float *entry, UINT elements) {
-  FATALASSERT(elements > 0);
+  ASSERT(elements > 0);
   if (elements <= 1) {
     *entry = parse.ExpectFloat();
   } else {
@@ -69,7 +69,7 @@ BOOL ReadObjectPtrs(MDLDATA *data, CMDLStatus *status) {
 }
 
 const float *WriteKeyData(TSGrowableArray<char> &buffer, const float *entry, UINT elements) {
-  FATALASSERT(elements > 0);
+  ASSERT(elements > 0);
   if (elements == 1) {
     MDL::WriteLine(buffer, "%g,\n", *entry++);
     return entry;
@@ -84,7 +84,7 @@ const float *WriteKeyData(TSGrowableArray<char> &buffer, const float *entry, UIN
 }
 
 const UINT *WriteUintKeyData(TSGrowableArray<char> &buffer, const UINT *entry, UINT elements) {
-  FATALASSERT(elements > 0);
+  ASSERT(elements > 0);
   if (elements == 1) {
     MDL::WriteLine(buffer, "%u,\n", *entry++);
     return entry;
@@ -112,7 +112,7 @@ void AddObjectErrors(TSet &errors) {
 }
 
 void ReadObjectName(Parser &parse, char *name) {
-  FATALASSERT(name);
+  ASSERT(name);
   LPCSTR value = parse.ExpectString();
   if (value) {
     SStrCopy(name, value, 80);
@@ -213,7 +213,7 @@ BOOL ReadObjectBody(Parser &parse, MDLTOKEN savedtoken, NTempest::C3Vector *pivo
 }
 
 void ReadObjectEnd(TSet &errors, MDLDATA &data, MDLGENOBJECT *obj, DWORD listIndex, DWORD listMask) {
-  FATALASSERT(obj);
+  ASSERT(obj);
   if (errors.NotFound(MDLTOK_OBJECTID)) {
     obj->objectId = data.objects.Count();
   }
@@ -222,7 +222,7 @@ void ReadObjectEnd(TSet &errors, MDLDATA &data, MDLGENOBJECT *obj, DWORD listInd
 }
 
 void ReadBinObjectEnd(MDLDATA &data, MDLGENOBJECT *obj, DWORD listIndex, DWORD listMask) {
-  FATALASSERT(obj);
+  ASSERT(obj);
   obj->objectId = data.objects.Count();
   data.objects.GrowToFit(obj->objectId, 1);
   data.objects[obj->objectId] = (MDLGENOBJECT *)(listMask | listIndex);

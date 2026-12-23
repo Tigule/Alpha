@@ -65,7 +65,7 @@ void ActivityBegin(ACTIVITY activity) {
 void ActivityEnd(ACTIVITY activity) {
   LONGLONG currTime = OsGetAsyncTimeClocks();
 
-  VALIDATE2VOID(activity == *s_activityStack.Top());
+  VALIDATE2(activity == *s_activityStack.Top(), return);
 
   s_activityStack.SetCount(s_activityStack.Count() - 1);
   s_totalTime[activity] += currTime - s_lastTime;

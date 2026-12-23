@@ -38,7 +38,7 @@ LPVOID OsTlsGetValue(DWORD index) {
 #endif
 
   value = TlsGetValue(index);
-  VALIDATE2(GetLastError()==0);
+  VALIDATE2(GetLastError()==0, return FALSE);
 
   return value;
 }

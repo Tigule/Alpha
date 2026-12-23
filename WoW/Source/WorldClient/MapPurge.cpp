@@ -38,7 +38,7 @@ void CMap::Purge() {
 }
 
 void CMap::PurgeDoodadDef(CMapDoodadDef *doodadDef) {
-  FATALASSERT(doodadDef);
+  ASSERT(doodadDef);
 
   if (!doodadDef->refCount) {
     SAFEITERATELIST(CMapCacheLight, doodadDef->cacheLightList, cacheLight) {
@@ -55,7 +55,7 @@ void CMap::PurgeDoodadDef(CMapDoodadDef *doodadDef) {
 }
 
 void CMap::PurgeMapObjDef(CMapObjDef *mapObjDef) {
-  FATALASSERT(mapObjDef);
+  ASSERT(mapObjDef);
 
   if (!mapObjDef->refCount) {
     SAFEITERATELIST(CMapBaseObjLink, mapObjDef->groupLinkList, groupLink) {
@@ -78,7 +78,7 @@ void CMap::PurgeMapObjDef(CMapObjDef *mapObjDef) {
 }
 
 void CMap::PurgeMapObjDefGroup(CMapObjDefGroup *mapObjDefGroup) {
-  FATALASSERT(mapObjDefGroup);
+  ASSERT(mapObjDefGroup);
 
   if (!mapObjDefGroup->refCount) {
     SAFEITERATELIST(CMapBaseObjLink, mapObjDefGroup->doodadDefLinkList, doodadDefLink) {
@@ -226,7 +226,7 @@ void CMapChunk::Purge() {
 }
 
 void CMapChunk::PurgeLayer(CChunkLayer *layer) {
-  FATALASSERT(layer);
+  ASSERT(layer);
 
   layer->texId = NULL;
   layer->props = 0;

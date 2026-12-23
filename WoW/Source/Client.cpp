@@ -421,7 +421,7 @@ static BOOL LoadNewWorld(LPCVOID eventData, LPVOID param) {
   CWorld::LoadMap(s_newMapname, s_newPosition, 1);
 
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   worldFrame->Camera()->SetPosition(s_newPosition);
   worldFrame->Camera()->SetFacing(s_newFacing, 0.0f, 0.0f);
 

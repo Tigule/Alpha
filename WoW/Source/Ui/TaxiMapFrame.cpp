@@ -67,10 +67,10 @@ void CGTaxiMap::LeaveWorld() {
 }
 
 void CGTaxiMap::SetupMap(const WOWGUID &unit, UINT node, LONGLONG destNodes, LONGLONG knownNodes, const NTempest::CRect &visibleArea) {
-  VALIDATE2VOID(unit);
+  VALIDATE2(unit, return);
   if (m_unit) {
     if (m_unit == unit) {
-      FATALASSERT(node == m_startNode);
+      ASSERT(node == m_startNode);
       return;
     }
     CloseMap();
@@ -115,9 +115,9 @@ void CGTaxiMap::CloseMap() {
 }
 
 LPCSTR CGTaxiMap::TaxiNodeName(UINT slot) {
-  FATALASSERT(slot < NumTaxiNodes());
+  ASSERT(slot < NumTaxiNodes());
   const TaxiNodesRec *rec = g_taxiNodesDB.GetRecord(m_nodes[slot].id);
-  FATALASSERT(rec);
+  ASSERT(rec);
   return rec->m_Name_lang[CURRENT_LANGUAGE];
 }
 
@@ -126,18 +126,18 @@ LPCSTR CGTaxiMap::TaxiNodeType(UINT slot) {
 }
 
 void CGTaxiMap::TaxiNodePosition(UINT slot, float &x, float &y) {
-  FATALASSERT(slot < NumTaxiNodes());
+  ASSERT(slot < NumTaxiNodes());
   x = m_nodes[slot].offsetx;
   y = m_nodes[slot].offsety;
 }
 
 UINT CGTaxiMap::TaxiNodeCost(UINT slot) {
-  FATALASSERT(slot < NumTaxiNodes());
+  ASSERT(slot < NumTaxiNodes());
   return ::TaxiNodeCost(m_startNode, m_nodes[slot].id);
 }
 
 void CGTaxiMap::TakeTaxiNode(UINT slot) {
-  FATALASSERT(slot < NumTaxiNodes());
+  ASSERT(slot < NumTaxiNodes());
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   if (player) {
     if (!player->IsMounted() && !player->IsPureMountActive()) {

@@ -21,7 +21,7 @@
 static const float HPBAR_RED_THRESHOLD = 0.2f;
 
 static BOOL SimpleHealthUpdateHandler(WOWGUID guid, UINT, UINT, LPCVOID data, LPVOID parameter) {
-  FATALASSERT(parameter);
+  ASSERT(parameter);
 
   CGSimpleHealthBar *healthBar = (CGSimpleHealthBar *)parameter;
   CGUnit_C          *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));

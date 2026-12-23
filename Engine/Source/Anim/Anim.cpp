@@ -27,7 +27,7 @@ float                   s_animBoneProjectDistance;
 ANIMBONEPROJECTCALLBACK s_AnimBoneProjectCallback;
 
 static void FaceDirection(const NTempest::C3Vector &direction, NTempest::C3Vector *xprime, NTempest::C3Vector *yprime, NTempest::C3Vector *zprime) {
-  VALIDATE2VOID(CMath::fnotequal_(direction.SquaredMag(),0));
+  VALIDATE2(CMath::fnotequal_(direction.SquaredMag(),0), return);
   *xprime = direction;
 
   float xSquared = xprime->x * xprime->x;
@@ -70,7 +70,7 @@ static void RotateViewBillboarded(const NTempest::C3Vector &cameraVector) {
 }
 
 static void RotateViewZAxisBillboarded(const NTempest::C3Vector &cameraVector) {
-  VALIDATE2VOID(CMath::fnotequal_(cameraVector.SquaredMag(),0));
+  VALIDATE2(CMath::fnotequal_(cameraVector.SquaredMag(),0), return);
   NTempest::C3Vector zprime;
 
   WorldMatrixGetRow(2, &zprime);
@@ -82,7 +82,7 @@ static void RotateViewZAxisBillboarded(const NTempest::C3Vector &cameraVector) {
 }
 
 static void RotateViewYAxisBillboarded(const NTempest::C3Vector &cameraVector) {
-  VALIDATE2VOID(CMath::fnotequal_(cameraVector.SquaredMag(),0));
+  VALIDATE2(CMath::fnotequal_(cameraVector.SquaredMag(),0), return);
   NTempest::C3Vector yprime;
 
   WorldMatrixGetRow(1, &yprime);
@@ -94,7 +94,7 @@ static void RotateViewYAxisBillboarded(const NTempest::C3Vector &cameraVector) {
 }
 
 static void RotateViewXAxisBillboarded(const NTempest::C3Vector &cameraVector) {
-  VALIDATE2VOID(CMath::fnotequal_(cameraVector.SquaredMag(),0));
+  VALIDATE2(CMath::fnotequal_(cameraVector.SquaredMag(),0), return);
   NTempest::C3Vector xprime;
 
   WorldMatrixGetRow(0, &xprime);
@@ -192,7 +192,7 @@ static void PlaceModelObject(const AnimInfo &animInfo, CAnimModelObj *modelObj) 
       1.0f,
       &modelStatus->visible
   );
-  FATALASSERT(modelObj->splitIndex < animInfo.data.numAttached);
+  ASSERT(modelObj->splitIndex < animInfo.data.numAttached);
   WorldMatrixGet(animInfo.data.attached + modelObj->splitIndex);
 }
 
@@ -239,14 +239,14 @@ static void SetLightDirection(CGxLight *light) {
 }
 
 static void SetLightValues(const AnimInfo &animInfo, CAnimLightObj *currobj, const NTempest::C3Vector &currPos) {
-  FATALASSERT(currobj);
-  FATALASSERT(currobj->type == OBJ_TYPE_LIGHT);
-  FATALASSERT(currobj->splitIndex < animInfo.data.lights->Count());
+  ASSERT(currobj);
+  ASSERT(currobj->type == OBJ_TYPE_LIGHT);
+  ASSERT(currobj->splitIndex < animInfo.data.lights->Count());
   DWORD_PTR gxuLightId = (*animInfo.data.lights)[currobj->splitIndex];
   if (gxuLightId) {
     CAnimLightObjStatus *lightStatus = (CAnimLightObjStatus *)animInfo.unique->status[currobj->animObjId];
     CGxLight            *light = GxuLightLock(gxuLightId);
-    FATALASSERT(light);
+    ASSERT(light);
     float isVisible = 1.0f;
     int   newVisible = currobj->visibility.InterpolateVolatile(animInfo, lightStatus->base, &lightStatus->visibility, 1.0f, &isVisible);
     if (newVisible || !currobj->visibility.TotalKeys()) {
@@ -382,9 +382,9 @@ static void SetRibbonAlpha(const AnimInfo &animInfo, CAnimRibbonObj *currobj, CA
 }
 
 static void SetEmitter2Values(const AnimInfo &animInfo, CAnimEmitter2Obj *currobj) {
-  FATALASSERT(currobj);
-  FATALASSERT(currobj->type == OBJ_TYPE_EMITTER2);
-  FATALASSERT(currobj->splitIndex < animInfo.data.emitters2->Count());
+  ASSERT(currobj);
+  ASSERT(currobj->type == OBJ_TYPE_EMITTER2);
+  ASSERT(currobj->splitIndex < animInfo.data.emitters2->Count());
   CAnimEmitter2ObjStatus *status = &animInfo.unique->emitter2Status[currobj->splitIndex];
   float                   isVisible = 1.0f;
   int                     newVisible = currobj->visibility.InterpolateRetained(animInfo, status->base, &status->visibility, 1.0f, &isVisible);
@@ -404,9 +404,9 @@ static void SetEmitter2Values(const AnimInfo &animInfo, CAnimEmitter2Obj *currob
 }
 
 static void SetRibbonValues(const AnimInfo &animInfo, CAnimRibbonObj *currobj) {
-  FATALASSERT(currobj);
-  FATALASSERT(currobj->type == OBJ_TYPE_RIBBON);
-  FATALASSERT(currobj->splitIndex < animInfo.data.ribbons->Count());
+  ASSERT(currobj);
+  ASSERT(currobj->type == OBJ_TYPE_RIBBON);
+  ASSERT(currobj->splitIndex < animInfo.data.ribbons->Count());
 
   CAnimRibbonObjStatus &status = animInfo.unique->ribbonStatus[currobj->splitIndex];
   float                 isVisible = 1.0f;

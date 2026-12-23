@@ -95,7 +95,7 @@ finallylabel:
 FT_FaceRec_ *FontFaceGetFace(HFACE handle) {
   FACEDATA *dataPtr;
 
-  VALIDATE2(handle);
+  VALIDATE2(handle, return FALSE);
 
   dataPtr = (FACEDATA *)handle;
   ASSERT(dataPtr->selfReference);
@@ -106,7 +106,7 @@ void FontFaceCloseHandle(HFACE handle) {
   FACEDATA *dataPtr;
   UINT      refCount;
 
-  VALIDATE2VOID(handle);
+  VALIDATE2(handle, return);
 
   dataPtr = (FACEDATA *)handle;
   HandleClose(handle);
@@ -126,7 +126,7 @@ void FontFaceCloseHandle(HFACE handle) {
 LPCSTR FontFaceGetFontName(HFACE handle) {
   FACEDATA *dataPtr;
 
-  VALIDATE2(handle);
+  VALIDATE2(handle, return FALSE);
 
   dataPtr = (FACEDATA *)handle;
   return dataPtr->GetString();

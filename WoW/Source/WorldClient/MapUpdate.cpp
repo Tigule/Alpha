@@ -87,7 +87,7 @@ void CMap::Update() {
 }
 
 void CMap::UpdateDoodadDef(CMapDoodadDef *doodadDef, NTempest::C3Vector &pos, float angle) {
-  FATALASSERT(doodadDef);
+  ASSERT(doodadDef);
 
   doodadDef->flags = CMapBaseObj::Flag_LightUpdate;
   doodadDef->pos = pos;
@@ -125,7 +125,7 @@ void CMap::UpdateMapObjDef(CMapObjDef *mapObjDef, NTempest::C3Vector &pos, float
   UINT             i;
   CMapObjDefGroup *mapObjDefGroup;
 
-  FATALASSERT(mapObjDef);
+  ASSERT(mapObjDef);
   mapObjDef->pos = pos;
   mapObjDef->mat.Identity();
   mapObjDef->mat.Translate(pos);
@@ -133,7 +133,7 @@ void CMap::UpdateMapObjDef(CMapObjDef *mapObjDef, NTempest::C3Vector &pos, float
   mapObjDef->invMat = mapObjDef->mat.AffineInverse();
 
   CMapObj *mapObj = mapObjDef->mapObj;
-  FATALASSERT(mapObj);
+  ASSERT(mapObj);
   if (!mapObj->IsLoaded()) {
     mapObjDef->aaSphere.c = mapObjDef->pos;
     mapObjDef->aaSphere.r = 0.0f;
@@ -150,7 +150,7 @@ void CMap::UpdateMapObjDef(CMapObjDef *mapObjDef, NTempest::C3Vector &pos, float
 
   ITERATELIST(CMapBaseObjLink, mapObjDef->groupLinkList, groupLink) {
     mapObjDefGroup = (CMapObjDefGroup *)groupLink->owner;
-    FATALASSERT(mapObjDefGroup);
+    ASSERT(mapObjDefGroup);
     mapObjGroup = mapObj->GetGroup(mapObjDefGroup->groupNum, 0);
     if (mapObjGroup) {
       for (i = 0; i < mapObjGroup->lightRefCount; ++i) {
@@ -170,7 +170,7 @@ void CMap::UpdateMapObjDef(CMapObjDef *mapObjDef, NTempest::C3Vector &pos, float
 }
 
 void CMap::UpdateChunks(CMapArea *area) {
-  FATALASSERT(area);
+  ASSERT(area);
 
   UINT corner = 0;
   if (CWorldScene::camTarg.x > CWorldScene::camPos.x) {

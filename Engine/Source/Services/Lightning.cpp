@@ -226,7 +226,7 @@ BoltID CLightningManager::Add(
 void CLightningManager::Move(BoltID boltId, NTempest::C3Vector *src, NTempest::C3Vector *dst) {
   ASSERT(BADBOLT != boltId && boltId < mLiveBolts.Count());
   ASSERT(0 == (NOTUSEDFLAG & (ulong)mLiveBolts[boltId]));
-  VALIDATE2VOID(src || dst);
+  VALIDATE2(src || dst, return);
 
   if (src) {
     mLiveBolts[boltId]->SetSrcPos(*src);

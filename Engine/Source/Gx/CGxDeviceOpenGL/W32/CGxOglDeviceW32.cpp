@@ -106,7 +106,7 @@ void CGxDeviceOpenGl::IDevSetFocus(int focus, const CGxFormat &format) {
     EnumDisplayDevicesA(0, 0, &dd, 0);
     EnumDisplaySettingsA(dd.DeviceName, format.apiSpecificModeID, &dm);
     LONG cdsErr = ChangeDisplaySettingsExA(dd.DeviceName, &dm, 0, CDS_FULLSCREEN, 0);
-    FATALASSERT(cdsErr == 0);
+    ASSERT(cdsErr == 0);
     SetWindowPos(m_hwnd, 0, 0, 0, format.size.x, format.size.y, SWP_DEFERERASE | SWP_NOCOPYBITS | SWP_NOREDRAW);
     ShowWindow(m_hwnd, SW_SHOWMAXIMIZED);
   } else {
@@ -143,7 +143,7 @@ BOOL CGxDeviceOpenGl::SetFormatMode(const CGxFormat &format) {
 }
 
 BOOL CGxDeviceOpenGl::IDevAttachGlContext(const CGxFormat &format) {
-  FATALASSERT(m_hdc == 0 && m_hglrc == 0);
+  ASSERT(m_hdc == 0 && m_hglrc == 0);
   m_hdc = GetDC(m_hwnd);
   BOOL success = m_hdc && (m_hglrc = AttachGlContext(m_hwnd, m_hdc, format)) != NULL;
   if (!success) {
@@ -322,7 +322,7 @@ void CGxDeviceOpenGl::DeviceDestroy() {
 }
 
 BOOL CGxDeviceOpenGl::DeviceSetFormat(const CGxFormat &format) {
-  FATALASSERT(m_ownhwnd);
+  ASSERT(m_ownhwnd);
   Log("CGxDeviceOpenGl::DeviceSetFormat():");
   Log(format);
 

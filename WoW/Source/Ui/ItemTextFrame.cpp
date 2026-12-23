@@ -151,7 +151,7 @@ void CGItemText::DisplayText(const WOWGUID &item, int useSkill) {
       SStrCopy(m_text, text->m_text, sizeof(m_text));
     } else {
       const ItemStats_C *stats = g_itemDBCache.GetRecord(object->GetEntryID(), 0, 0, 0);
-      FATALASSERT(stats);
+      ASSERT(stats);
 
       UINT skill = 0;
       if (useSkill) {

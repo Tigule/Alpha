@@ -479,7 +479,7 @@ long WINAPI CMyIStream::Seek(LARGE_INTEGER dlibMove, DWORD dwOrigin, ULARGE_INTE
     } else if (dwOrigin == STREAM_SEEK_END) {
       origin = m_loader->buffer.Count();
     } else {
-      FATALASSERT(0);
+      ASSERT(0);
     }
   }
 

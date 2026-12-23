@@ -179,7 +179,7 @@ BOOL CGWorldFrame::IsUnitLegalSelection(const CGUnit_C *unit, UINT hitFilter) {
 
 BOOL CGWorldFrame::IsLegalSelection(CModelRecord *record, UINT hitFilter) {
   CGObject_C *object = ClntObjMgrObjectPtr(record->guid, __FILE__, __LINE__);
-  FATALASSERT(object);
+  ASSERT(object);
 
   switch (object->GetType()) {
     case HIER_TYPE_PLAYER:
@@ -371,7 +371,7 @@ WOWGUID CGWorldFrame::FindClosestModel(const NTempest::C3Vector &a, const NTempe
   }
 
   CModelRecord *picked = m_models.Head();
-  FATALASSERT(picked);
+  ASSERT(picked);
   *hitDist = picked->distance;
   return picked->guid;
 }
@@ -386,7 +386,7 @@ static inline void CalcHitPoint(const NTempest::C3Vector &a, const NTempest::C3V
 }
 
 CGWorldFrame::HIT_TYPE CGWorldFrame::HitTest(const NTempest::C3Vector &a, const NTempest::C3Vector &b, UINT hitFilter, HitTestResult *hitTestResult) {
-  FATALASSERT(hitTestResult);
+  ASSERT(hitTestResult);
 
   NTempest::C3Vector ip(0.0f);
   float              terrDist = 1.0f;
@@ -451,7 +451,7 @@ UINT CGWorldFrame::GetHitTestFilterFlags() const {
     hitFilter |= Spell_C_CanTargetDead() ? 0x200000 : 0x100000;
   }
 
-  FATALASSERT(Spell_C_CanTargetItems() || Spell_C_WaitingForStringInput() || (hitFilter != HIT_TEST_NOTHING));
+  ASSERT(Spell_C_CanTargetItems() || Spell_C_WaitingForStringInput() || (hitFilter != HIT_TEST_NOTHING));
   return hitFilter;
 }
 
@@ -496,7 +496,7 @@ BOOL CGWorldFrame::GetLineSegment(float x, float y, NTempest::C3Vector *a, NTemp
 }
 
 void CGWorldFrame::UpdateObject(CGObject_C *object, DWORD status) {
-  FATALASSERT(object);
+  ASSERT(object);
 
   HMODEL model = object->GetObjectModel();
   if (model) {
@@ -577,23 +577,23 @@ void CGWorldFrame::OnLayerUpdate(float elapsedSec) {
 }
 
 CGCamera *CGWorldFrame::GetActiveCamera() {
-  FATALASSERT(s_currentWorldFrame);
-  FATALASSERT(s_currentWorldFrame->m_camera);
+  ASSERT(s_currentWorldFrame);
+  ASSERT(s_currentWorldFrame->m_camera);
   return s_currentWorldFrame->m_camera;
 }
 
 void CGWorldFrame::GetCameraPosition(NTempest::C3Vector *position) {
-  FATALASSERT(position);
-  FATALASSERT(s_currentWorldFrame);
-  FATALASSERT(s_currentWorldFrame->m_camera);
+  ASSERT(position);
+  ASSERT(s_currentWorldFrame);
+  ASSERT(s_currentWorldFrame->m_camera);
 
   *position = s_currentWorldFrame->m_camera->Position();
 }
 
 void CGWorldFrame::GetCameraFacing(NTempest::C3Vector *position) {
-  FATALASSERT(position);
-  FATALASSERT(s_currentWorldFrame);
-  FATALASSERT(s_currentWorldFrame->m_camera);
+  ASSERT(position);
+  ASSERT(s_currentWorldFrame);
+  ASSERT(s_currentWorldFrame->m_camera);
 
   *position = s_currentWorldFrame->m_camera->Facing();
 }
@@ -623,7 +623,7 @@ CGWorldFrame::CGWorldFrame(CSimpleFrame *parent)
       m_playerAlpha(255),
       m_cameraAlpha(255),
       m_cameraAlphaChanged(0) {
-  FATALASSERT(!s_currentWorldFrame || !"Error, why is there more than one world frame being created?");
+  ASSERT(!s_currentWorldFrame || !"Error, why is there more than one world frame being created?");
   s_currentWorldFrame = this;
 
   SetAllPoints(m_top, 1);
@@ -633,7 +633,7 @@ CGWorldFrame::CGWorldFrame(CSimpleFrame *parent)
   memset(m_lastKey, 0, sizeof(m_lastKey));
 
   m_camera = NEW(CGCamera);
-  FATALASSERT(m_camera);
+  ASSERT(m_camera);
 
   s_playerFadeCVar = CVar::Register("PlayerFadeMouseOver", "Controls fading of the local player when mousing over", 0, "0", 0, DEFAULT, false, 0);
   s_playerFadeInRateCVar = CVar::Register("PlayerFadeInRate", "fade in rate for player mouseover", 0, "4096", 0, DEFAULT, false, 0);
@@ -646,7 +646,7 @@ CGWorldFrame::CGWorldFrame(CSimpleFrame *parent)
 
   CStatus status;
   for (UINT i = 0; i < 2; ++i) {
-    FATALASSERT(s_spellShadowTexture[i] == 0);
+    ASSERT(s_spellShadowTexture[i] == 0);
     s_spellShadowTexture[i] = TextureCreate(s_spellShadowName[i], CGxTexFlags(GxTex_LinearMipNearest, 0, 0, 0, 0, 0, 1), &status, 0);
     SysMsgAdd(status, 1);
   }
@@ -948,7 +948,7 @@ void CGWorldFrame::UpdatePlayerAlpha(float elapsedSeconds) {
   if (m_cameraAlpha && (m_playerFadeMode || m_cameraAlphaChanged)) {
     switch (m_playerFadeMode) {
       case PLAYERFADE_IN:
-        FATALASSERT(s_playerFadeInRateCVar);
+        ASSERT(s_playerFadeInRateCVar);
         m_playerAlpha += (int)(s_playerFadeInRateCVar->GetFloat() * elapsedSeconds);
         if (m_playerAlpha > 255) {
           m_playerAlpha = 255;
@@ -957,8 +957,8 @@ void CGWorldFrame::UpdatePlayerAlpha(float elapsedSeconds) {
         break;
 
       case PLAYERFADE_OUT: {
-        FATALASSERT(s_playerFadeOutRateCVar);
-        FATALASSERT(s_playerFadeOutAlphaCVar);
+        ASSERT(s_playerFadeOutRateCVar);
+        ASSERT(s_playerFadeOutAlphaCVar);
         m_playerAlpha -= (int)(s_playerFadeOutRateCVar->GetFloat() * elapsedSeconds);
         int minAlpha = s_playerFadeOutAlphaCVar->GetInt();
         if (minAlpha <= 1) {
@@ -976,7 +976,7 @@ void CGWorldFrame::UpdatePlayerAlpha(float elapsedSeconds) {
         break;
 
       default:
-        FATALASSERT(!"Error, unrecognized player fade mode!");
+        ASSERT(!"Error, unrecognized player fade mode!");
         break;
     }
     RefreshPlayerAlpha();
@@ -996,7 +996,7 @@ void CGWorldFrame::HandleUnitFade(int nowTracking, int immediateFade) {
 
 static BOOL UnitUpdateProc(WOWGUID guid, LPVOID param) {
   CGWorldFrame *pWorldFrame = (CGWorldFrame *)param;
-  FATALASSERT(pWorldFrame);
+  ASSERT(pWorldFrame);
 
   CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
   if ((bool)(((UINT)object->GetType() >> ID_UNIT) & 1)) {
@@ -1055,7 +1055,7 @@ void CGWorldFrame::OnWorldUpdate() {
   static const DWORD PLAYER_MOVE_TUTORIAL_TIME = 90000;
   static const DWORD CAMERA_MOVE_TUTORIAL_TIME = 120000;
   CGInputControl    *inputControl = CGInputControl::GetActive();
-  FATALASSERT(inputControl);
+  ASSERT(inputControl);
   if (!inputControl->HasPlayerMoved() && (int)(OsGetAsyncTimeMs() - inputControl->GetInitializeTime() - PLAYER_MOVE_TUTORIAL_TIME) >= 0) {
     CGTutorial::TriggerTutorial(TUTORIAL_MOVEMENT);
   }
@@ -1089,9 +1089,9 @@ void CGWorldFrame::OnWorldUpdate() {
 
   CGObject_C *object = ClntObjMgrObjectPtr(m_camera->GetTarget(), __FILE__, __LINE__);
   if (!object && CGPlayer_C::GetActive()) {
-    FATALASSERT(m_camera->GetTarget() != CGPlayer_C::GetActive());
+    ASSERT(m_camera->GetTarget() != CGPlayer_C::GetActive());
     object = ClntObjMgrObjectPtr(CGPlayer_C::GetActive(), __FILE__, __LINE__);
-    FATALASSERT(object);
+    ASSERT(object);
     CGPlayer_C *player = (CGPlayer_C *)object;
     if (player->IsInFarSight()) {
       player->ToggleFarSight();
@@ -1116,10 +1116,10 @@ void CGWorldFrame::OnWorldUpdate() {
 
 static BOOL ObjectEnumProc(LPVOID param, DWORD status, uint64 param64, DWORD param32) {
   CGWorldFrame *pWorldFrame = (CGWorldFrame *)param;
-  FATALASSERT(pWorldFrame);
+  ASSERT(pWorldFrame);
 
   CGObject_C *object = ClntObjMgrObjectPtr(param64, __FILE__, __LINE__);
-  FATALASSERT(object);
+  ASSERT(object);
 
   if ((param64 != CGPlayer_C::GetRealActivePlayer() || ClntObjMgrGetActivePlayer() == CGPlayer_C::GetRealActivePlayer()) && object &&
       !object->IsDisabled())
@@ -1131,10 +1131,10 @@ static BOOL ObjectEnumProc(LPVOID param, DWORD status, uint64 param64, DWORD par
 }
 
 static BOOL ObjectCollisionProc(uint64 param64, DWORD param32, WorldObjCollisionHandlerData *data) {
-  FATALASSERT(data);
+  ASSERT(data);
 
   CGObject_C *object = ClntObjMgrObjectPtr(param64, __FILE__, __LINE__);
-  FATALASSERT(object);
+  ASSERT(object);
   if (!object->IsSolidCollidable()) {
     return FALSE;
   }
@@ -1155,7 +1155,7 @@ static BOOL ObjectCollisionProc(uint64 param64, DWORD param32, WorldObjCollision
 static void RenderFadeOutModels(const NTempest::C3Vector cameraPos, const NTempest::C3Vector cameraTarg) {
   int currentTime = OsGetAsyncTimeMs();
   ITERATELIST(FADEOUTHASHOBJ, s_fadeOutModelTable, curr) {
-    FATALASSERT(curr->model);
+    ASSERT(curr->model);
     int elapsed = currentTime - curr->startTime;
     if (elapsed > 2000) {
       ITERATE_DELETE;
@@ -1184,7 +1184,7 @@ static void DrawCursorShadow() {
     } else {
       texture = TextureCreateSolid(NTempest::CImVector(64, 255, 0, 0), &status);
     }
-    FATALASSERT(texture);
+    ASSERT(texture);
     HMODEL model = ModelCreateBox(extents, texture, GxBlend_Alpha);
     if (model) {
       ModelAnimate(
@@ -1421,7 +1421,7 @@ NTempest::C2Vector CGWorldFrame::GetScreenCoordinates(
 ) {
   NTempest::C4Vector position(worldPosition);
   if (worldSpaceSpecified) {
-    FATALASSERT(m_camera);
+    ASSERT(m_camera);
     position -= NTempest::C4Vector(m_camera->Position());
   }
 
@@ -1470,7 +1470,7 @@ void CModelRecord::Copy(const CModelRecord &source) {
 }
 
 void CGWorldFrame::RegisterObjectFadeoutModel(CGObject_C *object, HTEXCOMPONENT texture, BYTE startAlpha) {
-  FATALASSERT(object);
+  ASSERT(object);
 
   HMODEL model = object->GetObjectModel();
   if (!model) {
@@ -1495,6 +1495,6 @@ void CGWorldFrame::RegisterObjectFadeoutModel(CGObject_C *object, HTEXCOMPONENT 
 }
 
 void CGWorldFrame::SetCameraTarget(CGObject_C *target) {
-  FATALASSERT(m_camera);
+  ASSERT(m_camera);
   m_camera->SetTarget(target);
 }

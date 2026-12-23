@@ -153,7 +153,7 @@ static void InitializeFloatDigits() {
 LPCSTR SStrChr(LPCSTR string, char ch) {
   char current;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   current = *string;
   while (current) {
@@ -170,7 +170,7 @@ LPCSTR SStrChr(LPCSTR string, char ch) {
 char *SStrChr(char *string, char ch) {
   char current;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   current = *string;
   while (current) {
@@ -187,7 +187,7 @@ char *SStrChr(char *string, char ch) {
 LPCSTR SStrChrR(LPCSTR string, char ch) {
   LPCSTR result;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   result = NULL;
   while (*string) {
@@ -203,7 +203,7 @@ LPCSTR SStrChrR(LPCSTR string, char ch) {
 char *SStrChrR(char *string, char ch) {
   char *result;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   result = NULL;
   while (*string) {
@@ -270,7 +270,7 @@ char *APIENTRY SStrDupA(LPCSTR string, LPCSTR fileName, UINT lineNumber) {
   DWORD bytes;
   char *result;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   bytes = SStrLen(string) + 1;
   result = (char *)SMemAlloc(bytes, fileName, lineNumber, 0);
@@ -288,7 +288,7 @@ extern "C" void APIENTRY SStrDestroy() {
 }
 
 DWORD APIENTRY SStrLen(LPCSTR string) {
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   {
     SSTR_INIT_DWORD_OPERATIONS;
@@ -304,7 +304,7 @@ DWORD APIENTRY SStrLen(LPCSTR string) {
 DWORD APIENTRY SStrLen(const WORD *string) {
   const WORD *scan;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   scan = string;
   if (*scan) {
@@ -402,7 +402,7 @@ double APIENTRY SStrToDouble(LPCSTR string) {
   int    exponent;
   int    tableOffset;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   CheckInitialized();
 
@@ -479,7 +479,7 @@ float APIENTRY SStrToFloat(LPCSTR string) {
   int    exponent;
   int    tableOffset;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   CheckInitialized();
 
@@ -552,7 +552,7 @@ int APIENTRY SStrToInt(LPCSTR string) {
   UINT digit;
   int  negative;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   negative = *string == '-';
   if (negative) {
@@ -584,7 +584,7 @@ LONGLONG APIENTRY SStrToInt64(LPCSTR string) {
   DWORD    chunk;
   DWORD    digit;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   negative = *string == '-';
   if (negative) {
@@ -626,7 +626,7 @@ UINT APIENTRY SStrToUnsigned(LPCSTR string) {
   UINT result;
   UINT digit;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   result = *string - '0';
   if (result < 10) {
@@ -714,7 +714,7 @@ DWORD APIENTRY SStrHash(LPCSTR string, DWORD flags, DWORD seed) {
   DWORD offset;
   DWORD ch;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   hash = seed;
   if (!hash) {
@@ -765,7 +765,7 @@ LONGLONG APIENTRY SStrHash64(LPCSTR string, DWORD flags, LONGLONG seed) {
   DWORD    ch;
   LONGLONG adjust;
 
-  VALIDATE2(string);
+  VALIDATE2(string, return FALSE);
 
   result = seed ? seed : 0x7FED7FED7FED7FED;
   adjust = 0xEEEEEEEEEEEEEEEE;

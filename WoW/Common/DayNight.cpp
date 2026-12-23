@@ -196,6 +196,10 @@ static void ScaleOutputs(CurrentLight &globalLight, CurrentLight &areaLight, flo
   globalLight.CloudData[1] = Interp(globalLight.CloudData[1], areaLight.CloudData[1], scale);
 }
 
+static inline float GetDayHalfMinutes() {
+  return s_dnInfo.dayProgression * 1440.0f * 2.0f;
+}
+
 static void DoAreaLights(int underWater) {
   NTempest::CPriorityQ<LightQE, LightQE> lightq;
 
@@ -213,7 +217,7 @@ static void DoAreaLights(int underWater) {
     LightDataItem *stormdata = underWater ? &light.m_stormdataWater : &light.m_stormdata;
 
     CurrentLight areaLight;
-    CalcLightColors(Fast_ftol(s_dnInfo.dayProgression * 2880.0f), &areaLight, lightdata, stormdata, 0);
+    CalcLightColors(Fast_ftol(GetDayHalfMinutes()), &areaLight, lightdata, stormdata, 0);
 
     float alpha = 1.0f;
     if (entry.dist > light.m_lightlist.m_lightRadius)
@@ -341,7 +345,7 @@ static void SetColors() {
       LightData     &global = g_areaLights.m_lightData[0];
       LightDataItem *lightdata = underWater ? &global.m_lightdataWater : &global.m_lightdata;
       LightDataItem *stormdata = underWater ? &global.m_stormdataWater : &global.m_stormdata;
-      CalcLightColors(Fast_ftol(s_dnInfo.dayProgression * 2880.0f), &s_dnInfo.light, lightdata, stormdata, s_dnInfo.stormPercentage * 100.0f);
+      CalcLightColors(Fast_ftol(GetDayHalfMinutes()), &s_dnInfo.light, lightdata, stormdata, s_dnInfo.stormPercentage * 100.0f);
       DoAreaLights(underWater);
     } else {
       switch (camLiquid & 0xF) {
@@ -577,7 +581,7 @@ void DNClouds::Collide(const NTempest::C3Vector &origin, const NTempest::C3Vecto
   float r1;
   float r2;
 
-  FATALASSERT(origin.x == 0 && origin.y == 0 && origin.z == 0);
+  ASSERT(origin.x == 0 && origin.y == 0 && origin.z == 0);
 
   float height = 736.0f;
   float radius = 800.0f;
@@ -1363,7 +1367,7 @@ void DayNightUpdateLighting() {
 }
 
 void DayNightSetEclipse(NTempest::CImVector color, float amount) {
-  FATALASSERT(amount >= 0.0f && amount <= 1.0f);
+  ASSERT(amount >= 0.0f && amount <= 1.0f);
 
   s_dnInfo.eclipseColor = color;
   s_dnInfo.eclipseAmount = NTempest::CMath::ftol_0_256_(amount * 255.0f);

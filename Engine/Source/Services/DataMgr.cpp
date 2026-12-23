@@ -76,7 +76,7 @@ void CDataMgr::Update(float elapsedSec) {
 
 template <class T>
 inline void DataMgrGetField(HDATAMGR mgr, UINT fieldId, UINT typeId, T *result) {
-  FATALASSERT(mgr);
+  ASSERT(mgr);
   CDataMgr *mgrPtr = (CDataMgr *)mgr;
   VALIDATEBEGIN;
   VALIDATE(result);
@@ -98,7 +98,7 @@ inline void DataMgrGetField(HDATAMGR mgr, UINT fieldId, UINT typeId, T *result) 
 
 template <class T>
 inline void DataMgrSetField(HDATAMGR mgr, UINT fieldId, UINT typeId, const T &val) {
-  FATALASSERT(mgr);
+  ASSERT(mgr);
   CDataMgr *mgrPtr = (CDataMgr *)mgr;
   VALIDATEBEGIN;
   VALIDATE(mgrPtr);
@@ -117,14 +117,14 @@ int DataMgrGetBool(HDATAMGR mgr, UINT fieldId) {
 }
 
 void DataMgrGetColor(HDATAMGR mgr, UINT fieldId, NTempest::CImVector *result) {
-  FATALASSERT(mgr);
+  ASSERT(mgr);
   CDataMgr  *mgrPtr = (CDataMgr *)mgr;
   const UINT typeId = 1;
-  VALIDATE2VOID(result);
-  VALIDATE2VOID(mgrPtr);
-  VALIDATE2VOID(fieldId < mgrPtr->m_managedArray.Count());
-  VALIDATE2VOID(mgrPtr->m_managedArray[fieldId]);
-  VALIDATE2VOID(typeId == mgrPtr->m_managedArray[fieldId]->m_dataTypeId);
+  VALIDATE2(result, return);
+  VALIDATE2(mgrPtr, return);
+  VALIDATE2(fieldId < mgrPtr->m_managedArray.Count(), return);
+  VALIDATE2(mgrPtr->m_managedArray[fieldId], return);
+  VALIDATE2(typeId == mgrPtr->m_managedArray[fieldId]->m_dataTypeId, return);
   CBaseManaged *managed = mgrPtr->m_managedArray[fieldId];
   if (managed->m_flags & CBaseManaged::REQUIRESUPDATE) {
     if (managed->m_flags & CBaseManaged::READONLY) {
@@ -137,14 +137,14 @@ void DataMgrGetColor(HDATAMGR mgr, UINT fieldId, NTempest::CImVector *result) {
 }
 
 void DataMgrGetColor(HDATAMGR mgr, UINT fieldId, C3Color *result) {
-  FATALASSERT(mgr);
+  ASSERT(mgr);
   CDataMgr  *mgrPtr = (CDataMgr *)mgr;
   const UINT typeId = 2;
-  VALIDATE2VOID(result);
-  VALIDATE2VOID(mgrPtr);
-  VALIDATE2VOID(fieldId < mgrPtr->m_managedArray.Count());
-  VALIDATE2VOID(mgrPtr->m_managedArray[fieldId]);
-  VALIDATE2VOID(typeId == mgrPtr->m_managedArray[fieldId]->m_dataTypeId);
+  VALIDATE2(result, return);
+  VALIDATE2(mgrPtr, return);
+  VALIDATE2(fieldId < mgrPtr->m_managedArray.Count(), return);
+  VALIDATE2(mgrPtr->m_managedArray[fieldId], return);
+  VALIDATE2(typeId == mgrPtr->m_managedArray[fieldId]->m_dataTypeId, return);
   CBaseManaged *managed = mgrPtr->m_managedArray[fieldId];
   if (managed->m_flags & CBaseManaged::REQUIRESUPDATE) {
     if (managed->m_flags & CBaseManaged::READONLY) {
@@ -196,14 +196,14 @@ void DataMgrSetBool(HDATAMGR mgr, UINT fieldId, int val) {
 }
 
 void DataMgrSetColor(HDATAMGR mgr, UINT fieldId, const NTempest::CImVector &color) {
-  FATALASSERT(mgr);
+  ASSERT(mgr);
   CDataMgr  *mgrPtr = (CDataMgr *)mgr;
   const UINT typeId = 1;
-  VALIDATE2VOID(mgrPtr);
-  VALIDATE2VOID(fieldId < mgrPtr->m_managedArray.Count());
-  VALIDATE2VOID(mgrPtr->m_managedArray[fieldId]);
-  VALIDATE2VOID(typeId == mgrPtr->m_managedArray[fieldId]->m_dataTypeId);
-  VALIDATE2VOID(!(mgrPtr->m_managedArray[fieldId]->m_flags & CBaseManaged::READONLY));
+  VALIDATE2(mgrPtr, return);
+  VALIDATE2(fieldId < mgrPtr->m_managedArray.Count(), return);
+  VALIDATE2(mgrPtr->m_managedArray[fieldId], return);
+  VALIDATE2(typeId == mgrPtr->m_managedArray[fieldId]->m_dataTypeId, return);
+  VALIDATE2(!(mgrPtr->m_managedArray[fieldId]->m_flags & CBaseManaged::READONLY), return);
   CBaseManaged *managed = mgrPtr->m_managedArray[fieldId];
   managed->m_updateFcn = NULL;
   managed->m_updateData = NULL;
@@ -212,14 +212,14 @@ void DataMgrSetColor(HDATAMGR mgr, UINT fieldId, const NTempest::CImVector &colo
 }
 
 void DataMgrSetColor(HDATAMGR mgr, UINT fieldId, const C3Color &color) {
-  FATALASSERT(mgr);
+  ASSERT(mgr);
   CDataMgr  *mgrPtr = (CDataMgr *)mgr;
   const UINT typeId = 2;
-  VALIDATE2VOID(mgrPtr);
-  VALIDATE2VOID(fieldId < mgrPtr->m_managedArray.Count());
-  VALIDATE2VOID(mgrPtr->m_managedArray[fieldId]);
-  VALIDATE2VOID(typeId == mgrPtr->m_managedArray[fieldId]->m_dataTypeId);
-  VALIDATE2VOID(!(mgrPtr->m_managedArray[fieldId]->m_flags & CBaseManaged::READONLY));
+  VALIDATE2(mgrPtr, return);
+  VALIDATE2(fieldId < mgrPtr->m_managedArray.Count(), return);
+  VALIDATE2(mgrPtr->m_managedArray[fieldId], return);
+  VALIDATE2(typeId == mgrPtr->m_managedArray[fieldId]->m_dataTypeId, return);
+  VALIDATE2(!(mgrPtr->m_managedArray[fieldId]->m_flags & CBaseManaged::READONLY), return);
   CBaseManaged *managed = mgrPtr->m_managedArray[fieldId];
   managed->m_updateFcn = NULL;
   managed->m_updateData = NULL;
@@ -249,7 +249,7 @@ void DataMgrSetFloat(HDATAMGR mgr, UINT fieldId, float val) {
 
 static void
 DataMgrSetFieldUpdate(HDATAMGR mgr, UINT fieldId, void (*updateFcn)(float, LPVOID, LPVOID), LPVOID updateData, float updatePriority, UINT typeId) {
-  FATALASSERT(mgr);
+  ASSERT(mgr);
   CDataMgr *mgrPtr = (CDataMgr *)mgr;
   VALIDATEBEGIN;
   VALIDATE(mgrPtr);

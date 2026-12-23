@@ -70,7 +70,7 @@ void RenderCollisionInfo() {
 
   NTempest::C44Matrix worldMtx;
   CGWorldFrame       *worldFrame = CGWorldFrame::GetActive();
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   worldMtx.Translate(-worldFrame->Camera()->Position());
 
   GxRsSet(GxRs_Blend, GxBlend_Alpha);

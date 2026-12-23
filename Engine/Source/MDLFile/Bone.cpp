@@ -36,7 +36,7 @@ static void IReadGeosetId(Parser &parse, UINT *geosetId) {
 }
 
 BOOL MDL::ReadBone(Parser &parse, MDLDATA &data, CMDLStatus *status) {
-  FATALASSERT(status);
+  ASSERT(status);
   TSet                errors;
   MDLBONESECTION     *bone = data.bones.New();
   NTempest::C3Vector *pivot = data.version < 500 ? data.pivotPoints.New() : 0;

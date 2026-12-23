@@ -172,8 +172,8 @@ bool QuestParserParseText(LPCSTR text, char *buf, UINT size, const WOWGUID &targ
   UINT             oldLen;
   bool             error;
 
-  FATALASSERT(text);
-  FATALASSERT(buf);
+  ASSERT(text);
+  ASSERT(buf);
 
   oldToken = token;
   error = false;
@@ -472,8 +472,8 @@ static int SpellParserReplaceText(char *buf, UINT size, const SpellRec *spell, i
 }
 
 BOOL SpellParserParseText(const SpellRec *spell, char *buf, UINT size, BOOL isPet) {
-  FATALASSERT(spell);
-  FATALASSERT(buf);
+  ASSERT(spell);
+  ASSERT(buf);
   int error = 0;
   buf[0] = 0;
   LPCSTR text = spell->m_description_lang[CURRENT_LANGUAGE];

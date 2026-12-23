@@ -653,7 +653,7 @@ BOOL CGTooltip::SetUnit(const WOWGUID &unit) {
 
 static BOOL HealthUpdateHandler(WOWGUID guid, UINT, UINT, LPCVOID, LPVOID param) {
   CSimpleStatusBar *statusbar = (CSimpleStatusBar *)param;
-  FATALASSERT(statusbar);
+  ASSERT(statusbar);
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
   if (unit) {
     statusbar->SetMinMaxValues(0.0f, (float)unit->GetMaxHealth());
@@ -758,7 +758,7 @@ void CGTooltip::SetObject(const WOWGUID &object) {
 static void TooltipObjectLockItemStatsCallback(int id, const WOWGUID &, LPVOID arg, bool granted) {
   if (granted) {
     CGTooltip *tooltip = (CGTooltip *)arg;
-    FATALASSERT(tooltip);
+    ASSERT(tooltip);
     tooltip->SetObject(tooltip->GetObjectGUID());
   }
 }
@@ -797,7 +797,7 @@ void CGTooltip::SetCorpse(const WOWGUID &corpseGUID) {
 static void TooltipCorpseNameCallback(int id, const WOWGUID &, LPVOID arg, bool granted) {
   if (granted && arg) {
     CGTooltip *tooltip = CGGameUI::GetGameTooltip();
-    FATALASSERT(tooltip);
+    ASSERT(tooltip);
     tooltip->SetCorpse(*(const WOWGUID *)arg);
   }
 }
@@ -949,7 +949,7 @@ BOOL CGTooltip::SetItem(
         int lockSkill = 0;
         for (UINT spellIndex = 0; spellIndex < CGSpellBook::m_unlockSpells.Count(); ++spellIndex) {
           const SpellRec *srec = g_spellDB.GetRecord(CGSpellBook::m_unlockSpells[spellIndex]);
-          FATALASSERT(srec);
+          ASSERT(srec);
           for (UINT effectIndex = 0; effectIndex < 3; ++effectIndex) {
             if (srec->m_effect[effectIndex] == 33 && srec->m_effectMiscValue[effectIndex] == lock->m_Index[0]) {
               int min;
@@ -1405,7 +1405,7 @@ BOOL CGTooltip::SetItem(
 static void TooltipItemStatsCallback(int id, const WOWGUID &, LPVOID arg, bool granted) {
   if (granted) {
     CGTooltip *tooltip = (CGTooltip *)arg;
-    FATALASSERT(tooltip);
+    ASSERT(tooltip);
     tooltip->SetItem(tooltip->GetItem(), 0, tooltip->GetItemGUID(), s_nameOnly, s_showComparison, 0);
   }
 }
@@ -1413,7 +1413,7 @@ static void TooltipItemStatsCallback(int id, const WOWGUID &, LPVOID arg, bool g
 static void TooltipItemPetitionCallback(int id, const WOWGUID &, LPVOID arg, bool granted) {
   if (granted) {
     CGTooltip *tooltip = (CGTooltip *)arg;
-    FATALASSERT(tooltip);
+    ASSERT(tooltip);
     tooltip->SetItem(tooltip->GetItem(), 0, tooltip->GetItemGUID(), s_nameOnly, s_showComparison, 0);
   }
 }
@@ -1421,7 +1421,7 @@ static void TooltipItemPetitionCallback(int id, const WOWGUID &, LPVOID arg, boo
 static void TooltipItemCreatorCallback(int id, const WOWGUID &, LPVOID arg, bool granted) {
   if (granted && arg) {
     CGTooltip *tooltip = CGGameUI::GetGameTooltip();
-    FATALASSERT(tooltip);
+    ASSERT(tooltip);
     tooltip->SetItem(id, 0, *(const WOWGUID *)arg, s_nameOnly, s_showComparison, 0);
   }
 }
@@ -1702,7 +1702,7 @@ static void TooltipSpellItemStatsCallback(int id, const WOWGUID &guid, LPVOID ar
   if (granted && arg && *(UINT *)arg == (UINT)guid) {
     if (!s_itemsWaiting || !--s_itemsWaiting) {
       CGTooltip *tooltip = CGGameUI::GetGameTooltip();
-      FATALASSERT(tooltip);
+      ASSERT(tooltip);
       tooltip->SetSpell(*(int *)arg, 0, 0, 0);
     }
   }
@@ -1887,7 +1887,7 @@ void CGTooltip::GetSpellEffectString(
           SStrCopy(buf, temp, bufSize);
         }
       } else {
-        FATALASSERT(creature);
+        ASSERT(creature);
         SStrPrintf(buf, bufSize, temp, points, creature->m_name[0]);
       }
       return;
@@ -1981,7 +1981,7 @@ static void TooltipSpellCreatureStatsCallback(int id, const WOWGUID &guid, LPVOI
   if (granted && arg && *(UINT *)arg == (UINT)guid) {
     if (!s_itemsWaiting || !--s_itemsWaiting) {
       CGTooltip *tooltip = CGGameUI::GetGameTooltip();
-      FATALASSERT(tooltip);
+      ASSERT(tooltip);
       tooltip->SetSpell(*(int *)arg, 0, 0, 0);
     }
   }
@@ -1991,7 +1991,7 @@ static void TooltipSpellGameObjectStatsCallback(int id, const WOWGUID &guid, LPV
   if (granted && arg && *(UINT *)arg == (UINT)guid) {
     if (!s_itemsWaiting || !--s_itemsWaiting) {
       CGTooltip *tooltip = CGGameUI::GetGameTooltip();
-      FATALASSERT(tooltip);
+      ASSERT(tooltip);
       tooltip->SetSpell(*(int *)arg, 0, 0, 0);
     }
   }
@@ -2719,7 +2719,7 @@ void CGTooltip::SetOwner(CLayoutFrame *owner, TOOLTIP_ANCHORPOINT anchorpoint, f
           SetPoint(FRAMEPOINT_BOTTOM, CGGameUI::m_UISimpleParent, FRAMEPOINT_BOTTOMLEFT, 0.0f, 0.0f, 1);
           break;
         default:
-          FATALASSERT(!"Unknown tooltip anchor point");
+          ASSERT(!"Unknown tooltip anchor point");
           break;
       }
     }
@@ -3179,38 +3179,35 @@ static int CGTooltip_SetPlayerBuff(lua_State *L) {
 
 static int CGTooltip_SetSpell(lua_State *L) {
   CGTooltip *tooltip = (CGTooltip *)FrameScript_GetObjectThis(L);
-  int slot;
-  if (lua_isnumber(L, 2) && lua_isstring(L, 3) && (slot = (int)(lua_tonumber(L, 2) - 1.0)) >= 0 && slot < 1024U) {
-    UI_SPELL_TYPE type = PLAYER_SPELL;
-    LPCSTR        name = lua_tostring(L, 3);
-    if (SStrCmpI("spell", name, 0x7FFFFFFF)) {
-      if (!SStrCmpI("ability", name, 0x7FFFFFFF)) {
-        type = PLAYER_ABILITY;
-      } else if (!SStrCmpI("pet", name, 0x7FFFFFFF)) {
-        type = PET_SPELL;
+  if (lua_isnumber(L, 2) && lua_isstring(L, 3)) {
+    int slot = (int)(lua_tonumber(L, 2) - 1.0);
+    if (slot >= 0 && slot < 1024U) {
+      UI_SPELL_TYPE type = PLAYER_SPELL;
+      LPCSTR        name = lua_tostring(L, 3);
+      if (SStrCmpI("spell", name, 0x7FFFFFFF)) {
+        if (!SStrCmpI("ability", name, 0x7FFFFFFF))
+          type = PLAYER_ABILITY;
+        else if (!SStrCmpI("pet", name, 0x7FFFFFFF))
+          type = PET_SPELL;
       }
-    }
-
-    int result = 0;
-    int spellID = CGSpellBook::GetSpell(slot, type);
-    if (spellID > 0) {
-      DWORD startTime = 0;
-      UINT  duration = 0;
-      UINT  enable = 0;
-      BOOL  isPet = type == PET_SPELL;
-      Spell_C_GetSpellCooldown(spellID, isPet, &duration, &startTime, &enable);
-      if (startTime > 0 && duration > 0) {
-        result = tooltip->SetSpell(spellID, 0, duration + startTime - OsGetAsyncTimeMs(), isPet);
-      } else {
-        result = tooltip->SetSpell(spellID, 0, 0, isPet);
+      int result = 0;
+      int spellID = CGSpellBook::GetSpell(slot, type);
+      if (spellID > 0) {
+        DWORD startTime = 0;
+        UINT  duration = 0;
+        UINT  enable = 0;
+        Spell_C_GetSpellCooldown(spellID, type == PET_SPELL, &duration, &startTime, &enable);
+        if (startTime > 0 && duration > 0)
+          result = tooltip->SetSpell(spellID, 0, duration + startTime - OsGetAsyncTimeMs(), type == PET_SPELL);
+        else
+          result = tooltip->SetSpell(spellID, 0, 0, type == PET_SPELL);
       }
+      if (result)
+        lua_pushnumber(L, 1.0);
+      else
+        lua_pushnil(L);
+      return 1;
     }
-    if (result) {
-      lua_pushnumber(L, 1.0);
-    } else {
-      lua_pushnil(L);
-    }
-    return 1;
   }
   luaL_error(L, "Invalid spell slot in SetSpell");
   return 0;
@@ -3223,54 +3220,49 @@ static int CGTooltip_SetInventoryItem(lua_State *L) {
     luaL_error(L, "Usage: SetInventoryItem(unit, slot [, nameOnly])");
     return 0;
   }
+  if (lua_isnumber(L, 3)) {
+    int slot = (int)(lua_tonumber(L, 3) - 1.0);
+    if ((slot >= 0 && slot <= 22) || (slot >= 39 && slot <= 62) || (slot >= 63 && slot <= 68)) {
+      int nameOnly = 0;
+      if (lua_isnumber(L, 4) && lua_tonumber(L, 4) > 0.0)
+        nameOnly = 1;
 
-  int slot;
-  if (!lua_isnumber(L, 3) ||
-      !(((slot = (int)(lua_tonumber(L, 3) - 1.0)) >= 0 && slot <= 22) || (slot >= 39 && slot <= 62) || (slot >= 63 && slot <= 68)))
-  {
-    luaL_error(L, "Invalid inventory slot in SetInventoryItem");
-    return 0;
-  }
-
-  int nameOnly = 0;
-  if (lua_isnumber(L, 4) && lua_tonumber(L, 4) > 0.0) {
-    nameOnly = 1;
-  }
-  CGUnit_C *unit = Script_GetUnitFromName(lua_tostring(L, 2));
-  if (unit && unit->IsA(TYPE_PLAYER)) {
-    CGItem_C *item =
-        static_cast<CGItem_C *>(ClntObjMgrObjectPtr(((CGPlayer_C *)unit)->Inventory()->GetItem(slot), __FILE__, __LINE__));
-    if (item) {
-      DWORD startTime = 0;
-      UINT  duration = 0;
-      Spell_C_GetItemCooldown(item->GetEntryID(), &duration, &startTime, 0);
-
-      if (duration > 0 && startTime > 0) {
-        TooltipExtendedItemInfo info;
-        info.enchantment[0] = 0;
-        info.enchantmentExpiration[0] = 0;
-        info.enchantment[1] = 0;
-        info.enchantmentExpiration[1] = 0;
-        info.cooldownTime = startTime + duration - OsGetAsyncTimeMs();
-        info.proposedEnchantment = 0;
-        info.creator = item->GetCreator();
-        hasCooldown = tooltip->SetItem(item->GetEntryID(), unit->GetGUID(), item->GetGUID(), nameOnly, 0, &info);
-      } else {
-        tooltip->SetItem(item->GetEntryID(), unit->GetGUID(), item->GetGUID(), nameOnly, 0, 0);
+      CGUnit_C *unit = Script_GetUnitFromName(lua_tostring(L, 2));
+      if (unit && unit->IsA(TYPE_PLAYER)) {
+        CGItem_C *item =
+            static_cast<CGItem_C *>(ClntObjMgrObjectPtr(((CGPlayer_C *)unit)->Inventory()->GetItem(slot), __FILE__, __LINE__));
+        if (item) {
+          UINT  duration = 0;
+          DWORD startTime = 0;
+          Spell_C_GetItemCooldown(item->GetEntryID(), &duration, &startTime, 0);
+          if (duration > 0 && startTime > 0) {
+            TooltipExtendedItemInfo info;
+            info.enchantment[0] = 0;
+            info.enchantmentExpiration[0] = 0;
+            info.enchantment[1] = 0;
+            info.enchantmentExpiration[1] = 0;
+            info.cooldownTime = startTime + duration - OsGetAsyncTimeMs();
+            info.proposedEnchantment = 0;
+            info.creator = item->GetCreator();
+            hasCooldown = tooltip->SetItem(item->GetEntryID(), unit->GetGUID(), item->GetGUID(), nameOnly, 0, &info);
+          } else {
+            tooltip->SetItem(item->GetEntryID(), unit->GetGUID(), item->GetGUID(), nameOnly, 0, 0);
+          }
+          lua_pushnumber(L, 1.0);
+          if (hasCooldown)
+            lua_pushnumber(L, 1.0);
+          else
+            lua_pushnil(L);
+          return 2;
+        }
       }
-
-      lua_pushnumber(L, 1.0);
-      if (hasCooldown) {
-        lua_pushnumber(L, 1.0);
-      } else {
-        lua_pushnil(L);
-      }
+      lua_pushnil(L);
+      lua_pushnil(L);
       return 2;
     }
   }
-  lua_pushnil(L);
-  lua_pushnil(L);
-  return 2;
+  luaL_error(L, "Invalid inventory slot in SetInventoryItem");
+  return 0;
 }
 
 static int CGTooltip_SetLootItem(lua_State *L) {

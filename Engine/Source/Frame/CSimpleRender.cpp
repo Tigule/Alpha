@@ -466,7 +466,7 @@ float CSimpleTexture::GetHeight() {
 }
 
 void CSimpleFontStringAttributes::UpdateString(CSimpleFontString *string, int force) {
-  VALIDATE2VOID(string);
+  VALIDATE2(string, return);
 
   if (force) {
     m_flags |= FLAG_COMPLETE_UPDATE;

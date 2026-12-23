@@ -74,7 +74,7 @@ class TSBitField {
 
  protected:
   void ComputeIndices(UINT bitNum, UINT &arrayIndex, UINT &bitIndex) const {
-    FATALASSERT(bitNum < m_numBits);
+    ASSERT(bitNum < m_numBits);
     arrayIndex = bitNum >> 5;
     bitIndex = bitNum & 31;
   }

@@ -417,7 +417,7 @@ void CLayoutFrame::RegisterResize(CLayoutFrame *frame, UINT dependency) {
     }
   }
 
-  VALIDATE2VOID(!IsResizeDependency( frame ));
+  VALIDATE2(!IsResizeDependency( frame ), return);
 
   node = m_resizeList.NewNode(LIST_TAIL, 0, 0);
   node->frame = frame;
@@ -553,7 +553,7 @@ BOOL CLayoutFrame::GetRect(NTempest::CRect *rect) const {
 }
 
 void CLayoutFrame::SetLayoutScale(float scale, bool force) {
-  VALIDATE2VOID(scale);
+  VALIDATE2(scale, return);
 
   if (force || NTempest::CMath::fnotequal_(scale, m_layoutScale)) {
     m_layoutScale = scale;

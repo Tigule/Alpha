@@ -30,7 +30,7 @@ void CGUnit::BuildMovementUpdate(CDataStore *msg) const {
 
 int CGUnit::StandStateValid(UNITSTANDSTATE newState) const {
   UNITSTANDSTATE oldState = (UNITSTANDSTATE)m_unit->standState;
-  FATALASSERT(oldState < UNIT_NUMSTANDSTATES);
-  FATALASSERT(newState < UNIT_NUMSTANDSTATES);
+  ASSERT(oldState < UNIT_NUMSTANDSTATES);
+  ASSERT(newState < UNIT_NUMSTANDSTATES);
   return s_stateTransitions[oldState][newState];
 }

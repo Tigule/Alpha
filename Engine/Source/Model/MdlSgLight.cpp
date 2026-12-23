@@ -12,7 +12,7 @@ static DWORD_PTR CreateGxLight(const MDLLIGHTSECTION &data);
 static DWORD_PTR CreateGxLight(BYTE *lightData);
 
 BOOL MdlReadLoadLights(const MDLDATA &data, CModelComplex *modelptr) {
-  FATALASSERT(modelptr);
+  ASSERT(modelptr);
   UINT numLights = data.lights.Count();
   modelptr->m_lights.SetCount(numLights);
   UINT i;

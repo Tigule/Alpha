@@ -141,12 +141,12 @@ namespace NTempest {
 
     T &operator[](DWORD i) const {
       ASSERT(IsValid() && i < iused);
-      return ((T *)this->mem)[i];
+      return *(T *)&this->mem[i * sizeof(T)];
     }
 
     T *GetEntry(DWORD i) const {
       ASSERT(IsValid() && i < iused);
-      return &((T *)this->mem)[i];
+      return (T *)&this->mem[i * sizeof(T)];
     }
 
     void SetEntry(DWORD at, const T &entry, DWORD count = 1) const {
@@ -253,7 +253,7 @@ namespace NTempest {
     }
 
     bool RemoveLast() {
-      if (!iused) return false;
+      if (iused == 0) return false;
       return Remove(iused - 1, 1);
     }
 

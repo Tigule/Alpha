@@ -186,8 +186,8 @@ int CGCraftInfo::GetSelectionIndex() {
 }
 
 static int __cdecl QSortSkills(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   CraftInfo *info1 = *(CraftInfo *const *)a;
   CraftInfo *info2 = *(CraftInfo *const *)b;
   UINT       skillLineRank1 = 0;
@@ -229,8 +229,8 @@ static int __cdecl QSortSkills(LPCVOID a, LPCVOID b) {
 }
 
 static int __cdecl QSortPetSkills(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   CraftInfo *info1 = *(CraftInfo *const *)a;
   CraftInfo *info2 = *(CraftInfo *const *)b;
   int        enabled1 = 1;
@@ -276,8 +276,8 @@ static int __cdecl QSortPetSkills(LPCVOID a, LPCVOID b) {
 }
 
 static int __cdecl QSortSkillLines(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   CraftSkillLineInfo *info1 = *(CraftSkillLineInfo *const *)a;
   CraftSkillLineInfo *info2 = *(CraftSkillLineInfo *const *)b;
   if (info1->skillLine != info2->skillLine) {

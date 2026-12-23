@@ -396,7 +396,7 @@ void WorldTextInitialize() {
   LPCSTR fontName = FrameScript_GetText("DAMAGE_TEXT_FONT", -1, GENDER_NOT_APPLICABLE);
   if (fontName && *fontName) {
     for (i = 0; i < NUM_WORLDTEXTTYPES; ++i) {
-      FATALASSERT(!s_worldTextFontHandles[i]);
+      ASSERT(!s_worldTextFontHandles[i]);
       s_worldTextFontHandles[i] = TextBlockGenerateFont(fontName, fontFlags[i], DDCToNDCHeight(fontHeights[i]));
     }
   }
@@ -480,20 +480,20 @@ void WorldTextClearStrings() {
 }
 
 void WorldTextGetColor(WORLDTEXTTYPE type, NTempest::CImVector *color) {
-  FATALASSERT(type < NUM_WORLDTEXTTYPES);
-  FATALASSERT(color);
+  ASSERT(type < NUM_WORLDTEXTTYPES);
+  ASSERT(color);
   *color = s_worldTextParams[type].fontColor;
 }
 
 HWORLDTEXT WorldTextCreate(WORLDTEXTTYPE type, LPCSTR text, WOWGUID object, const NTempest::CImVector *colorOverride) {
-  FATALASSERT(type < NUM_WORLDTEXTTYPES);
+  ASSERT(type < NUM_WORLDTEXTTYPES);
   WORLDTEXTCREATEPARAMS *params = &s_worldTextParams[type];
-  FATALASSERT(params);
-  FATALASSERT(params->fadeInTime <= params->totalTime);
-  FATALASSERT(params->fadeOutTime <= params->totalTime);
+  ASSERT(params);
+  ASSERT(params->fadeInTime <= params->totalTime);
+  ASSERT(params->fadeOutTime <= params->totalTime);
 
   WORLDTEXTSTRING *worldTextPtr = NEWHANDLE(HWORLDTEXT, WORLDTEXTSTRING);
-  FATALASSERT(worldTextPtr);
+  ASSERT(worldTextPtr);
   s_textList.LinkNode(worldTextPtr, LIST_TAIL, 0);
   worldTextPtr->worldTextType = type;
   worldTextPtr->object = object;
@@ -502,10 +502,10 @@ HWORLDTEXT WorldTextCreate(WORLDTEXTTYPE type, LPCSTR text, WOWGUID object, cons
   if (colorOverride) {
     worldTextPtr->params.fontColor = *colorOverride;
   }
-  FATALASSERT(worldTextPtr->totalTime);
-  FATALASSERT(params->enlargeTime <= params->shrinkTime);
-  FATALASSERT(params->enlargeTime <= worldTextPtr->totalTime);
-  FATALASSERT(params->shrinkTime <= worldTextPtr->totalTime);
+  ASSERT(worldTextPtr->totalTime);
+  ASSERT(params->enlargeTime <= params->shrinkTime);
+  ASSERT(params->enlargeTime <= worldTextPtr->totalTime);
+  ASSERT(params->shrinkTime <= worldTextPtr->totalTime);
   worldTextPtr->InitTextFrame(text);
   return CREATEHANDLE(HWORLDTEXT, worldTextPtr);
 }

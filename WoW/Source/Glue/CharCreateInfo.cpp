@@ -144,7 +144,7 @@ static UINT RandomSelection(UINT numChoices) {
 }
 
 void CHARCREATEINFO::UpdateOutfit(int increment, UINT race, UINT sex) {
-  FATALASSERT((increment <= 1 ) && (increment >= -1));
+  ASSERT((increment <= 1 ) && (increment >= -1));
   ASSERT(sex < MAX_PLAYER_SEXES);
 
   CustomizationSelections &selection = selections[sex];
@@ -200,7 +200,7 @@ void CHARCREATEINFO::UpdateCharacterInfo(UINT race, UINT sex) {
 
     characterModel[sex] = ObjectModelCreate(modelInfo->m_ModelName, HIER_TYPE_PLAYER, 0x100800);
     geosetHandle[sex] = CharCustomizationCreateGeosetHandle(characterModel[sex]);
-    FATALASSERT(geosetHandle[sex]);
+    ASSERT(geosetHandle[sex]);
     ModelSetSequence(characterModel[sex], 0, 0);
   }
 }
@@ -342,7 +342,7 @@ void CHARCREATEINFO::ChangeFacialHairTexture(UINT race, UINT sex) {
 
 void CHARCREATEINFO::ChangeFacialHairGeosets(UINT sex, UINT beardGeoset, UINT sideburnGeoset, UINT moustacheGeoset) {
   ASSERT(sex < MAX_PLAYER_SEXES);
-  FATALASSERT(geosetHandle[sex]);
+  ASSERT(geosetHandle[sex]);
   CharCustomizationShowGeoset(geosetHandle[sex], CHARGEOSET_BEARD, beardGeoset);
   CharCustomizationShowGeoset(geosetHandle[sex], CHARGEOSET_SIDEBURN, sideburnGeoset);
   CharCustomizationShowGeoset(geosetHandle[sex], CHARGEOSET_MOUSTACHE, moustacheGeoset);
@@ -360,8 +360,8 @@ void CHARCREATEINFO::UpdateGeosets(UINT beardGeoset, UINT sideBurnGeoset, UINT m
 }
 
 void CHARCREATEINFO::FindRange(UINT group, UINT *start, UINT *end) {
-  FATALASSERT(start);
-  FATALASSERT(end);
+  ASSERT(start);
+  ASSERT(end);
   *start = group * 100 + 1;
   *end = group * 100 + 99;
 }
@@ -559,7 +559,7 @@ void CCharCreateInfo::UpdateAllCharacterInfo(int race, UINT sex) {
 }
 
 void CCharCreateInfo::InitializeCharacterInfo(UINT sex, int doNotCommitGeosets) {
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(sex < UNITSEX_LAST);
   UINT race = GetSelectedRaceID();
   if (race) {
     m_charInfo.UpdateCharacterInfo(race, sex);
@@ -573,7 +573,7 @@ void CCharCreateInfo::InitializeCharacterInfo(UINT sex, int doNotCommitGeosets) 
 }
 
 void CCharCreateInfo::UpdateCharacterInfo(UINT sex) {
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(sex < UNITSEX_LAST);
   UINT race = GetSelectedRaceID();
   if (race) {
     m_charInfo.UpdateCharacterInfo(race, sex);
@@ -585,7 +585,7 @@ void CCharCreateInfo::UpdateCharacterInfo(UINT sex) {
 }
 
 void CCharCreateInfo::UpdateEquipment(int doNotUpdateGeosets, UINT sex) {
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(sex < UNITSEX_LAST);
   UINT race = GetSelectedRaceID();
   if (race) {
     m_charInfo.UpdateEquipment(doNotUpdateGeosets, race, sex);
@@ -593,7 +593,7 @@ void CCharCreateInfo::UpdateEquipment(int doNotUpdateGeosets, UINT sex) {
 }
 
 void CCharCreateInfo::ChangeSkinTexture(int doNotCommitGeosets, UINT sex) {
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(sex < UNITSEX_LAST);
   UINT race = GetSelectedRaceID();
   if (race) {
     m_charInfo.ChangeSkinTexture(doNotCommitGeosets, race, sex);
@@ -601,7 +601,7 @@ void CCharCreateInfo::ChangeSkinTexture(int doNotCommitGeosets, UINT sex) {
 }
 
 void CCharCreateInfo::ChangeFaceTexture(UINT sex) {
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(sex < UNITSEX_LAST);
   UINT race = GetSelectedRaceID();
   if (race) {
     m_charInfo.ChangeFaceTexture(race, sex);
@@ -609,7 +609,7 @@ void CCharCreateInfo::ChangeFaceTexture(UINT sex) {
 }
 
 void CCharCreateInfo::ChangeFacialHairTexture(UINT sex) {
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(sex < UNITSEX_LAST);
   UINT race = GetSelectedRaceID();
   if (race) {
     m_charInfo.ChangeFacialHairTexture(race, sex);
@@ -617,7 +617,7 @@ void CCharCreateInfo::ChangeFacialHairTexture(UINT sex) {
 }
 
 void CCharCreateInfo::ChangeFacialHairGeosets(UINT sex) {
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(sex < UNITSEX_LAST);
   UINT race = GetSelectedRaceID();
   if (race) {
     BEARDSTYLEDATA facialData;
@@ -632,7 +632,7 @@ void CCharCreateInfo::ChangeFacialHairGeosets(UINT sex) {
 }
 
 void CCharCreateInfo::ChangeScalpHairTexture(UINT sex) {
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(sex < UNITSEX_LAST);
   UINT race = GetSelectedRaceID();
   if (race) {
     m_charInfo.ChangeScalpHairTexture(race, sex);
@@ -640,7 +640,7 @@ void CCharCreateInfo::ChangeScalpHairTexture(UINT sex) {
 }
 
 void CCharCreateInfo::ChangeHairGeosets(UINT sex) {
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(sex < UNITSEX_LAST);
   UINT race = GetSelectedRaceID();
   if (race) {
     m_charInfo.ChangeHairGeosets(race, sex);
@@ -648,7 +648,7 @@ void CCharCreateInfo::ChangeHairGeosets(UINT sex) {
 }
 
 void CCharCreateInfo::UpdateGeosets(UINT sex) {
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(sex < UNITSEX_LAST);
   UINT race = GetSelectedRaceID();
   if (race) {
     BEARDSTYLEDATA facialData;
@@ -661,7 +661,7 @@ void CCharCreateInfo::UpdateGeosets(UINT sex) {
 }
 
 void CCharCreateInfo::CommitCurrentGeoset(UINT sex) {
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(sex < UNITSEX_LAST);
   m_charInfo.CommitGeoset(sex);
 }
 
@@ -713,7 +713,7 @@ void CCharCreateInfo::SetSelectedRace(UINT index, int updateModel) {
 
   for (int i = g_characterCreateCamerasDB.GetNumRecords(); i--;) {
     const CharacterCreateCamerasRec *rec = g_characterCreateCamerasDB.GetRecordByIndex(i);
-    FATALASSERT(rec);
+    ASSERT(rec);
     if (rec->m_Race == (int)index) {
       UINT sex = rec->m_Sex;
       UINT camera = rec->m_Camera;

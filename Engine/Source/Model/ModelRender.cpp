@@ -897,7 +897,7 @@ static void RenderGeosetMultiUvMapping(CModelRenderData *modelptr, CGeosetShared
   NTempest::CImVector color = geosetColor.animatedColor;
   color.MultiplyRGB(&geosetColor.proceduralColor);
 
-  if (modelptr->m_model->data->m_flags & 2) {
+  if ((modelptr->m_model->data->m_flags & 2) != 0) {
     GxRsSet(GxRs_NormalizeNormals, 1);
   }
 
@@ -920,21 +920,19 @@ static void RenderGeosetMultiUvMapping(CModelRenderData *modelptr, CGeosetShared
       SetUniqueLayerStates(modelptr, uniqueMtl->layers[i], status);
 
       int blackenFog = layersDrawn > 0 && sharedMtl->layers[i].blendMode > GxBlend_AlphaKey;
-      if (blackenFog) {
+      if (blackenFog != 0) {
         GxRsPush();
         GxRsSet(GxRs_FogColor, NTempest::CImVector(0xFF000000ul));
       }
 
       CPrimitive *primitive = geoShared->primitive.Ptr();
       WORD       *indices = geoShared->primitiveVertices.Ptr();
-      UINT        numPrimitives = geoShared->primitive.Count();
-      for (UINT primitiveId = 0; primitiveId != numPrimitives; ++primitiveId) {
+      for (UINT primitiveId = geoShared->primitive.Count(); primitiveId != 0; --primitiveId, ++primitive) {
         GxPrimDrawElements(primitive->type, primitive->vertexCount, indices);
         indices += primitive->vertexCount;
-        ++primitive;
       }
 
-      if (blackenFog) {
+      if (blackenFog != 0) {
         GxRsPop();
       }
       ++layersDrawn;
@@ -944,7 +942,7 @@ static void RenderGeosetMultiUvMapping(CModelRenderData *modelptr, CGeosetShared
     }
   }
 
-  if (modelptr->m_model->data->m_flags & 2) {
+  if ((modelptr->m_model->data->m_flags & 2) != 0) {
     GxRsSet(GxRs_NormalizeNormals, 0);
   }
 }
@@ -1918,7 +1916,7 @@ void ModelAddToScene(HMODEL model, UINT renderFlags) {
   CModel     *modelptr = (CModel *)model;
   CModelBase *unique;
 
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   if (IModelDerefHandle(modelptr, &unique)) {
     ActivityBegin(ACTIVITY_MODEL);
@@ -2042,7 +2040,7 @@ static void ModelSimpleRender(CModel *model, UINT renderFlags, CStatus *status) 
 
 void ModelRender(HMODEL model, CStatus *status, UINT renderFlags) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   CModelBase *unique;
   if (IModelDerefHandle(modelptr, &unique)) {
@@ -2911,7 +2909,7 @@ ModelIntersectResult ModelIntersectLineSegmentEx(
 
 void ModelShowBoundingSphere(HMODEL model) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   CModelBase   *unique;
   CModelShared *shared;
@@ -2949,7 +2947,7 @@ void ModelShowBoundingBox(HMODEL model) {
 
 void ModelHideBounds(HMODEL model) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {

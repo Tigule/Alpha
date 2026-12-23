@@ -135,7 +135,7 @@ static void sRemoveOsGuiPointer(HWND hwnd) {
 }
 
 static void sDoCallback(int inCB, int type, int subtype) {
-  VALIDATE2VOID(inCB >= 0 && inCB < NUM_OSGUI_CALLBACKS);
+  VALIDATE2(inCB >= 0 && inCB < NUM_OSGUI_CALLBACKS, return);
 
   if (sCallbacks[inCB].function) {
     OsGuiCallbackParams params;
@@ -991,7 +991,7 @@ COsDialog::~COsDialog() {
 
 void COsDialog::ApplyModality(int inVal) {
   if (inVal) {
-    VALIDATE2VOID(mDisabledWindows.Count() == 0);
+    VALIDATE2(mDisabledWindows.Count() == 0, return);
     if (mFlags & 0x4) {
       HWND parent = (HWND)GetParentWindow();
       if (parent) {
@@ -2042,27 +2042,27 @@ COsListBox::~COsListBox() {
 }
 
 void COsListBox::SetValue(int inVal) {
-  VALIDATE2VOID((mFlags & OSGUI_LISTBOX_MULTISEL) == 0);
+  VALIDATE2((mFlags & OSGUI_LISTBOX_MULTISEL) == 0, return);
   SendMessageA((HWND)mHandle, LB_SETCURSEL, inVal, 0);
 }
 
 int COsListBox::GetValue() {
-  VALIDATE2RETURN((mFlags & OSGUI_LISTBOX_MULTISEL) == 0, -1);
+  VALIDATE2((mFlags & OSGUI_LISTBOX_MULTISEL) == 0, return -1);
   return SendMessageA((HWND)mHandle, LB_GETCURSEL, 0, 0);
 }
 
 void COsListBox::SelectItem(int inPos, int inVal) {
-  VALIDATE2VOID((mFlags & OSGUI_LISTBOX_MULTISEL) != 0);
+  VALIDATE2((mFlags & OSGUI_LISTBOX_MULTISEL) != 0, return);
   SendMessageA((HWND)mHandle, LB_SETSEL, inVal, inPos);
 }
 
 BOOL COsListBox::IsItemSelected(int inPos) {
-  VALIDATE2((mFlags & OSGUI_LISTBOX_MULTISEL) != 0);
+  VALIDATE2((mFlags & OSGUI_LISTBOX_MULTISEL) != 0, return FALSE);
   return SendMessageA((HWND)mHandle, LB_GETSEL, inPos, 0);
 }
 
 void COsListBox::SelectAll(int inVal) {
-  VALIDATE2VOID((mFlags & OSGUI_LISTBOX_MULTISEL) != 0);
+  VALIDATE2((mFlags & OSGUI_LISTBOX_MULTISEL) != 0, return);
   int count = GetNumItems();
   for (int i = 0; i < count; ++i) {
     SelectItem(i, inVal);
@@ -2099,7 +2099,7 @@ int COsListBox::GetItemTextLength(int inPos) {
 
 void COsListBox::GetItemText(int inPos, char *inBuf, int inBufSize) {
   int textLen = GetItemTextLength(inPos);
-  VALIDATE2VOID(inBufSize > textLen);
+  VALIDATE2(inBufSize > textLen, return);
   SendMessageA((HWND)mHandle, LB_GETTEXT, inPos, (LPARAM)inBuf);
 }
 
@@ -2545,8 +2545,8 @@ void COsTreeView::SetItemImage(LPVOID inItem, int inWidth, int inHeight, LPVOID 
   int     numImages;
   HBITMAP hmask;
 
-  VALIDATE2VOID(inWidth == 16);
-  VALIDATE2VOID(inHeight == 16);
+  VALIDATE2(inWidth == 16, return);
+  VALIDATE2(inHeight == 16, return);
 
   dc = GetDC((HWND)mHandle);
   hbmp = sBitmapFromImageData(16, 16, inData, dc);
@@ -3116,7 +3116,7 @@ OsGuiTreeItemParams *COsTreeView::GetParams(LPVOID inItem) {
   itemInfo.hItem = (HTREEITEM)inItem;
   SendMessageA((HWND)mHandle, TVM_GETITEMA, 0, (LPARAM)&itemInfo);
   int paramID = itemInfo.lParam;
-  VALIDATE2(paramID >= 0 && paramID < (int)mItemParams.Count());
+  VALIDATE2(paramID >= 0 && paramID < (int)mItemParams.Count(), return FALSE);
   return &mItemParams[paramID];
 }
 
@@ -3928,7 +3928,7 @@ COsWindow::~COsWindow() {
 }
 
 HICON sWinCursor(int inCursor) {
-  VALIDATE2(inCursor >= 0 && inCursor < OSGUI_NUM_CURSORS);
+  VALIDATE2(inCursor >= 0 && inCursor < OSGUI_NUM_CURSORS, return FALSE);
   LPCSTR cursorName;
   switch (inCursor) {
     case 0:

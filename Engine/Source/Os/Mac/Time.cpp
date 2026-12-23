@@ -97,7 +97,7 @@ void OsGetTimeStamp(char *timeStamp, DWORD len) {
 }
 
 void OsTimeToFileTime(DWORD time, OSFILETIME *fileTime) {
-  FATALASSERT(fileTime);
+  ASSERT(fileTime);
 
   fileTime->m_value = ((DWORDLONG)time + OS_FILETIME_EPOCH_SECONDS) * OS_FILETIME_PER_SECOND;
 }
@@ -105,7 +105,7 @@ void OsTimeToFileTime(DWORD time, OSFILETIME *fileTime) {
 void OsFileTimeGetCurrent(OSFILETIME *filetime) {
   time_t seconds;
 
-  FATALASSERT(filetime);
+  ASSERT(filetime);
 
   time(&seconds);
   OsTimeToFileTime((DWORD)seconds, filetime);
@@ -125,8 +125,8 @@ static LONGLONG TimeZoneSeconds() {
 }
 
 void OsFileTimeToLocalFileTime(const OSFILETIME *fileTime, OSFILETIME *localFileTime) {
-  FATALASSERT(fileTime);
-  FATALASSERT(localFileTime);
+  ASSERT(fileTime);
+  ASSERT(localFileTime);
 
   localFileTime->m_value = fileTime->m_value + TimeZoneSeconds() * OS_FILETIME_PER_SECOND;
 }
@@ -135,8 +135,8 @@ void OsFileTimeToSystemTime(const OSFILETIME *fileTime, OSSYSTEMTIME *sysTime) {
   time_t     seconds;
   struct tm *broken;
 
-  VALIDATE2VOID(fileTime);
-  VALIDATE2VOID(sysTime);
+  VALIDATE2(fileTime, return);
+  VALIDATE2(sysTime, return);
 
   seconds = (time_t)(fileTime->m_value / OS_FILETIME_PER_SECOND - OS_FILETIME_EPOCH_SECONDS);
   broken = gmtime(&seconds);
@@ -162,7 +162,7 @@ void OsTimeToLocalSystemTime(DWORD time, OSSYSTEMTIME *localSysTime) {
   OSFILETIME fileTime;
   OSFILETIME localFileTime;
 
-  VALIDATE2VOID(localSysTime);
+  VALIDATE2(localSysTime, return);
 
   OsTimeToFileTime(time, &fileTime);
   OsFileTimeToLocalFileTime(&fileTime, &localFileTime);

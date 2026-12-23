@@ -31,7 +31,7 @@ static void AddCameraTargetErrors(TSet &errors) {
 }
 
 static void IReadCameraTarget(Parser &parse, MDLTARGETSECTION *target, CMDLStatus *status) {
-  FATALASSERT(target);
+  ASSERT(target);
   TSet errors;
   AddCameraTargetErrors(errors);
   parse.Expect('{');

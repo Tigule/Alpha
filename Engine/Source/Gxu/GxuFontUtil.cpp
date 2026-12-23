@@ -819,7 +819,7 @@ void TEXTURECACHE::PasteGlyphOutlinedMonochrome(GLYPHBITMAPDATA *glyphData, DWOR
     src += glyphData->m_glyphPitch;
   }
 
-  UINT cellHeight = m_theFace->m_cellHeight;
+  const UINT cellHeight = m_theFace->m_cellHeight;
   ASSERT(cellHeight);
   UINT passes = (thick != 0) + 1;
   UINT cellWidth = glyphData->m_glyphCellWidth;

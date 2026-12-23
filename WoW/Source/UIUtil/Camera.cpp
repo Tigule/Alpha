@@ -257,39 +257,39 @@ static bool ValidateCameraAngle(CVar *cvar, LPCSTR oldValue, LPCSTR newValue, LP
 }
 
 static int Script_CameraZoomIn(lua_State *L) {
-  FATALASSERT(CGInputControl::GetActive());
+  ASSERT(CGInputControl::GetActive());
   DWORD timestamp = lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs();
   float distance = lua_isnumber(L, 2) ? (float)lua_tonumber(L, 2) : 1.0f;
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   worldFrame->Camera()->ZoomIn(distance, timestamp);
   return 0;
 }
 
 static int Script_CameraZoomOut(lua_State *L) {
-  FATALASSERT(CGInputControl::GetActive());
+  ASSERT(CGInputControl::GetActive());
   DWORD timestamp = lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs();
   float distance = lua_isnumber(L, 2) ? (float)lua_tonumber(L, 2) : 1.0f;
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   worldFrame->Camera()->ZoomOut(distance, timestamp);
   return 0;
 }
 
 static int Script_MoveViewStart(lua_State *L, CGCameraMotion motion) {
-  FATALASSERT(CGInputControl::GetActive());
+  ASSERT(CGInputControl::GetActive());
   DWORD timestamp = lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs();
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   worldFrame->Camera()->StartMotion(motion, timestamp, 0);
   return 0;
 }
 
 static int Script_MoveViewStop(lua_State *L, CGCameraMotion motion) {
-  FATALASSERT(CGInputControl::GetActive());
+  ASSERT(CGInputControl::GetActive());
   DWORD timestamp = lua_isnumber(L, 1) ? (DWORD)lua_tonumber(L, 1) : OsGetAsyncTimeMs();
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   worldFrame->Camera()->StopMotion(motion, timestamp);
   return 0;
 }
@@ -350,7 +350,7 @@ static int Script_MoveViewDownStop(lua_State *L) {
 
 static int Script_ToggleMouseMove(lua_State *) {
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   worldFrame->Camera()->ToggleFreeLook();
   return 0;
 }
@@ -360,7 +360,7 @@ static int Script_SetView(lua_State *L) {
     int view = lua_tonumber(L, 1);
     if (view > 0 && view <= 5) {
       CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-      FATALASSERT(worldFrame);
+      ASSERT(worldFrame);
       worldFrame->Camera()->SetView(view - 1);
     }
   }
@@ -372,7 +372,7 @@ static int Script_SaveView(lua_State *L) {
     int view = lua_tonumber(L, 1);
     if (view > 0 && view <= 5) {
       CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-      FATALASSERT(worldFrame);
+      ASSERT(worldFrame);
       worldFrame->Camera()->CreateViewFromCamera(view - 1);
     }
   }
@@ -384,7 +384,7 @@ static int Script_ResetView(lua_State *L) {
     int view = lua_tonumber(L, 1);
     if (view > 0 && view <= 5) {
       CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-      FATALASSERT(worldFrame);
+      ASSERT(worldFrame);
       worldFrame->Camera()->ResetView(view - 1);
     }
   }
@@ -393,14 +393,14 @@ static int Script_ResetView(lua_State *L) {
 
 static int Script_NextView(lua_State *) {
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   worldFrame->Camera()->NextView();
   return 0;
 }
 
 static int Script_PrevView(lua_State *) {
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   worldFrame->Camera()->PreviousView();
   return 0;
 }
@@ -916,7 +916,7 @@ float CGCamera::CollideCameraWithWorld(const NTempest::C3Vector &targetPosition)
 }
 
 void CGCamera::CalcThirdPerson(CGObject_C *target, DWORD timestamp) {
-  VALIDATE2VOID(target);
+  VALIDATE2(target, return);
   if (!((m_flags & 0x40) || FinishLoadingTarget(target))) {
     return;
   }
@@ -994,7 +994,7 @@ void CGCamera::CalcThirdPerson(CGObject_C *target, DWORD timestamp) {
 
   SetFacing(m_yaw, m_pitch, m_roll);
   float cameraDist = CollideCameraWithWorld(targetPosition);
-  FATALASSERT(cameraDist >= 0.0f);
+  ASSERT(cameraDist >= 0.0f);
   m_position = targetPosition - Forward() * cameraDist;
 
   if (m_distance - cameraDist > CAMERA_BUMP_DIST) {
@@ -1025,7 +1025,7 @@ void CGCamera::CalcThirdPerson(CGObject_C *target, DWORD timestamp) {
 }
 
 void CGCamera::CalcFirstPerson(CGObject_C *target, DWORD timestamp) {
-  VALIDATE2VOID(target);
+  VALIDATE2(target, return);
 
   if ((m_flags & 0x40) || FinishLoadingTarget(target)) {
     float yaw = target->GetFacing();
@@ -1058,7 +1058,7 @@ void CGCamera::CalcModelCamera(DWORD timestamp) {
 
 void CGCamera::SetTargetFadeValue(BYTE value) {
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   worldFrame->SetPlayerFadeCameraValue(value);
 }
 
@@ -1216,7 +1216,7 @@ void CGCamera::ZoomOut(float distance, DWORD timestamp) {
 }
 
 void CGCamera::StartMotion(CGCameraMotion move, DWORD timestamp, DWORD timeout) {
-  FATALASSERT(move < NUM_CAMERA_MOTIONS);
+  ASSERT(move < NUM_CAMERA_MOTIONS);
   if (m_flags & 7) {
     m_motionMask |= 1 << (2 * move);
     m_motionStart[move] = timestamp;
@@ -1229,7 +1229,7 @@ void CGCamera::StartMotion(CGCameraMotion move, DWORD timestamp, DWORD timeout) 
 }
 
 void CGCamera::StopMotion(CGCameraMotion move, DWORD timestamp) {
-  FATALASSERT(move < NUM_CAMERA_MOTIONS);
+  ASSERT(move < NUM_CAMERA_MOTIONS);
   DWORD motion = 1 << (2 * move);
   if (m_motionMask & motion) {
     m_motionStop[move] = timestamp;
@@ -1243,7 +1243,7 @@ void CGCamera::SetModeNormal() {
     CGGameUI::ShowCursor();
     EventSetMouseMode(MOUSE_MODE_NORMAL, 0);
     CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-    FATALASSERT(worldFrame);
+    ASSERT(worldFrame);
     worldFrame->OnMouseModeNormal();
     SysMsgAdd("Camera NORMAL", SYSMSG_INFO, 4);
   }
@@ -1255,13 +1255,13 @@ void CGCamera::SetModeFreeLook() {
     CGGameUI::HideCursor();
     EventSetMouseMode(MOUSE_MODE_RELATIVE, 0);
     CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-    FATALASSERT(worldFrame);
+    ASSERT(worldFrame);
     worldFrame->OnMouseModeRelative();
     SysMsgAdd("Camera FREELOOK", SYSMSG_INFO, 4);
     m_previousPitch = m_pitch;
     if (!(m_flags & 0x7)) {
       CGObject_C *target = ClntObjMgrObjectPtr(m_target, __FILE__, __LINE__);
-      FATALASSERT(target);
+      ASSERT(target);
       m_yaw = target->GetFacing();
     }
     m_yawFreelookStart = m_yaw;
@@ -1389,7 +1389,7 @@ void CGCamera::RunShakes() {
     NTempest::C3Vector shakeOffset(0.0f);
     DWORD              timestamp = OsGetAsyncTimeMs();
     CGUnit_C          *target = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(m_target, __FILE__, __LINE__));
-    FATALASSERT(target);
+    ASSERT(target);
     float yaw = target->GetSmoothFacing();
 
     SAFEITERATELIST(CameraShake, m_shakes, node) {
@@ -1487,9 +1487,9 @@ void CGCamera::MakeRelativeTo(WOWGUID guid) {
 
   if (m_relativeTo) {
     CGGameObject_C *transport = static_cast<CGGameObject_C *>(ClntObjMgrObjectPtr(m_relativeTo, __FILE__, __LINE__));
-    FATALASSERT(transport);
-    FATALASSERT(transport->IsA(TYPE_GAMEOBJECT));
-    FATALASSERT(transport->IsTransport());
+    ASSERT(transport);
+    ASSERT(transport->IsA(TYPE_GAMEOBJECT));
+    ASSERT(transport->IsTransport());
 
     m_yaw += transport->GetFacing();
     if (m_yaw > 6.2831855f) {
@@ -1501,9 +1501,9 @@ void CGCamera::MakeRelativeTo(WOWGUID guid) {
 
   if (guid) {
     CGGameObject_C *transport = static_cast<CGGameObject_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
-    FATALASSERT(transport);
-    FATALASSERT(transport->IsA(TYPE_GAMEOBJECT));
-    FATALASSERT(transport->IsTransport());
+    ASSERT(transport);
+    ASSERT(transport->IsA(TYPE_GAMEOBJECT));
+    ASSERT(transport->IsTransport());
 
     m_yaw -= transport->GetFacing();
     if (m_yaw < 0.0f) {
@@ -1515,12 +1515,12 @@ void CGCamera::MakeRelativeTo(WOWGUID guid) {
 }
 
 NTempest::C33Matrix CGCamera::ParentToWorld() const {
-  FATALASSERT(m_relativeTo);
+  ASSERT(m_relativeTo);
 
   NTempest::C3Vector  zAxis(0.0f, 0.0f, 1.0f);
   NTempest::C33Matrix rotation;
   CGObject_C         *transport = ClntObjMgrObjectPtr(m_relativeTo, __FILE__, __LINE__);
-  FATALASSERT(transport);
+  ASSERT(transport);
   rotation.Rotate(transport->GetFacing(), zAxis, 1);
   return rotation;
 }

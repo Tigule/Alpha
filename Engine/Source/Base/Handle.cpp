@@ -11,7 +11,7 @@ void HandleClose(HOBJECT handle) {
 }
 
 HOBJECT HandleCreate(CHandleObject *ptr, LPCSTR handleName) {
-  VALIDATE2(ptr);
+  VALIDATE2(ptr, return FALSE);
 
   ptr->IncRef();
   return (HOBJECT)ptr;

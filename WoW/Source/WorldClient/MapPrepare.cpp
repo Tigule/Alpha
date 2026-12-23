@@ -48,7 +48,7 @@ void CMap::PrepareAreas() {
 void CMap::PrepareMapObjDefs() {
   ITERATELIST(CMapObjDef, mapObjDefHash, mapObjDef) {
     CMapObj *mapObj = mapObjDef->mapObj;
-    FATALASSERT(mapObj);
+    ASSERT(mapObj);
 
     if (mapObjDef->aaBox.Intersects(CWorld::objectAoi)) {
       while (!mapObj->IsLoaded()) {
@@ -61,9 +61,9 @@ void CMap::PrepareMapObjDefs() {
 
     ITERATELIST(CMapBaseObjLink, mapObjDef->groupLinkList, groupLink) {
       CMapObjDefGroup *mapObjDefGroup = (CMapObjDefGroup *)groupLink->owner;
-      FATALASSERT(mapObjDefGroup);
+      ASSERT(mapObjDefGroup);
       CMapObjGroup *mapObjGroup = mapObj->GetGroup(mapObjDefGroup->groupNum, 1);
-      FATALASSERT(mapObjGroup);
+      ASSERT(mapObjGroup);
 
       if (CWorld::objectAoi.b <= mapObjDefGroup->aaBox.t && CWorld::objectAoi.t >= mapObjDefGroup->aaBox.b) {
         mapObjGroup->flushTime = 30.0f;
@@ -120,15 +120,15 @@ void CMap::QueryLightmap(CMapDoodadDef *doodadDef) {
   CMapBaseObjLink *mapObjDefLink = mapObjDefGroup->parentLinkList.Head();
   CMapObjDef      *mapObjDef = (CMapObjDef *)mapObjDefLink->ref;
   CMapObjGroup    *mapObjGroup = mapObjDef->mapObj->GetGroup(mapObjDefGroup->groupNum, 0);
-  FATALASSERT(mapObjGroup);
+  ASSERT(mapObjGroup);
   doodadDef->QueryLightmap(mapObjDef, mapObjGroup);
 }
 
 void CMap::UpdateMapObjDefGroupDoodads(CMapObj *mapObj, CMapObjGroup *mapObjGroup, CMapObjDef *mapObjDef, CMapObjDefGroup *mapObjDefGroup) {
-  FATALASSERT(mapObj);
-  FATALASSERT(mapObjGroup);
-  FATALASSERT(mapObjDef);
-  FATALASSERT(mapObjDefGroup);
+  ASSERT(mapObj);
+  ASSERT(mapObjGroup);
+  ASSERT(mapObjDef);
+  ASSERT(mapObjDefGroup);
 
   BOOL bFini = TRUE;
   UINT count = 0;
@@ -159,8 +159,8 @@ void CMap::UpdateMapObjDefGroupDoodads(CMapObj *mapObj, CMapObjGroup *mapObjGrou
 }
 
 void CMap::PrepareMapObjDef(CMapObjDef *mapObjDef, CMapObj *mapObj) {
-  FATALASSERT(mapObjDef);
-  FATALASSERT(mapObj);
+  ASSERT(mapObjDef);
+  ASSERT(mapObj);
 
   mapObjDef->flags |= CMapBaseObj::Flag_Loaded;
   NTempest::CAaBox aaBox;
@@ -179,7 +179,7 @@ void CMap::PrepareMapObjDef(CMapObjDef *mapObjDef, CMapObj *mapObj) {
 }
 
 void CMap::PrepareChunks() {
-  FATALASSERT(wdtFile);
+  ASSERT(wdtFile);
 
   nChunksPrepared = 0;
   nGbChunksPrepared = 0;
@@ -208,7 +208,7 @@ void CMap::PrepareChunks() {
 #endif
           }
           area = areaTable[areaIndex];
-          FATALASSERT(area);
+          ASSERT(area);
         }
 
         if (!area->chunkTable[cIdx]) {
@@ -222,14 +222,14 @@ void CMap::PrepareChunks() {
             AsyncFileReadWait((CAsyncObject *)area->chunkInfo[cIdx].asyncId);
 #endif
           }
-          FATALASSERT(area->chunkTable[cIdx]);
+          ASSERT(area->chunkTable[cIdx]);
         }
       } else if (!area) {
         if (!(areaInfo[areaIndex].flags & 1)) {
           PrepareArea(chunkIndex.x >> 4, chunkIndex.y >> 4);
         }
       } else {
-        FATALASSERT(area->chunkInfo[cIdx].offset);
+        ASSERT(area->chunkInfo[cIdx].offset);
         if (!(area->chunkInfo[cIdx].flags & 1)) {
           PrepareChunk(area, chunkIndex.x & 0xF, chunkIndex.y & 0xF);
           ++nChunksPrepared;
@@ -240,15 +240,15 @@ void CMap::PrepareChunks() {
 }
 
 void CMap::PrepareArea(int x, int y) {
-  FATALASSERT(wdtFile);
+  ASSERT(wdtFile);
 
   DWORD index = x + 64 * y;
-  FATALASSERT(areaInfo[index].flags == 0);
-  FATALASSERT(areaTable[index] == 0);
+  ASSERT(areaInfo[index].flags == 0);
+  ASSERT(areaTable[index] == 0);
 
   areaInfo[index].flags |= 1;
   CMapArea *area = AllocArea();
-  FATALASSERT(area);
+  ASSERT(area);
 
   CMapBaseObjLink *areaLink = AllocBaseObjLink(area);
   areaLinkList.LinkNode(areaLink, LIST_TAIL, 0);
@@ -272,12 +272,12 @@ void CMap::PrepareArea(int x, int y) {
 }
 
 void CMap::PrepareChunk(CMapArea *area, int x, int y) {
-  FATALASSERT(area);
-  FATALASSERT(wdtFile);
+  ASSERT(area);
+  ASSERT(wdtFile);
 
   UINT index = x + 16 * y;
-  FATALASSERT(area->chunkInfo[index].flags == 0);
-  FATALASSERT(area->chunkTable[index] == 0);
+  ASSERT(area->chunkInfo[index].flags == 0);
+  ASSERT(area->chunkTable[index] == 0);
 
   area->chunkInfo[index].flags |= 1;
   CMapChunk       *chunk = AllocChunk();
@@ -296,10 +296,10 @@ void CMap::PrepareChunk(CMapArea *area, int x, int y) {
 }
 
 void CMap::CreateChunkNeighborPtrs(CMapChunk *chunk) {
-  FATALASSERT(chunk);
+  ASSERT(chunk);
 
   CMapArea *area = (CMapArea *)chunk->parentLinkList.Head()->ref;
-  FATALASSERT(area);
+  ASSERT(area);
 
   UINT areaIndex = area->mIndex.x + 64 * area->mIndex.y;
   UINT chunkIndex = chunk->aIndex.x + 16 * chunk->aIndex.y;

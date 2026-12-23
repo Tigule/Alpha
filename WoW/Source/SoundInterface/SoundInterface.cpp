@@ -123,8 +123,8 @@ void WEAPONSOUNDS::Clear() {
 }
 
 static void DetermineWeaponTypeAndMaterial(const VirtualItemInfo *item, UINT *weaponType, PARRYMATERIALS *material) {
-  FATALASSERT(weaponType);
-  FATALASSERT(material);
+  ASSERT(weaponType);
+  ASSERT(material);
 
   if (!item) {
     *material = PARRYMATERIAL_WOOD;
@@ -181,7 +181,7 @@ static UINT GetFootstepTerrain(UINT soundID, UINT terrainID, int splashing) {
   }
 
   TSGrowableArray<UINT> &theArray = splashing ? entry->m_splashSoundIDs : entry->m_soundIDs;
-  FATALASSERT(terrainSoundID < theArray.Count());
+  ASSERT(terrainSoundID < theArray.Count());
   return theArray[terrainSoundID];
 }
 
@@ -397,10 +397,10 @@ void SndInterfacePlayParrySound(
   } else if (defendingItem->m_classID == 4) {
     defendingItemType = CGItem_C::IsMetal(defendingItem->m_material) ? 3 : 4;
   } else {
-    FATALASSERT(!"parrying object is not a weapon or armor..something is wrong here!");
+    ASSERT(!"parrying object is not a weapon or armor..something is wrong here!");
   }
 
-  FATALASSERT(weaponType < ClientDBGetNumWeaponSubclasses());
+  ASSERT(weaponType < ClientDBGetNumWeaponSubclasses());
   IMPACTSOUNDARRAY  &sounds = g_impactSounds[weaponType];
   NTempest::C3Vector pos = position;
   pos.z += 2.0f;
@@ -415,7 +415,7 @@ void SndInterfacePlayHitSound(const VirtualItemInfo *attackingWeapon, UINT defen
   UINT           weaponType;
   PARRYMATERIALS attackingMaterial;
   DetermineWeaponTypeAndMaterial(attackingWeapon, &weaponType, &attackingMaterial);
-  FATALASSERT(weaponType < ClientDBGetNumWeaponSubclasses());
+  ASSERT(weaponType < ClientDBGetNumWeaponSubclasses());
 
   IMPACTSOUNDARRAY &sounds = g_impactSounds[weaponType];
   SndInterfacePlaySound(
@@ -506,7 +506,7 @@ void SndInterfaceInitializeVocalUISounds(UINT race, UINT sex) {
 
   for (i = g_vocalUISoundsDB.GetNumRecords(); i--;) {
     const VocalUISoundsRec *rec = g_vocalUISoundsDB.GetRecordByIndex(i);
-    FATALASSERT(rec);
+    ASSERT(rec);
 
     if ((UINT)rec->m_vocalUIEnum < 66 && (UINT)rec->m_raceID == race) {
       g_vocalUISounds[rec->m_vocalUIEnum].soundTypes[VUISOUNDTYPE_NORMAL] = rec->m_NormalSoundID[sex];

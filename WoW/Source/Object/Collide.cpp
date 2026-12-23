@@ -43,22 +43,22 @@ class CClippedTriangle {
   }
 
   C3Vector &operator[](UINT index) {
-    FATALASSERT(index < numVerts);
+    ASSERT(index < numVerts);
     return verts[index];
   }
 
   const C3Vector &operator[](UINT index) const {
-    FATALASSERT(index < numVerts);
+    ASSERT(index < numVerts);
     return verts[index];
   }
 
   const C3Vector &Last() const {
-    FATALASSERT(numVerts > 0);
+    ASSERT(numVerts > 0);
     return verts[numVerts - 1];
   }
 
   void SetCount(UINT count) {
-    FATALASSERT(count < 9);
+    ASSERT(count < 9);
     numVerts = count;
   }
 
@@ -72,7 +72,7 @@ class CClippedTriangle {
   }
 
   void Add(const C3Vector &vertex) {
-    FATALASSERT(numVerts < 9);
+    ASSERT(numVerts < 9);
     verts[numVerts++] = vertex;
   }
 
@@ -167,7 +167,7 @@ static inline BOOL IntersectLinePlane(const C3Vector &start, const C3Vector &end
 
 
 static float ClipPolygonToPlane(const C4Plane &plane, CClippedTriangle *poly) {
-  FATALASSERT(poly);
+  ASSERT(poly);
 
   if (!poly->Count())
     return 0.0f;
@@ -555,7 +555,7 @@ BOOL CMovement::FallFromTransport() {
   if (!transportLink.IsLinked()) {
     return FALSE;
   }
-  FATALASSERT(m_transportGUID);
+  ASSERT(m_transportGUID);
   C3Vector moveVector = MovementGetTransportVector(m_transportGUID);
   return SetTransport(0) != 0;
 }
@@ -1108,8 +1108,8 @@ void CMovement::FlyRedirect(
     }
   }
 
-  FATALASSERT(numNormals > 0);
-  FATALASSERT(numNormals <= 6);
+  ASSERT(numNormals > 0);
+  ASSERT(numNormals <= 6);
   m_reDirection = ComputeFlyRedirection(normals, numNormals, unitMoveWanted);
   if (CMath::fnotequal4_(m_reDirection.SquaredMag(), 0.0f)) {
     m_moveFlags |= MOVEFLAG_REDIRECTED;
@@ -1165,8 +1165,8 @@ void CMovement::FlyRedirect(const C3Vector &unitMoveWanted, const CRedirect &hit
     }
   }
 
-  FATALASSERT(numNormals > 0);
-  FATALASSERT(numNormals <= 4);
+  ASSERT(numNormals > 0);
+  ASSERT(numNormals <= 4);
   m_reDirection = ComputeFlyRedirection(normals, numNormals, unitMoveWanted);
   if (CMath::fnotequal4_(m_reDirection.SquaredMag(), 0.0f)) {
     m_moveFlags |= MOVEFLAG_REDIRECTED;
@@ -1303,7 +1303,7 @@ UINT CMovement::Slide(UINT fallenSoFar, UINT timeIncrement) {
 
   C3Vector moveWanted = distToFall * (m_reDirection / -m_reDirection.z);
   float    distance = moveWanted.Mag();
-  FATALASSERT(CMath::fnotequal_(distance,0.0f));
+  ASSERT(CMath::fnotequal_(distance,0.0f));
 
   float distanceSlid;
   if (!s_facetData.facets.Count()) {
@@ -2425,7 +2425,7 @@ int CMovement::DetermineHitType(int hitType, const C3Vector &unitMove, float dis
     case 2:
       return DetermineBoxHitType(unitMove, distance, facetId, m_stepUpHeight, hitInfo);
   }
-  FATALASSERT(hitInfo->flags != 0);
+  ASSERT(hitInfo->flags != 0);
   return 1;
 }
 
@@ -2706,7 +2706,7 @@ void CMovement::FindObstacles(
 static float DistFromPlaneAlongVector(const C3Vector &point, const C4Plane &plane, const C3Vector &unitVector) {
   float directDist = plane.DistSigned(point);
   float cosTheta = C3Vector::Dot(plane.n, unitVector);
-  FATALASSERT(CMath::fnotequal_(cosTheta,0.0f));
+  ASSERT(CMath::fnotequal_(cosTheta,0.0f));
   return directDist / cosTheta;
 }
 

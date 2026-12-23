@@ -163,7 +163,7 @@ CGMinimapFrame::WorldPosToMinimapFrameCoords(NTempest::C3Vector centerPoint, flo
 
 BOOL CGMinimapFrame::ObjectEnumProc(WOWGUID object, LPVOID param) {
   MINIMAPINFO *info = (MINIMAPINFO *)param;
-  FATALASSERT(info);
+  ASSERT(info);
 
   if (object == ClntObjMgrGetActivePlayer()) {
     return TRUE;
@@ -435,14 +435,14 @@ void QUADDATA::GenerateVertTexInfo(
     const NTempest::CRect    &maskBox,
     float                     layoutScale
 ) {
-  FATALASSERT(( centerPoint.x + radius ) <= 1.0f);
-  FATALASSERT(( centerPoint.y + radius ) <= 1.0f);
-  FATALASSERT(centerPoint.x >= radius);
-  FATALASSERT(centerPoint.y >= radius);
-  FATALASSERT(rect.minx >= maskBox.minx);
-  FATALASSERT(rect.maxx <= maskBox.maxx);
-  FATALASSERT(rect.miny >= maskBox.miny);
-  FATALASSERT(rect.maxy <= maskBox.maxy);
+  ASSERT(( centerPoint.x + radius ) <= 1.0f);
+  ASSERT(( centerPoint.y + radius ) <= 1.0f);
+  ASSERT(centerPoint.x >= radius);
+  ASSERT(centerPoint.y >= radius);
+  ASSERT(rect.minx >= maskBox.minx);
+  ASSERT(rect.maxx <= maskBox.maxx);
+  ASSERT(rect.miny >= maskBox.miny);
+  ASSERT(rect.maxy <= maskBox.maxy);
 
   NTempest::CRect maskBoxOffset(maskBox.t, maskBox.l, maskBox.t, maskBox.l);
   NTempest::CRect tempRect = rect - maskBoxOffset;
@@ -477,7 +477,7 @@ void CGMinimapFrame::UpdateGeometry(const NTempest::C2Vector &centerPoint, float
 }
 
 void CGMinimapFrame::RenderObjectBlips(const DNInfo *dnInfo) {
-  FATALASSERT(dnInfo);
+  ASSERT(dnInfo);
 
   NTempest::C3Vector              verts[4];
   static NTempest::C3Vector       normal(0.0f, 0.0f, 1.0f);
@@ -719,7 +719,7 @@ void CGMinimapFrame::Render() {
   int                updateNeeded =
       MinimapUpdate(playerPtr->GetWorldObject(), CGPlayer_C::GetNewContinentID(), playerPtr->GetPosition(), centerPoint, radius, s_quadData, s_minimapTexParams);
   if (updateNeeded && !s_minimapTexParams.inside) {
-    FATALASSERT(radius >= 0.0f);
+    ASSERT(radius >= 0.0f);
     UpdateGeometry(centerPoint, radius);
   }
 
@@ -898,13 +898,13 @@ void CGMinimapFrame::Initialize(int continentID) {
   CStatus status;
 
   s_minimapMaskTexture = TextureCreate("Textures\\MinimapMask", CGxTexFlags(GxTex_LinearMipNearest, 0, 0, 0, 0, 0, 1), &status, 0);
-  FATALASSERT(s_minimapMaskTexture);
+  ASSERT(s_minimapMaskTexture);
 
   s_iconTexture = TextureCreate("Interface\\Minimap\\POIIcons", CGxTexFlags(GxTex_LinearMipNearest, 0, 0, 0, 0, 0, 1), &status, 0);
-  FATALASSERT(s_iconTexture);
+  ASSERT(s_iconTexture);
 
   s_blipTexture = TextureCreate("Interface\\Minimap\\ObjectIcons", CGxTexFlags(GxTex_LinearMipNearest, 0, 0, 0, 0, 0, 1), &status, 0);
-  FATALASSERT(s_blipTexture);
+  ASSERT(s_blipTexture);
 
   s_minimapTexParams.size = 10.0f;
 
@@ -914,7 +914,7 @@ void CGMinimapFrame::Initialize(int continentID) {
   } else if (GxCaps().m_rttFormat[GxTex_Rgb565]) {
     format = GxTex_Rgb565;
   } else {
-    FATALASSERT(!("CGMinimapFrame::Initialize(): can't get render target for minimap"));
+    ASSERT(!("CGMinimapFrame::Initialize(): can't get render target for minimap"));
   }
 
   GxTexCreate(256, 256, format, CGxTexFlags(GxTex_Linear, 0, 0, 0, 0, 1, 1), 0, MinimapTextureCallback, s_minimapTexParams.texture);
@@ -1017,9 +1017,9 @@ void CGMinimapFrame::PostLoadXML(const XMLNode *node, CStatus *status) {
   if (m_tooltip) {
     SStrPrintf(name, sizeof(name), "%sTooltipText", GetName());
     m_tooltipText = SimpleFontStringRegistryGetEntry(name, 0);
-    FATALASSERT(m_tooltipText);
+    ASSERT(m_tooltipText);
   }
-  FATALASSERT(m_tooltip);
+  ASSERT(m_tooltip);
 }
 
 void CGMinimapFrame::SetPingPosition(const WOWGUID &sender, const NTempest::C2Vector &pos) {

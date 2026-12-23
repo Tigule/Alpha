@@ -2446,10 +2446,10 @@ static void LoadPlacedFrames() {
 
 void CGGameUI::ResetCamera() {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-  FATALASSERT(player);
+  ASSERT(player);
 
   CGWorldFrame *worldFramePtr = CGWorldFrame::GetActive();
-  FATALASSERT(worldFramePtr);
+  ASSERT(worldFramePtr);
   worldFramePtr->SetCameraTarget(player);
 }
 
@@ -2586,7 +2586,7 @@ void CGGameUI::StartCinematic(int cinematicID) {
   memset(&m_cinematic, 0, sizeof(m_cinematic));
   m_cinematic.sequence = g_cinematicSequencesDB.GetRecord(cinematicID);
   if (m_cinematic.sequence) {
-    FATALASSERT(!m_cinematic.sequenceMusic);
+    ASSERT(!m_cinematic.sequenceMusic);
     m_cinematic.sequenceMusic = SndInterfacePlayLoopedSound(m_cinematic.sequence->m_soundID, 0);
     if (m_cinematic.sequence) {
       m_cinematic.camera = g_cinematicCameraDB.GetRecord(m_cinematic.sequence->m_camera[0]);
@@ -2626,7 +2626,7 @@ static bool GetCinematicStartingCameraPosition(LPCSTR modelFile, NTempest::C3Vec
   m_modelMatrix.Rotate(facing, NTempest::C3Vector(0.0f, 0.0f, 1.0f), true);
 
   AsyncFileReadWaitAll();
-  FATALASSERT(ModelIsLoaded(m_model));
+  ASSERT(ModelIsLoaded(m_model));
 
   HCAMERA camera = ModelGetCamera(m_model, 0);
   ModelAnimateCameras(m_model, m_modelMatrix);
@@ -2640,7 +2640,7 @@ BOOL CGGameUI::StartCinematicCamera() {
   static const float MAX_CAMERA_SHIFT = 50.0f;
 
   CGCamera *camera = CGWorldFrame::GetActiveCamera();
-  FATALASSERT(camera);
+  ASSERT(camera);
 
   const CinematicCameraRec *cinematicCamera = m_cinematic.camera;
   if (!cinematicCamera) {
@@ -2666,7 +2666,7 @@ BOOL CGGameUI::StartCinematicCamera() {
   AsyncFileReadWaitAll();
   camera->ResetModelCamera();
 
-  FATALASSERT(!m_cinematic.cameraMusic);
+  ASSERT(!m_cinematic.cameraMusic);
   m_cinematic.cameraMusic = SndInterfacePlayLoopedSound(cinematicCamera->m_soundID, 1);
   DisableFadingScreen(CinematicFadeTime, 0, 0);
   return TRUE;
@@ -2704,7 +2704,7 @@ void CGGameUI::StopCinematicInternal(LPVOID) {
   static const float MAX_CAMERA_SHIFT = 50.0f;
 
   CGCamera *camera = CGWorldFrame::GetActiveCamera();
-  FATALASSERT(camera);
+  ASSERT(camera);
 
   FrameScript_SignalEvent(354);
   CGObject_C *target = ClntObjMgrObjectPtr(camera->GetTarget(), __FILE__, __LINE__);
@@ -2864,7 +2864,7 @@ void CGGameUI::Initialize() {
   FrameScript_CreateEvents(g_scriptEvents, 0x177);
 
   CGUIBindings::Initialize("Interface\\Bindings.xml", 0);
-  FATALASSERT(CGUIBindings::GetActive());
+  ASSERT(CGUIBindings::GetActive());
   CGUIBindings::LoadBindings(0);
 
   CWOWClientStatus status("FrameXML.log");
@@ -2872,9 +2872,9 @@ void CGGameUI::Initialize() {
   LoadPlacedFrames();
 
   m_UISimpleParent = SimpleFrameRegistryGetEntry("UIParent", 0);
-  FATALASSERT(m_UISimpleParent);
+  ASSERT(m_UISimpleParent);
   m_gameTooltip = (CGTooltip *)SimpleFrameRegistryGetEntry("GameTooltip", 0);
-  FATALASSERT(m_gameTooltip);
+  ASSERT(m_gameTooltip);
 
   m_screenWidth = 0;
   CSizeEvent evt;
@@ -2965,7 +2965,7 @@ void CGGameUI::LeaveWorld() {
   FrameScript_SignalEvent(254);
 
   CGWorldFrame *worldFrame = CGWorldFrame::GetActive();
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   worldFrame->SetCameraTarget(0);
 }
 
@@ -3088,7 +3088,7 @@ void CGGameUI::UnitPortraitUpdate(const WOWGUID &guid) {
 static void ItemPushItemStatsCallback(int id, const WOWGUID &, LPVOID arg, bool granted) {
   if (granted) {
     ItemPushInfo *info = (ItemPushInfo *)arg;
-    FATALASSERT(info);
+    ASSERT(info);
     CGGameUI::OnItemPush(info->player, info->slot, id, info->pushed, info->display);
     SMemFree(info, "delete", -1, 0);
   }
@@ -3103,7 +3103,7 @@ void CGGameUI::OnItemPush(WOWGUID player, int slot, int itemID, int pushed, int 
     info->pushed = pushed;
     info->display = display;
     stats = g_itemDBCache.GetRecord(itemID, player, ItemPushItemStatsCallback, info);
-    FATALASSERT(!stats);
+    ASSERT(!stats);
     return;
   }
 
@@ -3199,7 +3199,7 @@ void CGGameUI::OnTargetContextAction() {
   }
 
   CGWorldFrame *worldFramePtr = CGWorldFrame::GetActive();
-  FATALASSERT(worldFramePtr);
+  ASSERT(worldFramePtr);
 
   float height = object->GetObjectHeight() * 0.5f;
   NTempest::C2Vector position =
@@ -3694,8 +3694,8 @@ static BOOL TargetUpdateProc(WOWGUID guid, LPVOID) {
 }
 
 static int __cdecl QSortCompareNearestEnemy(LPCVOID a, LPCVOID b) {
-  FATALASSERT(a);
-  FATALASSERT(b);
+  ASSERT(a);
+  ASSERT(b);
   const NearestEnemyData *left = (const NearestEnemyData *)a;
   const NearestEnemyData *right = (const NearestEnemyData *)b;
   if (left->distSq == right->distSq) {
@@ -3792,8 +3792,8 @@ void CGGameUI::UpdateObjectHighlightColor(HMODEL model, CGObject_C *object) {
 }
 
 void CGGameUI::ShowCombatFeedback(const ATTACKROUNDINFO *info) {
-  FATALASSERT(info);
-  FATALASSERT(info->newVictimState < (sizeof(s_combatEvent) / sizeof(s_combatEvent[0])));
+  ASSERT(info);
+  ASSERT(info->newVictimState < (sizeof(s_combatEvent) / sizeof(s_combatEvent[0])));
 
   LPCSTR flagText = "";
   if (info->flags & 0x10000) {
@@ -3868,7 +3868,7 @@ void CGGameUI::ShowCombatFeedback(const MIRRORTIMERDAMAGE &log) {
 }
 
 void CGGameUI::ShowSpellMissFeedback(WOWGUID victim, int reason) {
-  FATALASSERT(reason < (sizeof(s_spellMissReasons) / sizeof(s_spellMissReasons[0])));
+  ASSERT(reason < (sizeof(s_spellMissReasons) / sizeof(s_spellMissReasons[0])));
   int    numnames;
   char **names = Script_GetNamesFromGUID(victim, numnames);
   for (int index = 0; index < numnames; ++index) {
@@ -3953,7 +3953,7 @@ void CGGameUI::SetMinimapZoneText(LPCSTR areaName) {
 }
 
 void CGGameUI::NamePlateClicked(WOWGUID unit, MOUSEBUTTON button) {
-  FATALASSERT(unit);
+  ASSERT(unit);
 
   if (ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__)) {
     if (button == MOUSE_BUTTON_LEFT) {
@@ -4271,7 +4271,7 @@ BOOL CGGameUI::Idle(LPCVOID, LPVOID) {
 void CGGameUI::UpdateActivePlayer() {
   WOWGUID   guid = ClntObjMgrGetActivePlayer();
   CGUnit_C *player = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
-  FATALASSERT(player);
+  ASSERT(player);
 
   if (player->GetHealth() <= 0) {
     FrameScript_SignalEvent(256);
@@ -4308,7 +4308,7 @@ void CGGameUI::RegisterFrameFactories() {
 }
 
 void __cdecl CGGameUI::DisplayError(GAME_ERROR_TYPE errorType, ...) {
-  FATALASSERT(errorType < GERR_NUM_TYPES);
+  ASSERT(errorType < GERR_NUM_TYPES);
 
   if (s_gameErrors[errorType].voiceID != VUI_NONE) {
     if (ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__)) {

@@ -509,28 +509,28 @@ class CGUnit {
   }
   BOOL IsCombatLoggingActive() const;
   int GetCurrentStat(UINT statNumber) const {
-    FATALASSERT(statNumber < (sizeof(m_unit->stats) / sizeof(m_unit->stats[0])));
+    ASSERT(statNumber < (sizeof(m_unit->stats) / sizeof(m_unit->stats[0])));
     return m_unit->stats[statNumber];
   }
   int GetEffectiveStat(UINT stat) const;
   int GetBaseStat(UINT statNumber) const {
-    FATALASSERT(statNumber < (sizeof(m_unit->baseStats) / sizeof(m_unit->baseStats[0])));
+    ASSERT(statNumber < (sizeof(m_unit->baseStats) / sizeof(m_unit->baseStats[0])));
     return m_unit->baseStats[statNumber];
   }
   int GetResistance(UINT resistance) const {
-    FATALASSERT(resistance < (sizeof(m_unit->resistances) / sizeof(m_unit->resistances[0])));
+    ASSERT(resistance < (sizeof(m_unit->resistances) / sizeof(m_unit->resistances[0])));
     return m_unit->resistances[resistance];
   }
   int GetEffectiveResistance(UINT resistance) const {
-    FATALASSERT(resistance < (sizeof(m_unit->resistances) / sizeof(m_unit->resistances[0])));
+    ASSERT(resistance < (sizeof(m_unit->resistances) / sizeof(m_unit->resistances[0])));
     return m_unit->resistances[resistance] < 0 ? 0 : m_unit->resistances[resistance];
   }
   int GetResistanceBuffModPositive(UINT resistance) const {
-    FATALASSERT(resistance < (sizeof(m_unit->resistanceBuffModsPositive) / sizeof(m_unit->resistanceBuffModsPositive[0])));
+    ASSERT(resistance < (sizeof(m_unit->resistanceBuffModsPositive) / sizeof(m_unit->resistanceBuffModsPositive[0])));
     return m_unit->resistanceBuffModsPositive[resistance];
   }
   int GetResistanceBuffModNegative(UINT resistance) const {
-    FATALASSERT(resistance < (sizeof(m_unit->resistanceBuffModsNegative) / sizeof(m_unit->resistanceBuffModsNegative[0])));
+    ASSERT(resistance < (sizeof(m_unit->resistanceBuffModsNegative) / sizeof(m_unit->resistanceBuffModsNegative[0])));
     return m_unit->resistanceBuffModsNegative[resistance];
   }
   int GetResistanceItemMod(UINT school) const;
@@ -798,7 +798,7 @@ class CGUnit {
     m_unit = (CGUnitData *)storage;
   }
   UINT GetAttackRoundTime(COMBATHAND hand) const {
-    FATALASSERT(hand<NUMHANDS);
+    ASSERT(hand<NUMHANDS);
     return m_unit->attackRoundBaseTime[hand];
   }
   WEAPONMODE GetWeaponMode() const {

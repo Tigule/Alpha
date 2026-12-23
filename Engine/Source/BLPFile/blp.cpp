@@ -126,7 +126,7 @@ BOOL CBLPFile::CreateMipLevels(UINT width, UINT height) {
 }
 
 int CBLPFile::Open(LPCSTR filename) {
-  VALIDATE2(filename);
+  VALIDATE2(filename, return FALSE);
 
   Close();
 
@@ -160,7 +160,7 @@ BOOL CBLPFile::SetImage(CBLPFile &source, UINT mipLevel, CStatus *status) {
 }
 
 BOOL CBLPFile::SetImage(LPCVOID pImg, UINT width, UINT height, UINT alphaBits, UINT mipLevel, CStatus *status) {
-  VALIDATE2(pImg);
+  VALIDATE2(pImg, return FALSE);
   if (!status) {
     status = &s_nullStatus;
   }
@@ -181,7 +181,7 @@ BOOL CBLPFile::SetImage(LPCVOID pImg, UINT width, UINT height, UINT alphaBits, U
       status->Add(STATUS_FATAL, "Failed to allocate MIP buffers\n");
       return FALSE;
     }
-    VALIDATE2(m_images);
+    VALIDATE2(m_images, return FALSE);
   }
 
   if (mipLevel >= m_numLevels) {
@@ -196,7 +196,7 @@ BOOL CBLPFile::SetImage(LPCVOID pImg, UINT width, UINT height, UINT alphaBits, U
     return FALSE;
   }
 
-  VALIDATE2(m_images->mip[mipLevel]);
+  VALIDATE2(m_images->mip[mipLevel], return FALSE);
   memcpy(m_images->mip[mipLevel], pImg, 4 * width * height);
   return TRUE;
 }
@@ -238,7 +238,7 @@ static BlitFormat GetBlitFormat(PIXEL_FORMAT pixelFormat) {
 }
 
 int CBLPFile::Lock(PIXEL_FORMAT format, UINT mipLevel, BYTE *&data, UINT &stride) {
-  VALIDATE2(m_inMemoryImage);
+  VALIDATE2(m_inMemoryImage, return FALSE);
 
   m_lockDecompMem = NULL;
 
@@ -639,7 +639,7 @@ BOOL CBLPFile::DecompPal(PIXEL_FORMAT format, UINT mipLevel, BYTE *data, LPCVOID
 }
 
 int CBLPFile::Lock2(PIXEL_FORMAT format, UINT mipLevel, BYTE *data, UINT &stride) {
-  VALIDATE2(m_inMemoryImage);
+  VALIDATE2(m_inMemoryImage, return FALSE);
 
   if (!IsValidMip(mipLevel)) {
     return 0;

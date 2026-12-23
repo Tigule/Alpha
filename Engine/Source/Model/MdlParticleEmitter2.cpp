@@ -584,8 +584,8 @@ static CParticleEmitter2 *CreateEmitter(BYTE *emitterData, const MDLTEXTURESECTI
 }
 
 BOOL MdlReadLoadEmitters2(const MDLDATA &data, CModelComplex *modelptr, CModelShared *shared, UINT flags, CStatus *status) {
-  FATALASSERT(modelptr);
-  FATALASSERT(shared);
+  ASSERT(modelptr);
+  ASSERT(shared);
 
   UINT numEmitters = data.particleEmitters2.Count();
   modelptr->m_emitters2.SetCount(numEmitters);

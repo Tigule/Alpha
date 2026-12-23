@@ -308,7 +308,7 @@ BOOL OsInputGet(OSINPUT *id, int *param0, int *param1, int *param2, int *param3)
 }
 
 void OsInputSetMouseMode(OS_MOUSE_MODE mode) {
-  VALIDATE2VOID(mode < OS_MOUSE_MODES);
+  VALIDATE2(mode < OS_MOUSE_MODES, return);
 
   if (mode == s_mouseMode) {
     return;
@@ -337,7 +337,7 @@ void OsInputSetMousePosition(int x, int y) {
 BOOL OsGetDefaultWindowRect(RECT *rect) {
   SDL_Window *window;
 
-  VALIDATE2(rect);
+  VALIDATE2(rect, return FALSE);
 
   window = SDL_GL_GetCurrentWindow();
   if (!window) {

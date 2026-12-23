@@ -397,7 +397,7 @@ static void ComplexModelSetEmissiveColor(CModelComplex *unique, const NTempest::
 
 void ModelSetEmissiveColor(HMODEL model, const NTempest::CImVector &color, int doLinkedModels) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -524,7 +524,7 @@ BOOL ModelGetNumLinkedAtPoint(HMODEL model, UINT index, UINT *numLinked) {
   CModelShared *shared;
   CModelBase   *unique;
 
-  VALIDATE2(numLinked);
+  VALIDATE2(numLinked, return FALSE);
   *numLinked = 0;
 
   if (!IModelDerefHandle((CModel *)model, &unique, &shared) || !(unique->m_flags & 0x20) || !LinkIdToIndex(shared, index)) {
@@ -561,7 +561,7 @@ BOOL ModelAddLink(HMODEL parent, UINT parentIndex, HMODEL child, float scale) {
   CModelComplex *parentptr;
 
   CModel *modelptr = (CModel *)parent;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   ASSERT(CMath::fnotequal_(scale,0.0f));
   ASSERT(((CModel *)((CHandleObject*)(child))));
@@ -594,7 +594,7 @@ BOOL ModelRemoveLink(HMODEL parent, UINT parentIndex, HMODEL child) {
   CModelShared *parentdata;
 
   CModel *modelptr = (CModel *)parent;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   if (!IModelDerefHandle(modelptr, &parentBase, &parentdata)) {
     EnqueueModelCommand(modelptr, MODEL_REMOVE_LINK, parentIndex, child);
@@ -628,7 +628,7 @@ BOOL ModelClearLink(HMODEL parent, UINT parentIndex) {
   CModelComplex *parentptr;
 
   CModel *modelptr = (CModel *)parent;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   if (!IModelDerefHandle(modelptr, &parentBase, &parentdata)) {
     EnqueueModelCommand(modelptr, MODEL_CLEAR_LINK, parentIndex);
@@ -654,7 +654,7 @@ void ModelClearAllLinks(HMODEL parent) {
   UINT        i;
 
   CModel *modelptr = (CModel *)parent;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   if (!IModelDerefHandle(modelptr, &parentBase)) {
     EnqueueModelCommand(modelptr, MODEL_CLEAR_ALL_LINKS);
@@ -701,7 +701,7 @@ HCAMERA ModelGetCamera(HMODEL model, UINT index) {
     }
   }
 
-  VALIDATE2(index < complex->m_cameras.Count());
+  VALIDATE2(index < complex->m_cameras.Count(), return FALSE);
 
   return (HCAMERA)HandleDuplicate(complex->m_cameras[index]);
 }
@@ -725,7 +725,7 @@ int ModelIsCameraEnabled(HMODEL model, UINT index) {
     }
   }
 
-  VALIDATE2(index < complex->m_cameras.Count());
+  VALIDATE2(index < complex->m_cameras.Count(), return FALSE);
   return AnimIsCameraEnabled(unique->m_anim, index);
 }
 
@@ -877,7 +877,7 @@ inline void IModelHideGeosets(T *modelptr, CModelShared *shared, UINT selectionG
 
 void ModelHideGeosets(HMODEL model, UINT selectionGroup, int hide) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   CModelBase   *unique;
   CModelShared *shared;
@@ -910,7 +910,7 @@ inline void IModelHideGeosetsRange(T *modelptr, CModelShared *shared, UINT selec
 
 void ModelHideGeosetsRange(HMODEL model, UINT selectionStart, UINT selectionEnd, int hide) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   CModelBase   *unique;
   CModelShared *shared;
@@ -1160,7 +1160,7 @@ static void IModelOptimizeVisibleGeosets(CModelComplex *unique, CModelShared *sh
 
 BOOL ModelOptimizeVisibleGeosets(HMODEL model) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase   *unique;
   CModelShared *shared;
@@ -1272,7 +1272,7 @@ void ModelSetVertexAlpha(HMODEL model, BYTE alpha, int doLinkedModels) {
   CModelShared *shared;
 
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   if (!IModelDerefHandle(modelptr, &unique, &shared)) {
     EnqueueModelCommand(modelptr, MODEL_SET_VERTEX_ALPHA, alpha, doLinkedModels);
@@ -1370,7 +1370,7 @@ void ModelSetVertexColor(HMODEL model, BYTE red, BYTE green, BYTE blue, int doLi
   CModelShared *shared;
 
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   if (!IModelDerefHandle(modelptr, &unique, &shared)) {
     EnqueueModelCommand(modelptr, MODEL_SET_VERTEX_COLOR, red, green, blue, doLinkedModels);
@@ -1565,7 +1565,7 @@ const CGxLight *ModelGetLight(HMODEL model, UINT index) {
     return NULL;
   }
 
-  VALIDATE2(pModel->m_flags & 0x00000020);
+  VALIDATE2(pModel->m_flags & 0x00000020, return FALSE);
 
   CModelComplex *complex = (CModelComplex *)pModel;
   return GxuLightLock(complex->m_lights[index]);
@@ -1580,7 +1580,7 @@ void ModelSetLightSelectCallback(
   CModelBase *unique;
 
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   if (!IModelDerefHandle(modelptr, &unique)) {
     EnqueueModelCommand(modelptr, MODEL_SET_LIGHT_SELECT_CALLBACK, callback, parm, doLinkedModels);
@@ -1609,7 +1609,7 @@ void ModelCustGeosetAdd(
     LPVOID renderParam,
     UINT  *custGeosetId
 ) {
-  VALIDATE2VOID(custGeosetId);
+  VALIDATE2(custGeosetId, return);
 
   CModelBase *unique;
   if (!IModelDerefHandle((CModel *)model, &unique)) {
@@ -1703,7 +1703,7 @@ void ModelEnableAnimBlending(HMODEL model, int enabled) {
   CModelBase *unique;
 
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   if (!IModelDerefHandle(modelptr, &unique)) {
     EnqueueModelCommand(modelptr, MODEL_ENABLE_ANIM_BLENDING, enabled);
@@ -1808,7 +1808,7 @@ void ModelEnableFullAlpha(HMODEL model, int enable) {
   CModelBase *unique;
 
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   if (!IModelDerefHandle(modelptr, &unique)) {
     EnqueueModelCommand(modelptr, MODEL_ENABLE_FULL_ALPHA, enable);
@@ -1862,7 +1862,7 @@ static void IModelSetMaterialDisables(HMATERIAL *materials, UINT numMaterials, U
 static void ComplexModelSetMaterialDisables(CModelComplex *unique, UINT setMask, UINT unsetMask, int doLinkedModels) {
   UINT i;
 
-  FATALASSERT(unique);
+  ASSERT(unique);
   IModelSetMaterialDisables(unique->m_materials.Ptr(), unique->m_materials.Count(), setMask, unsetMask);
 
   if (!doLinkedModels) {

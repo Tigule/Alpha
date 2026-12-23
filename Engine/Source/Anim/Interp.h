@@ -195,10 +195,10 @@ class CArray {
 
   void Set(UINT count, const T *data) {
     SetCount(count);
-    if (count) {
-      ASSERT(data);
-      memcpy(m_data, data, count * sizeof(T));
-    }
+    if (count == 0)
+      return;
+    ASSERT(data);
+    memcpy(m_data, data, count * sizeof(T));
   }
 
  private:

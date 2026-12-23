@@ -369,7 +369,7 @@ static HEAPPTR AllocateHeap(LPCSTR filename, int linenumber, HSHEAP handle, DWOR
 
 static LPVOID AllocateHeapBlock(HEAPPTR heapptr, DWORD bytes, BYTE baseflags) {
   BOOL          boundingSig;
-  DWORD         prevfree;
+  int           prevfree;
   BOOL          largeAlloc;
   DWORD         padding;
   FREEBLOCKPTR *bestfreeblock;

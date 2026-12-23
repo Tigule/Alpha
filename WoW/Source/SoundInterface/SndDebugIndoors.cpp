@@ -36,7 +36,7 @@ static TSHashTable<CHUNKHASHOBJ, HASHKEY_STRI> s_chunkHash;
 static TSGrowableArray<CHUNKHASHOBJ *>         s_chunkList;
 
 void CHUNKHASHOBJ::PrintInfo(FILE *outFile) {
-  FATALASSERT(outFile);
+  ASSERT(outFile);
 
   fprintf(outFile, "%s_%s\n", zoneName, subZoneName);
 #define SNDDEBUG_INT(index, name) fprintf(outFile, "%d\n", desc.name);

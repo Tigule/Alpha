@@ -124,7 +124,7 @@ void CSimpleMessageScrollFrame::SetTextLength(int size) {
 }
 
 void CSimpleMessageScrollFrame::AddMessage(LPCSTR text, const CSimpleFontStringAttributes *attrib) {
-  VALIDATE2VOID(text);
+  VALIDATE2(text, return);
 
   if (m_numMessages < m_maxMessages) {
     ++m_numMessages;

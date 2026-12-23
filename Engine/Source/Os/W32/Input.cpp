@@ -516,7 +516,7 @@ void OsInputSetScreenIsWindow(int inVal) {
 }
 
 void OsInputSetMouseMode(OS_MOUSE_MODE mode) {
-  VALIDATE2VOID(mode < OS_MOUSE_MODES);
+  VALIDATE2(mode < OS_MOUSE_MODES, return);
 
   if (mode == s_mouseMode) {
     return;
@@ -559,7 +559,7 @@ void OsInputSetMousePosition(int x, int y) {
 }
 
 BOOL OsGetDefaultWindowRect(RECT *rect) {
-  VALIDATE2(rect);
+  VALIDATE2(rect, return FALSE);
 
   if ((!s_defaultwindowrect.right || !s_defaultwindowrect.bottom) && !GetClientRect((HWND)OsGuiGetWindow(0), &s_defaultwindowrect)) {
     return FALSE;

@@ -230,17 +230,15 @@ static void ScaleTexels(const T *srcPixels, UINT srcW, UINT srcH, UINT srcStride
   UINT stepX = (srcW << 16) / dstW;
   UINT stepY = (srcH << 16) / dstH;
   UINT srcY = 0;
-  BYTE *dstRow = (BYTE *)dstPixels;
   for (UINT y = 0; y != dstH; ++y) {
-    const T *srcRow = (const T *)((const BYTE *)srcPixels + HIWORD(srcY) * srcStrideInBytes);
-    T       *dst = (T *)dstRow;
+    T       *dst = (T *)((BYTE *)dstPixels + y * dstStrideInBytes);
     UINT     srcX = 0;
+    const T *srcRow = (const T *)((const BYTE *)srcPixels + HIWORD(srcY) * srcStrideInBytes);
     for (UINT x = 0; x != dstW; ++x) {
       *dst++ = srcRow[HIWORD(srcX)];
       srcX += stepX;
     }
     srcY += stepY;
-    dstRow += dstStrideInBytes;
   }
 }
 
@@ -314,7 +312,7 @@ BOOL GxuTestRayAndSphere(
   using NTempest::IsUnitVector;
 
   distance = INFINITY;
-  VALIDATE2(IsUnitVector(rayDirection));
+  VALIDATE2(IsUnitVector(rayDirection), return FALSE);
   float centerDistance = NTempest::C3Vector::Dot(sphereCenter - rayStart, rayDirection);
   if (centerDistance < -sphereRadius) {
     return FALSE;
@@ -349,7 +347,7 @@ BOOL GxuTestRayAndTriangle(
 
   distance = INFINITY;
 
-  VALIDATE2(IsUnitVector(rayDirection));
+  VALIDATE2(IsUnitVector(rayDirection), return FALSE);
 
   NTempest::C3Vector e1 = v1 - v0;
   NTempest::C3Vector e2 = v2 - v0;
@@ -423,9 +421,9 @@ BOOL GxuTestRayAndMesh(
     }
   } else {
     for (vndx = 0; vndx != posCount; ++vndx) {
-      FATALASSERT(boneStride ? vndx < boneCount : 1);
+      ASSERT(boneStride ? vndx < boneCount : 1);
       BYTE id = bone[vndx * boneStride];
-      FATALASSERT(id < matrixCount);
+      ASSERT(id < matrixCount);
       tmpVtx[vndx] = *(const NTempest::C3Vector *)((const BYTE *)pos + vndx * posStride) * modelToWorldMatrices[id];
     }
   }

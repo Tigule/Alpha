@@ -60,7 +60,7 @@ void CGxDeviceOpenGl::TexDestroy(CGxTex *texId) {
 }
 
 void CGxDeviceOpenGl::ITexSetFlags(CGxTex *texId) {
-  FATALASSERT(texId->m_needsFlagUpdate);
+  ASSERT(texId->m_needsFlagUpdate);
 
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, s_convertMagFilterToOgl[texId->m_flags.m_filter]);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, s_convertMinFilterToOgl[texId->m_flags.m_filter]);
@@ -149,7 +149,7 @@ void CGxDeviceOpenGl::ITexDownload(CGxTex *texId, UINT w, UINT h, UINT startLeve
     }
 
     default:
-      FATALASSERT(0);
+      ASSERT(0);
   }
 }
 
@@ -161,7 +161,7 @@ void CGxDeviceOpenGl::ITexMarkAsUpdated(CGxTex *texId, UINT tmu) {
   UINT oglBase;
   UINT texelStrideInBytes;
 
-  FATALASSERT(texId);
+  ASSERT(texId);
 
   if (!m_context) {
     return;
@@ -178,7 +178,7 @@ void CGxDeviceOpenGl::ITexMarkAsUpdated(CGxTex *texId, UINT tmu) {
 
       if (glSGISTextureLod && (texId->m_format == GxTex_Dxt1 || texId->m_format == GxTex_Dxt3 || texId->m_format == GxTex_Dxt5)) {
         UINT shortEdge = w < h ? w : h;
-        FATALASSERT(shortEdge >= 4);
+        ASSERT(shortEdge >= 4);
         UINT maxLod = 0;
         while (shortEdge > 4) {
           shortEdge >>= 1;

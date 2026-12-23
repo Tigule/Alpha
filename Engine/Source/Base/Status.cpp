@@ -35,7 +35,7 @@ void CStatus::Prepend(STATUS_TYPE severity, LPCSTR format, ...) {
   LPCSTR       text;
   va_list      args;
 
-  VALIDATE2VOID(format);
+  VALIDATE2(format, return);
 
   va_start(args, format);
   text = FormatStatusMessage(format, args);
@@ -67,7 +67,7 @@ void CStatus::Add(STATUS_TYPE severity, LPCSTR format, ...) {
   LPCSTR       text;
   va_list      args;
 
-  VALIDATE2VOID(format);
+  VALIDATE2(format, return);
 
   va_start(args, format);
   text = FormatStatusMessage(format, args);
@@ -109,7 +109,7 @@ void CStatus::Clear() {
 }
 
 void CStatus::GetErrorStr(char *buffer, DWORD bufchars, STATUS_TYPE minSeverity) const {
-  VALIDATE2VOID(buffer);
+  VALIDATE2(buffer, return);
 
   *buffer = 0;
   CONSTITERATELIST(STATUSENTRY, statusList, entry) {

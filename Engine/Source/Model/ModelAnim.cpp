@@ -526,8 +526,8 @@ static void ModelAnimateAttached(
 }
 
 static void IModelProcessEvents(CModelBase *unique, CModelShared *shared) {
-  FATALASSERT(unique);
-  FATALASSERT(shared);
+  ASSERT(unique);
+  ASSERT(shared);
 
   if (unique->m_anim) {
     AnimProcessEvents(unique->m_anim, shared->positions);
@@ -738,7 +738,7 @@ void ModelAnimate(
 
 BOOL ModelSetSequence(HMODEL model, UINT seqIndex, UINT flags) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -768,7 +768,7 @@ BOOL ModelSetSequence(HMODEL model, UINT seqIndex, UINT flags) {
 
 BOOL ModelSetSequence(HMODEL model, UINT seqIndex, UINT objectId, UINT flags) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -786,7 +786,7 @@ BOOL ModelSetSequence(HMODEL model, UINT seqIndex, UINT objectId, UINT flags) {
 
 int ModelMatchSequence(HMODEL model, UINT objectId, UINT sameAsObjectId, UINT flags) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -804,7 +804,7 @@ int ModelMatchSequence(HMODEL model, UINT objectId, UINT sameAsObjectId, UINT fl
 
 int ModelSetRandomSequenceFidget(HMODEL model, UINT seqIndex, UINT flags) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -830,7 +830,7 @@ int ModelSetRandomSequenceFidget(HMODEL model, UINT seqIndex, UINT flags) {
 
 int ModelSetRandomSequenceFidget(HMODEL model, UINT seqIndex, UINT objectId, UINT flags) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -857,7 +857,7 @@ UINT ModelGetNumSequenceFidgets(HMODEL model, UINT seqIndex) {
 
 int ModelSetSequenceFidget(HMODEL model, UINT seqIndex, UINT fidgetId, UINT flags) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -883,7 +883,7 @@ int ModelSetSequenceFidget(HMODEL model, UINT seqIndex, UINT fidgetId, UINT flag
 
 int ModelSetSequenceFidget(HMODEL model, UINT seqIndex, UINT fidgetId, UINT objectId, UINT flags) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -909,7 +909,7 @@ UINT ModelGetNumSequences(HMODEL model) {
 }
 
 BOOL ModelGetSequenceDuration(HMODEL model, UINT seqIndex, UINT *duration) {
-  VALIDATE2(duration);
+  VALIDATE2(duration, return FALSE);
   *duration = 0;
 
   CModelBase *unique;
@@ -921,7 +921,7 @@ BOOL ModelGetSequenceDuration(HMODEL model, UINT seqIndex, UINT *duration) {
 }
 
 BOOL ModelGetSequenceMoveSpeed(HMODEL model, UINT seqIndex, float *moveSpeed) {
-  VALIDATE2(moveSpeed);
+  VALIDATE2(moveSpeed, return FALSE);
   *moveSpeed = 0.0f;
 
   CModelBase *unique;
@@ -969,7 +969,7 @@ void ModelSetSeqFinishedHandler(HMODEL model, ANIMSEQFINISHEDHANDLER callback, L
   CModelBase *unique;
 
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   if (!IModelDerefHandle(modelptr, &unique)) {
     EnqueueModelCommand(modelptr, MODEL_SET_SEQ_FINISHED_HANDLER1, callback, param);
@@ -985,7 +985,7 @@ void ModelSetSeqFinishedHandler(HMODEL model, UINT sequence, ANIMSEQFINISHEDHAND
   CModelBase *unique;
 
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   if (!IModelDerefHandle(modelptr, &unique)) {
     EnqueueModelCommand(modelptr, MODEL_SET_SEQ_FINISHED_HANDLER2, sequence, callback, param);
@@ -999,7 +999,7 @@ void ModelSetSeqFinishedHandler(HMODEL model, UINT sequence, ANIMSEQFINISHEDHAND
 
 void ModelSetTimeScale(HMODEL model, float timeScale, int doLinkedModels) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -1028,7 +1028,7 @@ void ModelSetTimeScale(HMODEL model, float timeScale, int doLinkedModels) {
 
 BOOL ModelSetObjectTimeScale(HMODEL model, UINT objectId, float timeScale, int doLinkedModels) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -1079,7 +1079,7 @@ float ModelGetObjectTimeScale(HMODEL model, UINT objectId) {
 
 BOOL ModelForceCurrentSequenceTime(HMODEL model, int timeOffset, int doLinkedModels) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -1108,7 +1108,7 @@ BOOL ModelForceCurrentSequenceTime(HMODEL model, int timeOffset, int doLinkedMod
 
 BOOL ModelForceSequenceTime(HMODEL model, UINT seqIndex, int timeOffset, int doLinkedModels) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -1173,7 +1173,7 @@ BOOL ModelAdvanceTime(HMODEL model, int timeChange) {
     return FALSE;
   }
 
-  FATALASSERT(((CModel *)((CHandleObject*)(model))));
+  ASSERT(((CModel *)((CHandleObject*)(model))));
   if (!(unique->m_flags & 0x20)) {
     return TRUE;
   }
@@ -1243,7 +1243,7 @@ void ModelSetEventCallback(HMODEL model, void (*callback)(LPCSTR, const NTempest
   CModelBase *unique;
 
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   if (!IModelDerefHandle(modelptr, &unique)) {
     EnqueueModelCommand(modelptr, MODEL_SET_EVENT_CALLBACK, callback, param, doLinkedModels);
@@ -1267,7 +1267,7 @@ void ModelSetEventCallback(HMODEL model, void (*callback)(LPCSTR, const NTempest
 
 int ModelApplyObjectLookAt(HMODEL model, UINT objectId, const NTempest::C3Vector &target) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -1288,7 +1288,7 @@ int ModelApplyObjectLookAt(HMODEL model, UINT objectId, const NTempest::C3Vector
 
 int ModelRemoveObjectLookAt(HMODEL model, UINT objectId) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -1315,7 +1315,7 @@ BOOL ModelObjectUsingLookAt(HMODEL model, UINT objectId) {
 
 int ModelApplyObjectFaceDir(HMODEL model, UINT objectId, const NTempest::C3Vector &direction) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -1336,7 +1336,7 @@ int ModelApplyObjectFaceDir(HMODEL model, UINT objectId, const NTempest::C3Vecto
 
 int ModelRemoveObjectFaceDir(HMODEL model, UINT objectId) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -1363,7 +1363,7 @@ BOOL ModelObjectUsingFaceDir(HMODEL model, UINT objectId) {
 
 int ModelMarkFootstepSequence(HMODEL model, UINT seqIndex) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {
@@ -1380,7 +1380,7 @@ int ModelMarkFootstepSequence(HMODEL model, UINT seqIndex) {
 
 int ModelLockObjectSequence(HMODEL model, UINT objectId, int set) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2(modelptr);
+  VALIDATE2(modelptr, return FALSE);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {

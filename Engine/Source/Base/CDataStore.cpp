@@ -85,7 +85,7 @@ DATASTORE_PUT(float)
 CDataStore &CDataStore::PutString(LPCSTR pval) {
   ASSERT(!IsFinal());
 
-  VALIDATE2RETURN(pval, *this);
+  VALIDATE2(pval, return *this);
 
   PutArray((const BYTE *)pval, SStrLen(pval) + 1);
   return *this;
@@ -100,7 +100,7 @@ CDataStore &CDataStore::PutString(const WORD *pval) {
 
   ASSERT(!IsFinal());
 
-  VALIDATE2RETURN(pval, *this);
+  VALIDATE2(pval, return *this);
 
   bytes = ConvertUTF16toUTF8Length(pval, 0x7FFFFFFF, 0);
   ASSERT((int)bytes > 0);
@@ -134,7 +134,7 @@ CDataStore &CDataStore::PutArray(const BYTE *pval, UINT count) {
 
   ASSERT(!IsFinal());
 
-  VALIDATE2RETURN(pval || !count, *this);
+  VALIDATE2(pval || !count, return *this);
 
   if (pval) {
     bytes = count;
@@ -163,7 +163,7 @@ CDataStore &CDataStore::PutArray(const BYTE *pval, UINT count) {
 CDataStore &CDataStore::PutArray(const WORD *pval, UINT count) {
   ASSERT(!IsFinal());
 
-  VALIDATE2RETURN(pval || !count, *this);
+  VALIDATE2(pval || !count, return *this);
 
   if (pval) {
     UINT bytes = count * sizeof(WORD);
@@ -190,7 +190,7 @@ CDataStore &CDataStore::PutArray(const WORD *pval, UINT count) {
 CDataStore &CDataStore::PutArray(const DWORD *pval, UINT count) {
   ASSERT(!IsFinal());
 
-  VALIDATE2RETURN(pval || !count, *this);
+  VALIDATE2(pval || !count, return *this);
 
   if (pval) {
     UINT bytes = count * sizeof(DWORD);
@@ -217,7 +217,7 @@ CDataStore &CDataStore::PutArray(const DWORD *pval, UINT count) {
 CDataStore &CDataStore::PutArray(const DWORDLONG *pval, UINT count) {
   ASSERT(!IsFinal());
 
-  VALIDATE2RETURN(pval || !count, *this);
+  VALIDATE2(pval || !count, return *this);
 
   if (pval) {
     UINT bytes = count * sizeof(DWORDLONG);
@@ -244,7 +244,7 @@ CDataStore &CDataStore::PutArray(const DWORDLONG *pval, UINT count) {
 CDataStore &CDataStore::PutArray(const float *pval, UINT count) {
   ASSERT(!IsFinal());
 
-  VALIDATE2RETURN(pval || !count, *this);
+  VALIDATE2(pval || !count, return *this);
 
   if (pval) {
     UINT bytes = count * sizeof(float);
@@ -271,7 +271,7 @@ CDataStore &CDataStore::PutArray(const float *pval, UINT count) {
 CDataStore &CDataStore::PutArray(const unreal *pval, UINT count) {
   ASSERT(!IsFinal());
 
-  VALIDATE2RETURN(pval || !count, *this);
+  VALIDATE2(pval || !count, return *this);
 
   if (pval) {
     UINT bytes = count * sizeof(unreal);
@@ -330,7 +330,7 @@ CDataStore &CDataStore::GetString(char *pval, UINT maxChars) {
 
   ASSERT(IsFinal());
 
-  VALIDATE2RETURN(pval || !maxChars, *this);
+  VALIDATE2(pval || !maxChars, return *this);
 
   if (pval && maxChars) {
     if (IsValid()) {
@@ -382,7 +382,7 @@ CDataStore &CDataStore::GetString(WORD *pval, UINT maxChars) {
 
   ASSERT(IsFinal());
 
-  VALIDATE2RETURN(pval || !maxChars, *this);
+  VALIDATE2(pval || !maxChars, return *this);
 
   if (pval && maxChars) {
     if (IsValid()) {
@@ -432,7 +432,7 @@ CDataStore &CDataStore::GetArray(BYTE *pval, UINT count) {
 
   ASSERT(IsFinal());
 
-  VALIDATE2RETURN(pval || !count, *this);
+  VALIDATE2(pval || !count, return *this);
 
   if (IsValid()) {
     bytes = count;
@@ -464,7 +464,7 @@ CDataStore &CDataStore::GetArray(BYTE *pval, UINT count) {
 CDataStore &CDataStore::GetArray(WORD *pval, UINT count) {
   ASSERT(IsFinal());
 
-  VALIDATE2RETURN(pval || !count, *this);
+  VALIDATE2(pval || !count, return *this);
 
   if (IsValid()) {
     UINT bytes = count * sizeof(WORD);
@@ -494,7 +494,7 @@ CDataStore &CDataStore::GetArray(WORD *pval, UINT count) {
 CDataStore &CDataStore::GetArray(DWORD *pval, UINT count) {
   ASSERT(IsFinal());
 
-  VALIDATE2RETURN(pval || !count, *this);
+  VALIDATE2(pval || !count, return *this);
 
   if (IsValid()) {
     UINT bytes = count * sizeof(DWORD);
@@ -524,7 +524,7 @@ CDataStore &CDataStore::GetArray(DWORD *pval, UINT count) {
 CDataStore &CDataStore::GetArray(DWORDLONG *pval, UINT count) {
   ASSERT(IsFinal());
 
-  VALIDATE2RETURN(pval || !count, *this);
+  VALIDATE2(pval || !count, return *this);
 
   if (IsValid()) {
     UINT bytes = count * sizeof(DWORDLONG);
@@ -554,7 +554,7 @@ CDataStore &CDataStore::GetArray(DWORDLONG *pval, UINT count) {
 CDataStore &CDataStore::GetArray(float *pval, UINT count) {
   ASSERT(IsFinal());
 
-  VALIDATE2RETURN(pval || !count, *this);
+  VALIDATE2(pval || !count, return *this);
 
   if (IsValid()) {
     UINT bytes = count * sizeof(float);
@@ -584,7 +584,7 @@ CDataStore &CDataStore::GetArray(float *pval, UINT count) {
 CDataStore &CDataStore::GetArray(unreal *pval, UINT count) {
   ASSERT(IsFinal());
 
-  VALIDATE2RETURN(pval || !count, *this);
+  VALIDATE2(pval || !count, return *this);
 
   if (IsValid()) {
     UINT bytes = count * sizeof(unreal);

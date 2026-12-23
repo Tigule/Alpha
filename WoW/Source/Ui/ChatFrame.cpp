@@ -213,7 +213,7 @@ void CGChat::AddChatMessage(LPCSTR text, SLASH_COMMAND_ID type, LPCSTR player, U
   char translated[256];
   char msg[352];
 
-  FATALASSERT(type < NUM_SLASH_CMDS);
+  ASSERT(type < NUM_SLASH_CMDS);
   if (type == SLASH_CMD_EMOTE || type == SLASH_CMD_MONSTER_EMOTE || type == SLASH_CMD_SYSTEM) {
     language = 0;
   }
@@ -283,7 +283,7 @@ void CGChat::AddChatMessage(LPCSTR text, SLASH_COMMAND_ID type, LPCSTR player, U
 }
 
 void CGChat::AddTextEmoteMessage(const WOWGUID &senderGUID, int textEmoteID, LPCSTR target) {
-  VALIDATE2VOID(target);
+  VALIDATE2(target, return);
 
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
   if (!player) {
@@ -339,7 +339,7 @@ void CGChat::AddTextEmoteMessage(const WOWGUID &senderGUID, int textEmoteID, LPC
 }
 
 static void CopyWordCase(char *buffer, LPCSTR token, LPCSTR word, UINT maxlen) {
-  FATALASSERT(maxlen);
+  ASSERT(maxlen);
   --maxlen;
   while (*buffer && maxlen) {
     ++buffer;
@@ -361,8 +361,8 @@ static void CopyWordCase(char *buffer, LPCSTR token, LPCSTR word, UINT maxlen) {
 void CGChat::TranslateMessage(UINT language, UINT skill, LPCSTR text, char *buffer, UINT size, int passXML) {
   char token[256];
 
-  FATALASSERT(text);
-  FATALASSERT(buffer);
+  ASSERT(text);
+  ASSERT(buffer);
   if (!language) {
     SStrCopy(buffer, text, size);
     return;
@@ -415,7 +415,7 @@ void CGChat::TranslateMessage(UINT language, UINT skill, LPCSTR text, char *buff
       }
       if (wordList) {
         UINT numWords = wordList->m_words.Count();
-        FATALASSERT(numWords);
+        ASSERT(numWords);
         const LanguageWordsRec *wordRec = wordList->m_words[hash % numWords];
         CopyWordCase(buffer, token, wordRec->m_word, size);
       } else {

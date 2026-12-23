@@ -46,7 +46,7 @@ CMapObj *CMap::AllocMapObj() {
     mapObj->lameAssLink.Unlink();
   } else {
     mapObj = NEW(CMapObj);
-    FATALASSERT(mapObj);
+    ASSERT(mapObj);
   }
 
   mapObj->Init();
@@ -67,7 +67,7 @@ CMapObjGroup *CMap::AllocMapObjGroup() {
     group->lameAssLink.Unlink();
   } else {
     group = NEW(CMapObjGroup);
-    FATALASSERT(group);
+    ASSERT(group);
   }
 
   group->Init();
@@ -87,7 +87,7 @@ CChunkLayer *CMap::GetLayer() {
   if (!layer) {
     layer = chunkLayerFreeList.NewNode(LIST_TAIL, 0, 0);
     ++freeCounts[Cnt_ChunkLayer];
-    FATALASSERT(layer);
+    ASSERT(layer);
   }
 
   layer->Unlink();
@@ -111,7 +111,7 @@ CChunkTex *CMap::GetTex() {
   if (!tex) {
     tex = chunkTexFreeList.NewNode(LIST_TAIL, 0, 0);
     ++freeCounts[Cnt_ChunkTex];
-    FATALASSERT(tex);
+    ASSERT(tex);
   }
 
   tex->Unlink();
@@ -173,7 +173,7 @@ CMapArea *CMap::AllocArea() {
   CMapArea *area = areaFreeList.Head();
   if (!area) {
     area = areaFreeList.NewNode(LIST_TAIL, 0, 0);
-    FATALASSERT(area);
+    ASSERT(area);
     ++freeCounts[Cnt_Area];
   }
 
@@ -186,10 +186,10 @@ CMapArea *CMap::AllocArea() {
 }
 
 void CMap::FreeArea(CMapArea *area) {
-  FATALASSERT(area);
-  FATALASSERT(area->parentLinkList.Head() == 0);
-  FATALASSERT(area->chunkLinkList.Head() == 0);
-  FATALASSERT(area->texIdTable.Count() == 0);
+  ASSERT(area);
+  ASSERT(area->parentLinkList.Head() == 0);
+  ASSERT(area->chunkLinkList.Head() == 0);
+  ASSERT(area->texIdTable.Count() == 0);
 
   area->lameAssLink.Unlink();
   areaFreeList.LinkNode(area, LIST_TAIL, 0);
@@ -202,7 +202,7 @@ CMapChunk *CMap::AllocChunk() {
   CMapChunk *chunk = chunkFreeList.Head();
   if (!chunk) {
     chunk = chunkFreeList.NewNode(LIST_TAIL, 0, 0);
-    FATALASSERT(chunk);
+    ASSERT(chunk);
     ++freeCounts[Cnt_Chunk];
   }
 
@@ -215,15 +215,15 @@ CMapChunk *CMap::AllocChunk() {
 }
 
 void CMap::FreeChunk(CMapChunk *chunk) {
-  FATALASSERT(chunk);
-  FATALASSERT(chunk->parentLinkList.Head() == 0);
-  FATALASSERT(chunk->doodadDefLinkList.Head() == 0);
-  FATALASSERT(chunk->mapObjDefLinkList.Head() == 0);
-  FATALASSERT(chunk->entityLinkList.Head() == 0);
-  FATALASSERT(chunk->shadowTexture == 0);
-  FATALASSERT(chunk->shadowGxTexture == 0);
-  FATALASSERT(chunk->detailDoodadInst == 0);
-  FATALASSERT(chunk->nLayers == 0);
+  ASSERT(chunk);
+  ASSERT(chunk->parentLinkList.Head() == 0);
+  ASSERT(chunk->doodadDefLinkList.Head() == 0);
+  ASSERT(chunk->mapObjDefLinkList.Head() == 0);
+  ASSERT(chunk->entityLinkList.Head() == 0);
+  ASSERT(chunk->shadowTexture == 0);
+  ASSERT(chunk->shadowGxTexture == 0);
+  ASSERT(chunk->detailDoodadInst == 0);
+  ASSERT(chunk->nLayers == 0);
 
   chunk->lameAssLink.Unlink();
   chunkFreeList.LinkNode(chunk, LIST_TAIL, 0);
@@ -236,7 +236,7 @@ CMapDoodadDef *CMap::AllocDoodadDef() {
   CMapDoodadDef *doodadDef = doodadDefFreeList.Head();
   if (!doodadDef) {
     doodadDef = doodadDefFreeList.NewNode(LIST_TAIL, 0, 0);
-    FATALASSERT(doodadDef);
+    ASSERT(doodadDef);
     ++freeCounts[Cnt_DoodadDef];
   }
 
@@ -250,14 +250,14 @@ CMapDoodadDef *CMap::AllocDoodadDef() {
 }
 
 void CMap::FreeDoodadDef(CMapDoodadDef *doodadDef) {
-  FATALASSERT(doodadDef);
+  ASSERT(doodadDef);
 
   if (doodadDef->doodadSoundHandle) {
     SndInterfaceHandleDoodadLoopStop(doodadDef->doodadSoundHandle);
   }
 
-  FATALASSERT(doodadDef->parentLinkList.Head() == 0);
-  FATALASSERT(doodadDef->model == 0);
+  ASSERT(doodadDef->parentLinkList.Head() == 0);
+  ASSERT(doodadDef->model == 0);
 
   doodadDef->lameAssLink.Unlink();
   doodadDefHash.Unlink(doodadDef);
@@ -271,7 +271,7 @@ CMapEntity *CMap::AllocEntity() {
   CMapEntity *entity = entityFreeList.Head();
   if (!entity) {
     entity = entityFreeList.NewNode(LIST_TAIL, 0, 0);
-    FATALASSERT(entity);
+    ASSERT(entity);
     ++freeCounts[Cnt_Entity];
   }
 
@@ -284,8 +284,8 @@ CMapEntity *CMap::AllocEntity() {
 }
 
 void CMap::FreeEntity(CMapEntity *entity) {
-  FATALASSERT(entity);
-  FATALASSERT(entity->parentLinkList.Head() == 0);
+  ASSERT(entity);
+  ASSERT(entity->parentLinkList.Head() == 0);
 
   entity->lameAssLink.Unlink();
   entityFreeList.LinkNode(entity, LIST_TAIL, 0);
@@ -350,7 +350,7 @@ CMapObjDefGroup *CMap::AllocMapObjDefGroup() {
   CMapObjDefGroup *mapObjDefGroup = mapObjDefGroupFreeList.Head();
   if (!mapObjDefGroup) {
     mapObjDefGroup = mapObjDefGroupFreeList.NewNode(LIST_TAIL, 0, 0);
-    FATALASSERT(mapObjDefGroup);
+    ASSERT(mapObjDefGroup);
     ++freeCounts[Cnt_MapObjDefGroup];
   }
 
@@ -363,11 +363,11 @@ CMapObjDefGroup *CMap::AllocMapObjDefGroup() {
 }
 
 void CMap::FreeMapObjDefGroup(CMapObjDefGroup *mapObjDefGroup) {
-  FATALASSERT(mapObjDefGroup);
-  FATALASSERT(mapObjDefGroup->parentLinkList.Head() == 0);
-  FATALASSERT(mapObjDefGroup->doodadDefLinkList.Head() == 0);
-  FATALASSERT(mapObjDefGroup->entityLinkList.Head() == 0);
-  FATALASSERT(mapObjDefGroup->lightLinkList.Head() == 0);
+  ASSERT(mapObjDefGroup);
+  ASSERT(mapObjDefGroup->parentLinkList.Head() == 0);
+  ASSERT(mapObjDefGroup->doodadDefLinkList.Head() == 0);
+  ASSERT(mapObjDefGroup->entityLinkList.Head() == 0);
+  ASSERT(mapObjDefGroup->lightLinkList.Head() == 0);
 
   mapObjDefGroup->lameAssLink.Unlink();
   mapObjDefGroupFreeList.LinkNode(mapObjDefGroup, LIST_TAIL, 0);
@@ -380,7 +380,7 @@ CMapObjDef *CMap::AllocMapObjDef() {
   CMapObjDef *mapObjDef = mapObjDefFreeList.Head();
   if (!mapObjDef) {
     mapObjDef = mapObjDefFreeList.NewNode(LIST_TAIL, 0, 0);
-    FATALASSERT(mapObjDef);
+    ASSERT(mapObjDef);
     ++freeCounts[Cnt_MapObjDef];
   }
 
@@ -392,9 +392,9 @@ CMapObjDef *CMap::AllocMapObjDef() {
 }
 
 void CMap::FreeMapObjDef(CMapObjDef *mapObjDef) {
-  FATALASSERT(mapObjDef);
-  FATALASSERT(mapObjDef->parentLinkList.Head() == 0);
-  FATALASSERT(mapObjDef->groupLinkList.Head() == 0);
+  ASSERT(mapObjDef);
+  ASSERT(mapObjDef->parentLinkList.Head() == 0);
+  ASSERT(mapObjDef->groupLinkList.Head() == 0);
 
   mapObjDef->lameAssLink.Unlink();
   mapObjDefHash.Unlink(mapObjDef);
@@ -416,7 +416,7 @@ CChunkLiquid *CMap::AllocChunkLiquid() {
 }
 
 void CMap::FreeChunkLiquid(CChunkLiquid *&cl) {
-  FATALASSERT(cl);
+  ASSERT(cl);
 
   cl->lameAssLink.Unlink();
   chunkLiquidFreeList.LinkNode(cl, LIST_TAIL, 0);
@@ -427,7 +427,7 @@ CMapSoundEmitter *CMap::AllocSoundEmitter() {
   CMapSoundEmitter *soundEmitter = soundEmitterFreeList.Head();
   if (!soundEmitter) {
     soundEmitter = soundEmitterFreeList.NewNode(LIST_TAIL, 0, 0);
-    FATALASSERT(soundEmitter);
+    ASSERT(soundEmitter);
   }
 
   soundEmitter->lameAssLink.Unlink();
@@ -435,7 +435,7 @@ CMapSoundEmitter *CMap::AllocSoundEmitter() {
 }
 
 void CMap::FreeSoundEmitter(CMapSoundEmitter *soundEmitter) {
-  FATALASSERT(soundEmitter);
+  ASSERT(soundEmitter);
 
   soundEmitter->lameAssLink.Unlink();
   soundEmitterFreeList.LinkNode(soundEmitter, LIST_TAIL, 0);

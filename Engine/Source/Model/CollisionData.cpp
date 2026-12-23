@@ -78,7 +78,7 @@ static BOOL CollisionDataVectorIntersect(
     float                     &t
 ) {
   CCollisionData *collide = (CCollisionData *)hDC;
-  VALIDATE2(collide);
+  VALIDATE2(collide, return FALSE);
 
   t = FLT_MAX;
   NTempest::C3Vector dir = p1 - p0;
@@ -250,7 +250,7 @@ int ModelCollisionVectorIntersect(
 
 void ModelShowCollision(HMODEL model, int show) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   CModelBase   *unique;
   CModelShared *shared;
@@ -271,7 +271,7 @@ void ModelShowCollision(HMODEL model, int show) {
 
 void ModelShowCollisionAaBox(HMODEL model, int show) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   CModelBase   *unique;
   CModelShared *shared;
@@ -296,7 +296,7 @@ void ModelShowCollisionAaBox(HMODEL model, int show) {
 
 void ModelShowModel(HMODEL model, int show) {
   CModel *modelptr = (CModel *)model;
-  VALIDATE2VOID(modelptr);
+  VALIDATE2(modelptr, return);
 
   CModelBase *unique;
   if (!IModelDerefHandle(modelptr, &unique)) {

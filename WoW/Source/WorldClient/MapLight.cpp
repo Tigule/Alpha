@@ -242,7 +242,7 @@ void CMap::DisableLight(CMapLight *light) {
 }
 
 void CMap::SelectLight(CMapBaseObj *baseObj) {
-  FATALASSERT(baseObj);
+  ASSERT(baseObj);
   if (baseObj->camDist >= CWorld::farFog) {
     return;
   }
@@ -277,7 +277,7 @@ void CMapLight::ProjectLightRenderPN(CGxBufCommand &cmd, CGxBuf *buf) {
       break;
 
     case GxBufOp_Nop:
-      FATALASSERT(0);
+      ASSERT(0);
       return;
   }
 
@@ -299,7 +299,7 @@ void CMapLight::ProjectLightRenderPN(CGxBufCommand &cmd, CGxBuf *buf) {
       break;
 
     case GxBufOp_Nop:
-      FATALASSERT(0);
+      ASSERT(0);
       return;
   }
 

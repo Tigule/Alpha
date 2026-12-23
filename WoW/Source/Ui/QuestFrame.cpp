@@ -92,7 +92,7 @@ void CGQuestInfo::LeaveWorld() {
 }
 
 void CGQuestInfo::SetState(WOWGUID guid, QUEST_STATE state, LPCSTR text, int quest) {
-  FATALASSERT(state < QUEST_STATE_NUM_TYPES);
+  ASSERT(state < QUEST_STATE_NUM_TYPES);
 
   CGObject_C *object = ClntObjMgrObjectPtr(guid, __FILE__, __LINE__);
   if (!object || !(object->IsA(ID_UNIT) || object->IsA(ID_GAMEOBJECT) || object->IsA(ID_ITEM))) {
@@ -148,7 +148,7 @@ void CGQuestInfo::SetLogDescription(LPCSTR desc) {
 }
 
 void CGQuestInfo::AddQuest(int quest, LPCSTR desc, int questLevel, int turnIn) {
-  FATALASSERT(m_state == QUEST_GREETING);
+  ASSERT(m_state == QUEST_GREETING);
   ASSERT((m_numQuests + m_numInProgress) < (MAXIMUM_NUM_QUESTS_DISPLAYED));
 
   m_quests[m_numQuests].id = quest;
@@ -161,7 +161,7 @@ void CGQuestInfo::AddQuest(int quest, LPCSTR desc, int questLevel, int turnIn) {
 }
 
 void CGQuestInfo::AddQuestInProgress(int quest, LPCSTR desc, int questLevel) {
-  FATALASSERT(m_state == QUEST_GREETING);
+  ASSERT(m_state == QUEST_GREETING);
   ASSERT((m_numQuests + m_numInProgress) < (MAXIMUM_NUM_QUESTS_DISPLAYED - 1));
 
   m_inProgress[m_numInProgress].id = quest;
@@ -190,8 +190,8 @@ void CGQuestInfo::AddReward(
     int    money,
     int    autoLaunched
 ) {
-  FATALASSERT(numChoice <= 6);
-  FATALASSERT(numReward <= 6);
+  ASSERT(numChoice <= 6);
+  ASSERT(numReward <= 6);
 
   ClearItems();
   int i;
@@ -234,7 +234,7 @@ void CGQuestInfo::AddReward(
 }
 
 void CGQuestInfo::AddItemRequest(LPCSTR title, int items[], int itemAmount[], int itemDisplay[], int numItems, int completed, int autoLaunched) {
-  FATALASSERT(numItems <= 6);
+  ASSERT(numItems <= 6);
 
   int i;
   for (i = 0; i < numItems; ++i) {
@@ -444,7 +444,7 @@ void CGQuestInfo::ConfirmAcceptQuest(int questID, LPCSTR questTitle, const WOWGU
   m_pendingQuest = questID;
   const NameCache *nc = g_nameDBCache.GetRecord(initiatedBy, 0, 0, 0);
   if (!nc) {
-    FATALASSERT(nc);
+    ASSERT(nc);
     return;
   }
   FrameScript_SignalEvent(325, "%s%s", nc->m_name, questTitle);

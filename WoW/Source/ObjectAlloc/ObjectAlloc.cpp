@@ -299,7 +299,7 @@ UINT ObjectAllocAddHeap(UINT objectSize, UINT objsPerBlock, LPCSTR name) {
   UINT             heapId;
   CObjectHeapList *heap;
 
-  VALIDATE2(objectSize > 0);
+  VALIDATE2(objectSize > 0, return FALSE);
 
   s_globalsLock.Enter();
   ASSERT(globals->objects.Count() < MAX_HEAPS);

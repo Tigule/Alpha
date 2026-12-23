@@ -144,16 +144,16 @@ void CMap::Destroy() {
     Unload();
   }
 
-  FATALASSERT(areaList.Head() == 0);
-  FATALASSERT(chunkList.Head() == 0);
-  FATALASSERT(entityList.Head() == 0);
-  FATALASSERT(mapObjDefHash.Head() == 0);
-  FATALASSERT(mapObjDefGroupList.Head() == 0);
-  FATALASSERT(doodadDefHash.Head() == 0);
-  FATALASSERT(chunkLiquidList.Head() == 0);
-  FATALASSERT(areaLinkList.Head() == 0);
-  FATALASSERT(doodadDefLinkList.Head() == 0);
-  FATALASSERT(mapObjDefLinkList.Head() == 0);
+  ASSERT(areaList.Head() == 0);
+  ASSERT(chunkList.Head() == 0);
+  ASSERT(entityList.Head() == 0);
+  ASSERT(mapObjDefHash.Head() == 0);
+  ASSERT(mapObjDefGroupList.Head() == 0);
+  ASSERT(doodadDefHash.Head() == 0);
+  ASSERT(chunkLiquidList.Head() == 0);
+  ASSERT(areaLinkList.Head() == 0);
+  ASSERT(doodadDefLinkList.Head() == 0);
+  ASSERT(mapObjDefLinkList.Head() == 0);
 
   CMapLight::DestroyPointAtten();
   WaterDestroy();
@@ -163,7 +163,7 @@ void CMap::Destroy() {
   CDetailDoodad::Destroy();
   CSimpleDoodad::Destroy();
 
-  FATALASSERT(lightList.Head() == 0);
+  ASSERT(lightList.Head() == 0);
 
   cacheLightFreeList.Clear();
   lightFreeList.Clear();
@@ -371,11 +371,11 @@ bool CMap::VectorIntersectTerrain(const NTempest::C3Vector *p0, const NTempest::
 }
 
 bool CMap::VectorIntersect(const NTempest::C3Vector *p0, const NTempest::C3Vector *p1, NTempest::C3Vector *ip, float *dist, UINT queryFlags) {
-  FATALASSERT(p0);
-  FATALASSERT(p1);
-  FATALASSERT(ip);
-  FATALASSERT(dist);
-  FATALASSERT(*dist >= 0.0f && *dist <= 1.0f);
+  ASSERT(p0);
+  ASSERT(p1);
+  ASSERT(ip);
+  ASSERT(dist);
+  ASSERT(*dist >= 0.0f && *dist <= 1.0f);
 
   bool hit = false;
   ++cCount;
@@ -413,7 +413,7 @@ bool CMap::VectorIntersectMapObjs(
     SMOPoly                 **poly,
     CMapObj                 **qMapObj
 ) {
-  FATALASSERT(*t >= 0.0f && *t <= 1.0f);
+  ASSERT(*t >= 0.0f && *t <= 1.0f);
 
   bool hit = false;
   ITERATELIST(CMapObjDef, mapObjDefHash, mapObjDef) {
@@ -613,7 +613,7 @@ void CMap::VectorIntersectDY(const NTempest::C3Vector &p0, const NTempest::C3Vec
 
 bool CMap::VectorIntersectSubchunks(const NTempest::C3Vector *p0, const NTempest::C3Vector *p1, float *t, UINT queryFlags, CMapChunk **retChunk) {
   UINT *scPtr = scCollideList.Ptr();
-  FATALASSERT(scPtr);
+  ASSERT(scPtr);
 
   UINT       bMaskY = scPtr[0] & 0x2000;
   UINT       bMaskX = scPtr[1] & 0x2000;
@@ -716,7 +716,7 @@ bool CMap::VectorIntersectDoodadDefLinkList(
 
   ITERATELIST(CMapBaseObjLink, doodadDefLinkList, link) {
     CMapDoodadDef *doodadDef = (CMapDoodadDef *)link->owner;
-    FATALASSERT(doodadDef);
+    ASSERT(doodadDef);
 
     if ((doodadDef->flags & CMapBaseObj::Flag_NoCollision) || doodadDef->cCount == cCount || !doodadDef->model) {
       continue;
@@ -1085,7 +1085,7 @@ bool CMap::GetFacetSubchunks(const NTempest::C3Segment &seg, float &t, NTempest:
 }
 
 bool CMap::GetFacets(const NTempest::CAaBox &aaBox, CWFacetData *facetData, UINT queryFlags) {
-  FATALASSERT(facetData);
+  ASSERT(facetData);
 
   ++mapGetFacetsCount;
   ++cCount;
@@ -1120,8 +1120,8 @@ bool CMap::GetFacets(const NTempest::CAaBox &aaBox, CWFacetData *facetData, UINT
 bool CMap::GetTrisTerrain(const NTempest::CAaBox &aaBox, CWTriData &triData, UINT queryFlags) {
   bool got = false;
   NTempest::CRect tLocation(-(aaBox.t.x - 17066.666f), -(aaBox.t.y - 17066.666f), -(aaBox.b.x - 17066.666f), -(aaBox.b.y - 17066.666f));
-  FATALASSERT(tLocation.minx >= 0.0f && tLocation.miny >= 0.0f);
-  FATALASSERT(tLocation.maxy < ((64*16)*((150.0f/36.0f)*8)) && tLocation.maxy < ((64*16)*((150.0f/36.0f)*8)));
+  ASSERT(tLocation.minx >= 0.0f && tLocation.miny >= 0.0f);
+  ASSERT(tLocation.maxy < ((64*16)*((150.0f/36.0f)*8)) && tLocation.maxy < ((64*16)*((150.0f/36.0f)*8)));
 
   NTempest::CiRect sRect(
       Fast_ftol(OO_COORD_TO_SUBCHUNK * tLocation.t), Fast_ftol(OO_COORD_TO_SUBCHUNK * tLocation.l),
@@ -1219,7 +1219,7 @@ bool CMap::GetFacetsMapObjs(const NTempest::CAaBox &aaBox, CWFacetData *facetDat
       if (!(queryFlags & CWorld::WQF_noWmoDoodad) && (queryFlags & CWorld::WQF_doodadCollision)) {
         ITERATELIST(CMapBaseObjLink, mapObjDefGroup->doodadDefLinkList, doodadDefLink) {
           CMapDoodadDef *doodadDef = (CMapDoodadDef *)doodadDefLink->owner;
-          FATALASSERT(doodadDef);
+          ASSERT(doodadDef);
           if (doodadDef->cCount != cCount && doodadDef->model) {
             NTempest::CAaBox collideExt;
             doodadDef->GetCollideExt(collideExt);
@@ -1318,7 +1318,7 @@ bool CMap::GetTrisChunk(int cx, int cy, NTempest::CiRect &sRect, const NTempest:
         continue;
       }
 
-      FATALASSERT(s_vertexIndex[2][2] == 18);
+      ASSERT(s_vertexIndex[2][2] == 18);
       for (UINT index = 0; index < 5; ++index) {
         int vertexIndex = s_vertexIndexFlat[index];
         CullVertex(v[vertexIndex], lBox, culled[vertexIndex]);
@@ -1360,7 +1360,7 @@ bool CMap::GetTrisChunk(int cx, int cy, NTempest::CiRect &sRect, const NTempest:
 }
 
 bool CMap::GetChunkFacets(int cx, int cy, NTempest::CiRect &sRect, const NTempest::CAaBox &aaBox, CWFacetData *facetData, UINT queryFlags) {
-  FATALASSERT(facetData);
+  ASSERT(facetData);
 
   UINT      origFacetCount = facetData->facets.Count();
   UINT      areaIndex = ((cy >> 4) & 0x3F) * 64 + ((cx >> 4) & 0x3F);
@@ -1402,7 +1402,7 @@ bool CMap::GetChunkFacets(int cx, int cy, NTempest::CiRect &sRect, const NTempes
         continue;
       }
 
-      FATALASSERT(s_vertexIndex[2][2] == 18);
+      ASSERT(s_vertexIndex[2][2] == 18);
       for (UINT index = 0; index < 5; ++index) {
         int                       vertexIndex = s_vertexIndexFlat[index];
         const NTempest::C3Vector &vertex = v[vertexIndex];
@@ -1432,7 +1432,7 @@ bool CMap::GetChunkFacets(int cx, int cy, NTempest::CiRect &sRect, const NTempes
           }
         } else {
           NTempest::CFacet *facet = facetData->facets.New();
-          FATALASSERT(facet);
+          ASSERT(facet);
           facet->plane = *p;
           facet->plane.Translate(chunk->corner);
           facet->vertices[0] = v[s_vertexIndex[triangle][0]] + chunk->corner;
@@ -1458,7 +1458,7 @@ bool CMap::GetChunkFacets(int cx, int cy, NTempest::CiRect &sRect, const NTempes
   if (queryFlags & CWorld::WQF_doodadCollision) {
     ITERATELIST(CMapBaseObjLink, chunk->doodadDefLinkList, link) {
       CMapDoodadDef *doodadDef = (CMapDoodadDef *)link->owner;
-      FATALASSERT(doodadDef);
+      ASSERT(doodadDef);
 
       if (doodadDef->cCount == cCount) {
         continue;
@@ -1569,7 +1569,7 @@ void CMap::CreateImpassableFacets(CMapChunk *chunk, const NTempest::CAaBox &aaBo
 }
 
 bool CMap::GetFacets(const CWFrustum &frustum, CWFacetData *facetData, UINT queryFlags) {
-  FATALASSERT(facetData);
+  ASSERT(facetData);
 
   ++cCount;
   facetData->facets.SetCount(0);
@@ -1577,8 +1577,8 @@ bool CMap::GetFacets(const CWFrustum &frustum, CWFacetData *facetData, UINT quer
 
   NTempest::CAaBox faab = NTempest::CAaBox::Bounding(frustum.corners, 8);
   NTempest::CRect  tLocation(-(faab.t.x - 17066.666f), -(faab.t.y - 17066.666f), -(faab.b.x - 17066.666f), -(faab.b.y - 17066.666f));
-  FATALASSERT(tLocation.minx >= 0.0f && tLocation.miny >= 0.0f);
-  FATALASSERT(tLocation.maxy < ((64*16)*((150.0f/36.0f)*8)) && tLocation.maxy < ((64*16)*((150.0f/36.0f)*8)));
+  ASSERT(tLocation.minx >= 0.0f && tLocation.miny >= 0.0f);
+  ASSERT(tLocation.maxy < ((64*16)*((150.0f/36.0f)*8)) && tLocation.maxy < ((64*16)*((150.0f/36.0f)*8)));
 
   NTempest::CiRect sRect(
       Fast_ftol(OO_COORD_TO_SUBCHUNK * tLocation.t), Fast_ftol(OO_COORD_TO_SUBCHUNK * tLocation.l),
@@ -1600,7 +1600,7 @@ bool CMap::GetFacets(const CWFrustum &frustum, CWFacetData *facetData, UINT quer
 }
 
 bool CMap::GetChunkFacets(int cx, int cy, const NTempest::CiRect &sRect, const CWFrustum &wFrustum, CWFacetData *facetData) {
-  FATALASSERT(facetData);
+  ASSERT(facetData);
 
   UINT      origFacetCount = facetData->facets.Count();
   UINT      areaIndex = ((cy >> 4) & 0x3F) * 64 + ((cx >> 4) & 0x3F);
@@ -1638,7 +1638,7 @@ bool CMap::GetChunkFacets(int cx, int cy, const NTempest::CiRect &sRect, const C
       }
 
       UINT culled[19];
-      FATALASSERT(s_vertexIndex[2][2] == 18);
+      ASSERT(s_vertexIndex[2][2] == 18);
       for (UINT index = 0; index < 5; ++index) {
         lFrustum.Cull(v[s_vertexIndexFlat[index]], culled[s_vertexIndexFlat[index]]);
       }
@@ -1663,7 +1663,7 @@ bool CMap::GetChunkFacets(int cx, int cy, const NTempest::CiRect &sRect, const C
   NTempest::CAaBox frustumBox = NTempest::CAaBox::Bounding(wFrustum.corners, 8);
   ITERATELIST(CMapBaseObjLink, chunk->doodadDefLinkList, link) {
     CMapDoodadDef *doodadDef = (CMapDoodadDef *)link->owner;
-    FATALASSERT(doodadDef);
+    ASSERT(doodadDef);
     if ((doodadDef->flags & CMapBaseObj::Flag_NoCollision) || doodadDef->cCount == cCount || !doodadDef->model) {
       continue;
     }

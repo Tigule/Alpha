@@ -147,7 +147,7 @@ static void Blit_Argb8888_Argb8888_A1(const C2iVector &size, LPCVOID i, UINT iSt
 }
 
 static void Blit_Argb8888_Argb8888_A8(const C2iVector &size, LPCVOID i, UINT iStride, LPVOID o, UINT oStride) {
-  const CImVector *src = (const CImVector *)i;
+  CImVector *src = (CImVector *)i;
   CImVector       *dst = (CImVector *)o;
   for (int y = size.y; y; --y) {
     int x;
@@ -157,7 +157,7 @@ static void Blit_Argb8888_Argb8888_A8(const C2iVector &size, LPCVOID i, UINT iSt
       }
     }
 
-    src = (const CImVector *)((const BYTE *)src + iStride);
+    src = (CImVector *)((BYTE *)src + iStride);
     dst = (CImVector *)((BYTE *)dst + oStride);
   }
 }

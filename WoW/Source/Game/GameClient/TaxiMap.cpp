@@ -171,7 +171,7 @@ static void GenerateRouteInfo(LONGLONG allNodes, int currentContinent) {
       if (grid[i][j]) {
         const TaxiNodesRec *src = g_taxiNodesDB.GetRecord(i);
         const TaxiNodesRec *dst = g_taxiNodesDB.GetRecord(j);
-        FATALASSERT(src && dst);
+        ASSERT(src && dst);
         TAXILINE *line = s_lines.New();
         line->src = NTempest::C2Vector(src->m_X, src->m_Y);
         line->dst = NTempest::C2Vector(dst->m_X, dst->m_Y);

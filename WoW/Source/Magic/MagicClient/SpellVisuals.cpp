@@ -435,7 +435,7 @@ void FishingLineObject::Render() {
 }
 
 static bool GetFishingLineStartPos(HMODEL model, NTempest::C3Vector &pos) {
-  FATALASSERT(model);
+  ASSERT(model);
 
   HMODEL attached = NULL;
   UINT   size = 1;
@@ -549,7 +549,7 @@ void SpellVisualsInitialize() {
 
   for (map = g_spellVisualPrecastTransitionsDB.GetNumRecords(); map--;) {
     const SpellVisualPrecastTransitionsRec *rec = g_spellVisualPrecastTransitionsDB.GetRecordByIndex(map);
-    FATALASSERT(rec);
+    ASSERT(rec);
     if (!rec->m_PrecastLoadAnimName[0] || !rec->m_PrecastHoldAnimName[0]) {
       continue;
     }
@@ -597,13 +597,13 @@ static void InitializeAuraNames() {
     int                      enumID = auraName->m_EnumID;
 
     if (enumID < (int)s_auraNames.Count()) {
-      FATALASSERT(!s_auraNames[enumID]);
+      ASSERT(!s_auraNames[enumID]);
       s_auraNames[enumID] = auraName;
     }
   }
 
   for (i = s_auraNames.Count(); i--;) {
-    FATALASSERT(s_auraNames[i]);
+    ASSERT(s_auraNames[i]);
   }
 }
 
@@ -661,7 +661,7 @@ static void PlayOneShotEffect(CGObject_C *object, int effectID, UNITEFFECTATTACH
 }
 
 void SpellVisualsHandleCastStart(int id, const SpellCast &cast, CGUnit_C *caster, UINT duration, UINT animDuration, bool wasProc) {
-  VALIDATE2VOID(caster);
+  VALIDATE2(caster, return);
 
   UnitCombatLogCastStart(id, caster->GetGUID());
 
@@ -683,7 +683,7 @@ void SpellVisualsHandleCastStart(int id, const SpellCast &cast, CGUnit_C *caster
     return;
   }
 
-  FATALASSERT(caster->IsA(TYPE_UNIT));
+  ASSERT(caster->IsA(TYPE_UNIT));
   if (wasProc) {
     return;
   }
@@ -710,7 +710,7 @@ void SpellVisualsHandleCastStart(int id, const SpellCast &cast, CGUnit_C *caster
 }
 
 void SpellVisualsHandleCastStop(int id, CGUnit_C *caster, BYTE status, BYTE reason) {
-  VALIDATE2VOID(caster);
+  VALIDATE2(caster, return);
 
   if (status == 2 && reason == 18) {
     caster->PendingPrecastInterrupt(id);
@@ -865,7 +865,7 @@ static void SpellVisualsProcedureDispatch(
 }
 
 static void SpellVisualsProc_Eclipse(CGUnit_C *caster, const SpellVisualKitRec *kitRec, UINT spellID) {
-  FATALASSERT(kitRec->m_characterParam[1] >= 0.0f && kitRec->m_characterParam[1] <= 1.0f);
+  ASSERT(kitRec->m_characterParam[1] >= 0.0f && kitRec->m_characterParam[1] <= 1.0f);
 
   UINT duration = Spell_C_GetCastTime(spellID, 0);
   s_eclipseObject.color = NTempest::CImVector((DWORD)kitRec->m_characterParam[0] | 0xFF000000ul);
@@ -900,7 +900,7 @@ static void CreateLightningObj(
   if (!boltCount) {
     return;
   }
-  FATALASSERT(boltCount <= 3);
+  ASSERT(boltCount <= 3);
 
   int added = 0;
   for (UINT boltIndex = 0; boltIndex < boltCount; ++boltIndex) {
@@ -963,7 +963,7 @@ void SpellVisualsHandleSpellStart(
     bool                         ignoreAreaEffect,
     bool                         hits
 ) {
-  VALIDATE2VOID(caster);
+  VALIDATE2(caster, return);
   const SpellRec *srec = g_spellDB.GetRecord(spellID);
   if (!srec) {
     SysMsgPrintf(SYSMSG_WARNING, 2, "NOSPELLIDFOUND|%d", spellID);
@@ -1082,7 +1082,7 @@ BlizzardObject *SpellVisualsBlizzardCreate(const NTempest::C3Vector &pos, float 
   BlizzardObject *blizzard = AllocBlizzard();
 
   nameSub = NTempest::CMath::ftol_0_256_(kitRec->m_characterParam[0]);
-  FATALASSERT(nameSub < (sizeof(modelNames) / sizeof(modelNames[0])));
+  ASSERT(nameSub < (sizeof(modelNames) / sizeof(modelNames[0])));
   blizzard->Init(pos, modelNames[nameSub], radius, kitRec->m_characterParam[1]);
   return blizzard;
 }
@@ -1150,7 +1150,7 @@ void LightningObject::AddRef() {
 }
 
 void LightningObject::DelRef() {
-  FATALASSERT(refCount > 0);
+  ASSERT(refCount > 0);
   if (!--refCount) {
     delete this;
   }
@@ -1283,7 +1283,7 @@ static void PlayCastAnim(
     const TSStackArray<WOWGUID> &targets,
     int                         &torsoAnimSet
 ) {
-  FATALASSERT(caster->IsA(TYPE_UNIT));
+  ASSERT(caster->IsA(TYPE_UNIT));
   if (kitRec->m_anim) {
     ANIMENUMERATION finalAnim;
     bool            animValid = caster->SetSpellCastingAnimation(

@@ -90,7 +90,7 @@ static BOOL CreateFileDirectory(LPCSTR path) {
   char *cursor;
   char *slash;
 
-  VALIDATE2(path);
+  VALIDATE2(path, return FALSE);
 
   SStrCopy(buffer, path, sizeof(buffer));
   PathStripFilename(buffer);

@@ -105,7 +105,7 @@ static void UpdatePointsOfInterest() {
       dist.y -= s_pointsOfInterest[i]->m_y;
       ASSERT(s_currentZoom < NUM_ZOOMS);
       float minimapVisRadius = 33.333332f * (s_chunksPerSizeAtZoom[s_currentZoom] * 0.5f);
-      FATALASSERT(minimapVisRadius > 0.0f);
+      ASSERT(minimapVisRadius > 0.0f);
       float totalDistance = dist.Mag();
       if (totalDistance / minimapVisRadius > 0.8f) {
         if (s_POIIsVisible[i] || s_visibleNoIcon[i]) {
@@ -218,8 +218,8 @@ static NTempest::C3Vector AreaToCoordinate(const NTempest::C2iVector &coords) {
 }
 
 static void BuildPathName(const NTempest::C2iVector &location, char *buffer, UINT size) {
-  FATALASSERT(buffer);
-  FATALASSERT(size);
+  ASSERT(buffer);
+  ASSERT(size);
   buffer[0] = 0;
 
   const MapRec *map = g_mapDB.GetRecord(s_currentContinent);
@@ -347,7 +347,7 @@ static void SetupMapObj(HWORLDOBJECT hWorldObject, NTempest::C44Matrix &minimapM
   minimapMtx.Rotate(radians, NTempest::C3Vector(0.0f, 0.0f, 1.0f), 1);
 
   CWorld::QueryMapObjFileName(hWorldObject, wmoName);
-  FATALASSERT(SStrCmpI(wmoName, kWorld));
+  ASSERT(SStrCmpI(wmoName, kWorld));
   wmoName += SStrLen(kWorld);
   SStrCopy(s_mapObjDir, wmoName, sizeof(s_mapObjDir));
   char *extension = SStrChrR(s_mapObjDir, '.');
@@ -551,8 +551,8 @@ BOOL MinimapUpdate(
 BOOL MinimapUpdatePosition(UINT continent, const NTempest::C3Vector &pos, NTempest::C2Vector *centerPoint, float *radius, QUADDATA *quads) {
   static float boxHeight = 1066.6666f;
   static float boxWidth = 1066.6666f;
-  FATALASSERT(radius);
-  FATALASSERT(centerPoint);
+  ASSERT(radius);
+  ASSERT(centerPoint);
   if (continent == s_currentContinent && pos.x == s_currentPosition.x && pos.y == s_currentPosition.y && pos.z == s_currentPosition.z &&
       !(s_flags & 1))
   {
@@ -572,7 +572,7 @@ BOOL MinimapUpdatePosition(UINT continent, const NTempest::C3Vector &pos, NTempe
     if (lowerRightArea.x + 1 < 64) {
       ++lowerRightArea.x;
     } else {
-      FATALASSERT(upperLeftArea.x);
+      ASSERT(upperLeftArea.x);
       --upperLeftArea.x;
     }
   }
@@ -580,7 +580,7 @@ BOOL MinimapUpdatePosition(UINT continent, const NTempest::C3Vector &pos, NTempe
     if (lowerRightArea.y + 1 < 64) {
       ++lowerRightArea.y;
     } else {
-      FATALASSERT(upperLeftArea.y);
+      ASSERT(upperLeftArea.y);
       --upperLeftArea.y;
     }
   }
@@ -596,15 +596,15 @@ BOOL MinimapUpdatePosition(UINT continent, const NTempest::C3Vector &pos, NTempe
 
   NTempest::C2Vector upperLeftCoordinate = AreaToCoordinate(upperLeftArea);
   NTempest::CRect    boxBoundary(upperLeftCoordinate.x, upperLeftCoordinate.y, upperLeftCoordinate.x - boxHeight, upperLeftCoordinate.y - boxWidth);
-  FATALASSERT(( pos.x - CLOSEENOUGH ) < boxBoundary.t);
-  FATALASSERT(( pos.x + CLOSEENOUGH ) > boxBoundary.b);
-  FATALASSERT(( pos.y - CLOSEENOUGH ) < boxBoundary.l);
-  FATALASSERT(( pos.y + CLOSEENOUGH ) > boxBoundary.r);
+  ASSERT(( pos.x - CLOSEENOUGH ) < boxBoundary.t);
+  ASSERT(( pos.x + CLOSEENOUGH ) > boxBoundary.b);
+  ASSERT(( pos.y - CLOSEENOUGH ) < boxBoundary.l);
+  ASSERT(( pos.y + CLOSEENOUGH ) > boxBoundary.r);
 
   NTempest::C2Vector center;
   center.x = (boxBoundary.l - pos.y) / boxHeight;
   center.y = (boxBoundary.t - pos.x) / boxWidth;
-  FATALASSERT(s_currentZoom < (sizeof(s_chunksPerSizeAtZoom) / sizeof(s_chunksPerSizeAtZoom[0])));
+  ASSERT(s_currentZoom < (sizeof(s_chunksPerSizeAtZoom) / sizeof(s_chunksPerSizeAtZoom[0])));
   *radius = (33.333332f * (s_chunksPerSizeAtZoom[s_currentZoom] >> 1)) / boxHeight;
   *centerPoint = center;
   return TRUE;
@@ -656,7 +656,7 @@ BOOL MinimapGetDistantPOI(TSGrowableArray<POIDIRECTIONDATA> &directionData) {
   UINT i;
 
   if (!s_updateDistantPOI) {
-    FATALASSERT(s_numDistantPOI == directionData.Count());
+    ASSERT(s_numDistantPOI == directionData.Count());
     for (i = 0; i < s_numDistantPOI; ++i) {
       directionData[i].rotation = s_POIRotation[i];
     }
@@ -749,7 +749,7 @@ void MinimapGetPartyMembers(PARTYMEMBERINFO array[]) {
     }
 
     float minimapVisRadius = MinimapGetViewRadius();
-    FATALASSERT(minimapVisRadius > 0.0f);
+    ASSERT(minimapVisRadius > 0.0f);
 
     float totalDistance = dist.Mag();
     if (totalDistance / minimapVisRadius > 0.8f) {

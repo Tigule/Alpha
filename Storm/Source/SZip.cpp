@@ -216,7 +216,7 @@ ZipFileArchive::ZipFileArchive() {
 }
 
 ZipFileArchive::~ZipFileArchive() {
-  FATALASSERT(openFileCount == 0);
+  ASSERT(openFileCount == 0);
   if (file) {
     fclose(file);
     file = NULL;
@@ -230,7 +230,7 @@ ZipFileArchive::~ZipFileArchive() {
 }
 
 BOOL ZipFileArchive::Open(LPCSTR archivename) {
-  FATALASSERT(archivename);
+  ASSERT(archivename);
   file = fopen(archivename, "rb");
   if (!file) {
     return FALSE;
@@ -450,7 +450,7 @@ Error0:
 
 BOOL ZipFileCloseArchive(DWORD_PTR handle) {
   ZipFileArchive *archive = (ZipFileArchive *)handle;
-  FATALASSERT(archive->openFileCount == 0);
+  ASSERT(archive->openFileCount == 0);
   s_archives.DeleteNode(archive);
   return TRUE;
 }
@@ -464,7 +464,7 @@ ZipFileFCB *ZipFileOpenFile(LPCSTR filename, DWORD_PTR archive) {
   ZipFileDirEntry *dirEntry;
   ZipFileFCB      *fcb;
 
-  FATALASSERT(filename);
+  ASSERT(filename);
   dirEntry = NULL;
   if (!GetDirEntry(filename, &dirEntry)) {
     return NULL;
@@ -475,7 +475,7 @@ ZipFileFCB *ZipFileOpenFile(LPCSTR filename, DWORD_PTR archive) {
   }
 
   fcb = NEW(ZipFileFCB);
-  FATALASSERT(fcb);
+  ASSERT(fcb);
   fcb->dirEntry = dirEntry;
   fcb->targetPosition = 0;
   if (dirEntry->compressionMethod == 8) {
@@ -507,8 +507,8 @@ BOOL ZipFileCloseFile(ZipFileFCB *fcb) {
 int ZipFileSetFilePointer(ZipFileFCB *fcb, int offset, int origin) {
   DWORD target;
 
-  FATALASSERT(fcb);
-  FATALASSERT(origin >= 0 && origin <= 2);
+  ASSERT(fcb);
+  ASSERT(origin >= 0 && origin <= 2);
   if (fcb->flags.IsSet(1)) {
     return 0;
   }
@@ -570,8 +570,8 @@ int ZipFileReadFile(ZipFileFCB *fcb, LPVOID buffer, UINT bytesToRead, UINT *byte
   DWORD outputBefore;
   int   zresult;
 
-  FATALASSERT(fcb);
-  FATALASSERT(buffer);
+  ASSERT(fcb);
+  ASSERT(buffer);
   if (fcb->flags.IsSet(1)) {
     return 0;
   }
@@ -662,8 +662,8 @@ BOOL ZipFileLoadFile(LPCSTR filename, LPVOID *buffer, UINT *bytes) {
   BYTE            *uncompressedData;
   int              err;
 
-  FATALASSERT(filename);
-  FATALASSERT(buffer);
+  ASSERT(filename);
+  ASSERT(buffer);
 
   dirEntry = NULL;
   if (!GetDirEntry(filename, &dirEntry)) {
@@ -677,7 +677,7 @@ BOOL ZipFileLoadFile(LPCSTR filename, LPVOID *buffer, UINT *bytes) {
   stream.zalloc = zalloc;
   stream.zfree = zfree;
   compressedData = (BYTE *)SMemAlloc(dirEntry->compressedSize, __FILE__, __LINE__, 0);
-  FATALASSERT(compressedData);
+  ASSERT(compressedData);
   stream.next_in = compressedData;
   stream.avail_in = dirEntry->compressedSize;
   if (fread(compressedData, dirEntry->compressedSize, 1, archive->file) != 1) {
@@ -686,7 +686,7 @@ BOOL ZipFileLoadFile(LPCSTR filename, LPVOID *buffer, UINT *bytes) {
   }
 
   uncompressedData = (BYTE *)SMemAlloc(dirEntry->uncompressedSize, __FILE__, __LINE__, 0);
-  FATALASSERT(uncompressedData);
+  ASSERT(uncompressedData);
   stream.next_out = uncompressedData;
   stream.avail_out = dirEntry->uncompressedSize;
   if (inflateInit2(&stream, -15)) {
@@ -747,12 +747,12 @@ bool TestFileSystemProvider::Close(WowFile *f) {
 }
 
 void WowFileSystem::RegisterProvider(WowFileSystemProvider &provider) {
-  FATALASSERT(m_providerList == 0);
+  ASSERT(m_providerList == 0);
   m_providerList = &provider;
 }
 
 void WowFileSystem::UnregisterProvider(WowFileSystemProvider &provider) {
-  FATALASSERT(m_providerList == &provider);
+  ASSERT(m_providerList == &provider);
   m_providerList = NULL;
 }
 

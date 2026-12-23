@@ -270,7 +270,7 @@ static bool HandleOutdoorZoneChange(UINT zoneID, UINT subZoneID, UINT continent,
 }
 
 void AreaListRegisterLocation(const NTempest::C3Vector &location, UINT continent, HWORLDOBJECT worldObject) {
-  FATALASSERT(worldObject);
+  ASSERT(worldObject);
 
   int    indoors = CWorld::QueryObjectInside(worldObject) != 0;
   LPCSTR subZoneName = NULL;

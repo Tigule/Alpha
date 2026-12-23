@@ -108,11 +108,11 @@ void CMapObj::PrepareUpdate() {
 }
 
 void CMapObj::LocateViewer(NTempest::C44Matrix &im, TSGrowableArray<UINT> &inGroups) {
-  FATALASSERT(0);
+  ASSERT(0);
 }
 
 UINT CMapObj::StabPortals(UINT groupIndex, const NTempest::C3Vector &start, const NTempest::C3Vector &end) {
-  FATALASSERT(GetGroup(groupIndex));
+  ASSERT(GetGroup(groupIndex));
 
   UINT               fromGroup = groupIndex;
   NTempest::C3Vector rayOrig = start;
@@ -134,7 +134,7 @@ UINT CMapObj::StabPortals(UINT groupIndex, const NTempest::C3Vector &start, cons
 
 UINT CMapObj::StabPortals(UINT fromGroupIndex, UINT groupIndex, NTempest::C3Vector &rayOrig, NTempest::C3Vector &rayDir) {
   CMapObjGroup *group = GetGroup(groupIndex, 0);
-  FATALASSERT(group);
+  ASSERT(group);
 
   if (!portalRefCount) {
     return groupIndex;
@@ -148,7 +148,7 @@ UINT CMapObj::StabPortals(UINT fromGroupIndex, UINT groupIndex, NTempest::C3Vect
 
     float         epsilon = 1.0194445f;
     CMapObjGroup *toGroup = GetGroup(portalRef->groupIndex, 0);
-    FATALASSERT(toGroup);
+    ASSERT(toGroup);
     if (toGroup->flags & 0x8) {
       epsilon = 0.98055553f;
     }
@@ -171,7 +171,7 @@ UINT CMapObj::StabPortals(UINT fromGroupIndex, UINT groupIndex, NTempest::C3Vect
 }
 
 void CMapObj::IntRender(NTempest::C44Matrix &mat, TSGrowableArray<UINT> &inGroups) {
-  FATALASSERT(inGroups.Count());
+  ASSERT(inGroups.Count());
 
   ++gRenderCount;
   bIntRender = 1;
@@ -211,7 +211,7 @@ void CMapObj::IntRender(NTempest::C44Matrix &mat, TSGrowableArray<UINT> &inGroup
 
   for (i = 0; i < groupCount; ++i) {
     SMOGroupInfo *info = &groupInfoList[i];
-    FATALASSERT(info);
+    ASSERT(info);
     if ((info->flags & 0x10000) && !CWorldScene::FrustumCull(info->aaBox, m, v)) {
       RenderAlways(i);
     }
@@ -234,7 +234,7 @@ void CMapObj::ExtRender(NTempest::C44Matrix &mat, const NTempest::CRect &rect) {
   CWorldScene::FrustumSet(CWorldScene::camFrustumCorners, rect);
   for (UINT i = 0; i < groupCount; ++i) {
     SMOGroupInfo *info = &groupInfoList[i];
-    FATALASSERT(info);
+    ASSERT(info);
 
     if (info->flags & 0x10000) {
       if (!CWorldScene::FrustumCull(info->aaBox, m, v)) {
@@ -254,7 +254,7 @@ void CMapObj::RenderGroup(
     const LISTEX(CWFrustum, sceneLink) & frustumList
 ) {
   CMapObjGroup *group = GetGroup(groupNum, 0);
-  FATALASSERT(group);
+  ASSERT(group);
   group->CreateLightmaps();
 
   const CWFrustum *frustum = frustumList.RawNext(0);
@@ -416,8 +416,8 @@ void CMapObj::RRenderThruPortals(UINT groupIdx, UINT parentIdx, NTempest::CRect 
 void CMapObj::RTransformPortal(SMOPortal *portal, SPortalExt *portalExt, int cpIgnore) {
   UINT i;
 
-  FATALASSERT(portal);
-  FATALASSERT(portalExt);
+  ASSERT(portal);
+  ASSERT(portalExt);
   (void)cpIgnore;
 
   static NTempest::C4Vector tv[16];
@@ -564,7 +564,7 @@ void CMapObjGroup::GxBufFillIndex(CGxBufCommand &cmd, CGxBuf *buf) {
 void CMapObj::RenderGroupLightTex(const CMapObjGroup *group, UINT frustumCount) {
   UINT i;
 
-  FATALASSERT(group);
+  ASSERT(group);
   GxRsPush();
   GxVertexShaderSelect(GxVS_PassThru);
 
@@ -574,7 +574,7 @@ void CMapObj::RenderGroupLightTex(const CMapObjGroup *group, UINT frustumCount) 
       continue;
     }
 
-    FATALASSERT(group->sLockGxBatch == 0);
+    ASSERT(group->sLockGxBatch == 0);
     CMapObjGroup::sLockGxBatch = &gxBatch;
     GxBufLock(group->extGxBuf[i]);
 
@@ -725,7 +725,7 @@ void CMapObj::RenderGroupLightmapTex_Ext(const CMapObjGroup *group, UINT frustum
 }
 
 void CMapObj::RenderGroupLightmapTex(const CMapObjGroup *group, UINT frustumCount) {
-  FATALASSERT(group);
+  ASSERT(group);
   GxRsPush();
   GxVertexShaderSelect(GxVS_PassThru);
   GxRsSet(GxRs_Lighting, 0);
@@ -847,7 +847,7 @@ void CMapObj::RenderGroupColorTex_Ext(const CMapObjGroup *group, UINT frustumCou
 }
 
 void CMapObj::RenderGroupColorTex(const CMapObjGroup *group, UINT frustumCount) {
-  FATALASSERT(group);
+  ASSERT(group);
   GxRsPush();
   GxVertexShaderSelect(GxVS_PassThru);
   GxRsSet(GxRs_Lighting, 0);
@@ -1054,7 +1054,7 @@ void CMapObj::RenderGroupBsp(const CMapObjGroup *group, UINT frustumCount) {
     return;
   }
 
-  FATALASSERT(group);
+  ASSERT(group);
   GxRsPush();
   GxRsSet(GxRs_Blend, 0);
   GxVertexShaderSelect(GxVS_PassThru);
@@ -1257,7 +1257,7 @@ void CMapObj::RenderInteriorWater_0(const CMapObjGroup *group, UINT liquid) {
   int            x;
 
   (void)liquid;
-  FATALASSERT(nVerts < Gx_MaxVertices);
+  ASSERT(nVerts < Gx_MaxVertices);
   vtxBase = (CGxVertexPCT0 *)GxAllocVertexMem(nVerts * sizeof(CGxVertexPCT0));
   idxBase = (WORD *)GxAllocIndexMem(nVerts * 3 * sizeof(WORD));
 
@@ -1301,7 +1301,7 @@ void CMapObj::RenderExteriorWater_0(const CMapObjGroup *group, UINT liquid) {
   int                 x;
 
   (void)liquid;
-  FATALASSERT(nVerts < Gx_MaxVertices);
+  ASSERT(nVerts < Gx_MaxVertices);
   vtxBase = (CGxVertexPNCT0 *)GxAllocVertexMem(nVerts * sizeof(CGxVertexPNCT0));
   idxBase = (WORD *)GxAllocIndexMem(nVerts * 3 * sizeof(WORD));
 
@@ -1335,21 +1335,18 @@ void CMapObj::RenderExteriorWater_0(const CMapObjGroup *group, UINT liquid) {
 }
 
 void CMapObj::RenderMagma(const CMapObjGroup *group, UINT liquid) {
-  int            nVerts = group->liquidVerts.x * group->liquidVerts.y;
-  CGxVertexPCT0 *vtxBase;
-  WORD          *idxBase;
-  int            y;
-  CGxVertexPCT0 *vtx;
+  int nVerts = group->liquidVerts.x * group->liquidVerts.y;
+  ASSERT(nVerts < Gx_MaxVertices);
 
-  FATALASSERT(nVerts < Gx_MaxVertices);
-  vtxBase = (CGxVertexPCT0 *)GxAllocVertexMem(nVerts * sizeof(CGxVertexPCT0));
-  idxBase = (WORD *)GxAllocIndexMem(nVerts * 3 * sizeof(WORD));
+  CGxVertexPCT0 *vtxBase = (CGxVertexPCT0 *)GxAllocVertexMem(nVerts * sizeof(CGxVertexPCT0));
 
-  UINT      idxSub = 0;
-  SMOLVert *liquidVert = group->liquidVertexList;
-  vtx = vtxBase;
-  float px = group->liquidCorner.x;
-  for (y = 0; y < group->liquidVerts.y; ++y) {
+  WORD *idxBase = (WORD *)GxAllocIndexMem(nVerts * 3 * sizeof(WORD));
+
+  UINT           idxSub = 0;
+  SMOLVert      *liquidVert = group->liquidVertexList;
+  CGxVertexPCT0 *vtx = vtxBase;
+  float          px = group->liquidCorner.x;
+  for (int y = 0; y < group->liquidVerts.y; ++y) {
     float py = group->liquidCorner.y;
     for (int x = 0; x < group->liquidVerts.x; ++x, ++vtx, ++liquidVert) {
       vtx->p = NTempest::C3Vector(px, py, liquidVert->magmaVert.height);

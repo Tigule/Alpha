@@ -198,7 +198,7 @@ extern "C" HWND APIENTRY SMsgGetDefaultWindow() {
 }
 
 extern "C" BOOL APIENTRY SMsgGetDefaultWindowRect(LPRECT rect) {
-  VALIDATE2(rect);
+  VALIDATE2(rect, return FALSE);
 
   if (!s_defaultwindowrect.left && !s_defaultwindowrect.top && !s_defaultwindowrect.right && !s_defaultwindowrect.bottom) {
     return GetClientRect(s_defaultwindow, rect);
@@ -260,7 +260,7 @@ extern "C" BOOL APIENTRY SMsgSetDefaultWindow(HWND window) {
 }
 
 extern "C" void APIENTRY SMsgSetDefaultWindowRect(const RECT *rect) {
-  VALIDATE2VOID(rect);
+  VALIDATE2(rect, return);
 
   s_defaultwindowrect = *rect;
 }

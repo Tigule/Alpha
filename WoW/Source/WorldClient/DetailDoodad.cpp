@@ -97,7 +97,7 @@ CDetailDoodadInst *CDetailDoodad::AllocInst() {
   CDetailDoodadInst *inst = instList.Head();
   if (!inst) {
     inst = instList.NewNode(0, 0, 0);
-    FATALASSERT(inst);
+    ASSERT(inst);
   } else {
     inst->lameAssLink.Unlink();
   }
@@ -129,7 +129,7 @@ CDetailDoodadGeom *CDetailDoodad::AllocGeom() {
   CDetailDoodadGeom *geom = geomList.Head();
   if (!geom) {
     geom = geomList.NewNode(0, 0, 0);
-    FATALASSERT(geom);
+    ASSERT(geom);
   } else {
     geom->lameAssLink.Unlink();
   }
@@ -155,11 +155,11 @@ CGxBuf *CDetailDoodad::AllocGxBuf(UINT vertexCount, UINT indexCount) {
 
   if (!gxBufFreeList.Count()) {
     gxBuf = GxBufCreate(GxBWF_Medium, GxVBF_PNCT0, vertexCount, indexCount, GxBufFillCallback, 0);
-    FATALASSERT(gxBuf);
+    ASSERT(gxBuf);
     ++g_gxBufCreateCount;
   } else {
     gxBuf = gxBufFreeList[gxBufFreeList.Count() - 1];
-    FATALASSERT(gxBuf);
+    ASSERT(gxBuf);
     gxBufFreeList.SetCount(gxBufFreeList.Count() - 1);
     gxBuf->CountSet(vertexCount, indexCount);
     gxBuf->Invalidate(CGxBuf::S_INVALID_DISCARD, CGxBuf::S_INVALID_DISCARD);
@@ -175,7 +175,7 @@ void CDetailDoodad::FreeGxBuf(CGxBuf *gxBuf) {
 
 void CDetailDoodad::GxBufFillCallback(CGxBufCommand &cmd, CGxBuf *buf) {
   CDetailDoodadGeom *detailDoodadGeom = (CDetailDoodadGeom *)buf->UserArg();
-  FATALASSERT(detailDoodadGeom);
+  ASSERT(detailDoodadGeom);
   detailDoodadGeom->FillGxBufVertex(cmd, buf);
   detailDoodadGeom->FillGxBufIndex(cmd, buf);
 }
@@ -288,7 +288,7 @@ BOOL CDetailDoodadData::Load() {
   char pathName[MAX_PATH];
   UINT fileBytes;
 
-  FATALASSERT(fileName);
+  ASSERT(fileName);
 
   DWORD length = SStrCopy(pathName, detailDoodadPath, 0x7FFFFFFF);
 
@@ -308,7 +308,7 @@ BOOL CDetailDoodadData::Load() {
     MDLDATA mdlData;
     BOOL    ret = MDLFileRead(pathName, &mdlData, 0);
 
-    FATALASSERT(ret);
+    ASSERT(ret);
     MdlReadCallback(mdlData, this);
   }
 
@@ -331,35 +331,35 @@ static BOOL IsBinaryModelFile(char *path) {
 }
 
 void CDetailDoodadData::MdlReadCallback(BYTE *fileData, UINT fileBytes, CDetailDoodadData *detailDoodad) {
-  FATALASSERT(detailDoodad);
-  FATALASSERT(detailDoodad->geom == 0);
+  ASSERT(detailDoodad);
+  ASSERT(detailDoodad->geom == 0);
 
   BYTE *data = MDLFileBinarySeek(fileData, fileBytes, 'SXET');
-  FATALASSERT(data);
+  ASSERT(data);
 
   UINT sectionBytes = *((ULONG *) (data));
   data += sizeof(ULONG);
   UINT numTextures = sectionBytes / sizeof(MDLTEXTURESECTION);
-  FATALASSERT(numTextures == 1);
-  FATALASSERT(sectionBytes == (numTextures * sizeof(MDLTEXTURESECTION)));
+  ASSERT(numTextures == 1);
+  ASSERT(sectionBytes == (numTextures * sizeof(MDLTEXTURESECTION)));
 
   MDLTEXTURESECTION *textures = (MDLTEXTURESECTION *)data;
   data += sectionBytes;
   detailDoodad->texture = CMap::LoadTexture(textures->image);
 
   CDetailDoodadGeom *geom = CDetailDoodad::AllocGeom();
-  FATALASSERT(geom);
+  ASSERT(geom);
   detailDoodad->geom = geom;
   geom->texture = NULL;
 
   data = MDLFileBinarySeek(data, fileBytes - (data - fileData), 'SOEG');
-  FATALASSERT(data);
+  ASSERT(data);
   data += sizeof(ULONG);
-  FATALASSERT(*((ULONG *) (data)) == 1);
+  ASSERT(*((ULONG *) (data)) == 1);
   data += sizeof(ULONG);
   data += sizeof(ULONG);
 
-  FATALASSERT(*((ULONG *) (data)) == 'XTRV');
+  ASSERT(*((ULONG *) (data)) == 'XTRV');
   data += sizeof(ULONG);
   UINT nVertices = *((ULONG *) (data));
   data += sizeof(ULONG);
@@ -367,34 +367,34 @@ void CDetailDoodadData::MdlReadCallback(BYTE *fileData, UINT fileBytes, CDetailD
   memcpy(geom->vertexList.Ptr(), data, nVertices * sizeof(NTempest::C3Vector));
   data += geom->vertexList.Bytes();
 
-  FATALASSERT(*((ULONG *) (data)) == 'SMRN');
+  ASSERT(*((ULONG *) (data)) == 'SMRN');
   data += sizeof(ULONG);
-  FATALASSERT(nVertices == *((ULONG *) (data)));
+  ASSERT(nVertices == *((ULONG *) (data)));
   data += sizeof(ULONG);
   geom->normalList.SetCount(nVertices);
   memcpy(geom->normalList.Ptr(), data, nVertices * sizeof(NTempest::C3Vector));
   data += geom->normalList.Bytes();
 
-  FATALASSERT(*((ULONG *) (data)) == 'SAVU');
+  ASSERT(*((ULONG *) (data)) == 'SAVU');
   data += sizeof(ULONG);
-  FATALASSERT(*((ULONG *) (data)) == 1);
+  ASSERT(*((ULONG *) (data)) == 1);
   data += sizeof(ULONG);
   geom->tVertexList.SetCount(nVertices);
   memcpy(geom->tVertexList.Ptr(), data, nVertices * sizeof(NTempest::C2Vector));
   data += geom->tVertexList.Bytes();
 
-  FATALASSERT(*((ULONG *) (data)) == 'PYTP');
+  ASSERT(*((ULONG *) (data)) == 'PYTP');
   data += sizeof(ULONG);
   UINT numPrimTypes = *((ULONG *) (data));
   data += sizeof(ULONG);
   data += numPrimTypes * sizeof(BYTE);
 
-  FATALASSERT(*((ULONG *) (data)) == 'TNCP');
+  ASSERT(*((ULONG *) (data)) == 'TNCP');
   data += sizeof(ULONG);
   data += sizeof(ULONG);
   data += numPrimTypes * sizeof(ULONG);
 
-  FATALASSERT(*((ULONG *) (data)) == 'XTVP');
+  ASSERT(*((ULONG *) (data)) == 'XTVP');
   data += sizeof(ULONG);
   UINT nPrims = *((ULONG *) (data));
   data += sizeof(ULONG);
@@ -403,16 +403,16 @@ void CDetailDoodadData::MdlReadCallback(BYTE *fileData, UINT fileBytes, CDetailD
 }
 
 void CDetailDoodadData::MdlReadCallback(const MDLDATA &data, CDetailDoodadData *detailDoodad) {
-  FATALASSERT(detailDoodad);
-  FATALASSERT(detailDoodad->geom == 0);
-  FATALASSERT(data.materials.Count() == 1);
-  FATALASSERT(data.textures.Count() == 1);
-  FATALASSERT(data.geosets.Count() == 1);
+  ASSERT(detailDoodad);
+  ASSERT(detailDoodad->geom == 0);
+  ASSERT(data.materials.Count() == 1);
+  ASSERT(data.textures.Count() == 1);
+  ASSERT(data.geosets.Count() == 1);
 
   detailDoodad->texture = CMap::LoadTexture(data.textures[0].image);
 
   CDetailDoodadGeom *geom = CDetailDoodad::AllocGeom();
-  FATALASSERT(geom);
+  ASSERT(geom);
   detailDoodad->geom = geom;
   geom->texture = NULL;
 

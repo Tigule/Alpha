@@ -146,16 +146,16 @@ static UINT FindAnimation(UINT ID) {
 static void LoadAnimKitTable() {
   for (UINT count = g_attackAnimKitsDB.GetNumRecords(); count--;) {
     const AttackAnimKitsRec *rec = g_attackAnimKitsDB.GetRecordByIndex(count);
-    FATALASSERT(rec);
-    FATALASSERT(rec->m_AnimTypeID >= 0);
-    FATALASSERT(rec->m_AnimFrequency >= 0);
+    ASSERT(rec);
+    ASSERT(rec->m_AnimTypeID >= 0);
+    ASSERT(rec->m_AnimFrequency >= 0);
 
     ANIMKIT *kit = s_animKitTable.Ptr(rec->m_ItemSubclassID, s_nullHashKey);
     if (!kit) {
       kit = s_animKitTable.New(rec->m_ItemSubclassID, s_nullHashKey, 0, 0);
     }
     UINT whichHand = rec->m_WhichHand;
-    FATALASSERT(whichHand < NUMHANDS);
+    ASSERT(whichHand < NUMHANDS);
     CHANCES *chance = kit->chancesArray[whichHand].chances.New();
     chance->frequency = rec->m_AnimFrequency;
     chance->seq = FindAnimation(rec->m_AnimTypeID);
@@ -168,7 +168,7 @@ inline void CGUnit_C::ClearAttackSent() {
 }
 
 static BOOL OnUnitCombatEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  FATALASSERT(msg);
+  ASSERT(msg);
 
   switch (msgId) {
     case SMSG_ENVIRONMENTALDAMAGELOG: {
@@ -316,7 +316,7 @@ static BOOL OnUnitCombatEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataSt
     }
 
     default:
-      FATALASSERT(!"Error, unrecognized message ID!");
+      ASSERT(!"Error, unrecognized message ID!");
       break;
   }
 
@@ -415,7 +415,7 @@ bool CGUnit_C::QueueVictimAnim(VICTIMSTATES newState, int unitDead, int critical
 }
 
 void CGUnit_C::SetVictimAnimation(VICTIMSTATES newState, int unitDead, int criticalHit, UINT victimRoundDuration, int processNow) {
-  FATALASSERT(newState < NUM_VICTIMSTATES);
+  ASSERT(newState < NUM_VICTIMSTATES);
 
   if (!processNow && QueueVictimAnim(newState, unitDead, criticalHit, victimRoundDuration)) {
     return;
@@ -442,7 +442,7 @@ void CGUnit_C::SetVictimAnimation(VICTIMSTATES newState, int unitDead, int criti
       sequence = ANIM_STATE_BLOCK;
       break;
     default:
-      FATALASSERT(!"bad enum value");
+      ASSERT(!"bad enum value");
       break;
   }
 
@@ -477,7 +477,7 @@ void CGUnit_C::SetVictimAnimation(VICTIMSTATES newState, int unitDead, int criti
 }
 
 BOOL CGUnit_C::SetAttackerAnimation(const ATTACKROUNDINFO *roundInfo, int processNow) {
-  FATALASSERT(roundInfo);
+  ASSERT(roundInfo);
   UINT seqDuration;
 
   COMBATHAND hand = COMBAT_MAINHAND;
@@ -537,8 +537,8 @@ BOOL CGUnit_C::SetAttackerAnimation(const ATTACKROUNDINFO *roundInfo, int proces
 }
 
 UINT CGUnit_C::GetAttackerAnimEx(COMBATHAND hand, const VirtualItemInfo *itemInfo) const {
-  FATALASSERT(hand < NUMHANDS);
-  FATALASSERT(itemInfo);
+  ASSERT(hand < NUMHANDS);
+  ASSERT(itemInfo);
 
   ANIMKIT *kit = s_animKitTable.Ptr(itemInfo->m_subclassID, s_nullHashKey);
   if (!kit) {
@@ -563,7 +563,7 @@ UINT CGUnit_C::GetAttackerAnimEx(COMBATHAND hand, const VirtualItemInfo *itemInf
 }
 
 UINT CGUnit_C::DetermineAttackerSequence(COMBATHAND hand) const {
-  FATALASSERT(hand < NUMHANDS);
+  ASSERT(hand < NUMHANDS);
   static const ANIMENUMERATION s_unarmedSequences[NUMHANDS] = {ANIM_ATTACKUNARMED, ANIM_ATTACKUNARMEDOFF};
   static ANIMENUMERATION       s_anims[NUM_WEAPONATTACKSEQS] = {
       ANIM_ATTACK2HTIGHT, ANIM_ATTACK2HLOOSE, ANIM_ATTACKBOW, ANIM_ATTACK1H, ANIM_ATTACKRIFLE, ANIM_ATTACKTHROWN
@@ -606,13 +606,13 @@ UINT CGUnit_C::DetermineParrySequence() const {
   }
 
   WEAPONPARRYSEQ seq = ClientDBGetWeaponSubclassParrySeq(itemInfo->m_subclassID);
-  FATALASSERT(seq < (sizeof(s_anims) / sizeof(s_anims[0])));
+  ASSERT(seq < (sizeof(s_anims) / sizeof(s_anims[0])));
   ANIMENUMERATION anim = s_anims[seq];
   return anim ? anim : GetStandStateAnim(0);
 }
 
 void CGUnit_C::SetFingersSeq(HMODEL charModel, UINT sequence, UINT startFinger, UINT lastFinger) {
-  FATALASSERT(charModel);
+  ASSERT(charModel);
   for (UINT finger = startFinger; finger <= lastFinger; ++finger) {
     if (ModelLockObjectSequence(charModel, finger, 0)) {
       if (ModelSetSequence(charModel, sequence, finger, 4)) {
@@ -623,7 +623,7 @@ void CGUnit_C::SetFingersSeq(HMODEL charModel, UINT sequence, UINT startFinger, 
 }
 
 void CGUnit_C::ResetFingersSeq(HMODEL charModel, UINT startFinger, UINT lastFinger) {
-  FATALASSERT(charModel);
+  ASSERT(charModel);
   for (UINT finger = startFinger; finger <= lastFinger; ++finger) {
     if (ModelLockObjectSequence(charModel, finger, 0)) {
       ModelMatchSequence(charModel, finger, 4, 6);
@@ -700,7 +700,7 @@ void CGUnit_C::DetermineReadySequence(bool forceNormal) {
     static ANIMENUMERATION s_anims[NUM_WEAPONREADYSEQS] = {ANIM_READY2HTIGHT, ANIM_READY2HLOOSE, ANIM_READY1H,
                                                            ANIM_READYBOW,     ANIM_READYRIFLE,   ANIM_READYTHROWN};
     WEAPONREADYSEQ               readySeq = ClientDBGetWeaponSubclassReadySeq(itemInfo->m_subclassID);
-    FATALASSERT(readySeq < NUM_WEAPONREADYSEQS);
+    ASSERT(readySeq < NUM_WEAPONREADYSEQS);
     sequence = s_anims[readySeq];
   } else {
     sequence = ANIM_READYUNARMED;
@@ -818,7 +818,7 @@ void CGUnit_C::OnAttackSwing(WOWGUID victimGUID, UINT clientTimeStamp) {
 }
 
 void CGUnit_C::OnAttackStart(WOWGUID victim) {
-  FATALASSERT(victim);
+  ASSERT(victim);
 
   m_combat.SetAttacking(victim);
   ClearDebugFlags();
@@ -928,7 +928,7 @@ void CGUnit_C::HandleMirrorTimerDamage(const MIRRORTIMERDAMAGE &log) {
 }
 
 void CGUnit_C::DoVictimFeedback(const ATTACKROUNDINFO *roundInfo, int showAnimation) {
-  FATALASSERT(roundInfo);
+  ASSERT(roundInfo);
 
   CGUnit_C *attackerPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(roundInfo->attacker, __FILE__, __LINE__));
   if (!(roundInfo->flags & 0x1000) && attackerPtr) {
@@ -1069,7 +1069,7 @@ void CGUnit_C::ShowBloodSpurt(CGUnit_C *attacker, int crushingBlow) {
 }
 
 BLOODSPURTLOCATION CGUnit_C::DetermineBloodLinkPoint(CGUnit_C *attacker) {
-  FATALASSERT(attacker);
+  ASSERT(attacker);
 
   NTempest::C3Vector toAttacker = attacker->GetPosition() - GetPosition();
   float facing = GetDisplayFacing();
@@ -1081,8 +1081,8 @@ void CGUnit_C::OnDeathAnimate() {
   InitializeResEffectModel();
   ProcessQuestItemMessages();
   ShowPlayerXPGained();
-  FATALASSERT(!m_deathHolds);
-  FATALASSERT(!IsDeathFlagSet());
+  ASSERT(!m_deathHolds);
+  ASSERT(!IsDeathFlagSet());
   m_animFlags |= 0x2000;
   CheckPendingVictimFeedback();
   PurgeAnimNodes(0);
@@ -1169,7 +1169,7 @@ const VirtualItemInfo *CGUnit_C::GetAttackingWeapon(COMBATHAND hand) const {
 }
 
 int CGUnit_C::GetUnitSize() const {
-  FATALASSERT(m_modelData);
+  ASSERT(m_modelData);
   return m_modelData->m_sizeClass;
 }
 
@@ -1201,7 +1201,7 @@ void CGUnit_C::CheckPendingVictimFeedback() {
   }
 
   CGUnit_C *victimPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(m_currentDamageInfo->roundInfo.victim, __FILE__, __LINE__));
-  FATALASSERT(victimPtr != this);
+  ASSERT(victimPtr != this);
 
   ANIMQUEUENODE *node = m_currentDamageInfo;
   m_currentDamageInfo = NULL;
@@ -1271,7 +1271,7 @@ void CGUnit_C::PlayDeathThudCameraShake() const {
   if (worldFrame) {
     CGCamera *camera = worldFrame->Camera();
     if (camera) {
-      FATALASSERT(m_modelData);
+      ASSERT(m_modelData);
       int shakeSize = m_modelData->m_deathThudShakeSize;
       if (shakeSize) {
         camera->AddShake(shakeSize, GetPosition());
@@ -1339,8 +1339,8 @@ void ATTACKROUNDINFO::UI(CDataStore &msg) {
   }
 
   msg.Get(procSpell);
-  FATALASSERT(attacker);
-  FATALASSERT(victim);
+  ASSERT(attacker);
+  ASSERT(victim);
 }
 
 void SPELLLOG::PI(CDataStore &msg, int debug) const {
@@ -1352,7 +1352,7 @@ void SPELLLOG::UI(CDataStore &msg) {
     msg.Get(attacker);
     msg.Get(victim);
     msg.Get(spellID);
-    FATALASSERT(attacker);
+    ASSERT(attacker);
     return;
   }
 
@@ -1379,8 +1379,8 @@ void SPELLLOG::UI(CDataStore &msg) {
     msg.Get(damageType);
     msg.Get(resistanceCoefficient);
   }
-  FATALASSERT(attacker);
-  FATALASSERT(victim);
+  ASSERT(attacker);
+  ASSERT(victim);
 }
 
 void SPELLMISSLOG::PI(CDataStore &msg, int debug) const {
@@ -1392,7 +1392,7 @@ void SPELLMISSLOG::UI(CDataStore &msg) {
   msg.Get(victim);
   msg.Get(spellID);
   msg.Get(reason);
-  FATALASSERT(attacker);
+  ASSERT(attacker);
   if (flags & 8) {
     msg.Get(hitRoll);
     msg.Get(hitRollNeeded);
@@ -1402,7 +1402,7 @@ void SPELLMISSLOG::UI(CDataStore &msg) {
     msg.Get(parryRollNeeded);
     msg.Get(blockRoll);
     msg.Get(blockRollNeeded);
-    FATALASSERT(victim);
+    ASSERT(victim);
   }
 }
 
@@ -1417,8 +1417,8 @@ void RESISTLOG::UI(CDataStore &msg) {
   msg.Get(resistRoll);
   msg.Get(flags);
   msg.Get(castLevel);
-  FATALASSERT(attacker);
-  FATALASSERT(victim);
+  ASSERT(attacker);
+  ASSERT(victim);
 }
 
 void ENCHANTMENTLOG::PI(CDataStore &msg, int debug) const {
@@ -1429,11 +1429,11 @@ void ENCHANTMENTLOG::UI(CDataStore &msg) {
   msg.Get(attacker);
   if (!(flags & 1)) {
     msg.Get(victim);
-    FATALASSERT(victim);
+    ASSERT(victim);
   }
   msg.Get(enchantment);
   msg.Get(itemID);
-  FATALASSERT(attacker);
+  ASSERT(attacker);
 }
 
 void ENVIRONMENTALDAMAGE::PI(CDataStore &msg, int debug) const {
@@ -1461,7 +1461,7 @@ inline float CGUnit::LinearDistanceSquared(const NTempest::C3Vector &position) c
 void CGUnit_C::OnCombatModeTimer() {
   WOWGUID   lockedTarget = CGGameUI::GetLockedTarget();
   CGUnit_C *victimPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(lockedTarget, __FILE__, __LINE__));
-  FATALASSERT(victimPtr);
+  ASSERT(victimPtr);
 
   float rangeSquared = LinearDistanceSquared(victimPtr->GetPosition());
   float maxRange = g_combatModeMaxDistance->GetFloat();

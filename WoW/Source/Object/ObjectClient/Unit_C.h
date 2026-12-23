@@ -455,7 +455,7 @@ struct ATTACHMENTMODELINFO {
   ATTACHMENTMODELINFO() : model(NULL), attachmentPoint(0), currentLink(-1) {
   }
   ~ATTACHMENTMODELINFO() {
-    FATALASSERT(!model);
+    ASSERT(!model);
   }
   void ClearAttachmentFromModel(HMODEL charModel, HMODEL paperDollModel);
 };
@@ -998,7 +998,7 @@ class CGUnit_C : public CGObject_C, public CGUnit {
   UINT GetRunSequence() const;
   UINT GetStopSequence() const;
   UINT GetReadySequence() const {
-    FATALASSERT(m_readySequence != 0xffffffff);
+    ASSERT(m_readySequence != 0xffffffff);
     return m_readySequence;
   }
   UINT GetRangedReadySequence() const;

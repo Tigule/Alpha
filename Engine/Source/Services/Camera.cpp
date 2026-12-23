@@ -107,7 +107,7 @@ HCAMERA CameraCreate() {
 
 HCAMERA CameraDuplicate(HCAMERA source) {
   CCamera *srcPtr = (CCamera *)source;
-  VALIDATE2(srcPtr);
+  VALIDATE2(srcPtr, return FALSE);
 
   CCamera *cameraPtr = NEWHANDLE(HCAMERA, CCamera);
   if (!cameraPtr) {
@@ -182,13 +182,13 @@ void CameraSetupScreenProjection(const NTempest::CRect &projectionRect, const NT
 
 void CameraSetupWorldProjection(HCAMERA camera, const NTempest::CRect &projectionRect, UINT flags) {
   CCamera *cameraPtr = (CCamera *)camera;
-  VALIDATE2VOID(cameraPtr);
+  VALIDATE2(cameraPtr, return);
 
   cameraPtr->SetupWorldProjection(projectionRect, flags);
 }
 
 void CameraUpdate(HCAMERA camera, float elapsedSec) {
   CCamera *cameraPtr = (CCamera *)camera;
-  VALIDATE2VOID(cameraPtr);
+  VALIDATE2(cameraPtr, return);
   cameraPtr->Update(elapsedSec);
 }

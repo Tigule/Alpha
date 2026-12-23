@@ -126,7 +126,7 @@ class CGWorldFrame : public CSimpleFrame {
 
   CGCamera *Camera() {
 #line 231
-    FATALASSERT(m_camera);
+    ASSERT(m_camera);
 #line 127
     return m_camera;
   }

@@ -244,7 +244,7 @@ static int Script_PickupBagFromBankSlot(lua_State *L) {
       return 0;
     }
     CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(itemGUID, __FILE__, __LINE__));
-    FATALASSERT(item->IsA(TYPE_CONTAINER));
+    ASSERT(item->IsA(TYPE_CONTAINER));
     if (!item->IsLocked()) {
       CGGameUI::SetCursorItem(itemGUID, player->GetGUID(), slot, 1, 0);
       CGGameUI::LockItem(itemGUID);

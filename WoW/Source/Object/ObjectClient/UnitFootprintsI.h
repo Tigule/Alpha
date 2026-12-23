@@ -33,7 +33,7 @@ struct SPLATDATA {
 
 struct LISTBASE {
   LISTBASE(int m, int f) : m_texture(NULL), m_currentCount(-1), m_maxCount(m), m_flags(f) {
-    FATALASSERT(m > 0);
+    ASSERT(m > 0);
   }
   ~LISTBASE() {
     if (m_texture) {

@@ -3510,7 +3510,7 @@ extern "C" BOOL APIENTRY SFileReadFileEx2(
 #endif
     return TRUE;
   }
-  VALIDATE2(buffer);
+  VALIDATE2(buffer, return FALSE);
 
   if (fileptr->handle != INVALID_HANDLE_VALUE && !overlapped) {
     return ReadFileWin32(fileptr, 0xFFFFFFFF, buffer, bytestoread, bytesread);
@@ -3749,7 +3749,7 @@ extern "C" void APIENTRY SFileSetPlatform(DWORD platformId) {
 }
 
 extern "C" BOOL APIENTRY SFileUnloadFile(LPVOID buffer) {
-  VALIDATE2(buffer);
+  VALIDATE2(buffer, return FALSE);
   FREE(buffer);
   return TRUE;
 }

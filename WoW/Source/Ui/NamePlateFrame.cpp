@@ -73,7 +73,7 @@ CGNamePlateFrame::CGNamePlateFrame(CSimpleFrame *parent) : CSimpleButton(parent)
 }
 
 void CGNamePlateFrame::Initialize(CGUnit_C *unit) {
-  VALIDATE2VOID(unit);
+  VALIDATE2(unit, return);
   m_unit = unit->GetGUID();
 
   char level[32];

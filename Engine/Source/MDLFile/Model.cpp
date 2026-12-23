@@ -248,7 +248,7 @@ BOOL MDL::WriteModelGlobals(const MDLDATA &data, TSGrowableArray<char> &buffer, 
 }
 
 BOOL MDL::ReadBinModelGlobals(CMsgBuffer &buf, UINT len, MDLDATA &data, CMDLStatus *status) {
-  VALIDATE2(status != 0);
+  VALIDATE2(status != 0, return FALSE);
   if (len != 373) {
     status->Add(STATUS_ERROR, "Invalid MODL section detected in model.\n");
     return FALSE;

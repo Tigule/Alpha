@@ -135,7 +135,7 @@ CWFrustum *CWorldScene::AllocFrustum() {
   CWFrustum *frustum = frustumFreeList.Head();
   if (!frustum) {
     frustum = frustumFreeList.NewNode(LIST_TAIL, 0, 0);
-    FATALASSERT(frustum);
+    ASSERT(frustum);
   }
 
   frustum->sceneLink.Unlink();
@@ -143,7 +143,7 @@ CWFrustum *CWorldScene::AllocFrustum() {
 }
 
 void CWorldScene::FreeFrustum(CWFrustum *frustum) {
-  FATALASSERT(frustum);
+  ASSERT(frustum);
   frustum->sceneLink.Unlink();
   frustumFreeList.LinkNode(frustum, LIST_TAIL, 0);
 }
@@ -308,7 +308,7 @@ void CWorldScene::RenderAlpha() {
 }
 
 void CWorldScene::AddDoodadDef(CMapDoodadDef *doodadDef) {
-  FATALASSERT(doodadDef);
+  ASSERT(doodadDef);
   NTempest::CAaSphere bounds;
   doodadDef->GetBounds(bounds);
   doodadDef->camDist = camPlaneXY.DistSigned(bounds.c) - bounds.r;
@@ -323,7 +323,7 @@ void CWorldScene::AddDoodadDef(CMapDoodadDef *doodadDef) {
 }
 
 void CWorldScene::AddMapObjDef(CMapObjDef *mapObjDef) {
-  FATALASSERT(mapObjDef);
+  ASSERT(mapObjDef);
   mapObjDef->camDist = camPlaneXY.DistSigned(mapObjDef->aaSphere.c) - mapObjDef->aaSphere.r;
   int sortIndex = Fast_ftol(mapObjDef->camDist * CBDIVISOR);
   if (sortIndex < 0) {
@@ -336,7 +336,7 @@ void CWorldScene::AddMapObjDef(CMapObjDef *mapObjDef) {
 }
 
 void CWorldScene::AddMapChunk(CMapChunk *chunk, float sortDist) {
-  FATALASSERT(chunk);
+  ASSERT(chunk);
 
   int sortIndex = Fast_ftol(CBDIVISOR * sortDist);
   if (sortIndex < 0) {
@@ -351,7 +351,7 @@ void CWorldScene::AddMapChunk(CMapChunk *chunk, float sortDist) {
 }
 
 void CWorldScene::AddChunkLiquid(CChunkLiquid *liquid, UINT type) {
-  FATALASSERT(liquid);
+  ASSERT(liquid);
   ASSERT(type < LQ_LAST);
   int sortIndex = Fast_ftol(CBDIVISOR * liquid->chunk->camDist);
   if (sortIndex < 0) {
@@ -365,7 +365,7 @@ void CWorldScene::AddChunkLiquid(CChunkLiquid *liquid, UINT type) {
 }
 
 void CWorldScene::AddMapEntity(CMapEntity *entity) {
-  FATALASSERT(entity);
+  ASSERT(entity);
   entity->camDist = camPlaneXY.DistSigned(entity->aaSphere.c) - entity->aaSphere.r;
   int sortIndex = Fast_ftol(entity->camDist * CBDIVISOR);
   if (sortIndex < 0) {
@@ -378,8 +378,8 @@ void CWorldScene::AddMapEntity(CMapEntity *entity) {
 }
 
 void CWorldScene::ClipBufferUpdate(const NTempest::C3Vector *vertices, const int *indicies, const int nVertices, const NTempest::C3Vector &corner) {
-  FATALASSERT(vertices);
-  FATALASSERT(indicies);
+  ASSERT(vertices);
+  ASSERT(indicies);
 
   if (!(CWorld::enables & CWorld::Enable_Culling)) {
     return;
@@ -505,7 +505,7 @@ void CWorldScene::LocateViewer() {
 
   SAFEITERATELIST(CMapObjDef, sortTable.table[0].mapObjDefList, mapObjDef) {
     CMapObj *mapObj = mapObjDef->mapObj;
-    FATALASSERT(mapObj);
+    ASSERT(mapObj);
     mapObj->LocateViewer(mapObjDef->invMat, viewerMapObjGroups);
     if (viewerMapObjGroups.Count()) {
       viewerMapObjDef = mapObjDef;
@@ -552,10 +552,10 @@ void CWorldScene::LocateViewer3() {
   if ((!hitChunk || (hitMapObj && !(chunkT < mapObjT))) && hitMapObj) {
     camMapObjDef = mapObjDef;
     camMapObj = mapObjDef->mapObj;
-    FATALASSERT(camMapObj);
+    ASSERT(camMapObj);
 
     camMapObjGroup = camMapObj->GetGroup(mapObjDefGroupIDs[0], 0);
-    FATALASSERT(camMapObjGroup);
+    ASSERT(camMapObjGroup);
 
     SStrCopy(currentChunkName, camMapObj->GetGroupName(mapObjDefGroupIDs[0]), sizeof(currentChunkName));
 
@@ -566,7 +566,7 @@ void CWorldScene::LocateViewer3() {
       }
     }
 
-    FATALASSERT(viewerMapObjDef);
+    ASSERT(viewerMapObjDef);
 
     AddViewerGroup2(mapObjDefGroupIDs[0]);
     if (mapObjDefGroupIDs[1] != 0xFFFF) {
@@ -579,7 +579,7 @@ void CWorldScene::LocateViewer2() {
 }
 
 void CWorldScene::FrustumPush() {
-  FATALASSERT(frustumIndex < 15);
+  ASSERT(frustumIndex < 15);
   ++frustumIndex;
   frustumStack[frustumIndex] = frustumStack[frustumIndex - 1];
 }
@@ -681,7 +681,7 @@ BOOL CWorldScene::FrustumCull(const NTempest::CAaBox &aaBox, NTempest::C33Matrix
 }
 
 void CWorldScene::FrustumPop() {
-  FATALASSERT(frustumIndex > 0);
+  ASSERT(frustumIndex > 0);
   --frustumIndex;
 }
 
@@ -759,7 +759,7 @@ void CWorldScene::CullHorizon(const NTempest::CRect &sRect) {
 }
 
 void CWorldScene::CullEntitys(CSortEntry *sortEntry) {
-  FATALASSERT(sortEntry);
+  ASSERT(sortEntry);
   SAFEITERATELIST(CMapEntity, sortEntry->entityList, entity) {
     if (entity->camDist > CWorld::unitDrawDist) {
       entity->flagVisible = 0;
@@ -774,7 +774,7 @@ void CWorldScene::CullEntitys(CSortEntry *sortEntry) {
 }
 
 void CWorldScene::CullDoodads(CSortEntry *sortEntry) {
-  FATALASSERT(sortEntry);
+  ASSERT(sortEntry);
   SAFEITERATELIST(CMapDoodadDef, sortEntry->doodadDefList, doodadDef) {
     if ((doodadDef->model || doodadDef->RenderCB) && !(doodadDef->flags & CMapBaseObj::Flag_LoadFailed)) {
       NTempest::CAaSphere doodadSphere;
@@ -796,7 +796,7 @@ void CWorldScene::CullDoodads(CSortEntry *sortEntry) {
 void CWorldScene::CullDoodads(LISTEX(CMapBaseObjLink, refLink) & doodadDefLinkList) {
   ITERATELIST(CMapBaseObjLink, doodadDefLinkList, link) {
     CMapDoodadDef *doodadDef = (CMapDoodadDef *)link->owner;
-    FATALASSERT(doodadDef);
+    ASSERT(doodadDef);
     if (!doodadDef->model && !doodadDef->RenderCB) {
       continue;
     }
@@ -828,7 +828,7 @@ void CWorldScene::CullDoodads(LISTEX(CMapBaseObjLink, refLink) & doodadDefLinkLi
 }
 
 void CWorldScene::CullChunkLiquid(CSortEntry *sortEntry, UINT type) {
-  FATALASSERT(sortEntry);
+  ASSERT(sortEntry);
   SAFEITERATELIST(CChunkLiquid, sortEntry->liquidList[type], liquid) {
     NTempest::CAaBox aaBox;
     liquid->GetAaBox(aaBox);
@@ -840,7 +840,7 @@ void CWorldScene::CullChunkLiquid(CSortEntry *sortEntry, UINT type) {
 }
 
 void CWorldScene::CullChunks(CSortEntry *sortEntry) {
-  FATALASSERT(sortEntry);
+  ASSERT(sortEntry);
   float maxClipBufferUpdateDist = CWorld::farClip - 33.333332f;
   {
     SAFEITERATELIST(CMapChunk, sortEntry->chunkList, chunk) {
@@ -1003,9 +1003,9 @@ void CWorldScene::RenderMapObjDefGroups() {
 
     if (CWorld::enables & CWorld::Enable_MapObjs) {
       CMapBaseObjLink *parentLink = mapObjDefGroup->parentLinkList.Head();
-      FATALASSERT(parentLink);
+      ASSERT(parentLink);
       CMapObjDef *mapObjDef = (CMapObjDef *)parentLink->ref;
-      FATALASSERT(mapObjDef);
+      ASSERT(mapObjDef);
 
       gxWm.Identity();
       gxWm.Translate(-camPos);
@@ -1014,7 +1014,7 @@ void CWorldScene::RenderMapObjDefGroups() {
 
       mapObjDefGroup->SelectLights();
       CMapObj *mapObj = mapObjDef->mapObj;
-      FATALASSERT(mapObj);
+      ASSERT(mapObj);
       mapObj->RenderGroup(mapObjDefGroup->groupNum, mapObjDefGroup->rDrawSharedLiquidToggle, mapObjDef->invMat, mapObjDefGroup->frustumList);
     }
 
@@ -1135,7 +1135,7 @@ void CWorldScene::CullMapObjDefs(CSortEntry *sortEntry, const NTempest::CRect &s
 
   SAFEITERATELIST(CMapObjDef, sortEntry->mapObjDefList, mapObjDef) {
     CMapObj *mapObj = mapObjDef->mapObj;
-    FATALASSERT(mapObj);
+    ASSERT(mapObj);
 
     NTempest::C33Matrix basis = mapObjDef->mat;
     NTempest::C3Vector  translation = *mapObjDef->mat.Row3AsVec3();
@@ -1162,13 +1162,13 @@ void CWorldScene::CullMapObjDefs(CSortEntry *sortEntry, const NTempest::CRect &s
 }
 
 void CWorldScene::CullMapObjDef(CMapObjDef *mapObjDef, TSGrowableArray<UINT> &inGroups) {
-  FATALASSERT(mapObjDef);
-  FATALASSERT(inGroups.Count() != 0);
+  ASSERT(mapObjDef);
+  ASSERT(inGroups.Count() != 0);
 
   NTempest::C44Matrix gxWm;
   NTempest::C44Matrix mapObjM;
   CMapObj            *mapObj = mapObjDef->mapObj;
-  FATALASSERT(mapObj);
+  ASSERT(mapObj);
 
   gxWm.Identity();
   gxWm.Translate(-camPos);
@@ -1184,7 +1184,7 @@ void CWorldScene::CullMapObjDef(CMapObjDef *mapObjDef, TSGrowableArray<UINT> &in
 
 void CWorldScene::CullMapObjDefGroup(const UINT groupNum, LPCVOID userParam, const int rDrawSharedLiquidToggle) {
   CMapObjDef *mapObjDef = (CMapObjDef *)userParam;
-  FATALASSERT(mapObjDef);
+  ASSERT(mapObjDef);
 
   CMapObjDefGroup *mapObjDefGroup = NULL;
   {
@@ -1195,7 +1195,7 @@ void CWorldScene::CullMapObjDefGroup(const UINT groupNum, LPCVOID userParam, con
       }
     }
   }
-  FATALASSERT(mapObjDefGroup);
+  ASSERT(mapObjDefGroup);
 
   if (mapObjDefGroup->sceneLink.IsLinked()) {
     CWFrustum *frustum = AllocFrustum();
@@ -1205,7 +1205,7 @@ void CWorldScene::CullMapObjDefGroup(const UINT groupNum, LPCVOID userParam, con
     sortTable.visMapObjDefGroupList.LinkNode(mapObjDefGroup, LIST_TAIL, 0);
     mapObjDefGroup->camDist = mapObjDef->camDist;
     mapObjDefGroup->rDrawSharedLiquidToggle = rDrawSharedLiquidToggle;
-    FATALASSERT(mapObjDefGroup->frustumList.Head() == 0);
+    ASSERT(mapObjDefGroup->frustumList.Head() == 0);
     CWFrustum *frustum = AllocFrustum();
     *frustum = FrustumGet();
     mapObjDefGroup->frustumList.LinkNode(frustum, LIST_TAIL, 0);
@@ -1603,7 +1603,7 @@ BOOL CWorld::NDCClip(NTempest::C3Vector *p_inVerts, UINT p_inCount, NTempest::C3
       }
 
       ASSERT(oframe->count < POOL_SIZE);
-      FATALASSERT(pointPool - sPointPool < (sizeof(sPointPool) / sizeof(sPointPool[0])));
+      ASSERT(pointPool - sPointPool < (sizeof(sPointPool) / sizeof(sPointPool[0])));
       from = toVert;
       fromMask = toOut;
     }

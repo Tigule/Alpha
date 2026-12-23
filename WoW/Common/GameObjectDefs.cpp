@@ -63,7 +63,7 @@ static const PropertyInfo s_propertyInfo[CGameObjectDef::NUM_PROP] = {
 };
 
 LPCSTR CGameObjectDef::NameFromPropId(int propId) {
-  FATALASSERT(propId >= 0 && propId < NUM_PROP);
+  ASSERT(propId >= 0 && propId < NUM_PROP);
   return propId >= 0 && propId < NUM_PROP ? s_propertyInfo[propId].name : 0;
 }
 
@@ -77,12 +77,12 @@ int CGameObjectDef::PropIdFromName(LPCSTR string) {
 }
 
 int CGameObjectDef::GetPropValueType(int propId) {
-  FATALASSERT(propId >= 0 && propId < NUM_PROP);
+  ASSERT(propId >= 0 && propId < NUM_PROP);
   return s_propertyInfo[propId].valueType;
 }
 
 int CGameObjectDef::GetPropValueBaseType(int propId) {
-  FATALASSERT(propId >= 0 && propId < NUM_PROP);
+  ASSERT(propId >= 0 && propId < NUM_PROP);
   return s_propertyInfo[propId].valueBaseType;
 }
 
@@ -290,7 +290,7 @@ static const ObjectInfo s_objectInfo[CGameObjectDef::NUM_GAMEOBJECT_TYPE] = {
 };
 
 LPCSTR CGameObjectDef::NameFromTypeId(int typeId) {
-  FATALASSERT(typeId >= 0 && typeId < NUM_GAMEOBJECT_TYPE);
+  ASSERT(typeId >= 0 && typeId < NUM_GAMEOBJECT_TYPE);
   return typeId >= 0 && typeId < NUM_GAMEOBJECT_TYPE ? s_objectInfo[typeId].name : 0;
 }
 
@@ -304,13 +304,13 @@ int CGameObjectDef::TypeIdFromName(LPCSTR string) {
 }
 
 int CGameObjectDef::GetNumProps(int typeId) {
-  FATALASSERT(typeId >= 0 && typeId < NUM_GAMEOBJECT_TYPE);
+  ASSERT(typeId >= 0 && typeId < NUM_GAMEOBJECT_TYPE);
   return s_objectInfo[typeId].numProperties;
 }
 
 int CGameObjectDef::GetPropId(int typeId, int propNum) {
-  FATALASSERT(typeId >= 0 && typeId < NUM_GAMEOBJECT_TYPE);
-  FATALASSERT(propNum >= 0 && propNum < s_objectInfo[typeId].numProperties);
+  ASSERT(typeId >= 0 && typeId < NUM_GAMEOBJECT_TYPE);
+  ASSERT(propNum >= 0 && propNum < s_objectInfo[typeId].numProperties);
   return s_objectInfo[typeId].propertyInfo[propNum];
 }
 
@@ -318,8 +318,8 @@ int CGameObjectDef::GetPropNum(int typeId, int propId) {
   if (typeId >= NUM_GAMEOBJECT_TYPE || propId >= NUM_PROP) {
     return -1;
   }
-  FATALASSERT(typeId >= 0 && typeId < NUM_GAMEOBJECT_TYPE);
-  FATALASSERT(propId >= 0 && propId < NUM_PROP);
+  ASSERT(typeId >= 0 && typeId < NUM_GAMEOBJECT_TYPE);
+  ASSERT(propId >= 0 && propId < NUM_PROP);
 
   for (int propNum = 0; propNum < s_objectInfo[typeId].numProperties; ++propNum) {
     if (s_objectInfo[typeId].propertyInfo[propNum] == propId) {
@@ -330,7 +330,7 @@ int CGameObjectDef::GetPropNum(int typeId, int propId) {
 }
 
 const CGameObjectDef::ValueInfo *CGameObjectDef::GetPropValueInfo(int typeId, int propNum) {
-  FATALASSERT(typeId >= 0 && typeId < NUM_GAMEOBJECT_TYPE);
-  FATALASSERT(propNum >= 0 && propNum < s_objectInfo[typeId].numProperties);
+  ASSERT(typeId >= 0 && typeId < NUM_GAMEOBJECT_TYPE);
+  ASSERT(propNum >= 0 && propNum < s_objectInfo[typeId].numProperties);
   return s_objectInfo[typeId].valueInfo[propNum];
 }

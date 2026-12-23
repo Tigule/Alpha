@@ -39,7 +39,7 @@ BOOL CMapStaticEntity::GetMapObjDef(CMapObjDef *&mapObjDef) {
     if (parentLink->ref->GetType() & Type_MapObjDefGroup) {
       CMapObjDefGroup *mapObjDefGroup = (CMapObjDefGroup *)parentLink->ref;
       mapObjDef = (CMapObjDef *)mapObjDefGroup->parentLinkList.Head()->ref;
-      FATALASSERT(mapObjDef->GetType() & Type_MapObjDef);
+      ASSERT(mapObjDef->GetType() & Type_MapObjDef);
       found = TRUE;
       break;
     }
@@ -55,12 +55,12 @@ BOOL CMapStaticEntity::GetMapObjAndGroup(CMapObjDef *&mapObjDef, CMapObj *&mapOb
       if (parentLink->ref->GetType() & Type_MapObjDefGroup) {
         mapObjDefGroup = (CMapObjDefGroup *)parentLink->ref;
         mapObjDef = (CMapObjDef *)mapObjDefGroup->parentLinkList.Head()->ref;
-        FATALASSERT(mapObjDef->GetType() & Type_MapObjDef);
+        ASSERT(mapObjDef->GetType() & Type_MapObjDef);
 
         mapObj = mapObjDef->mapObj;
-        FATALASSERT(mapObj);
+        ASSERT(mapObj);
         mapObjGroup = mapObj->GetGroup(mapObjDefGroup->groupNum, 0);
-        FATALASSERT(mapObjGroup);
+        ASSERT(mapObjGroup);
         found = TRUE;
         break;
       }
@@ -75,7 +75,7 @@ CMapEntity::CMapEntity() {
 }
 
 CMapEntity::~CMapEntity() {
-  FATALASSERT(refCount==0);
+  ASSERT(refCount==0);
 }
 
 BOOL CMapEntity::QueryMapObjZoneName(LPCSTR &zoneName) {
@@ -237,9 +237,9 @@ void CMapEntity::QueryLiquidSounds(int *lbool, NTempest::C3Vector *ldelta, float
     if (parentLink->ref->GetType() & Type_MapObjDefGroup) {
       CMapObjDefGroup *mapObjDefGroup = (CMapObjDefGroup *)parentLink->ref;
       CMapObjDef      *mapObjDef = (CMapObjDef *)mapObjDefGroup->parentLinkList.Head()->ref;
-      FATALASSERT(mapObjDef->GetType() & Type_MapObjDef);
+      ASSERT(mapObjDef->GetType() & Type_MapObjDef);
       CMapObj *mapObj = mapObjDef->mapObj;
-      FATALASSERT(mapObj);
+      ASSERT(mapObj);
 
       NTempest::C3Vector localPos = pos * mapObjDef->invMat;
       mapObj->QueryLiquidSounds(mapObjDefGroup->groupNum, mapObjDefGroup->groupNum, 0, closestExtLevel, localPos, lbool, ldelta, ldsquared);
@@ -248,7 +248,7 @@ void CMapEntity::QueryLiquidSounds(int *lbool, NTempest::C3Vector *ldelta, float
 }
 
 static float ComputeFogBlend(const SMOFog &fog, float dist) {
-  FATALASSERT(dist < fog.end);
+  ASSERT(dist < fog.end);
   if (dist < fog.start) {
     return 1.0f;
   }
@@ -352,7 +352,7 @@ BOOL CMapEntity::QueryCameraFog(SMOFog::Fogs &oFog, float &oPct) {
 }
 
 void CMap::UpdateEntity(CMapEntity *entity) {
-  FATALASSERT(entity);
+  ASSERT(entity);
 
   SAFEITERATELIST(CMapBaseObjLink, entity->parentLinkList, parentLink) {
     FreeBaseObjLink(parentLink);
@@ -395,13 +395,13 @@ void CMap::LinkEntityToMapObj(CMapStaticEntity *entity, CMapObjDef *mapObjDef, C
   } else if (entity->GetType() & CMapBaseObj::Type_DoodadDef) {
     mapObjDefGroup->doodadDefLinkList.LinkNode(link, LIST_TAIL, 0);
   } else {
-    FATALASSERT(0);
+    ASSERT(0);
   }
 
   CMapObj *hitMapObj = mapObjDef->mapObj;
-  FATALASSERT(hitMapObj);
+  ASSERT(hitMapObj);
   CMapObjGroup *hitMapObjGroup = hitMapObj->GetGroup(mapObjDefGroup->groupNum, 0);
-  FATALASSERT(hitMapObjGroup);
+  ASSERT(hitMapObjGroup);
 
   UINT flags = hitMapObjGroup->flags;
   if (flags & 0x8) {
@@ -425,13 +425,13 @@ void CMap::LinkEntityToChunk(CMapStaticEntity *entity, CMapChunk *chunk) {
   } else if (entity->GetType() & CMapBaseObj::Type_DoodadDef) {
     chunk->doodadDefLinkList.LinkNode(link, LIST_TAIL, 0);
   } else {
-    FATALASSERT(0);
+    ASSERT(0);
   }
   entity->flags |= CMapBaseObj::Flag_ExteriorLit;
 }
 
 void CMap::LinkEntity(CMapStaticEntity *entity) {
-  FATALASSERT(entity);
+  ASSERT(entity);
 
   NTempest::C3Vector lCen = entity->pos;
   lCen.z += 1.5f;

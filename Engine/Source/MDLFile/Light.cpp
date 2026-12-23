@@ -157,7 +157,7 @@ static void IReadLight(Parser &parse, TSet &errors, NTempest::C3Vector *pivot, M
 }
 
 BOOL MDL::ReadLight(Parser &parse, MDLDATA &data, CMDLStatus *status) {
-  FATALASSERT(status);
+  ASSERT(status);
   TSet                errors;
   MDLLIGHTSECTION    *light = data.lights.New();
   NTempest::C3Vector *pivot = data.version < 500 ? data.pivotPoints.New() : 0;

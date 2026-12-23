@@ -17,17 +17,17 @@ extern LPCSTR const s_sectionDirectorynames[NUM_TEXCOMPONENT_SECTIONS];
 int ComponentUtilImageFileExists(LPCSTR fileName);
 
 static void ConstructSuffixString(UINT race, UINT sex, int includeRace, int includeSex, char *buffer, UINT size) {
-  FATALASSERT(buffer);
-  FATALASSERT(size);
+  ASSERT(buffer);
+  ASSERT(size);
 
   buffer[0] = 0;
   if (includeRace || includeSex) {
-    FATALASSERT(!includeRace || includeSex);
+    ASSERT(!includeRace || includeSex);
     if (!includeRace) {
       SStrPrintf(buffer, size, "_%s", s_sexSuffixNames[sex]);
     } else {
       const ChrRacesRec *rec = g_chrRacesDB.GetRecord(race);
-      FATALASSERT(rec);
+      ASSERT(rec);
       SStrPrintf(buffer, size, "_%s%s", rec->m_ClientPrefix, s_sexSuffixNames[sex]);
     }
   }
@@ -38,11 +38,11 @@ static void BuildObjComponentPath(LPCSTR fileName, UINT race, UINT sex, char *bu
   char suffixBuffer[12];
   char finalBuffer[MAX_PATH];
 
-  FATALASSERT(fileName);
-  FATALASSERT(buffer);
-  FATALASSERT(size);
-  FATALASSERT(race != 0);
-  FATALASSERT(race <= (uint)g_chrRacesDB.GetMaxID());
+  ASSERT(fileName);
+  ASSERT(buffer);
+  ASSERT(size);
+  ASSERT(race != 0);
+  ASSERT(race <= (uint)g_chrRacesDB.GetMaxID());
 
   SStrCopy(inputFile, fileName, sizeof(inputFile));
   char  filenameExtension[12] = "";
@@ -61,10 +61,10 @@ static void BuildTexComponentPath(LPCSTR string, TEXCOMPONENT_SECTIONS section, 
   char stringBuffer[MAX_PATH];
   char suffixBuffer[16];
 
-  FATALASSERT(string);
-  FATALASSERT(buffer);
-  FATALASSERT(size);
-  FATALASSERT(section < NUM_TEXCOMPONENT_SECTIONS);
+  ASSERT(string);
+  ASSERT(buffer);
+  ASSERT(size);
+  ASSERT(section < NUM_TEXCOMPONENT_SECTIONS);
 
   SStrCopy(stringBuffer, string, sizeof(stringBuffer));
   ConstructSuffixString(0, sex, 0, includeSex, suffixBuffer, sizeof(suffixBuffer));
@@ -80,8 +80,8 @@ static void BuildTexComponentPath(LPCSTR string, TEXCOMPONENT_SECTIONS section, 
 }
 
 void CompDecorateObjName(LPCSTR string, char *buffer, UINT size, UINT race, UINT sex) {
-  FATALASSERT(buffer);
-  FATALASSERT(size);
+  ASSERT(buffer);
+  ASSERT(size);
   buffer[0] = 0;
   if (!string || !*string) {
     return;
@@ -109,8 +109,8 @@ BOOL CompDecorateUndecorateObjName(LPCSTR string, char *buffer, UINT size) {
     FINDING_PURGEDIRECTORYSEPARATOR = 2
   };
 
-  FATALASSERT(buffer);
-  FATALASSERT(size);
+  ASSERT(buffer);
+  ASSERT(size);
 
   buffer[0] = 0;
   if (!string || !*string) {
@@ -182,8 +182,8 @@ BOOL CompDecorateUndecorateTexName(LPCSTR string, char *buffer, UINT size) {
     FINDING_UNDERSCORE = 1
   };
 
-  FATALASSERT(buffer);
-  FATALASSERT(size);
+  ASSERT(buffer);
+  ASSERT(size);
 
   buffer[0] = 0;
   if (!string || !*string) {
@@ -200,7 +200,7 @@ BOOL CompDecorateUndecorateTexName(LPCSTR string, char *buffer, UINT size) {
       state = FINDING_UNDERSCORE;
     } else if (*cursor == '_') {
       *cursor = 0;
-      FATALASSERT(extension[0]);
+      ASSERT(extension[0]);
       SStrPack(buffer, extension, size);
       return TRUE;
     }

@@ -368,7 +368,7 @@ static BOOL TradeStatusHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *netmsg) {
 static BOOL TradeExtendedStatusHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *msg) {
   BYTE whichPlayer;
   msg->Get(whichPlayer);
-  FATALASSERT(whichPlayer == 0 || whichPlayer == 1);
+  ASSERT(whichPlayer == 0 || whichPlayer == 1);
 
   msg->Get(s_tradeStateIndex[whichPlayer]);
   msg->Get(s_tradeGold[whichPlayer]);
@@ -387,7 +387,7 @@ static BOOL TradeExtendedStatusHandler(LPVOID, NETMESSAGE, DWORD, CDataStore *ms
     msg->Get(s_tradeItems[whichPlayer][index].enchantmentID);
     msg->Get(s_tradeItems[whichPlayer][index].creator);
   }
-  FATALASSERT(msg->IsRead() && msg->IsValid());
+  ASSERT(msg->IsRead() && msg->IsValid());
   CGTradeInfo::Update(s_tradeItems[1]);
   char buf[128];
   LPCSTR text = FrameScript_GetText("TRADE_ITEMS_MODIFIED", -1, GENDER_NOT_APPLICABLE);

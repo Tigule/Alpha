@@ -55,7 +55,7 @@ class CGPartyInfo {
   }
   static RemoteStats *GetRemoteStats(WOWGUID guid);
   static RemoteStats *GetRemoteStatsByIndex(int index) {
-    FATALASSERT(index >= 0);
+    ASSERT(index >= 0);
     return m_members[index] ? &m_remoteStats[index] : 0;
   }
   static BOOL IsLookingForGroup() {

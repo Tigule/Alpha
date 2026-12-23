@@ -130,7 +130,7 @@ void CMapChunk::GxBufDynFillCallback(CGxBufCommand &cmd, CGxBuf *buf) {
 
 void CMapChunk::GxBufFillCallback(CGxBufCommand &cmd, CGxBuf *buf) {
   CMapChunk *mapChunk = (CMapChunk *)buf->UserArg();
-  FATALASSERT(mapChunk);
+  ASSERT(mapChunk);
   mapChunk->FillGxBufVertex(cmd, buf);
   mapChunk->FillGxBufIndex(cmd, buf);
 }
@@ -198,7 +198,7 @@ void CMapChunk::FillGxBufVertex(const CGxBufCommand &cmd, CGxBuf *buf) {
   }
 
   vtxBase = vtx;
-  FATALASSERT(vtx);
+  ASSERT(vtx);
 
   WORD *indicies = s_tPrimRemap[lod].indicies;
   for (UINT j = 0; j < s_tPrimRemap[lod].nIndicies; ++j) {
@@ -226,7 +226,7 @@ void CMapChunk::FillGxBufIndex(const CGxBufCommand &cmd, CGxBuf *buf) {
       break;
   }
 
-  FATALASSERT(idx);
+  ASSERT(idx);
 
   memcpy(idx, s_tPrimGroups[lod][0].indicies, s_tPrimGroups[lod][0].nIndicies * sizeof(WORD));
   memcpy(idx + s_tPrimGroups[lod][0].nIndicies, s_tPrimGroups[lod][1].indicies, s_tPrimGroups[lod][1].nIndicies * sizeof(WORD));
@@ -573,7 +573,7 @@ void CMapChunk::CreateDetailDoodads() {
 
   CDetailDoodadInst *inst = CDetailDoodad::AllocInst();
   detailDoodadInst = inst;
-  FATALASSERT(inst);
+  ASSERT(inst);
 
   if (CWorld::detailDoodadTest) {
     NTempest::C4Plane plane;

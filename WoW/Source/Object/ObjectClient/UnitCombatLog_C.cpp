@@ -860,7 +860,7 @@ HandleGeneralCombatEvadeLogging(const ATTACKROUNDINFO info, CGUnit_C *attackerPt
       tag = s_victimStateStringImmune[aAff][vAff];
       break;
     default:
-      FATALASSERT(!"Error should never reach here");
+      ASSERT(!"Error should never reach here");
       break;
   }
   if (!tag || !*tag) {
@@ -1007,8 +1007,8 @@ static LPCSTR formatString =
     "%d/%d/%g/%g/%d/%g ( %g/%g - %g(max:%g)) )%s%s%s";
 
 static void NormalHitHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUNDINFO &info, char *buffer, UINT size) {
-  FATALASSERT(buffer);
-  FATALASSERT(size);
+  ASSERT(buffer);
+  ASSERT(size);
   LPCSTR                damageType = "";
   const ResistancesRec *damageClass = GetDamageClassRecord(info.dmg.damageType[0]);
   if (damageClass) {
@@ -1042,8 +1042,8 @@ static void NormalHitHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUNDI
 }
 
 static void NormalMissHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUNDINFO &info, char *buffer, UINT size) {
-  FATALASSERT(buffer);
-  FATALASSERT(size);
+  ASSERT(buffer);
+  ASSERT(size);
   if (info.flags & 0x8000) {
     SStrPrintf(buffer, size, "(%d) offhand failed (%g%%/%g%%)", info.sinceLastSwing, info.dualWieldHitRollNeededFloat, info.dualWieldHitRollFloat);
     return;
@@ -1059,8 +1059,8 @@ static void NormalMissHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUND
 }
 
 static void NormalBlockHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUNDINFO &info, char *buffer, UINT size) {
-  FATALASSERT(buffer);
-  FATALASSERT(size);
+  ASSERT(buffer);
+  ASSERT(size);
   GetDamageClassRecord(info.dmg.damageType[0]);
   SStrPrintf(
       buffer, size, "(%d)The attack of %s on %s (%g%%/%g%%,) is blocked (%g%%/%g%%)", info.sinceLastSwing, pronouns.attackerName, pronouns.victimName,
@@ -1069,8 +1069,8 @@ static void NormalBlockHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUN
 }
 
 static void NormalParryHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUNDINFO &info, char *buffer, UINT size) {
-  FATALASSERT(buffer);
-  FATALASSERT(size);
+  ASSERT(buffer);
+  ASSERT(size);
   SStrPrintf(
       buffer, size, "(%d)The attack of %s on %s (%g%%/%g%%,) is parried (%g%%/%g%%) by %s", info.sinceLastSwing, pronouns.attackerName,
       pronouns.victimName, info.hitRollNeededFloat, info.hitRollFloat, info.parryRollNeededFloat, info.parryRollFloat, pronouns.victimName
@@ -1078,8 +1078,8 @@ static void NormalParryHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUN
 }
 
 static void NormalDodgeHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUNDINFO &info, char *buffer, UINT size) {
-  FATALASSERT(buffer);
-  FATALASSERT(size);
+  ASSERT(buffer);
+  ASSERT(size);
   SStrPrintf(
       buffer, size, "(%d)The attack of %s on %s (%g%%/%g%%,) is dodged (%g%%/%g%%) by %s", info.sinceLastSwing, pronouns.attackerName,
       pronouns.victimName, info.hitRollNeededFloat, info.hitRollFloat, info.dodgeRollNeededFloat, info.dodgeRollFloat, pronouns.victimName
@@ -1087,8 +1087,8 @@ static void NormalDodgeHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUN
 }
 
 static void NormalImmuneHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUNDINFO &info, char *buffer, UINT size) {
-  FATALASSERT(buffer);
-  FATALASSERT(size);
+  ASSERT(buffer);
+  ASSERT(size);
   SStrPrintf(
       buffer, size, "(%d)The attack of %s on %s (%g%%/%g%%,) failed, victim is immune", info.sinceLastSwing, pronouns.attackerName,
       pronouns.victimName, info.hitRollNeededFloat, info.hitRollFloat
@@ -1096,8 +1096,8 @@ static void NormalImmuneHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROU
 }
 
 static void NormalEvadeHandler(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUNDINFO &info, char *buffer, UINT size) {
-  FATALASSERT(buffer);
-  FATALASSERT(size);
+  ASSERT(buffer);
+  ASSERT(size);
   SStrPrintf(
       buffer, size, "(%d)The attack of %s on %s (%g%%/%g%%,) is evaded by %s", info.sinceLastSwing, pronouns.attackerName, pronouns.victimName,
       info.hitRollNeededFloat, info.hitRollFloat, pronouns.victimName
@@ -1121,9 +1121,9 @@ static void Capitalize(char *string) {
 }
 
 static void GeneratePronouns(COMBATMESSAGEPRONOUNS &pronouns, const ATTACKROUNDINFO &info) {
-  FATALASSERT(info.attacker);
-  FATALASSERT(info.victim);
-  FATALASSERT(info.attacker != info.victim);
+  ASSERT(info.attacker);
+  ASSERT(info.victim);
+  ASSERT(info.attacker != info.victim);
   WOWGUID     activePlayer = ClntObjMgrGetActivePlayer();
   CGObject_C *attackerPtr = ClntObjMgrObjectPtr(info.attacker, __FILE__, __LINE__);
   CGObject_C *victimPtr = ClntObjMgrObjectPtr(info.victim, __FILE__, __LINE__);
@@ -1193,7 +1193,7 @@ static void OutputCombatMessage(const ATTACKROUNDINFO &info) {
   if (s_resultTypeHandler[resultType].flags & 2) {
     Capitalize(pronouns.victimName);
   }
-  FATALASSERT(s_resultTypeHandler[resultType].handler);
+  ASSERT(s_resultTypeHandler[resultType].handler);
   char buffer[256];
   s_resultTypeHandler[resultType].handler(pronouns, info, buffer, sizeof(buffer));
   ConsoleWrite(buffer, DEFAULT_COLOR);
@@ -1275,7 +1275,7 @@ static void LogEnchantmentRequest(const ENCHANTMENTLOG &log) {
 }
 
 static void UnitCombatLogEnchantmentRemoved(const ENCHANTMENTLOG &log, bool isCallback) {
-  FATALASSERT(log.attacker);
+  ASSERT(log.attacker);
   CGObject_C     *attackerObjPtr;
   UNITAFFILIATION aAff;
   if (!ShouldLogAttacker(log.attacker, aAff, attackerObjPtr, 1, 0, -1)) {
@@ -1578,9 +1578,9 @@ void COMBATLOGDESC::Clear() {
 }
 
 void COMBATLOGDESC::LogAttack(const ATTACKROUNDINFO &info) {
-  FATALASSERT(info.attacker);
-  FATALASSERT(info.victim);
-  FATALASSERT(info.attacker != info.victim);
+  ASSERT(info.attacker);
+  ASSERT(info.victim);
+  ASSERT(info.attacker != info.victim);
   totalDamageDoneByEntity += info.dmg.totalDamage;
   totalDamageReducedByVictim += info.armorReduction;
   ++totalAttemptsByEntity;
@@ -1597,8 +1597,8 @@ void COMBATLOGDESC::LogAttack(const ATTACKROUNDINFO &info) {
 }
 
 void COMBATLOGDESC::LogAttack(const SPELLLOG &info) {
-  FATALASSERT(info.attacker);
-  FATALASSERT(info.victim);
+  ASSERT(info.attacker);
+  ASSERT(info.victim);
   if (info.flags & 1) {
     ++spellCritsAttempted;
     if (info.flags & 0x40) {
@@ -1616,8 +1616,8 @@ void COMBATLOGDESC::LogAttack(const SPELLLOG &info) {
 }
 
 void COMBATLOGDESC::LogVictim(const SPELLLOG &info) {
-  FATALASSERT(info.attacker);
-  FATALASSERT(info.victim);
+  ASSERT(info.attacker);
+  ASSERT(info.victim);
   if (info.flags & 0x40) {
     ++spellCritsSuffered;
   }
@@ -1632,10 +1632,10 @@ void COMBATLOGDESC::LogVictim(const SPELLLOG &info) {
 }
 
 void COMBATLOGDESC::LogVictim(const ATTACKROUNDINFO &info) {
-  FATALASSERT(info.attacker);
-  FATALASSERT(info.victim);
-  FATALASSERT(info.attacker != info.victim);
-  FATALASSERT(info.newVictimState < NUM_VICTIMSTATES);
+  ASSERT(info.attacker);
+  ASSERT(info.victim);
+  ASSERT(info.attacker != info.victim);
+  ASSERT(info.newVictimState < NUM_VICTIMSTATES);
   ++totalVictimStatesByEntity[info.newVictimState];
   if (info.flags & 0x40) {
     ++parryAttempts;
@@ -1728,9 +1728,9 @@ void UnitCombatDebugLogEnable(int enable) {
 
 void UnitCombatLog(const ATTACKROUNDINFO &roundInfo) {
   ATTACKROUNDINFO info(roundInfo);
-  FATALASSERT(info.attacker);
-  FATALASSERT(info.victim);
-  FATALASSERT(info.attacker != info.victim);
+  ASSERT(info.attacker);
+  ASSERT(info.victim);
+  ASSERT(info.attacker != info.victim);
   if (!s_activePlayer) {
     return;
   }
@@ -1748,8 +1748,8 @@ void UnitCombatLog(const ATTACKROUNDINFO &roundInfo) {
     s_lastLogTime = OsGetAsyncTimeMs();
     UNITAFFILIATION aAff = s_activePlayer->GetGUIDAffiliation(info.attacker);
     UNITAFFILIATION vAff = s_activePlayer->GetGUIDAffiliation(info.victim);
-    FATALASSERT(aAff < AFFILIATION_NUMAFFILIATIONS);
-    FATALASSERT(vAff < AFFILIATION_NUMAFFILIATIONS);
+    ASSERT(aAff < AFFILIATION_NUMAFFILIATIONS);
+    ASSERT(vAff < AFFILIATION_NUMAFFILIATIONS);
     if (aAff != AFFILIATION_OTHER || vAff != AFFILIATION_OTHER) {
       s_unitCombatData[vAff].LogVictim(info);
       s_unitCombatData[aAff].LogAttack(info);
@@ -2268,7 +2268,7 @@ void UnitCombatLogXPGain(const WOWGUID &victim, CDataStore *msg, UINT count) {
     if (!playerPtr || !xp) {
       break;
     }
-    FATALASSERT(playerPtr->IsA(TYPE_PLAYER));
+    ASSERT(playerPtr->IsA(TYPE_PLAYER));
     if (playerPtr->GetGUID() == ClntObjMgrGetActivePlayer()) {
       CGObject_C *victimPtr = ClntObjMgrObjectPtr(victim, __FILE__, __LINE__);
       if (victimPtr && victimPtr->IsA(TYPE_UNIT)) {

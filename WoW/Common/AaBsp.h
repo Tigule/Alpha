@@ -167,9 +167,7 @@ class CAaBsp_Query_Segment : public CAaBsp_Query<QUERY> {
       if (node->negChild != CAaBspNode::Flag_NoChild) {
         GetFaceIndices(node->negChild, seg, negBox);
       }
-      return;
-    }
-    if (d0 > 0.0f && d1 > 0.0f) {
+    } else if (d0 > 0.0f && d1 > 0.0f) {
       if (node->posChild != CAaBspNode::Flag_NoChild) {
         GetFaceIndices(node->posChild, seg, posBox);
       }
@@ -181,28 +179,20 @@ class CAaBsp_Query_Segment : public CAaBsp_Query<QUERY> {
       NTempest::C3Vector mid = seg.Point(d0 / (d0 - d1));
       if (d0 > 0.0f) {
         if (node->posChild != CAaBspNode::Flag_NoChild) {
-          NTempest::C3Segment nSeg;
-          nSeg.start = seg.start;
-          nSeg.end = mid;
+          NTempest::C3Segment nSeg(seg.start, mid);
           GetFaceIndices(node->posChild, nSeg, posBox);
         }
         if (node->negChild != CAaBspNode::Flag_NoChild) {
-          NTempest::C3Segment nSeg;
-          nSeg.start = mid;
-          nSeg.end = seg.end;
+          NTempest::C3Segment nSeg(mid, seg.end);
           GetFaceIndices(node->negChild, nSeg, negBox);
         }
       } else {
         if (node->negChild != CAaBspNode::Flag_NoChild) {
-          NTempest::C3Segment nSeg;
-          nSeg.start = seg.start;
-          nSeg.end = mid;
+          NTempest::C3Segment nSeg(seg.start, mid);
           GetFaceIndices(node->negChild, nSeg, negBox);
         }
         if (node->posChild != CAaBspNode::Flag_NoChild) {
-          NTempest::C3Segment nSeg;
-          nSeg.start = mid;
-          nSeg.end = seg.end;
+          NTempest::C3Segment nSeg(mid, seg.end);
           GetFaceIndices(node->posChild, nSeg, posBox);
         }
       }

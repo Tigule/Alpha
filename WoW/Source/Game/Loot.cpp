@@ -9,7 +9,7 @@ static int  s_currencyMultiplier[3];
 static BYTE s_lootInitialized = 0;
 
 int CurrencyMultiplier(int denomination) {
-  FATALASSERT(s_lootInitialized);
+  ASSERT(s_lootInitialized);
   ASSERT(denomination >= 0 && denomination < MAX_CURRENCY_TYPES);
   return s_currencyMultiplier[denomination];
 }
@@ -28,8 +28,8 @@ LPCSTR CurrencyAbbreviation(int coinType) {
 }
 
 void CurrencyBreakdown(int money, int coins[]) {
-  FATALASSERT(s_lootInitialized);
-  FATALASSERT(coins);
+  ASSERT(s_lootInitialized);
+  ASSERT(coins);
 
   for (int coinType = 2; coinType >= 0; --coinType) {
     if (!coinType) {
@@ -47,8 +47,8 @@ void CurrencyBreakdown(int money, int coins[]) {
 }
 
 UINT CurrencyTotal(int coins[]) {
-  FATALASSERT(s_lootInitialized);
-  FATALASSERT(coins);
+  ASSERT(s_lootInitialized);
+  ASSERT(coins);
 
   UINT total = 0;
   for (int coinType = 2; coinType >= 0; --coinType) {

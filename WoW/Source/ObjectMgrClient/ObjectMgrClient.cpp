@@ -155,9 +155,9 @@ static BOOL IsMaskBitSet(const UINT *changeMask, UINT dwordNum) {
 static void FillInPartialObjectData(C_OBJECTHASH *foundObj, CDataStore *msg, bool forFullUpdate, bool zeroZeroBits);
 
 static void FillInObjectData(C_OBJECTHASH *objhash, CDataStore *msg, CClientObjCreate *init, OBJECT_TYPE_ID objTypeID) {
-  FATALASSERT(msg);
+  ASSERT(msg);
   CGObject_C *obj = (CGObject_C *)ObjectPtr(objhash->memHandle);
-  FATALASSERT(obj);
+  ASSERT(obj);
   obj->SetTypeID(objTypeID);
   init->Get(msg);
   FillInPartialObjectData(objhash, msg, 1, 1);
@@ -188,7 +188,7 @@ static void CallBlockMirrorHandlersIfChanged(LISTPTREX(CMirrorHandler) handlerLi
     mirror->blocksLeft = 1;
     const BYTE *data = obj->GetData(0) + mirror->offset;
     if (memcmp(data, mirror->previous.Ptr(), mirror->previous.Count()) && !MirrorHandlerRemoveQueued(guid, mirror)) {
-      FATALASSERT(mirror->handler);
+      ASSERT(mirror->handler);
       mirror->handler(
           guid, mirror->offset - GetDataBaseOffset(objectTypeId), mirror->previous.Count(), mirror->previous.Ptr(),
           mirror->param
@@ -205,7 +205,7 @@ static void CallBlockMirrorHandlers(LISTPTREX(CMirrorHandler) handlerList, WOWGU
 
   ITERATELISTPTR(CMirrorHandler, handlerList, mirror) {
     if (!MirrorHandlerRemoveQueued(guid, mirror)) {
-      FATALASSERT(mirror->handler);
+      ASSERT(mirror->handler);
       const BYTE *data = obj->GetData(0) + mirror->offset;
       if (mirror->previous.Count() >= sizeof(DWORD) || memcmp(mirror->previous.Ptr(), data, mirror->previous.Count())) {
         mirror->handler(
@@ -222,7 +222,7 @@ static void CallBlockMirrorHandlers(LISTPTREX(CMirrorHandler) handlerList, WOWGU
 }
 
 static void SavePreviousValue(LISTPTR(CMirrorHandler) handlerList, CGObject_C *obj) {
-  FATALASSERT(obj);
+  ASSERT(obj);
   ITERATELISTPTR(CMirrorHandler, handlerList, mirrorHandler) {
     const BYTE *data = obj->GetData(0) + mirrorHandler->offset;
     memcpy(mirrorHandler->previous.Ptr(), data, mirrorHandler->previous.Count());
@@ -234,7 +234,7 @@ static C_OBJECTHASH *FindActiveObj(WOWGUID guid) {
 }
 
 static BOOL SetObjectBlock(CGObject_C *obj, UINT i, DWORD data) {
-  FATALASSERT(obj);
+  ASSERT(obj);
   return obj->SetBlock(i, data);
 }
 
@@ -288,7 +288,7 @@ static void MirrorHandlerAdvanceBlock(LISTPTREX(CMirrorHandler) handlerList) {
 static BOOL GetMirrorHandler(LISTPTR(CMirrorHandler) mirrorHandlers, LISTPTREX(CMirrorHandler) handlerList) {
   UINT offDword;
 
-  FATALASSERT(handlerList);
+  ASSERT(handlerList);
   if (!mirrorHandlers || mirrorHandlers->IsEmpty()) {
     return FALSE;
   }
@@ -320,7 +320,7 @@ static UINT GetNumDwordBlocks(OBJECT_TYPE objType) {
     case HIER_TYPE_DYNAMICOBJECT:
       return 16;
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       return 0;
   }
 }
@@ -330,7 +330,7 @@ static void SkipPartialObjectUpdate(CDataStore *msg) {
   BYTE updateMaskBlocks;
 
   msg->Get(updateMaskBlocks);
-  FATALASSERT(updateMaskBlocks <= (((((( (((sizeof(CGObjectData) + sizeof(CGItemData) + sizeof(CGContainerData)) > (sizeof(CGObjectData) + sizeof(CGUnitData) + sizeof(CGPlayerData))) ? (sizeof(CGObjectData) + sizeof(CGItemData) + sizeof(CGContainerData)) : (sizeof(CGObjectData) + sizeof(CGUnitData) + sizeof(CGPlayerData))) ) / sizeof(DWORD))+7)/8)+sizeof(uint)-1)/sizeof(uint)));
+  ASSERT(updateMaskBlocks <= (((((( (((sizeof(CGObjectData) + sizeof(CGItemData) + sizeof(CGContainerData)) > (sizeof(CGObjectData) + sizeof(CGUnitData) + sizeof(CGPlayerData))) ? (sizeof(CGObjectData) + sizeof(CGItemData) + sizeof(CGContainerData)) : (sizeof(CGObjectData) + sizeof(CGUnitData) + sizeof(CGPlayerData))) ) / sizeof(DWORD))+7)/8)+sizeof(uint)-1)/sizeof(uint)));
 
   int i;
   for (i = 0; i < updateMaskBlocks; ++i) {
@@ -346,11 +346,11 @@ static void SkipPartialObjectUpdate(CDataStore *msg) {
 }
 
 static void PartialUpdateFromFullUpdate(DWORD eventTime, C_OBJECTHASH *foundObj, CDataStore *msg) {
-  FATALASSERT(foundObj);
-  FATALASSERT(msg);
+  ASSERT(foundObj);
+  ASSERT(msg);
   SysMsgAdd("Updating unit data", SYSMSG_INFO, 0x20);
   CGObject_C *obj = (CGObject_C *)ObjectPtr(foundObj->memHandle);
-  FATALASSERT(obj);
+  ASSERT(obj);
 
   if (obj->IsA(TYPE_UNIT)) {
     CClientObjCreate createData;
@@ -366,13 +366,13 @@ static void FillInPartialObjectData(C_OBJECTHASH *foundObj, CDataStore *msg, boo
   UINT changeMasks[20];
   BYTE updateMaskBlocks;
 
-  FATALASSERT(foundObj);
-  FATALASSERT(msg);
+  ASSERT(foundObj);
+  ASSERT(msg);
   CGObject_C *obj = (CGObject_C *)ObjectPtr(foundObj->memHandle);
-  FATALASSERT(obj);
+  ASSERT(obj);
 
   msg->Get(updateMaskBlocks);
-  FATALASSERT(updateMaskBlocks <= (((((( (((sizeof(CGObjectData) + sizeof(CGItemData) + sizeof(CGContainerData)) > (sizeof(CGObjectData) + sizeof(CGUnitData) + sizeof(CGPlayerData))) ? (sizeof(CGObjectData) + sizeof(CGItemData) + sizeof(CGContainerData)) : (sizeof(CGObjectData) + sizeof(CGUnitData) + sizeof(CGPlayerData))) ) / sizeof(DWORD))+7)/8)+sizeof(uint)-1)/sizeof(uint)));
+  ASSERT(updateMaskBlocks <= (((((( (((sizeof(CGObjectData) + sizeof(CGItemData) + sizeof(CGContainerData)) > (sizeof(CGObjectData) + sizeof(CGUnitData) + sizeof(CGPlayerData))) ? (sizeof(CGObjectData) + sizeof(CGItemData) + sizeof(CGContainerData)) : (sizeof(CGObjectData) + sizeof(CGUnitData) + sizeof(CGPlayerData))) ) / sizeof(DWORD))+7)/8)+sizeof(uint)-1)/sizeof(uint)));
   int i;
   for (i = 0; i < updateMaskBlocks; ++i) {
     msg->Get(changeMasks[i]);
@@ -415,7 +415,7 @@ static void FillInPartialObjectData(C_OBJECTHASH *foundObj, CDataStore *msg, boo
       msg->Get(block);
     }
     BOOL success = SetObjectBlock(obj, i, block);
-    FATALASSERT(success);
+    ASSERT(success);
   }
 }
 
@@ -427,7 +427,7 @@ static void CallMirrorHandlers(CDataStore *msg, bool forFullUpdate, WOWGUID guid
   CGObject_C   *obj;
   BYTE          updateMaskBlocks;
 
-  FATALASSERT(msg);
+  ASSERT(msg);
   if (!forFullUpdate) {
     msg->Get(guid);
   }
@@ -439,10 +439,10 @@ static void CallMirrorHandlers(CDataStore *msg, bool forFullUpdate, WOWGUID guid
   }
 
   obj = (CGObject_C *)ObjectPtr(foundObj->memHandle);
-  FATALASSERT(obj);
+  ASSERT(obj);
 
   msg->Get(updateMaskBlocks);
-  FATALASSERT(updateMaskBlocks <= (((((( (((sizeof(CGObjectData) + sizeof(CGItemData) + sizeof(CGContainerData)) > (sizeof(CGObjectData) + sizeof(CGUnitData) + sizeof(CGPlayerData))) ? (sizeof(CGObjectData) + sizeof(CGItemData) + sizeof(CGContainerData)) : (sizeof(CGObjectData) + sizeof(CGUnitData) + sizeof(CGPlayerData))) ) / sizeof(DWORD))+7)/8)+sizeof(uint)-1)/sizeof(uint)));
+  ASSERT(updateMaskBlocks <= (((((( (((sizeof(CGObjectData) + sizeof(CGItemData) + sizeof(CGContainerData)) > (sizeof(CGObjectData) + sizeof(CGUnitData) + sizeof(CGPlayerData))) ? (sizeof(CGObjectData) + sizeof(CGItemData) + sizeof(CGContainerData)) : (sizeof(CGObjectData) + sizeof(CGUnitData) + sizeof(CGPlayerData))) ) / sizeof(DWORD))+7)/8)+sizeof(uint)-1)/sizeof(uint)));
   int i;
   for (i = 0; i < updateMaskBlocks; ++i) {
     msg->Get(changeMasks[i]);
@@ -520,14 +520,14 @@ static OBJECT_TYPE_ID GetSectionId(OBJECT_TYPE hierType) {
     case HIER_TYPE_CORPSE:
       return ID_CORPSE;
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       return ID_OBJECT;
   }
 }
 
 static void InitObject(DWORD eventTime, OBJECT_TYPE_ID type, UINT memHandle, CClientObjCreate *init) {
   CGObject_C *obj = (CGObject_C *)ObjectPtr(memHandle);
-  FATALASSERT(obj);
+  ASSERT(obj);
 
   if (init->flags & 1) {
     s_curMgr->m_activePlayer = obj->GetGUID();
@@ -558,7 +558,7 @@ static void InitObject(DWORD eventTime, OBJECT_TYPE_ID type, UINT memHandle, CCl
       new (obj) CGCorpse_C((DWORD *)((CGCorpse_C *)obj + 1), eventTime, init);
       break;
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       break;
   }
 }
@@ -566,7 +566,7 @@ static void InitObject(DWORD eventTime, OBJECT_TYPE_ID type, UINT memHandle, CCl
 static inline void FreeObject(UINT memHandle) {
   CGObject_C *obj = (CGObject_C *)ObjectPtr(memHandle);
 
-  FATALASSERT(obj);
+  ASSERT(obj);
   switch (obj->GetType()) {
     case HIER_TYPE_OBJECT:
       obj->~CGObject_C();
@@ -593,7 +593,7 @@ static inline void FreeObject(UINT memHandle) {
       ((CGCorpse_C *)obj)->~CGCorpse_C();
       break;
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       break;
   }
   ObjectFree(memHandle);
@@ -628,7 +628,7 @@ static void PostInitObject(CDataStore *msg) {
   msg->Get(btype);
   type = (OBJECT_TYPE_ID)btype;
   CGObject_C *obj = GetObjectPtr(guid);
-  FATALASSERT(obj);
+  ASSERT(obj);
   CClientObjCreate init;
   init.Get(msg);
 
@@ -770,7 +770,7 @@ static void SetupObjectStorage(OBJECT_TYPE_ID type, UINT memHandle) {
       ((CGCorpse_C *)storage)->SetStorage(data);
       break;
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       return;
   }
   memset(data, 0, size);
@@ -799,7 +799,7 @@ static BOOL CreateObject(DWORD eventTime, CDataStore *msg) {
   OBJECT_TYPE_ID   type;
   BYTE             btype;
 
-  FATALASSERT(msg);
+  ASSERT(msg);
   msg->Get(guid);
   s_curMgr->m_legalGuidDeref = guid;
   msg->Get(btype);
@@ -863,13 +863,13 @@ static BOOL UpdateObjectMovement(DWORD eventTime, CDataStore *msg) {
     return FALSE;
   }
   CGUnit_C *unit = (CGUnit_C *)ObjectPtr(foundObj->memHandle);
-  FATALASSERT(unit);
+  ASSERT(unit);
   unit->UpdateMoveInfo(eventTime, update);
   return TRUE;
 }
 
 static BOOL UpdateObject(CDataStore *msg) {
-  FATALASSERT(msg);
+  ASSERT(msg);
   WOWGUID guid;
   msg->Get(guid);
   if (guid == ClntObjMgrGetActivePlayer()) {
@@ -887,7 +887,7 @@ static BOOL UpdateObject(CDataStore *msg) {
 }
 
 static void PostMovementUpdate(CDataStore *msg) {
-  FATALASSERT(msg);
+  ASSERT(msg);
   WOWGUID guid;
   msg->Get(guid);
   CClientMoveUpdate update;
@@ -993,7 +993,7 @@ void ClntObjMgrObjectInRange(WOWGUID guid) {
   C_OBJECTHASH *foundObj = GetUpdateObject(guid);
   if (foundObj) {
     CGObject_C *object = (CGObject_C *)ObjectPtr(foundObj->memHandle);
-    FATALASSERT(object);
+    ASSERT(object);
     InRangeMessage(guid);
   }
 }
@@ -1002,7 +1002,7 @@ static void UpdateInRangeObjects(CDataStore *msg) {
   WOWGUID guid;
   UINT    count;
   msg->Get(count);
-  FATALASSERT(count > 0);
+  ASSERT(count > 0);
   while (count) {
     --count;
     msg->Get(guid);
@@ -1016,7 +1016,7 @@ static void UpdateOutOfRangeObjects(CDataStore *msg) {
   WOWGUID guid;
   UINT    count;
   msg->Get(count);
-  FATALASSERT(count > 0);
+  ASSERT(count > 0);
   while (count) {
     --count;
     msg->Get(guid);
@@ -1041,7 +1041,7 @@ void ClntObjMgrObjectOutOfRange(WOWGUID guid, int shutdown) {
 
   OutOfRangeMessage(guid);
   CGObject_C *object = (CGObject_C *)ObjectPtr(foundObj->memHandle);
-  FATALASSERT(object);
+  ASSERT(object);
   object->Disable(shutdown);
   ClearObjectMirrorHandlers(foundObj);
   s_curMgr->m_objects.Unlink(foundObj);
@@ -1108,11 +1108,11 @@ static BOOL ObjectUpdateHandler(LPVOID, NETMESSAGE, DWORD eventTime, CDataStore 
         UpdateInRangeObjects(msg);
         continue;
     }
-    FATALASSERT(0);
+    ASSERT(0);
     success = 0;
   }
   s_curMgr->m_allowGuidDeref = 1;
-  FATALASSERT(s_localPlayerUpdates <= 1);
+  ASSERT(s_localPlayerUpdates <= 1);
 
   msg->Seek(marker1);
   for (i = 0; i < numObjUpdates; ++i) {
@@ -1133,7 +1133,7 @@ static BOOL ObjectUpdateHandler(LPVOID, NETMESSAGE, DWORD eventTime, CDataStore 
         SkipSetOfObjects(msg);
         break;
       default:
-        FATALASSERT(0);
+        ASSERT(0);
         break;
     }
   }
@@ -1164,7 +1164,7 @@ static BOOL ObjectCompressedUpdateHandler(LPVOID, NETMESSAGE, DWORD eventTime, C
   LPVOID dest = _alloca(origSize);
   destSize = origSize;
   zlib_uncompress((BYTE *)dest, &destSize, (const BYTE *)data, compressedSize);
-  FATALASSERT(destSize == origSize);
+  ASSERT(destSize == origSize);
   WDataStore realmsg;
   realmsg.PutData(dest, destSize);
   realmsg.Finalize();
@@ -1322,9 +1322,9 @@ void ClntObjMgrSetObjMirrorHandler(
   if (foundObj) {
     ActivityBegin(ACTIVITY_OBJMGR);
     CGObject_C *objectptr = (CGObject_C *)ObjectPtr(foundObj->memHandle);
-    FATALASSERT(objectptr);
+    ASSERT(objectptr);
     OBJECT_TYPE_ID section = GetOffsetSectionId(objectptr->GetType(), offset);
-    FATALASSERT(section < NUM_CLIENT_OBJECT_TYPES);
+    ASSERT(section < NUM_CLIENT_OBJECT_TYPES);
     AssignMirrorHandler(&foundObj->mirrorHandlers[offset >> 2], offset, bytes, handler, param, priority);
     ActivityEnd(ACTIVITY_OBJMGR);
   }
@@ -1342,7 +1342,7 @@ static BOOL MirrorHandlerRemoveQueued(WOWGUID guid, CMirrorHandler *mirror) {
 }
 
 static void ProcessObjHandlersQueue() {
-  FATALASSERT(!s_curMgr->m_callingMirrorHandlers);
+  ASSERT(!s_curMgr->m_callingMirrorHandlers);
 
   ITERATELIST(OBJHANDLERREQUEST, s_curMgr->m_pendingObjHandlerRequests, request) {
     if (request->set) {
@@ -1370,9 +1370,9 @@ void ClntObjMgrUnsetObjMirrorHandler(WOWGUID guid, UINT offset, int (*handler)(W
   if (foundObj) {
     ActivityBegin(ACTIVITY_OBJMGR);
     CGObject_C *objectptr = (CGObject_C *)ObjectPtr(foundObj->memHandle);
-    FATALASSERT(objectptr);
+    ASSERT(objectptr);
     OBJECT_TYPE_ID section = GetOffsetSectionId(objectptr->GetType(), offset);
-    FATALASSERT(section < NUM_CLIENT_OBJECT_TYPES);
+    ASSERT(section < NUM_CLIENT_OBJECT_TYPES);
     UnassignMirrorHandler(&foundObj->mirrorHandlers[offset >> 2], handler, param);
     ActivityEnd(ACTIVITY_OBJMGR);
   }
@@ -1388,7 +1388,7 @@ void ClntObjMgrSetTypeMirrorHandler(
 ) {
   ActivityBegin(ACTIVITY_OBJMGR);
   OBJECT_TYPE_ID section = GetSectionId(hierType);
-  FATALASSERT(section < NUM_CLIENT_OBJECT_TYPES);
+  ASSERT(section < NUM_CLIENT_OBJECT_TYPES);
   AssignMirrorHandler(&s_mirrorHandlers[section][offset >> 2], offset, bytes, handler, param, priority);
   ActivityEnd(ACTIVITY_OBJMGR);
 }
@@ -1396,7 +1396,7 @@ void ClntObjMgrSetTypeMirrorHandler(
 void ClntObjMgrUnsetTypeMirrorHandler(OBJECT_TYPE hierType, UINT offset, int (*handler)(WOWGUID, UINT, UINT, LPCVOID, LPVOID)) {
   ActivityBegin(ACTIVITY_OBJMGR);
   OBJECT_TYPE_ID section = GetSectionId(hierType);
-  FATALASSERT(section < NUM_CLIENT_OBJECT_TYPES);
+  ASSERT(section < NUM_CLIENT_OBJECT_TYPES);
   UnassignMirrorHandler(&s_mirrorHandlers[section][offset >> 2], handler, 0);
   ActivityEnd(ACTIVITY_OBJMGR);
 }
@@ -1478,7 +1478,7 @@ void ClntObjMgrDestroyShared() {
 void ClntObjMgrDestroy() {
   while (C_OBJECTHASH *hash = s_curMgr->m_objects.Head()) {
     CGObject_C *object = (CGObject_C *)ObjectPtr(hash->memHandle);
-    FATALASSERT(object);
+    ASSERT(object);
     ClntObjMgrObjectOutOfRange(object->GetGUID(), 1);
   }
 

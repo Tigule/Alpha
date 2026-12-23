@@ -511,7 +511,7 @@ BOOL CGxDeviceOpenGl::SetFormatMode(const CGxFormat &format) {
 }
 
 BOOL CGxDeviceOpenGl::IDevAttachGlContext(const CGxFormat &format) {
-  FATALASSERT(m_hdc == 0 && m_hglrc == 0);
+  ASSERT(m_hdc == 0 && m_hglrc == 0);
 
   LPVOID            view;
   LPVOID            context;

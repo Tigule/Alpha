@@ -33,7 +33,7 @@ namespace NTempest {
 
 void CMapObj::AsyncPostloadCallbackHeader(LPVOID userArg) {
   CMapObj *mapObj = (CMapObj *)userArg;
-  FATALASSERT(mapObj);
+  ASSERT(mapObj);
 
   AsyncFileReadDestroyObject(mapObj->asyncObject);
   mapObj->asyncObject = NULL;
@@ -44,14 +44,14 @@ void CMapObj::AsyncPostloadCallbackHeader(LPVOID userArg) {
     return;
   }
 
-  FATALASSERT(mapObj->fileHeader.iffChunkHeader.token=='MOMO');
+  ASSERT(mapObj->fileHeader.iffChunkHeader.token=='MOMO');
   DWORD dataBytes = mapObj->fileHeader.iffChunkHeader.size + sizeof(mapObj->fileHeader);
   mapObj->data = (BYTE *)SMemAlloc(dataBytes, __FILE__, __LINE__, 0);
-  FATALASSERT(mapObj->data);
+  ASSERT(mapObj->data);
   mapObj->dataBytes = dataBytes;
 
   mapObj->asyncObject = AsyncFileReadCreateObject();
-  FATALASSERT(mapObj->asyncObject);
+  ASSERT(mapObj->asyncObject);
   mapObj->asyncObject->file = mapObj->file;
   mapObj->asyncObject->buffer = mapObj->data;
   mapObj->asyncObject->offset = 0;
@@ -63,7 +63,7 @@ void CMapObj::AsyncPostloadCallbackHeader(LPVOID userArg) {
 
 void CMapObj::AsyncPostloadCallback(LPVOID userArg) {
   CMapObj *mapObj = (CMapObj *)userArg;
-  FATALASSERT(mapObj);
+  ASSERT(mapObj);
 
   AsyncFileReadDestroyObject(mapObj->asyncObject);
   mapObj->asyncObject = NULL;
@@ -72,7 +72,7 @@ void CMapObj::AsyncPostloadCallback(LPVOID userArg) {
 
 void CMapObj::AsyncPostloadCallbackAll(LPVOID userArg) {
   CMapObj *mapObj = (CMapObj *)userArg;
-  FATALASSERT(mapObj);
+  ASSERT(mapObj);
 
   AsyncFileReadDestroyObject(mapObj->asyncObject);
   mapObj->asyncObject = NULL;
@@ -92,7 +92,7 @@ void CMapObj::AsyncPostloadCallbackAll(LPVOID userArg) {
 }
 
 BOOL CMapObj::Read(LPCSTR fileName) {
-  FATALASSERT(file == 0);
+  ASSERT(file == 0);
   SStrCopy(name, fileName, 0x7FFFFFFF);
   if (!SFile::Open(fileName, &file)) {
     OsOutputDebugString("CMapObj::Read(): Failed to open %s\n", fileName);
@@ -104,7 +104,7 @@ BOOL CMapObj::Read(LPCSTR fileName) {
     DWORD fileSize = SFile::GetFileSize(file, 0);
     if (fileSize < 0x500000) {
       data = (BYTE *)SMemAlloc(fileSize, __FILE__, __LINE__, 0);
-      FATALASSERT(data);
+      ASSERT(data);
       SFile::Read(file, data, fileSize, &dataBytes, 0, 0);
       SFile::Close(file);
       file = NULL;
@@ -131,10 +131,10 @@ BOOL CMapObj::Read(LPCSTR fileName) {
       return FALSE;
     }
 
-    FATALASSERT(fileHeader.iffChunkHeader.token=='MOMO');
+    ASSERT(fileHeader.iffChunkHeader.token=='MOMO');
     fileSize = fileHeader.iffChunkHeader.size + sizeof(fileHeader);
     data = (BYTE *)SMemAlloc(fileSize, __FILE__, __LINE__, 0);
-    FATALASSERT(data);
+    ASSERT(data);
     SFile::SetFilePointer(file, 0, 0, FILE_BEGIN);
     SFile::Read(file, data, fileSize, &dataBytes, 0, 0);
     CreateData();
@@ -142,14 +142,14 @@ BOOL CMapObj::Read(LPCSTR fileName) {
   }
 
   asyncObject = AsyncFileReadCreateObject();
-  FATALASSERT(asyncObject);
+  ASSERT(asyncObject);
   asyncObject->file = file;
   asyncObject->offset = 0;
   asyncObject->userArg = this;
   DWORD fileSize = SFile::GetFileSize(file, 0);
   if (fileSize < 0x500000) {
     data = (BYTE *)SMemAlloc(fileSize, __FILE__, __LINE__, 0);
-    FATALASSERT(data);
+    ASSERT(data);
     dataBytes = fileSize;
     asyncObject->buffer = data;
     asyncObject->size = fileSize;
@@ -175,11 +175,11 @@ void CMapObj::CreateData() {
     aaBox.Unite(groupInfo->aaBox);
   }
 
-  FATALASSERT(groupPtrList.Count() == 0);
+  ASSERT(groupPtrList.Count() == 0);
   groupPtrList.SetCount(groupCount);
   for (n = 0; n < groupCount; ++n) {
     groupPtrList[n] = CMap::AllocMapObjGroup();
-    FATALASSERT(groupPtrList[n]);
+    ASSERT(groupPtrList[n]);
   }
 
   bLoaded = 1;
@@ -324,12 +324,12 @@ void CMapObj::CreateMaterials() {
 }
 
 void CMapObj::CreateMaterial(UINT materialId) {
-  FATALASSERT(materialId < materialCount);
+  ASSERT(materialId < materialCount);
 
   SMOMaterial *material = &materialList[materialId];
   if (!material->hMaps[0]) {
     char *textureName = textureNameList + material->diffuseNameIndex;
-    FATALASSERT(textureName);
+    ASSERT(textureName);
     if (*textureName) {
       material->hMaps[0] = CMap::LoadTexture(textureName);
       textureName = textureNameList + material->envNameIndex;
@@ -343,8 +343,8 @@ void CMapObj::CreateMaterial(UINT materialId) {
 }
 
 void CMapObj::CreateGroup(CMapObjGroup *group, SMOGroupInfo *groupInfo) {
-  FATALASSERT(group);
-  FATALASSERT(groupInfo);
+  ASSERT(group);
+  ASSERT(groupInfo);
 
   group->data = NULL;
   group->parent = this;
@@ -354,11 +354,11 @@ void CMapObj::CreateGroup(CMapObjGroup *group, SMOGroupInfo *groupInfo) {
 void CMapObj::ReadGroup(CMapObjGroup *group, SMOGroupInfo *groupInfo, int preLoad) {
   DWORD bRead;
 
-  FATALASSERT(group);
-  FATALASSERT(groupInfo);
+  ASSERT(group);
+  ASSERT(groupInfo);
 
   group->data = (BYTE *)SMemAlloc(groupInfo->size, __FILE__, __LINE__, 0);
-  FATALASSERT(group->data);
+  ASSERT(group->data);
   group->parent = this;
 
   if (preLoad) {
@@ -367,7 +367,7 @@ void CMapObj::ReadGroup(CMapObjGroup *group, SMOGroupInfo *groupInfo, int preLoa
     group->Create(group->data);
   } else {
     CAsyncObject *asyncObject = AsyncFileReadCreateObject();
-    FATALASSERT(asyncObject);
+    ASSERT(asyncObject);
     asyncObject->file = file;
     asyncObject->buffer = group->data;
     asyncObject->offset = groupInfo->offset;
@@ -381,7 +381,7 @@ void CMapObj::ReadGroup(CMapObjGroup *group, SMOGroupInfo *groupInfo, int preLoa
 
 void CMapObjGroup::AsyncPostloadCallback(LPVOID userArg) {
   CMapObjGroup *mapObjGroup = (CMapObjGroup *)userArg;
-  FATALASSERT(mapObjGroup);
+  ASSERT(mapObjGroup);
 
   AsyncFileReadDestroyObject(mapObjGroup->asyncObject);
   mapObjGroup->asyncObject = NULL;
@@ -390,9 +390,9 @@ void CMapObjGroup::AsyncPostloadCallback(LPVOID userArg) {
 
 void CMapObjGroup::Create(BYTE *rawData) {
   SIffChunk *iffChunk = (SIffChunk *)rawData;
-  FATALASSERT(iffChunk->token=='MOGP');
-  FATALASSERT(lameAssLink.IsLinked() == 0);
-  FATALASSERT(parent);
+  ASSERT(iffChunk->token=='MOGP');
+  ASSERT(lameAssLink.IsLinked() == 0);
+  ASSERT(parent);
   parent->groupList.LinkNode(this, LIST_TAIL, 0);
 
   BYTE     *pData = rawData + sizeof(SIffChunk);
@@ -425,7 +425,7 @@ void CMapObjGroup::Create(BYTE *rawData) {
   CreateDataPointers(pData);
 
   CMapObj *mapObj = parent;
-  FATALASSERT(mapObj);
+  ASSERT(mapObj);
   for (i = 0; i < 4; ++i) {
     UINT n;
     if (intBatch[i].batchCount) {
@@ -446,49 +446,49 @@ void CMapObjGroup::Create(BYTE *rawData) {
 
 void CMapObjGroup::CreateDataPointers(BYTE *pData) {
   SIffChunk *pIffChunk = (SIffChunk *)pData;
-  FATALASSERT(pIffChunk->token=='MOPY');
+  ASSERT(pIffChunk->token=='MOPY');
   pData += sizeof(SIffChunk);
   polyList = (SMOPoly *)pData;
   polyCount = pIffChunk->size / 4;
   pData += pIffChunk->size;
 
   pIffChunk = (SIffChunk *)pData;
-  FATALASSERT(pIffChunk->token=='MOVT');
+  ASSERT(pIffChunk->token=='MOVT');
   pData += sizeof(SIffChunk);
   vertexList = (NTempest::C3Vector *)pData;
   vertexCount = pIffChunk->size / 12;
   pData += pIffChunk->size;
 
   pIffChunk = (SIffChunk *)pData;
-  FATALASSERT(pIffChunk->token=='MONR');
+  ASSERT(pIffChunk->token=='MONR');
   pData += sizeof(SIffChunk);
   normalList = (NTempest::C3Vector *)pData;
   normalCount = pIffChunk->size / 12;
   pData += pIffChunk->size;
 
   pIffChunk = (SIffChunk *)pData;
-  FATALASSERT(pIffChunk->token=='MOTV');
+  ASSERT(pIffChunk->token=='MOTV');
   pData += sizeof(SIffChunk);
   textureVertexList = (NTempest::C2Vector *)pData;
   textureVertexCount = pIffChunk->size / 8;
   pData += pIffChunk->size;
 
   pIffChunk = (SIffChunk *)pData;
-  FATALASSERT(pIffChunk->token=='MOLV');
+  ASSERT(pIffChunk->token=='MOLV');
   pData += sizeof(SIffChunk);
   lightmapVertexList = (NTempest::C2Vector *)pData;
   lightmapVertexCount = pIffChunk->size / 8;
   pData += pIffChunk->size;
 
   pIffChunk = (SIffChunk *)pData;
-  FATALASSERT(pIffChunk->token=='MOIN');
+  ASSERT(pIffChunk->token=='MOIN');
   pData += sizeof(SIffChunk);
   indexList = (WORD *)pData;
   indexCount = pIffChunk->size / 2;
   pData += pIffChunk->size;
 
   pIffChunk = (SIffChunk *)pData;
-  FATALASSERT(pIffChunk->token=='MOBA');
+  ASSERT(pIffChunk->token=='MOBA');
   pData += sizeof(SIffChunk);
   batchList = (SMOBatch *)pData;
   batchCount = pIffChunk->size / 24;
@@ -500,7 +500,7 @@ void CMapObjGroup::CreateOptionalDataPointers(BYTE *pData) {
   SIffChunk *pIffChunk;
   if (flags & 0x200) {
     pIffChunk = (SIffChunk *)pData;
-    FATALASSERT(pIffChunk->token=='MOLR');
+    ASSERT(pIffChunk->token=='MOLR');
     pData += sizeof(SIffChunk);
     lightRefList = (WORD *)pData;
     lightRefCount = pIffChunk->size / 2;
@@ -508,7 +508,7 @@ void CMapObjGroup::CreateOptionalDataPointers(BYTE *pData) {
   }
   if (flags & 0x800) {
     pIffChunk = (SIffChunk *)pData;
-    FATALASSERT(pIffChunk->token=='MODR');
+    ASSERT(pIffChunk->token=='MODR');
     pData += sizeof(SIffChunk);
     doodadRefList = (WORD *)pData;
     doodadRefCount = pIffChunk->size / 2;
@@ -516,13 +516,13 @@ void CMapObjGroup::CreateOptionalDataPointers(BYTE *pData) {
   }
   if (flags & 1) {
     pIffChunk = (SIffChunk *)pData;
-    FATALASSERT(pIffChunk->token=='MOBN');
+    ASSERT(pIffChunk->token=='MOBN');
     pData += sizeof(SIffChunk);
     CAaBspNode *bspNodeList = (CAaBspNode *)pData;
     UINT        nNodes = pIffChunk->size / 16;
     pData += pIffChunk->size;
     pIffChunk = (SIffChunk *)pData;
-    FATALASSERT(pIffChunk->token=='MOBR');
+    ASSERT(pIffChunk->token=='MOBR');
     pData += sizeof(SIffChunk);
     WORD *faceIndices = (WORD *)pData;
     UINT  nFaceIndices = pIffChunk->size / 2;
@@ -531,25 +531,25 @@ void CMapObjGroup::CreateOptionalDataPointers(BYTE *pData) {
   }
   if (flags & 0x400) {
     pIffChunk = (SIffChunk *)pData;
-    FATALASSERT(pIffChunk->token=='MPBV');
+    ASSERT(pIffChunk->token=='MPBV');
     pData += sizeof(SIffChunk);
     pData += pIffChunk->size;
     pIffChunk = (SIffChunk *)pData;
-    FATALASSERT(pIffChunk->token=='MPBP');
+    ASSERT(pIffChunk->token=='MPBP');
     pData += sizeof(SIffChunk);
     pData += pIffChunk->size;
     pIffChunk = (SIffChunk *)pData;
-    FATALASSERT(pIffChunk->token=='MPBI');
+    ASSERT(pIffChunk->token=='MPBI');
     pData += sizeof(SIffChunk);
     pData += pIffChunk->size;
     pIffChunk = (SIffChunk *)pData;
-    FATALASSERT(pIffChunk->token=='MPBG');
+    ASSERT(pIffChunk->token=='MPBG');
     pData += sizeof(SIffChunk);
     pData += pIffChunk->size;
   }
   if (flags & 4) {
     pIffChunk = (SIffChunk *)pData;
-    FATALASSERT(pIffChunk->token=='MOCV');
+    ASSERT(pIffChunk->token=='MOCV');
     pData += sizeof(SIffChunk);
     colorVertexList = (NTempest::CImVector *)pData;
     colorVertexCount = pIffChunk->size / 4;
@@ -560,7 +560,7 @@ void CMapObjGroup::CreateOptionalDataPointers(BYTE *pData) {
   }
   if (flags & 0x1000) {
     pIffChunk = (SIffChunk *)pData;
-    FATALASSERT(pIffChunk->token == 'MLIQ');
+    ASSERT(pIffChunk->token == 'MLIQ');
     pData += sizeof(SIffChunk);
     liquidVerts = *(NTempest::C2iVector *)pData;
     pData += sizeof(NTempest::C2iVector);
@@ -578,14 +578,14 @@ void CMapObjGroup::CreateOptionalDataPointers(BYTE *pData) {
 
 void CMapObjGroup::CreateLightmapPointers(BYTE *&pData) {
   SIffChunk *pIffChunk = (SIffChunk *)pData;
-  FATALASSERT(pIffChunk->token=='MOLM');
+  ASSERT(pIffChunk->token=='MOLM');
   pData += sizeof(SIffChunk);
   lightmapList = (SMOLightmap *)pData;
   lightmapCount = pIffChunk->size / sizeof(*lightmapList);
   pData += pIffChunk->size;
 
   pIffChunk = (SIffChunk *)pData;
-  FATALASSERT(pIffChunk->token=='MOLD');
+  ASSERT(pIffChunk->token=='MOLD');
   pData += sizeof(SIffChunk);
 #if BUILD_64BIT
   UINT lightmapStride = sizeof(lightmapTexList->texels) + sizeof(lightmapTexList->inMemPad);

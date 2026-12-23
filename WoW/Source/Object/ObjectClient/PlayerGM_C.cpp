@@ -48,7 +48,7 @@ void CGPlayer_C::SetRealActivePlayer(WOWGUID guid) {
 }
 
 WOWGUID CGPlayer_C::GetRealActivePlayer() {
-  FATALASSERT(!GetActive() || s_realActivePlayer);
+  ASSERT(!GetActive() || s_realActivePlayer);
   return s_realActivePlayer;
 }
 

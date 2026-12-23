@@ -372,8 +372,8 @@ void CharGeosetInfo::UpdateGeosetDisplay(const ItemDisplayInfoRec *displayInfoRe
 }
 
 void CharGeosetInfo::ShowInventoryTypeTextureHolds(HTEXCOMPONENT component, UINT inventoryType, int adding) {
-  FATALASSERT(component);
-  FATALASSERT(inventoryType != INDEX_NON_EQUIP_TYPE);
+  ASSERT(component);
+  ASSERT(inventoryType != INDEX_NON_EQUIP_TYPE);
   UINT i;
   for (i = 0; i < 2; ++i) {
     CHARACTER_ITEM_GEOSETS geosetGroup = s_itemTypeTextureHolds[inventoryType].holdInfo[i].geosetGroup;
@@ -513,7 +513,7 @@ void CCharGeoset::HideGeosetSection(CHARACTER_GEOSET_SECTIONS section) {
 }
 
 void CharGeosetInfo::RemoveGeosetInfo(const ItemDisplayInfoRec *displayInfoRec, UINT inventoryType, HTEXCOMPONENT component) {
-  FATALASSERT(inventoryType != INDEX_NON_EQUIP_TYPE);
+  ASSERT(inventoryType != INDEX_NON_EQUIP_TYPE);
 
   UINT oldGeosets[9];
   memcpy(oldGeosets, currentGeosets, sizeof(oldGeosets));
@@ -611,8 +611,8 @@ BOOL CharGeosetInfo::ShowingSameGeosetsAs(const CharGeosetInfo &rhs) {
 void CCharGeoset::EnableHairGeosets(UINT race, UINT sex, UINT hairStyleID) {
   int geoset;
 
-  FATALASSERT(race <= (uint)g_chrRacesDB.GetMaxID());
-  FATALASSERT(sex < s_characterVariations[race].Count());
+  ASSERT(race <= (uint)g_chrRacesDB.GetMaxID());
+  ASSERT(sex < s_characterVariations[race].Count());
   geoset = s_characterVariations[race][sex].hairGeosets.Count();
   if (!geoset) {
     return;
@@ -663,14 +663,8 @@ static void InitializeCameraFileNames() {
 }
 
 static void FillInMissingTextureFileNames() {
-  int race;
-
-  for (race = s_raceTextureFileNames.Count(); race;) {
-    int sex;
-
-    --race;
-
-    for (sex = 0; sex < UNITSEX_LAST; ++sex) {
+  for (int race = s_raceTextureFileNames.Count(); race--;) {
+    for (int sex = 0; sex < UNITSEX_LAST; ++sex) {
       CHARACTERSEXVARIATIONS &sexVar = s_raceTextureFileNames[race].sex[sex];
       int                     maxVars[CHARTEXTUREVARIATIONS_NUM];
       int                     maxColor[CHARTEXTUREVARIATIONS_NUM];
@@ -879,7 +873,7 @@ void CharCustomizationGetNumSkinTextures(UINT raceID, UINT sexID, int *pcVars, i
   }
 
   CHARACTERSEXVARIATIONS &var = s_raceTextureFileNames[raceID].sex[sexID];
-  FATALASSERT(var.NumVariations(CHARTEXTURESECTION_SKIN) > 0);
+  ASSERT(var.NumVariations(CHARTEXTURESECTION_SKIN) > 0);
 
   if (pcVars) {
     *pcVars = var.GetNames(CHARTEXTURESECTION_SKIN, 0).GetColorCount();
@@ -901,7 +895,7 @@ HTEXTURE CharCustomizationLoadSkin(HMODEL characterModel, LPCSTR skinName, UINT 
   int numPCVariations;
   int numNPCVariations;
   CharCustomizationGetNumSkinTextures(raceID, sexID, &numPCVariations, &numNPCVariations);
-  FATALASSERT(numPCVariations + numNPCVariations);
+  ASSERT(numPCVariations + numNPCVariations);
 
   int color = textureNumber;
   int variation = 0;
@@ -942,7 +936,7 @@ HTEXTURE CharCustomizationSetSkin(HMODEL characterModel, UINT raceID, UINT sexID
   int numPCVariations;
   int numNPCVariations;
   CharCustomizationGetNumSkinTextures(raceID, sexID, &numPCVariations, &numNPCVariations);
-  FATALASSERT(numPCVariations + numNPCVariations);
+  ASSERT(numPCVariations + numNPCVariations);
 
   int variation = 0;
   int color = textureNumber;
@@ -986,7 +980,7 @@ void CharCustomizationNumFaces(UINT raceID, UINT sexID, int *pcVars, int *npcVar
   VALIDATEENDVOID;
 
   CHARACTERSEXVARIATIONS &var = s_raceTextureFileNames[raceID].sex[sexID];
-  FATALASSERT(var.NumVariations(CHARTEXTURESECTION_FACEUPPER) == var.NumVariations(CHARTEXTURESECTION_FACELOWER));
+  ASSERT(var.NumVariations(CHARTEXTURESECTION_FACEUPPER) == var.NumVariations(CHARTEXTURESECTION_FACELOWER));
   var.GetNumVariations(CHARTEXTURESECTION_FACEUPPER, pcVars, npcVars);
 }
 
@@ -1252,9 +1246,9 @@ UINT CharCustomizationNumHairStyles(UINT raceID, UINT sexID) {
 }
 
 UINT CharCustomizationGetHairGeoset(UINT race, UINT sex, UINT hair) {
-  FATALASSERT(race != 0);
-  FATALASSERT(race <= (uint)g_chrRacesDB.GetMaxID());
-  FATALASSERT(sex < s_characterVariations[race].Count());
+  ASSERT(race != 0);
+  ASSERT(race <= (uint)g_chrRacesDB.GetMaxID());
+  ASSERT(sex < s_characterVariations[race].Count());
 
   if (!s_characterVariations[race][sex].hairGeosets.Count()) {
     return 0;
@@ -1325,7 +1319,7 @@ HCHARGEOSET CharCustomizationCreateGeosetHandle(HMODEL characterModel) {
   }
 
   CCharGeoset *newObject = NEWHANDLE(HCHARGEOSET, CCharGeoset);
-  FATALASSERT(newObject);
+  ASSERT(newObject);
   newObject->m_charModel = (HMODEL)HandleDuplicate(characterModel);
   return CREATEHANDLE(HCHARGEOSET, newObject);
 }

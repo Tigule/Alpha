@@ -70,9 +70,9 @@ void CMap::Load(LPCSTR fileName) {
 
   Purge();
   CMapDoodadDef *doodadDef = doodadDefHash.Head();
-  FATALASSERT(doodadDef == 0);
+  ASSERT(doodadDef == 0);
   CMapObjDef *mapObjDef = mapObjDefHash.Head();
-  FATALASSERT(mapObjDef == 0);
+  ASSERT(mapObjDef == 0);
   CMapObj::ClearCache(1);
   bActive = TRUE;
   bDungeon = FALSE;
@@ -80,10 +80,10 @@ void CMap::Load(LPCSTR fileName) {
 
   LoadWdl();
 
-  FATALASSERT(!wdtFile);
+  ASSERT(!wdtFile);
   SStrPrintf(wdtFilename, sizeof(wdtFilename), "%s\\%s.wdt", mapPath, mapName);
   SFile::Open(wdtFilename, &wdtFile);
-  FATALASSERT(wdtFile);
+  ASSERT(wdtFile);
 
   LoadWdt();
   PrepareUpdate();
@@ -111,11 +111,11 @@ void CMap::LoadWdl() {
 
   SIffChunk iffChunk;
   SFileReadTyped(wdlFile, &iffChunk);
-  FATALASSERT(iffChunk.token == 'MVER');
+  ASSERT(iffChunk.token == 'MVER');
   SFile::Read(wdlFile, &version, sizeof(version), 0, 0, 0);
-  FATALASSERT(version == 0x0012);
+  ASSERT(version == 0x0012);
   SFileReadTyped(wdlFile, &iffChunk);
-  FATALASSERT(iffChunk.token=='MAOF');
+  ASSERT(iffChunk.token=='MAOF');
   SFile::Read(wdlFile, areaLowOffsets, sizeof(areaLowOffsets), 0, 0, 0);
 
   index = 0;
@@ -127,10 +127,10 @@ void CMap::LoadWdl() {
 
       SFile::SetFilePointer(wdlFile, areaLowOffsets[index], 0, FILE_BEGIN);
       SFileReadTyped(wdlFile, &iffChunk);
-      FATALASSERT(iffChunk.token == 'MARE');
+      ASSERT(iffChunk.token == 'MARE');
 
       CMapAreaLow *mapAreaLow = NEW(CMapAreaLow);
-      FATALASSERT(mapAreaLow);
+      ASSERT(mapAreaLow);
       areaLowTable[index] = mapAreaLow;
       SFile::Read(wdlFile, heights, sizeof(heights), 0, 0, 0);
 
@@ -170,15 +170,15 @@ void CMap::LoadWdt() {
   SIffChunk iffChunk;
 
   SFileReadTyped(wdtFile, &iffChunk);
-  FATALASSERT(iffChunk.token=='MVER');
+  ASSERT(iffChunk.token=='MVER');
   SFileReadTyped(wdtFile, &version);
 
   SFileReadTyped(wdtFile, &iffChunk);
-  FATALASSERT(iffChunk.token=='MPHD');
+  ASSERT(iffChunk.token=='MPHD');
   SFileReadTyped(wdtFile, &header);
 
   SFileReadTyped(wdtFile, &iffChunk);
-  FATALASSERT(iffChunk.token=='MAIN');
+  ASSERT(iffChunk.token=='MAIN');
   SFileReadTyped(wdtFile, &areaInfo);
 
   LoadDoodadNames();
@@ -220,7 +220,7 @@ void CMap::LoadDoodadNames() {
   UINT      cnt;
 
   SFileReadTyped(wdtFile, &iffChunk);
-  FATALASSERT(iffChunk.token=='MDNM');
+  ASSERT(iffChunk.token=='MDNM');
 
   if (iffChunk.size) {
     doodadNames.SetCount(iffChunk.size);
@@ -246,7 +246,7 @@ void CMap::LoadMapObjNames() {
   UINT      cnt;
 
   SFileReadTyped(wdtFile, &iffChunk);
-  FATALASSERT(iffChunk.token=='MONM');
+  ASSERT(iffChunk.token=='MONM');
 
   mapObjNames.SetCount(iffChunk.size);
   mapObjNamesIndex.SetCount(header.nMapObjNames);
@@ -267,14 +267,14 @@ void CMap::LoadMapObjNames() {
 }
 
 CMapDoodadDef *CMap::CreateDoodadDef(LPCSTR fileName, NTempest::C3Vector &pos, float angle, BOOL bWait) {
-  FATALASSERT(fileName);
+  ASSERT(fileName);
 
   UINT           id = GetUniqueId();
   CMapDoodadDef *doodadDef = doodadDefHash.Ptr(id, HASHKEY_DWORD(0));
-  FATALASSERT(doodadDef == 0);
+  ASSERT(doodadDef == 0);
 
   doodadDef = AllocDoodadDef();
-  FATALASSERT(doodadDef);
+  ASSERT(doodadDef);
   doodadDefHash.Insert(doodadDef, id, HASHKEY_DWORD(0));
 
   doodadDef->pos = pos;
@@ -304,7 +304,7 @@ CMapDoodadDef *CMap::CreateDoodadDef(SMDoodadDef &smDoodadDef, NTempest::C3Vecto
   }
 
   doodadDef = AllocDoodadDef();
-  FATALASSERT(doodadDef);
+  ASSERT(doodadDef);
   doodadDefHash.Insert(doodadDef, smDoodadDef.uniqueId, HASHKEY_DWORD(0));
 
   doodadDef->pos.Set(-smDoodadDef.pos.z, -smDoodadDef.pos.x, smDoodadDef.pos.y);
@@ -341,7 +341,7 @@ CMap::CreateDoodadDef(UINT doodadRef, SMODoodadDef &smoDoodadDef, LPCSTR fileNam
   }
 
   doodadDef = AllocDoodadDef();
-  FATALASSERT(doodadDef);
+  ASSERT(doodadDef);
   doodadDefHash.Insert(doodadDef, doodadRef, HASHKEY_DWORD(mapObjDefId));
 
   doodadDef->pos = smoDoodadDef.pos;
@@ -383,7 +383,7 @@ void CMap::InitializeDoodadBounds(CMapDoodadDef *doodadDef) {
 }
 
 BOOL CMap::LoadDoodadModel(CMapDoodadDef *doodadDef, BOOL bWait) {
-  FATALASSERT(doodadDef);
+  ASSERT(doodadDef);
 
   CStatus      status;
   CModelCreate createData;
@@ -408,7 +408,7 @@ BOOL CMap::LoadDoodadModel(CMapDoodadDef *doodadDef, BOOL bWait) {
   }
 
   doodadDef->model = ModelCreate(doodadDef->modelName, &createData, &status);
-  FATALASSERT(doodadDef->model);
+  ASSERT(doodadDef->model);
 
   ModelSetRandomSequenceFidget(doodadDef->model, 0, 0);
   ModelSetSeqFinishedHandler(doodadDef->model, OnPickNextFidget, doodadDef->model);
@@ -453,18 +453,18 @@ void CMap::EnableDoodadFullAlpha(int enable) {
 }
 
 CMapObjDef *CMap::CreateMapObjDef(LPCSTR fileName, NTempest::C3Vector &pos, float angle, BOOL bWait) {
-  FATALASSERT(fileName);
+  ASSERT(fileName);
 
   UINT        id = GetUniqueId();
   CMapObjDef *mapObjDef = mapObjDefHash.Ptr(id, nullHashKey);
-  FATALASSERT(mapObjDef == 0);
+  ASSERT(mapObjDef == 0);
 
   mapObjDef = AllocMapObjDef();
-  FATALASSERT(mapObjDef);
+  ASSERT(mapObjDef);
   mapObjDefHash.Insert(mapObjDef, id, nullHashKey);
 
   CMapObj *mapObj = CMapObj::Create(fileName);
-  FATALASSERT(mapObj);
+  ASSERT(mapObj);
   mapObjDef->mapObj = mapObj;
   if (bWait && !mapObj->bLoaded) {
     mapObj->WaitLoad();
@@ -505,7 +505,7 @@ CMapObjDef *CMap::CreateMapObjDef(SMMapObjDef &smMapObjDef, NTempest::C3Vector &
   }
 
   mapObjDef = AllocMapObjDef();
-  FATALASSERT(mapObjDef);
+  ASSERT(mapObjDef);
   mapObjDefHash.Insert(mapObjDef, smMapObjDef.uniqueId, nullHashKey);
 
   mapObjDef->pos.Set(-smMapObjDef.pos.z, -smMapObjDef.pos.x, smMapObjDef.pos.y);
@@ -538,8 +538,8 @@ CMapObjDef *CMap::CreateMapObjDef(SMMapObjDef &smMapObjDef, NTempest::C3Vector &
 }
 
 void CMap::CreateMapObjDefGroups(CMapObj *mapObj, CMapObjDef *mapObjDef) {
-  FATALASSERT(mapObj);
-  FATALASSERT(mapObjDef);
+  ASSERT(mapObj);
+  ASSERT(mapObjDef);
 
   for (UINT i = 0; i < mapObj->groupCount; ++i) {
     CMapObjDefGroup *mapObjDefGroup = AllocMapObjDefGroup();
@@ -552,7 +552,7 @@ void CMap::CreateMapObjDefGroups(CMapObj *mapObj, CMapObjDef *mapObjDef) {
     mapObjDefGroup->aaSphere.c *= mapObjDef->mat;
     mapObj->GetGroupBounds(aaBox, i);
     CWorldMath::TransformAABox(mapObjDef->mat, aaBox, mapObjDefGroup->aaBox);
-    FATALASSERT(mapObjDefGroup->aaBox.b != mapObjDefGroup->aaBox.t);
+    ASSERT(mapObjDefGroup->aaBox.b != mapObjDefGroup->aaBox.t);
 
     mapObjDefGroup->groupNum = i;
     mapObjDefGroup->ambient = mapObjDef->ambient;
@@ -566,10 +566,10 @@ void CMap::CreateMapObjDefGroups(CMapObj *mapObj, CMapObjDef *mapObjDef) {
 }
 
 void CMap::CreateMapObjDefGroupDoodads(CMapObj *mapObj, CMapObjGroup *mapObjGroup, CMapObjDef *mapObjDef, CMapObjDefGroup *mapObjDefGroup) {
-  FATALASSERT(mapObj);
-  FATALASSERT(mapObjGroup);
-  FATALASSERT(mapObjDef);
-  FATALASSERT(mapObjDefGroup);
+  ASSERT(mapObj);
+  ASSERT(mapObjGroup);
+  ASSERT(mapObjDef);
+  ASSERT(mapObjDefGroup);
 
   for (UINT i = 0; i < mapObjGroup->doodadRefCount; ++i) {
     UINT doodadRef = mapObjGroup->doodadRefList[i];
@@ -596,10 +596,10 @@ void CMap::CreateMapObjDefGroupDoodads(CMapObj *mapObj, CMapObjGroup *mapObjGrou
 }
 
 void CMap::CreateMapObjDefLights(CMapObj *mapObj, CMapObjGroup *mapObjGroup, CMapObjDef *mapObjDef, CMapObjDefGroup *mapObjDefGroup) {
-  FATALASSERT(mapObj);
-  FATALASSERT(mapObjGroup);
-  FATALASSERT(mapObjDef);
-  FATALASSERT(mapObjDefGroup);
+  ASSERT(mapObj);
+  ASSERT(mapObjGroup);
+  ASSERT(mapObjDef);
+  ASSERT(mapObjDefGroup);
 
   for (UINT i = 0; i < mapObjGroup->lightRefCount; ++i) {
     UINT      idx = mapObjGroup->lightRefList[i];

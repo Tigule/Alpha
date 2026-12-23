@@ -192,12 +192,12 @@ void CGDynamicObject_C::Reenable() {
 }
 
 BOOL CGDynamicObject_C::SetBlock(UINT, DWORD) {
-  FATALASSERT(0);
+  ASSERT(0);
   return TRUE;
 }
 
 void CGDynamicObject_C::SetData(LPCVOID data, UINT bytes) {
-  FATALASSERT(bytes <= sizeof(*m_dynamicObj));
+  ASSERT(bytes <= sizeof(*m_dynamicObj));
   memcpy(m_dynamicObj, data, bytes);
 }
 
@@ -208,7 +208,7 @@ UINT CGDynamicObject_C::OffsetOf(OBJECT_TYPE_ID type) {
     case ID_DYNAMICOBJECT:
       return CGObject::TotalFields() * sizeof(DWORD);
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       return -1;
   }
 }

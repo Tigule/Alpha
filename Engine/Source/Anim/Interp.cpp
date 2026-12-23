@@ -328,7 +328,7 @@ void CKeyFrameTrack<NTempest::C4QuaternionCompressed, NTempest::C4Quaternion>::I
     float,
     NTempest::C4Quaternion *
 ) {
-  FATALASSERT(0);
+  ASSERT(0);
 }
 
 template <>
@@ -482,17 +482,17 @@ void CKeyFrameTrack<float, float>::InterpolateLinear(
 
 template <>
 void CKeyFrameTrack<UINT, UINT>::InterpolateHermite(const CSplineKeyFrame<UINT> &, const CSplineKeyFrame<UINT> &, float, UINT *) {
-  FATALASSERT(0);
+  ASSERT(0);
 }
 
 template <>
 void CKeyFrameTrack<UINT, UINT>::InterpolateBezier(const CSplineKeyFrame<UINT> &, const CSplineKeyFrame<UINT> &, float, UINT *) {
-  FATALASSERT(0);
+  ASSERT(0);
 }
 
 template <>
 void CKeyFrameTrack<UINT, UINT>::InterpolateLinear(const CLinearKeyFrame<UINT> &, const CLinearKeyFrame<UINT> &, float, UINT *) {
-  FATALASSERT(0);
+  ASSERT(0);
 }
 
 void Blend(const NTempest::C3Vector &previous, NTempest::C3Vector *current, int timeLeft, UINT blendTime) {

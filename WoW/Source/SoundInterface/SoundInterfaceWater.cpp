@@ -32,7 +32,7 @@ struct LIQUIDINFO {
   UINT                   m_currentPlayingSound;
 
   void InitSoundID(UINT sType, UINT soundID) {
-    FATALASSERT(sType < (sizeof(m_soundRecords) / sizeof(m_soundRecords[0])));
+    ASSERT(sType < (sizeof(m_soundRecords) / sizeof(m_soundRecords[0])));
     m_soundRecords[sType] = g_soundEntriesDB.GetRecord(soundID);
   }
   void StartSound(UINT subType, const NTempest::C3Vector &listenerPos);
@@ -59,7 +59,7 @@ struct LIQUIDINFO {
     }
   }
   void RegisterSubType(UINT subType, const NTempest::C3Vector &pos) {
-    FATALASSERT(subType < (sizeof(m_subTypes) / sizeof(m_subTypes[0])));
+    ASSERT(subType < (sizeof(m_subTypes) / sizeof(m_subTypes[0])));
     ++m_subTypes[subType];
     m_positionOffset[subType] = pos;
     m_positionOffset[subType].z = 0.0f;
@@ -169,14 +169,14 @@ void LIQUIDINFO::UpdateVolume() {
 
 void LIQUIDINFO::Tick() {
   if (m_sound && m_currentRecord) {
-    FATALASSERT(m_currentPlayingSound < (sizeof(m_positionOffset) / sizeof(m_positionOffset[0])));
+    ASSERT(m_currentPlayingSound < (sizeof(m_positionOffset) / sizeof(m_positionOffset[0])));
     NTempest::C3Vector offset = m_positionOffset[m_currentPlayingSound];
     m_sound->SetPanning(1.0f - offset.SquaredMag() / PANNING_DIST_SQUARED);
   }
 }
 
 void LIQUIDINFO::StartSound(UINT subType, const NTempest::C3Vector &listenerPos) {
-  FATALASSERT(subType < (sizeof(m_subTypes) / sizeof(m_subTypes[0])));
+  ASSERT(subType < (sizeof(m_subTypes) / sizeof(m_subTypes[0])));
   if (m_sound) {
     NTempest::C3Vector pos = m_positionOffset[subType] + listenerPos;
     if (m_sound->IsPlaying()) {

@@ -323,8 +323,8 @@ BOOL OsDirectoryExists(LPCSTR dirName) {
 BOOL OsReadFile(HOSFILE fileHandle, LPVOID buffer, DWORD bytesToRead, DWORD *bytesRead) {
   size_t read;
 
-  VALIDATE2(buffer);
-  VALIDATE2(bytesRead);
+  VALIDATE2(buffer, return FALSE);
+  VALIDATE2(bytesRead, return FALSE);
 
   if (!fileHandle) {
     return FALSE;
@@ -338,8 +338,8 @@ BOOL OsReadFile(HOSFILE fileHandle, LPVOID buffer, DWORD bytesToRead, DWORD *byt
 BOOL OsWriteFile(HOSFILE fileHandle, LPCVOID buffer, DWORD bytesToWrite, DWORD *bytesWritten) {
   size_t written;
 
-  VALIDATE2(buffer);
-  VALIDATE2(bytesWritten);
+  VALIDATE2(buffer, return FALSE);
+  VALIDATE2(bytesWritten, return FALSE);
 
   if (!fileHandle) {
     return FALSE;
@@ -376,7 +376,7 @@ DWORD OsGetFileAttributes(LPCSTR fileName) {
   struct stat stats;
   char        nativePath[0x1000];
 
-  VALIDATE2(fileName);
+  VALIDATE2(fileName, return FALSE);
 
   attributes = 0xFFFFFFFF;
   build_native_path(fileName, "r", nativePath, sizeof(nativePath));
@@ -398,7 +398,7 @@ BOOL OsCreateDirectory(LPCSTR pathName, int recursive) {
   struct stat stats;
   char        nativePath[0x1000];
 
-  VALIDATE2(pathName);
+  VALIDATE2(pathName, return FALSE);
 
   build_native_path(pathName, "w", nativePath, sizeof(nativePath));
 
@@ -428,7 +428,7 @@ BOOL OsCreateDirectory(LPCSTR pathName, int recursive) {
 BOOL OsSetCurrentDirectory(LPCSTR pathName) {
   char nativePath[0x1000];
 
-  VALIDATE2(pathName);
+  VALIDATE2(pathName, return FALSE);
 
   SStrCopy(nativePath, pathName, sizeof(nativePath));
   OsFileConvertSlashes(nativePath);
@@ -439,7 +439,7 @@ BOOL OsSetCurrentDirectory(LPCSTR pathName) {
 BOOL OsGetCurrentDirectory(DWORD pathLen, char *pathName) {
   char *curr;
 
-  VALIDATE2(pathName);
+  VALIDATE2(pathName, return FALSE);
 
   if (!getcwd(pathName, pathLen)) {
     return FALSE;
@@ -512,7 +512,7 @@ int OsFileList(LPCSTR inDir, LPCSTR inPattern, int (*inCallback)(OS_FILE_DATA &,
 BOOL OsDeleteFile(LPCSTR fileName) {
   char nativePath[0x1000];
 
-  VALIDATE2(fileName);
+  VALIDATE2(fileName, return FALSE);
 
   build_native_path(fileName, "w", nativePath, sizeof(nativePath));
   return unlink(nativePath) == 0;

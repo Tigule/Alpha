@@ -239,7 +239,7 @@ static void PostMouseWheel(EvtContext *context, int distance, int x, int y, int 
 }
 
 static void ProcessInput(EvtContext *context, OSINPUT id, const int param[4], int *shutdown) {
-  VALIDATE2VOID(context);
+  VALIDATE2(context, return);
 
   switch (id) {
     case OS_INPUT_CAPTURE_CHANGED:
@@ -324,7 +324,7 @@ void IEvtInputInitialize() {
 }
 
 BOOL IEvtInputProcess(EvtContext *context, int *shutdown) {
-  VALIDATE2(context);
+  VALIDATE2(context, return FALSE);
 
   SErrPingWatchdog();
 
@@ -340,7 +340,7 @@ BOOL IEvtInputProcess(EvtContext *context, int *shutdown) {
 }
 
 void IEvtInputSetMouseMode(EvtContext *context, MOUSEMODE mode, UINT holdButton) {
-  VALIDATE2VOID(context);
+  VALIDATE2(context, return);
 
   if (holdButton == (holdButton & s_buttonState)) {
     OS_MOUSE_MODE osMode;

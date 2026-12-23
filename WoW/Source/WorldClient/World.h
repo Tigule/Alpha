@@ -255,14 +255,14 @@ class CWFrustum {
   void                      CalcPlanesFromCorners();
   void                      CalcPlanesFromCorners(const NTempest::C3Vector *c);
   const NTempest::C3Vector &Corner(UINT sub) const {
-    FATALASSERT(sub < (sizeof(corners) / sizeof(corners[0])));
+    ASSERT(sub < (sizeof(corners) / sizeof(corners[0])));
     return corners[sub];
   }
   const NTempest::C3Vector *Corners() const {
     return corners;
   }
   const NTempest::C4Plane &Plane(UINT index) const {
-    FATALASSERT(index < 6);
+    ASSERT(index < 6);
     return planes[index];
   }
   WorldCullStatus Cull(const NTempest::CAaBox &box) const;

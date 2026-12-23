@@ -71,7 +71,7 @@ HTEXTFONT TextBlockGenerateFont(LPCSTR fontName, UINT fontFlags, float fontHeigh
 }
 
 LPCSTR TextBlockGetFontName(HTEXTFONT fontHandle) {
-  VALIDATE2(fontHandle);
+  VALIDATE2(fontHandle, return FALSE);
 
   return GxuFontGetFontName(((FONTHASHOBJ *)fontHandle)->font);
 }
@@ -80,7 +80,7 @@ UINT TextBlockGetFontFlags(HTEXTFONT fontHandle) {
   UINT flags;
   UINT textFlags;
 
-  VALIDATE2(fontHandle);
+  VALIDATE2(fontHandle, return FALSE);
 
   flags = GxuFontGetFontFlags(((FONTHASHOBJ *)fontHandle)->font);
   textFlags = 0;
@@ -101,13 +101,13 @@ UINT TextBlockGetFontFlags(HTEXTFONT fontHandle) {
 }
 
 CGxFont *TextBlockGetFontPtr(HTEXTFONT fontHandle) {
-  VALIDATE2(fontHandle);
+  VALIDATE2(fontHandle, return FALSE);
 
   return ((FONTHASHOBJ *)fontHandle)->font;
 }
 
 CGxString *TextBlockGetStringPtr(HTEXTBLOCK text) {
-  VALIDATE2(text);
+  VALIDATE2(text, return FALSE);
 
   return ((TEXTBLOCK *)text)->string;
 }
@@ -122,7 +122,7 @@ float TextBlockGetOneToOneHeight(HTEXTFONT fontHandle) {
 }
 
 void TextBlockAddShadow(HTEXTBLOCK text, NTempest::CImVector color, const NTempest::C2Vector &shadowOffset) {
-  VALIDATE2VOID(text);
+  VALIDATE2(text, return);
 
   NTempest::C2Vector offset = shadowOffset;
   DDCToNDC(offset.x, offset.y, &offset.x, &offset.y);
@@ -220,7 +220,7 @@ HTEXTBLOCK TextBlockCreate(
 }
 
 void TextBlockAnimate(HTEXTBLOCK htb, const NTempest::C3Vector &pos) {
-  VALIDATE2VOID(htb);
+  VALIDATE2(htb, return);
 
   NTempest::C3Vector position;
   position.z = pos.z;
@@ -229,18 +229,18 @@ void TextBlockAnimate(HTEXTBLOCK htb, const NTempest::C3Vector &pos) {
 }
 
 void TextBlockRender(HTEXTBLOCK htb) {
-  VALIDATE2VOID(htb);
+  VALIDATE2(htb, return);
   GxuFontRender(((TEXTBLOCK *)htb)->string);
 }
 
 void TextBlockUpdateColor(HTEXTBLOCK htb, const NTempest::CImVector &textColor) {
-  VALIDATE2VOID(htb);
+  VALIDATE2(htb, return);
 
   GxuFontSetStringColor(((TEXTBLOCK *)htb)->string, textColor);
 }
 
 float TextBlockGetHeight(HTEXTBLOCK htb) {
-  VALIDATE2(htb);
+  VALIDATE2(htb, return FALSE);
   float height = GxuFontGetStringHeight(((TEXTBLOCK *)htb)->string);
   NDCToDDC(0.0f, height, 0, &height);
   return height;
@@ -250,12 +250,12 @@ void TextBlockGetTextExtent(HTEXTFONT font, LPCSTR text, UINT numChars, float fo
   FONTHASHOBJ *fontPtr;
   UINT         gxFlags;
 
-  VALIDATE2VOID(font);
-  VALIDATE2VOID(text);
-  VALIDATE2VOID(extent);
+  VALIDATE2(font, return);
+  VALIDATE2(text, return);
+  VALIDATE2(extent, return);
   *extent = 0.0f;
   fontPtr = (FONTHASHOBJ *)font;
-  VALIDATE2VOID(fontPtr->font);
+  VALIDATE2(fontPtr->font, return);
 
   DDCToNDC(0.0f, fontHeight, 0, &fontHeight);
   gxFlags = 0;
@@ -329,11 +329,11 @@ float TextBlockGetWrappedTextHeight(HTEXTFONT font, LPCSTR text, float fontHeigh
   UINT         gxFlags;
   float        height;
 
-  VALIDATE2(font);
+  VALIDATE2(font, return FALSE);
 
-  VALIDATE2(text);
+  VALIDATE2(text, return FALSE);
   fontPtr = (FONTHASHOBJ *)font;
-  VALIDATE2(fontPtr->font);
+  VALIDATE2(fontPtr->font, return FALSE);
 
   fontHeight = DDCToNDCHeight(fontHeight);
   blockWidth = DDCToNDCWidth(blockWidth);
@@ -390,11 +390,11 @@ UINT TextBlockGetMaxCharsWithinWidth(
   FONTHASHOBJ *fontPtr;
   UINT         gxFlags;
 
-  VALIDATE2(font);
-  VALIDATE2(text);
+  VALIDATE2(font, return FALSE);
+  VALIDATE2(text, return FALSE);
 
   fontPtr = (FONTHASHOBJ *)font;
-  VALIDATE2(fontPtr->font);
+  VALIDATE2(fontPtr->font, return FALSE);
 
   DDCToNDC(0.0f, height, 0, &height);
   DDCToNDC(maxWidth, 0.0f, &maxWidth, 0);
@@ -452,11 +452,11 @@ UINT TextBlockGetMaxCharsWithinWidthFromEnd(
   UINT         gxFlags;
   UINT         chars;
 
-  VALIDATE2(font);
+  VALIDATE2(font, return FALSE);
 
-  VALIDATE2(text);
+  VALIDATE2(text, return FALSE);
   fontPtr = (FONTHASHOBJ *)font;
-  VALIDATE2(fontPtr->font);
+  VALIDATE2(fontPtr->font, return FALSE);
 
   DDCToNDC(0.0f, height, 0, &height);
   DDCToNDC(maxWidth, 0.0f, &maxWidth, 0);
@@ -513,11 +513,11 @@ UINT TextBlockWrapText(
   FONTHASHOBJ *fontPtr;
   UINT         gxFlags;
 
-  VALIDATE2(font);
-  VALIDATE2(text);
+  VALIDATE2(font, return FALSE);
+  VALIDATE2(text, return FALSE);
 
   fontPtr = (FONTHASHOBJ *)font;
-  VALIDATE2(fontPtr->font);
+  VALIDATE2(fontPtr->font, return FALSE);
 
   DDCToNDC(0.0f, height, 0, &height);
   DDCToNDC(maxWidth, 0.0f, &maxWidth, 0);

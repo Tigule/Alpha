@@ -351,8 +351,8 @@ static const int             s_underwearHideSections[INDEX_NUMSLOTS][NUM_UNDERWE
 TEXTUREINFO CTexturePiece::m_destTextureInfo;
 
 HMODEL ObjComponentBuildSubComponent(SUBCOMPONENTDESC *subComponent, const ItemDisplayInfoRec *displayInfoRec) {
-  FATALASSERT(subComponent);
-  FATALASSERT(displayInfoRec);
+  ASSERT(subComponent);
+  ASSERT(displayInfoRec);
   if (!subComponent->pathName || !*subComponent->pathName) {
     return NULL;
   }
@@ -366,7 +366,7 @@ HMODEL ObjComponentBuildSubComponent(SUBCOMPONENTDESC *subComponent, const ItemD
   CStatus status;
   HMODEL  subCompModel = ModelCreate(subComponent->pathName, &createData, &status);
   SysMsgAdd(status, 0x10);
-  FATALASSERT(subCompModel);
+  ASSERT(subCompModel);
   ModelSetSequence(subCompModel, 0, 0);
 
   if (subComponent->textureName && *subComponent->textureName) {
@@ -1007,19 +1007,19 @@ void CTexComponent::SetTexture(int checkExistingTexture, HTEXTURE texture) {
 
 void CTexComponent::BuildSkinPieces(CStatus *status, UINT *layerHoldSectionFlags) {
   LPCSTR fileName = TextureGetFilename(m_texture);
-  FATALASSERT(fileName);
+  ASSERT(fileName);
 
   UINT section;
   for (section = 0; section < NUM_TEXCOMPONENT_SECTIONS; ++section) {
     UINT x;
     UINT y;
     int  success = CompUtilGetSectionOffset(section, &x, &y);
-    FATALASSERT(success);
+    ASSERT(success);
 
     UINT width;
     UINT height;
     success = CompUtilGetSectionDimensions(section, &width, &height);
-    FATALASSERT(success);
+    ASSERT(success);
 
     m_sections[section].m_layers[TEXLAYER_SKIN].AllocBlankTexture(
         (TEXCOMPONENT_SECTIONS)section, status, TEXLAYER_SKIN, GxTex_Argb8888, width, height, 1
@@ -1047,9 +1047,9 @@ void CTexComponent::BuildSkinPieces(CStatus *status, UINT *layerHoldSectionFlags
 }
 
 void CTexComponent::RemoveSections(const TEXCOMPONENT_SECTIONS *sectionPointers, const UINT *startLayerList, UINT size) {
-  FATALASSERT(sectionPointers);
-  FATALASSERT(startLayerList);
-  FATALASSERT(size);
+  ASSERT(sectionPointers);
+  ASSERT(startLayerList);
+  ASSERT(size);
 
   for (UINT entry = 0; entry < size; ++entry) {
     for (UINT layer = startLayerList[entry]; layer < NUM_TEXLAYERS; ++layer) {
@@ -1061,13 +1061,13 @@ void CTexComponent::RemoveSections(const TEXCOMPONENT_SECTIONS *sectionPointers,
 }
 
 void CTexComponent::AddHold(INVENTORY_TYPES inventory, TEXCOMPONENT_SECTIONS section) {
-  FATALASSERT(section < NUM_TEXCOMPONENT_SECTIONS);
-  FATALASSERT(inventory < INDEX_NUMSLOTS);
+  ASSERT(section < NUM_TEXCOMPONENT_SECTIONS);
+  ASSERT(inventory < INDEX_NUMSLOTS);
 
   TEXCOMPONENT_LAYERS layer = g_sectionLayers[inventory].layers[section];
   LAYERPRIORITY       priority = g_sectionPriorities[inventory].priorities[section];
-  FATALASSERT(layer < NUM_TEXLAYERS);
-  FATALASSERT(priority < NUM_LAYERPRIORITIES);
+  ASSERT(layer < NUM_TEXLAYERS);
+  ASSERT(priority < NUM_LAYERPRIORITIES);
 
   if (!m_sections[section].HasHold(layer, priority, 0)) {
     m_sections[section].SetHold(layer, priority, 0);
@@ -1076,13 +1076,13 @@ void CTexComponent::AddHold(INVENTORY_TYPES inventory, TEXCOMPONENT_SECTIONS sec
 }
 
 void CTexComponent::RemoveHold(INVENTORY_TYPES inventory, TEXCOMPONENT_SECTIONS section) {
-  FATALASSERT(section < NUM_TEXCOMPONENT_SECTIONS);
-  FATALASSERT(inventory < INDEX_NUMSLOTS);
+  ASSERT(section < NUM_TEXCOMPONENT_SECTIONS);
+  ASSERT(inventory < INDEX_NUMSLOTS);
 
   TEXCOMPONENT_LAYERS layer = g_sectionLayers[inventory].layers[section];
   LAYERPRIORITY       priority = g_sectionPriorities[inventory].priorities[section];
-  FATALASSERT(layer < NUM_TEXLAYERS);
-  FATALASSERT(priority < NUM_LAYERPRIORITIES);
+  ASSERT(layer < NUM_TEXLAYERS);
+  ASSERT(priority < NUM_LAYERPRIORITIES);
 
   if (m_sections[section].HasHold(layer, priority, 0)) {
     m_sections[section].ClearHold(layer, priority, 0);
@@ -1123,7 +1123,7 @@ void CTexComponent::DecUnderwearHideCount(int itemInventoryType, TEXCOMPONENT_SE
 }
 
 static void UpdateComponentTexture(EGxTexCommand cmd, UINT w, UINT h, UINT d, UINT mipLevel, LPVOID userArg, UINT &texelStrideInBytes, LPCVOID &texels) {
-  FATALASSERT(userArg);
+  ASSERT(userArg);
 
   CStatus        status;
   CTexComponent *component = (CTexComponent *)userArg;
@@ -1173,7 +1173,7 @@ TexComponentCreate(HTEXTURE texture, UINT race, UINT sex, UINT skinID, BOOL isNP
 }
 
 static void UpdateSubComponentPathNames(SUBCOMPONENTDESC *subComponent, LPCSTR modelName) {
-  FATALASSERT(subComponent);
+  ASSERT(subComponent);
   if (subComponent->pathName) {
     SMemFree(subComponent->pathName, __FILE__, __LINE__, 0);
   }
@@ -1206,9 +1206,9 @@ static void DecorateComponentFileNames(SUBCOMPONENTDESC *subComponents, UINT num
   if (!numSubComponents || !subComponents) {
     return;
   }
-  FATALASSERT(race != 0);
-  FATALASSERT(race <= (uint)g_chrRacesDB.GetMaxID());
-  FATALASSERT(sex < UNITSEX_LAST);
+  ASSERT(race != 0);
+  ASSERT(race <= (uint)g_chrRacesDB.GetMaxID());
+  ASSERT(sex < UNITSEX_LAST);
 
   UINT i;
   for (i = 0; i < numSubComponents; ++i) {
@@ -1238,7 +1238,7 @@ void TexComponentAdd(
   ASSERT(playerSex < UNITSEX_LAST);
 
   CTexComponent *componentptr = (CTexComponent *)component;
-  VALIDATE2VOID(componentptr);
+  VALIDATE2(componentptr, return);
 
   if (!displayInfoRec ||
       !CompUtilItemSectionInfo(displayInfoRec, itemInventoryType, &numTextureComponents, sectionList, layerList, priorityList, &sectionArt))
@@ -1258,7 +1258,7 @@ void TexComponentAdd(
     }
 
     int success = CompUtilGetSectionDimensions(section, &width, &height);
-    FATALASSERT(success);
+    ASSERT(success);
 
     CompDecorateTexName(sectionArt.path[i], section, buffer, sizeof(buffer), playerSex, 1);
     if (buffer[0]) {
@@ -1319,7 +1319,7 @@ BOOL ObjComponentAdd(
 
 void TexComponentRemove(HTEXCOMPONENT component, const ItemDisplayInfoRec *displayInfoRec, int itemInventoryType) {
   CTexComponent *componentptr = (CTexComponent *)component;
-  VALIDATE2VOID(componentptr);
+  VALIDATE2(componentptr, return);
 
   LAYERPRIORITY         priorityList[6];
   TEXCOMPONENT_LAYERS   layerList[6];
@@ -1348,7 +1348,7 @@ void TexComponentRemove(HTEXCOMPONENT component, const ItemDisplayInfoRec *displ
 
 void TexComponentChangeCharacterHead(HTEXCOMPONENT component, LPCSTR upperHead, LPCSTR lowerHead, UINT layer) {
   CTexComponent *componentptr = (CTexComponent *)component;
-  VALIDATE2VOID(componentptr);
+  VALIDATE2(componentptr, return);
 
   UINT uWidth;
   UINT uHeight;
@@ -1409,19 +1409,19 @@ void TexComponentRemoveSections(HTEXCOMPONENT component, const TEXCOMPONENT_SECT
 
 void TexComponentRemoveAllHolds(HTEXCOMPONENT component) {
   CTexComponent *componentPtr = (CTexComponent *)component;
-  VALIDATE2VOID(componentPtr);
+  VALIDATE2(componentPtr, return);
   componentPtr->RemoveHolds();
 }
 
 void TexComponentAddHold(HTEXCOMPONENT component, INVENTORY_TYPES inventory, TEXCOMPONENT_SECTIONS section) {
   CTexComponent *componentPtr = (CTexComponent *)component;
-  VALIDATE2VOID(componentPtr);
+  VALIDATE2(componentPtr, return);
   componentPtr->AddHold(inventory, section);
 }
 
 void TexComponentRemoveHold(HTEXCOMPONENT component, INVENTORY_TYPES inventory, TEXCOMPONENT_SECTIONS section) {
   CTexComponent *componentPtr = (CTexComponent *)component;
-  VALIDATE2VOID(componentPtr);
+  VALIDATE2(componentPtr, return);
   componentPtr->RemoveHold(inventory, section);
 }
 
@@ -1466,7 +1466,7 @@ HMODEL ObjComponentRemove(
     OBJREMOVECALLBACK callback,
     LPVOID            callbackParam
 ) {
-  VALIDATE2(charModel);
+  VALIDATE2(charModel, return FALSE);
 
   HMODEL savedSubComponent = NULL;
   for (UINT componentLink = 0; componentLink < 36; ++componentLink) {
@@ -1550,7 +1550,7 @@ void HeadGeosetHideCharGeosets(
     return;
   }
 
-  FATALASSERT(raceID < (sizeof(helmData->m_DefaultFlags) / sizeof(helmData->m_DefaultFlags[0])));
+  ASSERT(raceID < (sizeof(helmData->m_DefaultFlags) / sizeof(helmData->m_DefaultFlags[0])));
   UINT section;
   for (section = 0; section < NUM_CHARGEOSETS; ++section) {
     UINT sectionFlag = 1 << section;

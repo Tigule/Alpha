@@ -525,7 +525,7 @@ extern "C" void APIENTRY SRgnCombineRectf(HSRGN handle, const RECTF *rect, LPVOI
 extern "C" void APIENTRY SRgnCombineRecti(HSRGN handle, const RECT *rect, LPVOID param, int combinemode) {
   RECTF rectf;
 
-  VALIDATE2VOID(rect);
+  VALIDATE2(rect, return);
 
   rectf.left = rect->left;
   rectf.bottom = rect->top;
@@ -623,7 +623,7 @@ extern "C" void APIENTRY SRgnGetBoundingRectf(HSRGN handle, RECTF *rect) {
 extern "C" void APIENTRY SRgnGetBoundingRecti(HSRGN handle, RECT *rect) {
   RECTF rectf;
 
-  VALIDATE2VOID(rect);
+  VALIDATE2(rect, return);
 
   SRgnGetBoundingRectf(handle, &rectf);
   rect->left = rectf.left;
@@ -678,7 +678,7 @@ extern "C" void APIENTRY SRgnGetRectParamsf(HSRGN handle, const RECTF *rect, DWO
 extern "C" void APIENTRY SRgnGetRectParamsi(HSRGN handle, const RECT *rect, DWORD *numparams, LPVOID *buffer) {
   RECTF rectf;
 
-  VALIDATE2VOID(rect);
+  VALIDATE2(rect, return);
 
   rectf.left = rect->left;
   rectf.bottom = rect->top;
@@ -810,7 +810,7 @@ extern "C" BOOL APIENTRY SRgnIsRectInRegionf(HSRGN handle, const RECTF *rect) {
 extern "C" BOOL APIENTRY SRgnIsRectInRegioni(HSRGN handle, const RECT *rect) {
   RECTF rectf;
 
-  VALIDATE2(rect);
+  VALIDATE2(rect, return FALSE);
 
   rectf.left = rect->left;
   rectf.bottom = rect->top;

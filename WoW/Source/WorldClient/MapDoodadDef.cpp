@@ -163,7 +163,7 @@ CMapDoodadDef::CMapDoodadDef() {
 }
 
 CMapDoodadDef::~CMapDoodadDef() {
-  FATALASSERT(refCount==0);
+  ASSERT(refCount==0);
 }
 
 void CMapDoodadDef::SelectLights() {

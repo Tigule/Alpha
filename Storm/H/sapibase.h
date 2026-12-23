@@ -353,14 +353,13 @@ class Sha1 {
 
 // clang-format off
 #ifdef ASSERTIONS_ENABLED
-#define ASSERT(a)                                       \
-  ((a) ? 0 : (SErrDisplayError(STORM_ERROR_ASSERTION, \
-                               __FILE__,              \
-                               __LINE__,              \
-                               #a,                    \
-                               FALSE),                \
-              0))
-#define FATALASSERT(a) ASSERT(a)
+#define ASSERT(a) \
+  (void)((a) || (SErrDisplayError(STORM_ERROR_ASSERTION, \
+                                  __FILE__,              \
+                                  __LINE__,              \
+                                  #a,                    \
+                                  FALSE),                \
+                 0))
 #define FATALERROR(args) (SErrPrepareAppFatal(__FILE__, __LINE__), SErrDisplayAppFatal args)
 #define VALIDATEBEGIN                          \
   {                                            \
@@ -375,7 +374,6 @@ class Sha1 {
   }
 #else
 #define ASSERT(a)
-#define FATALASSERT(a)
 #define FATALERROR(args)                  \
   if (1) {                                \
     SErrDisplayAppFatal args;             \
@@ -413,42 +411,18 @@ class Sha1 {
 
 // todo: need to figure out the real name for this pattern (different control flow than validate begin/end)
 #ifdef ASSERTIONS_ENABLED
-#define VALIDATE2(a)                           \
+#define VALIDATE2(a, r)                        \
   if (!(a)) {                                  \
     SErrPrepareAppFatal(__FILE__, __LINE__);   \
     SErrDisplayAppFatal(#a);                   \
     SErrSetLastError(ERROR_INVALID_PARAMETER); \
-    return FALSE;                              \
-  }
-#define VALIDATE2VOID(a)                       \
-  if (!(a)) {                                  \
-    SErrPrepareAppFatal(__FILE__, __LINE__);   \
-    SErrDisplayAppFatal(#a);                   \
-    SErrSetLastError(ERROR_INVALID_PARAMETER); \
-    return;                                    \
-  }
-#define VALIDATE2RETURN(a, r)                  \
-  if (!(a)) {                                  \
-    SErrPrepareAppFatal(__FILE__, __LINE__);   \
-    SErrDisplayAppFatal(#a);                   \
-    SErrSetLastError(ERROR_INVALID_PARAMETER); \
-    return r;                                  \
+    r;                                         \
   }
 #else
-#define VALIDATE2(a)                           \
+#define VALIDATE2(a, r)                        \
   if (!(a)) {                                  \
     SErrSetLastError(ERROR_INVALID_PARAMETER); \
-    return FALSE;                              \
-  }
-#define VALIDATE2VOID(a)                       \
-  if (!(a)) {                                  \
-    SErrSetLastError(ERROR_INVALID_PARAMETER); \
-    return;                                    \
-  }
-#define VALIDATE2RETURN(a, r)                  \
-  if (!(a)) {                                  \
-    SErrSetLastError(ERROR_INVALID_PARAMETER); \
-    return r;                                  \
+    r;                                         \
   }
 #endif
 // clang-format on

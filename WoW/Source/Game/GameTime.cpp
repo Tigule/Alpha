@@ -97,7 +97,7 @@ void CGameTime::GameTimeUpdate(float elapsedSeconds) {
     }
     m_timeDifferential = timeDifferential - correction;
     m_gameMinutesThisTick -= correction;
-    FATALASSERT(m_gameMinutesThisTick >= 0.0f);
+    ASSERT(m_gameMinutesThisTick >= 0.0f);
   }
 
   while (m_gameMinutesThisTick >= 1.0f) {
@@ -178,7 +178,7 @@ float CGameTime::GameTimeSetMinutesPerSecond(float minutesPerSecond) {
 }
 
 HGAMETIMECALLBACK CGameTime::GameTimeRegisterCallback(const WowTime &time, void(WINAPI *callback)(const WowTime &, LPVOID), LPVOID user) {
-  VALIDATE2(callback);
+  VALIDATE2(callback, return FALSE);
 
   if (time.m_hour < 0 || time.m_minute < 0) {
     return NULL;

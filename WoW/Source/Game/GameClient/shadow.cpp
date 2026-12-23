@@ -99,7 +99,7 @@ static void ProjectTexRenderVerticesPN(const CGxBufCommand &cmd, CGxBuf *buf) {
       vertices = (CGxVertexPN *)*cmd.vertex.mem[GxVM_Position];
       break;
     case GxBufOp_Nop:
-      FATALASSERT(0);
+      ASSERT(0);
       return;
   }
 
@@ -122,7 +122,7 @@ static void ProjectTexRenderVerticesPC(const CGxBufCommand &cmd, CGxBuf *buf) {
       vertices = (CGxVertexPC *)*cmd.vertex.mem[GxVM_Position];
       break;
     case GxBufOp_Nop:
-      FATALASSERT(0);
+      ASSERT(0);
       return;
   }
 
@@ -144,7 +144,7 @@ static void ProjectTexRenderIndices(const CGxBufCommand &cmd, CGxBuf *buf) {
       indices = (WORD *)*cmd.index.mem[GxVM_Indices];
       break;
     case GxBufOp_Nop:
-      FATALASSERT(0);
+      ASSERT(0);
       return;
   }
 

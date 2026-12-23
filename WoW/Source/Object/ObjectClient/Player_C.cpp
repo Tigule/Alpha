@@ -539,6 +539,9 @@ static int                                   s_renderPlayer;
 #define MAX_LOOT_ITEMS 16
 #define MAX_UNIT_SKILL_LINES 64
 
+// The original text of this assert has __FILE__ and __LINE__ expanded
+#define ASSERTEXPANDED(a) ASSERT(a)
+
 static LootItem                              s_lootItems[MAX_LOOT_ITEMS];
 CVar                                        *g_combatModeMaxDistance;
 
@@ -678,12 +681,12 @@ static void InitializeWeaponSubclassSpells();
 
 static BOOL PlayerAttackBreakHandler(LPCVOID data, WOWGUID guid, LPVOID param) {
   if (ClntObjMgrGetPlayerType() != PLAYER_BOT) {
-    FATALASSERT(s_attackBreakTimer);
+    ASSERT(s_attackBreakTimer);
     s_attackBreakTimer = 0;
 
     CGPlayer_C *playerPtr = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(guid, __FILE__, __LINE__));
-    FATALASSERT(playerPtr);
-    FATALASSERT(playerPtr->GetGUID() == CGPlayer_C::GetActive());
+    ASSERT(playerPtr);
+    ASSERT(playerPtr->GetGUID() == CGPlayer_C::GetActive());
 
     if (!playerPtr->OnAttackBreakHandler()) {
       playerPtr->StopAttack();
@@ -743,7 +746,7 @@ static BOOL WhoCommandHandler(LPCSTR command, LPCSTR arguments) {
 static void RandomRollNameQueryCallback(int id, const WOWGUID &guid, LPVOID arg, bool granted) {
   char            buf[256];
   RandomRollInfo *info = (RandomRollInfo *)arg;
-  FATALASSERT(arg);
+  ASSERT(arg);
 
   if (granted) {
     const NameCache *name = g_nameDBCache.GetRecord(guid, 0, 0, 0);
@@ -772,7 +775,7 @@ static BOOL BankInvHandler(WOWGUID guid, UINT offset, UINT bytes, LPCVOID prevVa
 }
 
 static BOOL OnPlayerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  FATALASSERT(msg);
+  ASSERT(msg);
 
   switch (msgId) {
     case SMSG_TRIGGER_CINEMATIC: {
@@ -1128,7 +1131,7 @@ static void ShowForceActionFlags(UINT flags[]) {
 }
 
 static BOOL OnItemEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
-  FATALASSERT(msg);
+  ASSERT(msg);
 
   WOWGUID itemGUID;
   msg->Get(itemGUID);
@@ -1144,8 +1147,8 @@ static BOOL OnItemEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *m
         item->UpdateEnchantmentTime(slot, timeLeft);
       } else {
         ITEMEXPIRATION *itemNode = CGPlayer_C::GetPendingItemExpirationNode(itemGUID);
-        FATALASSERT(itemNode);
-        FATALASSERT((slot >= 0) && (slot < (sizeof(itemNode->enchantmentTimeLeft) / sizeof(itemNode->enchantmentTimeLeft[0]))));
+        ASSERT(itemNode);
+        ASSERT((slot >= 0) && (slot < (sizeof(itemNode->enchantmentTimeLeft) / sizeof(itemNode->enchantmentTimeLeft[0]))));
         itemNode->enchantmentTimeLeft[slot] = timeLeft;
       }
       return TRUE;
@@ -1157,7 +1160,7 @@ static BOOL OnItemEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *m
         item->UpdateExpirationTime(timeLeft);
       } else {
         ITEMEXPIRATION *itemNode = CGPlayer_C::GetPendingItemExpirationNode(itemGUID);
-        FATALASSERT(itemNode);
+        ASSERT(itemNode);
         itemNode->timeLeft = timeLeft;
       }
       return TRUE;
@@ -1264,7 +1267,7 @@ static BOOL OnFactionUpdate(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStor
       break;
 
     default:
-      FATALASSERT(!"Unhandled faction message");
+      ASSERT(!"Unhandled faction message");
       break;
   }
 
@@ -1401,7 +1404,7 @@ static BOOL OnQuestUpdate(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore 
       } else {
         CGUnit_C *victimPtr = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(monsterGUID, __FILE__, __LINE__));
         if (victimPtr && victimPtr->IsA(ID_UNIT) && victimPtr->m_deathHolds) {
-          FATALASSERT(victimPtr->GetEntryID() == monsterID);
+          ASSERT(victimPtr->GetEntryID() == monsterID);
           victimPtr->SaveQuestAddItemMessage(numKilled, numNeeded);
         } else {
           const CreatureStats_C *stats = g_creatureDBCache.GetRecord(monsterID, 0, 0, 0);
@@ -1499,7 +1502,7 @@ static BOOL OnTrainerEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore
 
 static BOOL OnLootEvent(LPVOID, NETMESSAGE msgId, DWORD eventTime, CDataStore *msg) {
   CGPlayer_C *playerPtr = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(ClntObjMgrGetActivePlayer(), __FILE__, __LINE__));
-  FATALASSERT(playerPtr);
+  ASSERT(playerPtr);
 
   switch (msgId) {
     case SMSG_LOOT_RESPONSE:
@@ -2216,7 +2219,7 @@ BOOL CGPlayer_C::OnVendorInventory(CDataStore *msg) {
   BYTE    count;
   msg->Get(vendorGuid);
   msg->Get(count);
-  FATALASSERT(count <= 128);
+  ASSERT(count <= 128);
   s_lastVendorListReceived = vendorGuid;
 
   BYTE reason = 0xFF;
@@ -2669,38 +2672,36 @@ BOOL CGPlayer_C::OnQuestGiverStatus(CDataStore *msg) {
 
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(questGiverGuid, __FILE__, __LINE__));
   if (unit && (unit->m_unit->npcFlags & 2)) {
-    FATALASSERT(unit->IsA(TYPE_UNIT));
+    ASSERT(unit->IsA(TYPE_UNIT));
     unit->UpdateInteractIcon((QUEST_GIVER_STATUS)hasquest);
   }
   return TRUE;
 }
 
 BOOL CGPlayer_C::OnTrainerList(CDataStore *msg) {
-  char    greeting[512];
-  int    *reqAbilities[3];
-  BYTE   *pointCosts[2];
   WOWGUID trainerGUID;
-  int     trainerType;
-  UINT    count;
-
   msg->Get(trainerGUID);
+
+  int trainerType;
   msg->Get(trainerType);
+
+  UINT count;
   msg->Get(count);
 
-  TSStackArray<int>  spellID(_alloca(count * sizeof(int)), count, TRUE);
-  TSStackArray<BYTE> usable(_alloca(count * sizeof(BYTE)), count, TRUE);
-  TSStackArray<UINT> moneyCost(_alloca(count * sizeof(UINT)), count, TRUE);
-  TSStackArray<BYTE> pointCost0(_alloca(count * sizeof(BYTE)), count, TRUE);
-  TSStackArray<BYTE> pointCost1(_alloca(count * sizeof(BYTE)), count, TRUE);
-  TSStackArray<BYTE> reqLevel(_alloca(count * sizeof(BYTE)), count, TRUE);
-  TSStackArray<UINT> reqSkillLine(_alloca(count * sizeof(UINT)), count, TRUE);
-  TSStackArray<UINT> reqSkillRank(_alloca(count * sizeof(UINT)), count, TRUE);
-  TSStackArray<UINT> reqSkillStep(_alloca(count * sizeof(UINT)), count, TRUE);
-  TSStackArray<int>  reqAbility0(_alloca(count * sizeof(int)), count, TRUE);
-  TSStackArray<int>  reqAbility1(_alloca(count * sizeof(int)), count, TRUE);
-  TSStackArray<int>  reqAbility2(_alloca(count * sizeof(int)), count, TRUE);
+  TSStackArray<int>  spellID((int *)_alloca(count * sizeof(int)), (int)count, TRUE);
+  TSStackArray<BYTE> usable((BYTE *)_alloca(count * sizeof(BYTE)), (int)count, TRUE);
+  TSStackArray<UINT> moneyCost((UINT *)_alloca(count * sizeof(UINT)), (int)count, TRUE);
+  TSStackArray<BYTE> pointCost0((BYTE *)_alloca(count * sizeof(BYTE)), (int)count, TRUE);
+  TSStackArray<BYTE> pointCost1((BYTE *)_alloca(count * sizeof(BYTE)), (int)count, TRUE);
+  TSStackArray<BYTE> reqLevel((BYTE *)_alloca(count * sizeof(BYTE)), (int)count, TRUE);
+  TSStackArray<UINT> reqSkillLine((UINT *)_alloca(count * sizeof(UINT)), (int)count, TRUE);
+  TSStackArray<UINT> reqSkillRank((UINT *)_alloca(count * sizeof(UINT)), (int)count, TRUE);
+  TSStackArray<UINT> reqSkillStep((UINT *)_alloca(count * sizeof(UINT)), (int)count, TRUE);
+  TSStackArray<int>  reqAbility0((int *)_alloca(count * sizeof(int)), (int)count, TRUE);
+  TSStackArray<int>  reqAbility1((int *)_alloca(count * sizeof(int)), (int)count, TRUE);
+  TSStackArray<int>  reqAbility2((int *)_alloca(count * sizeof(int)), (int)count, TRUE);
 
-  for (UINT index = 0; index < count; ++index) {
+  for (int index = 0; index < count; ++index) {
     msg->Get(spellID[index]);
     msg->Get(usable[index]);
     msg->Get(moneyCost[index]);
@@ -2715,16 +2716,20 @@ BOOL CGPlayer_C::OnTrainerList(CDataStore *msg) {
     msg->Get(reqAbility2[index]);
   }
 
+  char greeting[512];
   msg->GetString(greeting, 512);
+
+  BYTE *pointCosts[2];
   pointCosts[0] = pointCost0.Ptr();
   pointCosts[1] = pointCost1.Ptr();
+
+  int *reqAbilities[3];
   reqAbilities[0] = reqAbility0.Ptr();
   reqAbilities[1] = reqAbility1.Ptr();
   reqAbilities[2] = reqAbility2.Ptr();
 
-  if (trainerGUID != s_lastTrainerRequest) {
+  if (trainerGUID != s_lastTrainerRequest)
     return TRUE;
-  }
 
   CGClassTrainer::SetTrainer(trainerGUID, (TRAINER_TYPE)trainerType);
   CGClassTrainer::AddServices(
@@ -2938,12 +2943,12 @@ static BOOL OnUpdateInventoryComponent(WOWGUID guid, UINT offset, UINT bytes, LP
       if (newItem) {
         if ((1 << offset) & 0x18000) {
           HMODEL charModel = player->GetCharacterModel(0);
-          FATALASSERT(charModel);
+          ASSERT(charModel);
 
           for (UINT hand = 0; hand < NUMHANDS; ++hand) {
             if (offset == s_hands[hand]) {
               WOWGUID itemGUID = player->CGPlayer_C::GetBag()->GetItem(s_hands[hand]);
-              FATALASSERT(static_cast<CGItem_C *>(ClntObjMgrObjectPtr(itemGUID,__FILE__,__LINE__)) == newItem);
+              ASSERTEXPANDED(static_cast<CGItem_C *>(ClntObjMgrObjectPtr(itemGUID,__FILE__,__LINE__)) == newItem);
               for (UINT link = 0; link < 4; ++link) {
                 if (s_clearLinkPointFlags[hand][link] != -1) {
                   ModelClearLink(charModel, s_clearLinkPointFlags[hand][link]);
@@ -3110,7 +3115,7 @@ static BOOL PetChangeHandler(WOWGUID unit, UINT, UINT, LPCVOID oldValue, LPVOID)
 }
 
 static BOOL FarsightChangeHandler(WOWGUID unit, UINT, UINT, LPCVOID oldValue, LPVOID) {
-  FATALASSERT(unit == CGPlayer_C::GetActive());
+  ASSERT(unit == CGPlayer_C::GetActive());
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(unit, __FILE__, __LINE__));
   if (player) {
     CGObject_C *focus = ClntObjMgrObjectPtr(player->GetFarsightFocus(), __FILE__, __LINE__);
@@ -3162,7 +3167,7 @@ static BOOL SkillModifierChangeHandler(WOWGUID player, UINT offset, UINT, LPCVOI
 }
 
 static void AnimEventCallback(LPCSTR eventName, const NTempest::C3Vector &position, LPVOID param) {
-  FATALASSERT(param);
+  ASSERT(param);
   if (param) {
     ((CGPlayer_C *)param)->HandleAnimEvent(eventName, position);
   }
@@ -3188,7 +3193,7 @@ CGPlayer_C::CGPlayer_C(DWORD *storage, DWORD eventTime, CClientObjCreate *init)
     FATALERROR(("Error, player %s has displayID 0!", GetUnitName()));
   }
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
+  ASSERT(charModel);
 
   CMovement::LogWrite("Creating player guid (0x%016" FMT_I64 "X)\n", GetGUID());
   InitComponents();
@@ -3324,7 +3329,7 @@ void CGPlayer_C::PostInit(const CClientObjCreate &init) {
     }
 
     itemptr = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(item, __FILE__, __LINE__));
-    FATALASSERT(itemptr);
+    ASSERT(itemptr);
 
     sheathe = false;
     linkPoint = -1;
@@ -3334,7 +3339,7 @@ void CGPlayer_C::PostInit(const CClientObjCreate &init) {
     }
 
     itemptr = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(item, __FILE__, __LINE__));
-    FATALASSERT(itemptr);
+    ASSERT(itemptr);
     if (itemptr->GetStats()) {
       AttachObjComponent(item, slot, 0, sheathe, linkPoint);
       AddComponent(itemptr->GetDisplayID(), itemptr->GetInventoryType(), slot, 0);
@@ -3453,14 +3458,14 @@ void CGPlayer_C::InitPreferredGeosets() {
 }
 
 void CGPlayer_C::InitComponents() {
-  FATALASSERT(m_modelData);
+  ASSERT(m_modelData);
   if (!(m_modelData->m_flags & 4)) {
     return;
   }
 
   DWORD  time1 = OsGetAsyncTimeMsPrecise();
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
+  ASSERT(charModel);
 
   HTEXTURE skinTexture = CharCustomizationSetSkin(charModel, GetRace(), GetSex(), Player()->skinID, 0);
   if (!skinTexture) {
@@ -3471,7 +3476,7 @@ void CGPlayer_C::InitComponents() {
   }
 
   m_texComponent = TexComponentCreate(skinTexture, GetRace(), GetSex(), Player()->skinID, 0, 0);
-  FATALASSERT(m_texComponent);
+  ASSERT(m_texComponent);
   HandleClose(skinTexture);
 
   CharCustomizationSetFaceTexture(charModel, m_texComponent, GetRace(), GetSex(), Player()->faceID, Player()->skinID, 0);
@@ -3482,7 +3487,7 @@ void CGPlayer_C::InitComponents() {
   BOOL           hasFacialData = CharCustomizationGetBeardStyle(GetRace(), GetSex(), Player()->facialHairStyleID, &facialData);
 
   m_geosetHandle = CharCustomizationCreateGeosetHandle(charModel);
-  FATALASSERT(m_geosetHandle);
+  ASSERT(m_geosetHandle);
   InitPreferredGeosets();
   if (hasFacialData) {
     CharCustomizationInitBaseCharacter(m_geosetHandle, facialData.beardGeoset, facialData.sideBurnGeoset, facialData.moustacheGeoset, 2);
@@ -3536,7 +3541,7 @@ void CGPlayer_C::RemoveComponent(int slot, bool commitItemGeosets, bool defer, b
 }
 
 void CGPlayer_C::AddComponent(int displayID, UINT inventoryType, int slot, int commit) {
-  FATALASSERT(inventoryType < INDEX_NUMSLOTS);
+  ASSERT(inventoryType < INDEX_NUMSLOTS);
 
   if ((1 << slot) & 0x403F8) {
     m_texComponentInfo[slot].m_displayID = displayID;
@@ -3760,7 +3765,7 @@ bool CGPlayer_C::OnGuildChanged() {
   }
 
   CGBag_C *inventory = GetBag();
-  FATALASSERT(inventory);
+  ASSERT(inventory);
 
   CGItem_C *item = static_cast<CGItem_C *>(ClntObjMgrObjectPtr(inventory->GetItem(INVSLOT_TABARD), __FILE__, __LINE__));
   if (!item || item->GetInventoryType() != INDEX_TABARD_TYPE) {
@@ -3833,7 +3838,7 @@ void CGPlayer_C::OnAttackStop(WOWGUID previousTarget, int nowDead) {
 }
 
 BOOL CGPlayer_C::CanEngageTarget(const CGUnit_C *unitPtr) {
-  FATALASSERT(unitPtr);
+  ASSERT(unitPtr);
   if ((GetPosition() - unitPtr->GetPosition()).SquaredMag() >= 10.45f * 10.45f) {
     CGGameUI::DisplayError(GERR_OUT_OF_RANGE);
     return FALSE;
@@ -3862,8 +3867,8 @@ BOOL CGPlayer_C::SwapInventorySlots(int slotA, int slotB) {
   if (slotA == slotB) {
     return TRUE;
   }
-  FATALASSERT(slotA <= 0xff);
-  FATALASSERT(slotB <= 0xff);
+  ASSERT(slotA <= 0xff);
+  ASSERT(slotB <= 0xff);
 
   CDataStore msg;
   msg.Put(CMSG_SWAP_INV_ITEM);
@@ -3911,8 +3916,8 @@ static UINT FindEmptySwapIndex() {
 }
 
 void CGPlayer_C::SwapItems(WOWGUID cursorItem, WOWGUID cursorContainer, int cursorSlot, WOWGUID containerB, int slotB, int force) {
-  FATALASSERT(cursorSlot <= 0xff);
-  FATALASSERT(slotB <= 0xff);
+  ASSERT(cursorSlot <= 0xff);
+  ASSERT(slotB <= 0xff);
 
   CDataStore msg;
   if (!cursorContainer) {
@@ -3982,10 +3987,10 @@ void CGPlayer_C::SwapItems(WOWGUID cursorItem, WOWGUID cursorContainer, int curs
 }
 
 void CGPlayer_C::SplitItem(WOWGUID cursorItem, WOWGUID cursorContainer, int cursorSlot, WOWGUID containerB, int slotB, int quantity) {
-  FATALASSERT(cursorSlot <= 0xff);
-  FATALASSERT(slotB <= 0xff);
-  FATALASSERT(quantity <= 0xff);
-  FATALASSERT(quantity > 0);
+  ASSERT(cursorSlot <= 0xff);
+  ASSERT(slotB <= 0xff);
+  ASSERT(quantity <= 0xff);
+  ASSERT(quantity > 0);
 
   CDataStore msg;
   if (cursorContainer) {
@@ -4019,7 +4024,7 @@ void CGPlayer_C::DropItemInCursor(WOWGUID cursorItem, WOWGUID cursorItemPack, UI
 }
 
 void CGPlayer_C::AutoStoreItemInBag(WOWGUID cursorItem, WOWGUID cursorContainer, int cursorSlot, WOWGUID containerB, int ignoreOwnershipRules) {
-  FATALASSERT(cursorSlot <= 0xff);
+  ASSERT(cursorSlot <= 0xff);
   CDataStore msg;
   if (cursorContainer) {
     BYTE cursorItemContainerSlot = FindSlotIndex(cursorContainer);
@@ -4206,12 +4211,12 @@ void CGPlayer_C::SetActive(const CGPlayer_C *playerPtr) {
 }
 
 BOOL CGPlayer_C::SetBlock(UINT i, DWORD data) {
-  FATALASSERT(0);
+  ASSERT(0);
   return TRUE;
 }
 
 void CGPlayer_C::SetData(LPCVOID data, UINT bytes) {
-  FATALASSERT(bytes <= sizeof(*m_plyr));
+  ASSERT(bytes <= sizeof(*m_plyr));
   memcpy(m_plyr, data, bytes);
 }
 
@@ -4227,7 +4232,7 @@ UINT CGPlayer_C::OffsetOf(OBJECT_TYPE_ID type) {
     case ID_PLAYER:
       return 736;
     default:
-      FATALASSERT(0);
+      ASSERT(0);
       return -1;
   }
 }
@@ -4681,7 +4686,7 @@ static BOOL AreaTriggerCheck(LPCVOID eventData, LPVOID arg) {
 
     if (currentAreaTrigger) {
       const AreaTriggerRec *rec = g_areaTriggerDB.GetRecord(currentAreaTrigger);
-      FATALASSERT(rec);
+      ASSERT(rec);
 
       if (worldId != rec->m_ContinentID ||
           !NTempest::CAaSphere(NTempest::C3Vector(rec->m_x, rec->m_y, rec->m_z), rec->m_radius * 1.1f).Contains(pos))
@@ -4693,7 +4698,7 @@ static BOOL AreaTriggerCheck(LPCVOID eventData, LPVOID arg) {
     if (!currentAreaTrigger) {
       for (int index = 0; index < g_areaTriggerDB.GetNumRecords(); ++index) {
         const AreaTriggerRec *rec = g_areaTriggerDB.GetRecordByIndex(index);
-        FATALASSERT(rec);
+        ASSERT(rec);
 
         if (rec->m_ContinentID != worldId) {
           continue;
@@ -5173,7 +5178,7 @@ void CGPlayer_C::Shutdown() {
 
 UINT CGPlayer_C::DetermineWoundSequence() const {
   HMODEL charModel = GetCharacterModel(0);
-  FATALASSERT(charModel);
+  ASSERT(charModel);
   UINT result;
   if (!(m_unit->flags & 0x20000) && m_combat.IsAttacking() && ModelHasSequenceId(charModel, 9)) {
     result = 9;
@@ -5323,7 +5328,7 @@ void CGPlayer_C::AddKnownSpell(int spellID, int slot, int learned, int addToBook
 
   if (spell->m_castUI > SPELL_CAST_UI_NONE) {
     UINT craftType = spell->m_castUI;
-    FATALASSERT(craftType < NUM_SPELL_CAST_UI_TYPES);
+    ASSERT(craftType < NUM_SPELL_CAST_UI_TYPES);
     UINT count = m_craftSpells[craftType].Count();
     UINT index;
     for (index = 0; index < count; ++index) {
@@ -5338,7 +5343,7 @@ void CGPlayer_C::AddKnownSpell(int spellID, int slot, int learned, int addToBook
     CGCraftInfo::RefreshList();
   } else if (spell->m_effect[0] == 47) {
     UINT craftType = spell->m_effectMiscValue[0];
-    FATALASSERT(craftType < NUM_SPELL_CAST_UI_TYPES);
+    ASSERT(craftType < NUM_SPELL_CAST_UI_TYPES);
     m_craftActivators[craftType] = spellID;
   }
 }
@@ -5352,7 +5357,7 @@ void CGPlayer_C::DelKnownSpell(int spellID) {
   const SpellRec *spell = g_spellDB.GetRecord(spellID);
   if (spell && spell->m_castUI > SPELL_CAST_UI_NONE) {
     UINT craftType = spell->m_castUI;
-    FATALASSERT(craftType < NUM_SPELL_CAST_UI_TYPES);
+    ASSERT(craftType < NUM_SPELL_CAST_UI_TYPES);
     UINT count = m_craftSpells[craftType].Count();
     int  found = 0;
     for (UINT index = 0; index < count; ++index) {
@@ -5528,7 +5533,7 @@ BOOL CGPlayer_C::OnAttackBreakHandler() {
     return FALSE;
   }
 
-  FATALASSERT(m_flags & 0x00000010);
+  ASSERT(m_flags & 0x00000010);
   if (m_flags & 0x00000020) {
     NTempest::C3Vector here = GetPosition();
     NTempest::C3Vector there = unitPtr->GetPosition();
@@ -5752,12 +5757,12 @@ void CGPlayer_C::TrySheathingWeapon() {
 
 void CGPlayer_C::OnItemDelete(WOWGUID item, WOWGUID listener) {
   CGPlayer_C *player = static_cast<CGPlayer_C *>(ClntObjMgrObjectPtr(listener, __FILE__, __LINE__));
-  FATALASSERT(player);
+  ASSERT(player);
   player->OnItemDelete(item);
 }
 
 void CGPlayer_C::OnItemDelete(WOWGUID item) {
-  FATALASSERT(item);
+  ASSERT(item);
   int slot = m_inventory.GetIndexOfObject(item);
   if (slot != -1 && IsSlotComponented(slot, 1)) {
     RemoveComponent(slot, 1, 0, 1);
@@ -5990,7 +5995,7 @@ void CGPlayer_C::ReadItem(WOWGUID containerGUID, BYTE slot) {
 }
 
 BOOL CGPlayer_C::CanLoot(CGUnit_C *unitPtr) {
-  FATALASSERT(unitPtr);
+  ASSERT(unitPtr);
   NTempest::C3Vector delta = GetPosition() - unitPtr->GetPosition();
   float              attackRange = ((GetCombatReach() + unitPtr->GetCombatReach() + 1.3333334f) * 1.05f) * 0.9f;
   return delta.SquaredMag() <= attackRange * attackRange && m_lootingUnit != unitPtr->GetGUID() && !m_lootingUnitSent && m_unit->health > 0 &&
@@ -6244,8 +6249,8 @@ void CGPlayer_C::HandleDismountResult(UINT result) {
 
 float CGPlayer_C::GetMountScale() const {
   const ChrRacesRec *rec = g_chrRacesDB.GetRecord(m_unit->race);
-  FATALASSERT(rec);
-  FATALASSERT(rec->m_MountScale >= 0.0f);
+  ASSERT(rec);
+  ASSERT(rec->m_MountScale >= 0.0f);
   return rec->m_MountScale;
 }
 
@@ -6321,7 +6326,7 @@ void CGPlayer_C::CommitTexture(int force) {
 }
 
 void CGPlayer_C::PreAnimate(CGWorldFrame *worldFrame) {
-  FATALASSERT(worldFrame);
+  ASSERT(worldFrame);
   if (s_guildIDs.Count()) {
     GuildInfoLoaded(s_guildIDs);
   }
@@ -6432,7 +6437,7 @@ void CGPlayer_C::SetCombatMode(int state) {
 
   if (state && m_castingSpell) {
     const SpellRec *rec = g_spellDB.GetRecord(m_castingSpell);
-    FATALASSERT(rec);
+    ASSERT(rec);
     if (rec->m_attributes & 2) {
       Spell_C_CancelSpell(1, 1, SPELL_FAILED_ERROR);
       SetWeaponMode(WEAPONMODE_NORMALMODE);
@@ -6479,7 +6484,7 @@ inline bool CGUnit_C::CanAttackNow(const CGUnit_C *unit) const {
 }
 
 BOOL CGPlayer_C::OnAttackIconPressed() {
-  FATALASSERT(GetGUID() == GetActive());
+  ASSERT(GetGUID() == GetActive());
   if (!CGGameUI::m_hasControl) {
     return FALSE;
   }
@@ -6516,7 +6521,7 @@ BOOL CGPlayer_C::OnAttackIconPressed() {
     }
   }
 
-  FATALASSERT(g_combatModeMaxDistance);
+  ASSERT(g_combatModeMaxDistance);
   CGUnit_C *unit = static_cast<CGUnit_C *>(ClntObjMgrObjectPtr(target, __FILE__, __LINE__));
   if (!unit) {
     return FALSE;
@@ -6560,7 +6565,7 @@ void CGPlayer_C::ResetCombatModeTimer(int newCombat) {
 }
 
 UINT CGPlayer_C::GetCombatModeTimerInterval() const {
-  FATALASSERT(IsInCombatMode());
+  ASSERT(IsInCombatMode());
   return 500;
 }
 
@@ -6691,8 +6696,8 @@ void CGPlayer_C::CleanupUnitArtwork(int playerModelChanged, BOOL wasPlayerModel)
 
 void CGPlayer_C::ReinitializeUnitArtwork() {
   CGUnit_C::ReinitializeUnitArtwork();
-  FATALASSERT(!m_texComponent);
-  FATALASSERT(!m_geosetHandle);
+  ASSERT(!m_texComponent);
+  ASSERT(!m_geosetHandle);
   for (UINT attachment = 0; attachment < 36; ++attachment) {
     if (attachment >= 5 && (attachment <= 6 || attachment == 11)) {
       for (UINT component = 0; component < NUM_INVENTORY_SLOTS; ++component) {
@@ -7281,7 +7286,7 @@ bool CGPlayer_C::IsGiftWrapping() {
 
 BYTE CGPlayer_C::FindItemSlot(WOWGUID containerGUID, CGItem_C *item) {
   CGObject_C *container = ClntObjMgrObjectPtr(containerGUID, __FILE__, __LINE__);
-  FATALASSERT(container->GetBag());
+  ASSERT(container->GetBag());
 
   BYTE slot = 0;
   for (; slot < container->GetBag()->NumSlots(); ++slot) {
@@ -7371,7 +7376,7 @@ int CGPlayer_C::GetSpellCastingTime(int spellID) const {
 }
 
 void CGPlayer_C::StartSheatheAnim(INVENTORY_SLOTS slot, int hip, int both) {
-  FATALASSERT((slot == INVSLOT_MAINHAND) || (slot == INVSLOT_OFFHAND));
+  ASSERT((slot == INVSLOT_MAINHAND) || (slot == INVSLOT_OFFHAND));
 
   if (SheatheAnimPlaying()) {
     if (!((m_animFlags >> 16) & 1)) {

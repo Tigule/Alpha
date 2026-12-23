@@ -12,8 +12,8 @@
 #define MAX_CHAIR_SLOTS 5
 
 void GenerateChairPoints(const NTempest::C44Matrix &matrix, UINT slots, NTempest::C3Vector *out) {
-  FATALASSERT(out);
-  FATALASSERT(slots);
+  ASSERT(out);
+  ASSERT(slots);
   ASSERT(slots <= MAX_CHAIR_SLOTS);
 
   NTempest::C3Vector currentSitPoint(0.0f, -((slots - 1.0f) * 0.5f), 0.0f);
